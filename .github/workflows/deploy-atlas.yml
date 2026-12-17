@@ -1,0 +1,59 @@
+name: Validate & Deploy PaintSkills-Atlas Gallery
+
+# 注意：本 workflow 在 paintskills v1.1 发布到 npm 之后才会跑通；
+# 在那之前本地请用 PAINTSKILLS_BIN 指向本机引擎（见 README）。
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  build-and-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install PaintSkills engine
+        run: npm install --no-save paintskills@^1.1
+
+      - name: Point PAINTSKILLS_BIN at the installed engine
+        run: echo "PAINTSKILLS_BIN=$GITHUB_WORKSPACE/node_modules/paintskills/bin/paintskills.mjs" >> "$GITHUB_ENV"
+
+      - name: Validate every skill sample
+        run: npm run validate
+
+      - name: Build static gallery
+        run: npm run build
+
+      - name: Upload Pages artifact
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ./site
+
+  deploy:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: build-and-verify
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
