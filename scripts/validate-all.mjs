@@ -29,7 +29,7 @@ for (const id of ids) {
   const warnings = res.warnings.length;
   if (res.errors.length > 0) {
     failed += 1;
-    console.error(`[validate-all] ${id}: FAILED (0 passed, ${res.errors.length} errors)`);
+    console.error(`[validate-all] ${id}: FAILED (${res.errors.length} errors)`);
     for (const e of res.errors) console.error(`  [${e.gate}] ${e.path}: ${e.message}`);
   } else {
     console.log(`[validate-all] ${id}: PASSED (0 errors, ${warnings} warnings)`);
