@@ -1,0 +1,2108 @@
+{
+  "schema_version": "1.1",
+  "theme_default": "paper",
+  "meta": {
+    "id": "pbakaus-impeccable-typeset",
+    "name": "impeccable 排版",
+    "tagline": "impeccable 技能里的排版命令：两份隔离评估、一套字阶系统、逐项验证",
+    "archetype": "audit_critique",
+    "secondary_archetypes": [
+      "taste_filter"
+    ],
+    "category": "typecolor",
+    "token_budget": {
+      "entry": 1842,
+      "full": 15761
+    },
+    "permissions": [
+      "read_fs",
+      "exec_browser"
+    ],
+    "tags": [
+      "排版",
+      "字距",
+      "行长"
+    ],
+    "summary": "排版微调：字号阶梯、行高、字距、行长与对齐。",
+    "install": "先安装 impeccable 技能本体，再以 /impeccable typeset 命令调用（旧的独立安装命令可能装不到）",
+    "url": "https://skills.sh/pbakaus/impeccable/typeset",
+    "gh": "https://github.com/pbakaus/impeccable",
+    "owner": "pbakaus/impeccable",
+    "group": "typecolor",
+    "tier": "core",
+    "installs": 64700,
+    "installs_text": "65K",
+    "labels": [],
+    "source": "05-typecolor.json",
+    "snapshot_date": "2026-12-16",
+    "repo_url": "https://github.com/pbakaus/impeccable",
+    "design_id": "pbakaus-impeccable-typeset"
+  },
+  "verdict": {
+    "rigor": {
+      "tier": "script_checked",
+      "label": "含自动检查脚本 · 77 条规则",
+      "evidence": "排版检测脚本自动扫描目标文件并要求改完重跑；六个评估维度每个问题都要落到文件、选择器或计算值；规则清单共 77 条，其中红线 5 条；检测脚本随 impeccable 技能本体提供，本目录不含脚本。"
+    },
+    "token_cost": {
+      "tier": "heavy",
+      "label": "全量约 15.8k tokens",
+      "note": "入口约 1.8k tokens；连同平台参考、实时模式参考与新作品流程四份文档，全量约 15.8k tokens。"
+    },
+    "setup": {
+      "tier": "script_or_browser",
+      "label": "需本地脚本与浏览器",
+      "requires": [
+        "安装 impeccable 技能本体（本命令随它提供，排版检测脚本也在其中）",
+        "一个能读到源码的现有项目：网页、原生应用皆可",
+        "验证渲染效果时需要浏览器；原生应用需要模拟器或真机来截图",
+        "实时变体模式另需本地热更新开发服务器或静态页面"
+      ]
+    },
+    "highlight": "先两份隔离评估再定字阶，改完逐项拿证据验证",
+    "caveat": "已并入 impeccable，旧安装命令可能装不到；以命令形式调用",
+    "read_only": false
+  },
+  "overview": {
+    "lead": "它是 impeccable 技能里的排版命令：在你已有的界面里检查字体、层级、字号和可读性，先定一套字阶再动手改，最后逐项验证。",
+    "what_it_does": [
+      {
+        "title": "两份互相隔离的评估",
+        "body": "一份靠眼睛按六个维度看排版，一份靠检测脚本扫机器能查的问题，互不带偏。"
+      },
+      {
+        "title": "先说明再动手",
+        "body": "改之前写清需要哪些文字角色、角色之间拉开多大对比、行长与密度，以及哪些既有字体算数。"
+      },
+      {
+        "title": "按一套硬规矩落地",
+        "body": "正文 16px 下限、45–75 字符行长、段落节奏只用一种、只加载用到的字体，外加断行与光学对齐的细则。"
+      },
+      {
+        "title": "逐项验证再交接",
+        "body": "六项检查每项给出渲染或源码证据，重跑扫描没有未解释的发现，才交给润色命令。"
+      }
+    ],
+    "how_it_works": [
+      "判定访客模式：说服加体验、操作加阅读，原生应用走平台参考（到此为止只读）",
+      "两份隔离评估：排版评估看六个维度，机械扫描查机器能查的（仍只读）",
+      "定字阶系统：说明角色、对比、行长与密度、权威字体和约束（仍只读）",
+      "落地修改：从这里开始改你的文件——应用排版规则，处理断行与光学对齐",
+      "逐项验证：给证据、重跑扫描，层级成立后交给润色命令"
+    ],
+    "when_to_use": [
+      "用户提到字体、排版、可读性、文字层级，或觉得字号不对劲",
+      "想在既有视觉世界里把排版做得更有意图",
+      "原生应用要按 iOS 或 Android 平台规范整理字体"
+    ],
+    "not_for": [
+      "换掉整套字体风格、等于建立新识别——应走「新视觉作品」流程并更新设计文档",
+      "只改配色、布局或动效——那些在 impeccable 里各有专门的命令",
+      "用户没要求就替换既有识别——本命令只改进既有字族的用法"
+    ],
+    "how_to_use": {
+      "inputs": [
+        {
+          "name": "要改的项目",
+          "desc": "已有页面或原生应用的源码；本命令在既有代码上修改",
+          "required": true
+        },
+        {
+          "name": "排版诉求",
+          "desc": "哪里看着不对：字体、层级、字号、行长或可读性",
+          "required": true
+        },
+        {
+          "name": "设计文档",
+          "desc": "已有的设计决策文档；有的话视觉决定以它为准",
+          "required": false
+        }
+      ],
+      "prompts": [
+        "用 /impeccable typeset 把这个文章页的排版理顺：标题层级分不清，一行也太长。",
+        "这个设置页在大号动态字体下标签被截断，用排版命令整理一下字体。"
+      ],
+      "usage_note": "本命令已并入 impeccable 技能、作为它的一个命令提供：先安装 impeccable，再以命令形式调用；站点上的旧安装命令可能已经装不到。"
+    },
+    "deps": "依赖：impeccable 技能本体（排版检测脚本随它提供）；验证渲染效果需要浏览器，原生应用需要模拟器或真机截图；实时变体模式另需本地热更新开发服务器或静态页面；无外部接口、无 MCP。",
+    "quality_and_output": {
+      "deliverables": [
+        "改过的样式与标记代码：一套按用途命名的角色字阶，正文守住下限与行长",
+        "两份评估的综合结论：每条判断落到文件、选择器或计算值",
+        "六项验证的证据，以及一份没有未解释发现的最终扫描结果"
+      ],
+      "quality_levers": [
+        {
+          "factor": "评估是否落到具体值",
+          "impact": "每个问题都用文件、选择器或计算值作答，改得准；只凭感觉会漏掉暗处的问题。"
+        },
+        {
+          "factor": "角色与字族是否够少",
+          "impact": "角色和字族最少，层级反而一目了然；堆得越多越糊。"
+        },
+        {
+          "factor": "行高与断行是否按实际字体和语言调",
+          "impact": "中文、窄栏、深色底各不相同，照搬通用比例会读着累。"
+        }
+      ]
+    },
+    "quotes": [
+      "A clean scan is a floor, not proof of good typography.",
+      "Role names and tokens should describe purpose rather than values.",
+      "Do not substitute a bare “yes” for verification."
+    ]
+  },
+  "flow": {
+    "topology": "pipeline",
+    "mascot": "cat",
+    "nodes": [
+      {
+        "id": "mode",
+        "label": "判定访客模式",
+        "kind": "gate",
+        "stage": "input",
+        "order": 0,
+        "lane": 0,
+        "rules_preview": [
+          "看页面属于哪种模式",
+          "操作加阅读：稳定与行长优先",
+          "换字成新识别则转交"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            10,
+            17
+          ],
+          "heading": "Visitor mode"
+        }
+      },
+      {
+        "id": "assess",
+        "label": "排版评估",
+        "kind": "llm",
+        "stage": "process",
+        "order": 1,
+        "lane": 0,
+        "rules_preview": [
+          "权威与契合",
+          "层级、字阶与一致性",
+          "阅读、压力、交付"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            18,
+            28
+          ],
+          "heading": "Two isolated assessments"
+        }
+      },
+      {
+        "id": "scan",
+        "label": "机械扫描",
+        "kind": "script",
+        "stage": "process",
+        "order": 1,
+        "lane": 1,
+        "rules_preview": [
+          "检测脚本扫一遍",
+          "干净只是底线"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            29,
+            35
+          ]
+        }
+      },
+      {
+        "id": "system",
+        "label": "定字阶系统",
+        "kind": "llm",
+        "stage": "process",
+        "order": 2,
+        "lane": 0,
+        "rules_preview": [
+          "先说明五件事",
+          "最少的角色与字族"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            37,
+            48
+          ],
+          "heading": "Set the system"
+        }
+      },
+      {
+        "id": "apply",
+        "label": "落地修改",
+        "kind": "llm",
+        "stage": "process",
+        "order": 3,
+        "lane": 0,
+        "rules_preview": [
+          "正文 16px 下限",
+          "行长 45–75 字符",
+          "断行与光学对齐"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            49,
+            79
+          ],
+          "heading": "Apply"
+        }
+      },
+      {
+        "id": "params",
+        "label": "实时模式参数",
+        "kind": "llm",
+        "stage": "process",
+        "order": 3,
+        "lane": 1,
+        "rules_preview": [
+          "每个变体有比例参数",
+          "至多一个配对或字重参数"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            93,
+            102
+          ],
+          "heading": "Live-mode signature params"
+        },
+        "requires_env": "live",
+        "disabled_label": "实时模式参数",
+        "disabled_sublabel": "只在实时模式出现"
+      },
+      {
+        "id": "verify",
+        "label": "逐项验证",
+        "kind": "gate",
+        "stage": "output",
+        "order": 4,
+        "lane": 0,
+        "rules_preview": [
+          "六项逐条给证据",
+          "重跑扫描无不解发现"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            80,
+            92
+          ],
+          "heading": "Verify"
+        }
+      },
+      {
+        "id": "handoff",
+        "label": "交给润色命令",
+        "kind": "llm",
+        "stage": "output",
+        "order": 4,
+        "lane": 1,
+        "rules_preview": [
+          "层级成立后交接"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            91,
+            91
+          ]
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "e1",
+        "from": "mode",
+        "to": "assess",
+        "label": "开始评估"
+      },
+      {
+        "id": "e2",
+        "from": "assess",
+        "to": "scan",
+        "label": "两份评估隔离"
+      },
+      {
+        "id": "e3",
+        "from": "scan",
+        "to": "system",
+        "label": "综合两份评估"
+      },
+      {
+        "id": "e4",
+        "from": "system",
+        "to": "apply",
+        "label": "系统已说明"
+      },
+      {
+        "id": "e5",
+        "from": "apply",
+        "to": "verify",
+        "label": "改完验证"
+      },
+      {
+        "id": "e6",
+        "from": "verify",
+        "to": "handoff",
+        "label": "层级成立"
+      },
+      {
+        "id": "e8",
+        "from": "verify",
+        "to": "apply",
+        "label": "有未解释的发现"
+      },
+      {
+        "id": "e9",
+        "from": "apply",
+        "to": "params",
+        "label": "实时模式",
+        "when_env": {
+          "live": true
+        }
+      },
+      {
+        "id": "e10",
+        "from": "params",
+        "to": "verify",
+        "label": "变体已带参数",
+        "when_env": {
+          "live": true
+        }
+      }
+    ],
+    "scenarios": [
+      {
+        "id": "s_article",
+        "title": "理顺文章页的排版",
+        "prompt": "这篇专栏正文看着发闷：标题和正文差不多大，一行又太长，帮我把排版理顺。",
+        "context_files": [
+          "article.css（文章页样式）",
+          "article.html"
+        ],
+        "outcome": "hit",
+        "action_tag": "改进排版",
+        "steps": [
+          {
+            "node": "mode",
+            "edge": null,
+            "action": "判定访客模式",
+            "detail": "内容阅读页属于「操作 + 阅读」：稳定、可扫读和行长优先，一个调校好的字族配固定的角色字阶往往就对。"
+          },
+          {
+            "node": "assess",
+            "edge": "e1",
+            "action": "排版评估：六个维度逐条作答",
+            "detail": "权威与契合、层级、字阶与一致性、阅读、压力、交付，每个问题都落到具体的文件、选择器或计算值。"
+          },
+          {
+            "node": "scan",
+            "edge": "e2",
+            "action": "机械扫描",
+            "detail": "没有子代理时自己做：先做完排版评估，再跑检测脚本，免得扫描结果带偏评估。",
+            "env_variant": {
+              "subagent:true": "有子代理时它与排版评估各自独立运行、互不通气；时间线上只是排在后面。"
+            }
+          },
+          {
+            "node": "system",
+            "edge": "e3",
+            "action": "综合两份评估，先说明再定系统",
+            "detail": "写明界面需要哪些文字角色、角色之间的对比、行长与密度、哪些既有字体和字重算数；用最少的角色和字族。"
+          },
+          {
+            "node": "apply",
+            "edge": "e4",
+            "action": "落地修改",
+            "detail": "正文守住 16px 下限与 45–75 字符行长，行高按字体、宽度、语言和对比度调；字号、字重、间距、色调一起承担层级。"
+          },
+          {
+            "node": "params",
+            "edge": "e9",
+            "when_env": {
+              "live": true
+            },
+            "action": "声明实时模式的参数",
+            "detail": "从实时模式调用时，每个变体声明一个粗调的「比例」参数（0.85 到 1.3，默认 1），字阶按它来写；只有当配对或字重参数代表一个真正的系统选择时，才再加至多一个这样的参数。"
+          },
+          {
+            "node": "verify",
+            "action": "六项验证并重跑扫描",
+            "detail": "每个角色不读文字也能认出、长文在各宽度下舒适、加载不抖动、缩放可用；每项给出渲染或源码证据，再重跑扫描。",
+            "edge_by_env": [
+              {
+                "when": {
+                  "live": true
+                },
+                "edge": "e10",
+                "default": "e5"
+              }
+            ]
+          },
+          {
+            "node": "apply",
+            "edge": "e8",
+            "action": "处理扫描里未解释的发现",
+            "detail": "窄屏上一处手动断行落到了行中间，改回按短语断，并把有意的断行说明清楚。"
+          },
+          {
+            "node": "verify",
+            "edge": "e5",
+            "action": "再验证一遍",
+            "detail": "重跑扫描，这次没有未解释的发现。"
+          },
+          {
+            "node": "handoff",
+            "edge": "e6",
+            "action": "交给润色命令",
+            "detail": "层级站得住，转交 /impeccable polish 继续打磨。"
+          }
+        ],
+        "output": {
+          "kind": "ui_preview",
+          "badge": "排版改进",
+          "summary": "角色字阶有名字，改完有证据",
+          "before_title": "改之前的默认排版",
+          "before_desc": "标题和正文只差一两像素，一行拉到七十多个字，行高按通用比例硬套，段落既有缩进又有间距。",
+          "preview_states": [
+            {
+              "label": "桌面阅读",
+              "title": "角色一眼可辨",
+              "body": "主标题、节标题、正文、说明各自站得住，不读内容也能分出层级；正文不低于 16px，行长落在 45–75 个字符。"
+            },
+            {
+              "label": "窄栏与放大",
+              "title": "长文照样舒适",
+              "body": "行高按字体、宽度和语言调过；浏览器放大和用户字体设置都保留，加载字体时文字不消失、版面不跳。"
+            },
+            {
+              "label": "断行与对齐",
+              "title": "标题不被拦腰断开",
+              "body": "标题用平衡换行，正文用美化换行；需要手动断行的地方只在短语之间断，并在每个宽度检查过。"
+            }
+          ],
+          "highlights": [
+            "正文不低于 16px 且可放大",
+            "行长 45–75 字符",
+            "最终扫描无未解释发现"
+          ]
+        }
+      },
+      {
+        "id": "s_ios",
+        "title": "整理 iOS 应用的字体",
+        "prompt": "我们的 SwiftUI 聊天应用在最大的动态字体下标签被截断，字体也显得随意，帮我们整理一下排版。",
+        "context_files": [
+          "ChatView.swift",
+          "SettingsView.swift"
+        ],
+        "outcome": "hit",
+        "action_tag": "原生排版",
+        "steps": [
+          {
+            "node": "mode",
+            "edge": null,
+            "action": "判定访客模式：原生",
+            "detail": "原生应用按 iOS 平台参考执行：系统文字样式与动态字体优先，品牌通过平台留出的那一层表达。"
+          },
+          {
+            "node": "assess",
+            "edge": "e1",
+            "action": "排版评估：重点看压力",
+            "detail": "六个维度同样逐条作答，压力一项看长标题、本地化变长和大号动态字体下会不会截断。"
+          },
+          {
+            "node": "scan",
+            "edge": "e2",
+            "action": "机械扫描",
+            "detail": "对目标文件跑排版检测，再人工查看写死的字号。",
+            "env_variant": {
+              "subagent:true": "有子代理时两份评估各自独立运行、互不通气。"
+            }
+          },
+          {
+            "node": "system",
+            "edge": "e3",
+            "action": "以系统文字样式为角色字阶",
+            "detail": "沿用系统文字样式（大标题到脚注）作为角色，说明哪些既有字重算数；不写死磅值。"
+          },
+          {
+            "node": "apply",
+            "edge": "e4",
+            "action": "落地修改",
+            "detail": "正文与控件留在系统字体上，品牌字体只出现在展示时刻；守住 11 磅下限，文字跟随系统字号设置。"
+          },
+          {
+            "node": "verify",
+            "edge": "e5",
+            "action": "在模拟器里验证",
+            "detail": "截图取自模拟器而不是浏览器；切到深色外观、调到大号动态字体各看一遍，确认没有截断，然后重跑扫描。"
+          },
+          {
+            "node": "handoff",
+            "edge": "e6",
+            "action": "交给润色命令",
+            "detail": "层级站得住，转交润色继续。"
+          }
+        ],
+        "output": {
+          "kind": "report",
+          "badge": "原生排版",
+          "summary": "按平台字阶整理，模拟器里验证",
+          "items": [
+            {
+              "level": "必查",
+              "title": "动态字体",
+              "detail": "正文与标签改用系统文字样式，跟着用户的阅读大小走，不写死磅值。"
+            },
+            {
+              "level": "必查",
+              "title": "字体归属",
+              "detail": "正文、标签和控件留在系统字体上，品牌字体只在展示时刻出现。"
+            },
+            {
+              "level": "证据",
+              "title": "模拟器截图",
+              "detail": "在大号动态字体与深色外观下各截一张，确认没有截断。"
+            },
+            {
+              "level": "证据",
+              "title": "重跑扫描",
+              "detail": "最终的机械扫描没有未解释的发现。"
+            }
+          ]
+        }
+      },
+      {
+        "id": "s_rebrand",
+        "title": "整套字体换成全新风格",
+        "prompt": "把整个网站的字体全部换成一套全新的风格，要和现在完全不一样。",
+        "context_files": [
+          "DESIGN.md",
+          "styles/tokens.css"
+        ],
+        "outcome": "miss",
+        "action_tag": "转交",
+        "reject_reason": "整套换成全新字体风格，等于换掉视觉识别，不在「在既有视觉世界里改进排版」的范围内。按规则应转交「新视觉作品」流程——先定方向、构建、评审收尾，并更新设计文档——再由它接手字体系统。",
+        "reject_short": "换字成了换识别，转新作品流程",
+        "steps": [
+          {
+            "node": "mode",
+            "edge": null,
+            "action": "先看这次换字会不会变成新识别",
+            "detail": "整套字体换成全新风格，等于换掉视觉识别，不是在既有视觉世界里改进排版。"
+          },
+          {
+            "node": "mode",
+            "edge": "__reject__",
+            "action": "转交新视觉作品流程，本命令不接",
+            "detail": "按规则走「新视觉作品」流程：先定方向，再更新设计文档，由那条流程接手字体系统；七个步骤完整收录在规则册里。",
+            "is_reject": true
+          }
+        ],
+        "output": {
+          "kind": "bypass",
+          "badge": "转交",
+          "title": "转交新作品流程 · 排版命令不单独处理"
+        }
+      },
+      {
+        "id": "s_color",
+        "title": "只改首页的配色",
+        "prompt": "把首页的主色换成深蓝色，按钮也跟着换。",
+        "context_files": [
+          "styles/theme.css"
+        ],
+        "outcome": "miss",
+        "action_tag": "不触发",
+        "reject_reason": "这个请求只改颜色，不涉及字体、层级、字号、字重或可读性，不在排版命令的触发条件里。impeccable 有专门的配色命令 colorize，应由它处理。",
+        "reject_short": "纯配色需求，不触发排版命令",
+        "steps": [
+          {
+            "node": "mode",
+            "edge": null,
+            "action": "先看请求落在哪里",
+            "detail": "这是配色需求，不涉及字体、层级、字号、字重或可读性。"
+          },
+          {
+            "node": "mode",
+            "edge": "__reject__",
+            "action": "排版命令不介入",
+            "detail": "配色交给 impeccable 的配色命令处理，这里不做任何排版改动。",
+            "is_reject": true
+          }
+        ],
+        "output": {
+          "kind": "bypass",
+          "badge": "不触发",
+          "title": "超出排版范围 · 交给配色命令"
+        }
+      }
+    ]
+  },
+  "catalog": [
+    {
+      "group_id": "assess",
+      "group_title": "两份隔离的评估",
+      "short_title": "评估",
+      "items": [
+        {
+          "id": "r_a1",
+          "code": "R1",
+          "title": "有子代理就分开跑，没有就按顺序自己做",
+          "summary": "排版评估和机械扫描是两份互相隔离的评估：有子代理工具且被允许时各自独立运行；没有就自己做，先排版评估、后机械扫描。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              18,
+              22
+            ],
+            "heading": "Two isolated assessments"
+          }
+        },
+        {
+          "id": "r_a2",
+          "code": "R2",
+          "title": "不许让扫描结果带偏设计评估",
+          "summary": "检测器报了什么，不能成为排版评估的先入之见；两份评估综合之前，先记下各自单独发现了什么。",
+          "level": "redline",
+          "do_dont": {
+            "dont": "先看检测报告再写评估",
+            "do": "评估先独立成型，再与扫描结果综合"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              20,
+              20
+            ]
+          }
+        },
+        {
+          "id": "r_a3",
+          "code": "R3",
+          "title": "权威与契合：字体是不是没选过的默认值",
+          "summary": "查清已经确立了哪些字体、字重和角色；它们契合产品与所选的视觉世界，还是没经过审视的默认值；每个字族是否都必要。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              23,
+              23
+            ]
+          }
+        },
+        {
+          "id": "r_a4",
+          "code": "R4",
+          "title": "层级：各角色能否一眼分清",
+          "summary": "标题、正文、标签、元信息和数据这些角色，不读内容能不能一眼区分；相邻的字号或字重是否太接近、承担不了不同的职责。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              24,
+              24
+            ]
+          }
+        },
+        {
+          "id": "r_a5",
+          "code": "R5",
+          "title": "字阶与一致性：是有意的角色字阶，还是一堆随手值",
+          "summary": "看有没有一套有意的角色字阶，还是一堆随意的数值；重复出现的角色在不同屏幕和状态下是否保持一致。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              25,
+              25
+            ]
+          }
+        },
+        {
+          "id": "r_a6",
+          "code": "R6",
+          "title": "阅读：行长、行高与对比度是否调过",
+          "summary": "正文是否停在舒适的 45–75 个字符的行长；行高、段落节奏、对比度和字距是否按实际的字体、宽度、语言和底色调过。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              26,
+              26
+            ]
+          }
+        },
+        {
+          "id": "r_a7",
+          "code": "R7",
+          "title": "压力：极端情况下会怎样",
+          "summary": "检查长标题、本地化后变长、放大、窄容器、缺字重和字体回退时会发生什么。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              27,
+              27
+            ]
+          }
+        },
+        {
+          "id": "r_a8",
+          "code": "R8",
+          "title": "交付：字体资源怎么加载",
+          "summary": "是否只加载用到的字体资源；回退字体的度量、加载策略和可变字体设置是否避免了文字不可见和布局跳动。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              28,
+              28
+            ]
+          }
+        },
+        {
+          "id": "r_a9",
+          "code": "R9",
+          "title": "机械扫描：让检测脚本扫一遍",
+          "summary": "对目标文件运行排版范围的检测脚本，输出机器可读的结果；再人工查看检测器读不懂的动态字号或任意字号值。",
+          "level": "checked",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              29,
+              35
+            ]
+          }
+        },
+        {
+          "id": "r_a10",
+          "code": "R10",
+          "title": "扫描干净只是底线，不是好排版",
+          "summary": "检测器没有发现，只说明没踩到它能查的坑；两份评估综合之后才开始改。",
+          "level": "advice",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              35,
+              35
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "set_system",
+      "group_title": "先定字阶系统",
+      "short_title": "定系统",
+      "items": [
+        {
+          "id": "r_s1",
+          "code": "R11",
+          "title": "动手前先说明五件事",
+          "summary": "界面需要哪些文字角色；角色之间打算拉开多大对比；阅读行长与密度；哪些既有字体和字重是权威的；性能、本地化或无障碍方面有什么约束。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              37,
+              45
+            ],
+            "heading": "Set the system"
+          }
+        },
+        {
+          "id": "r_s2",
+          "code": "R12",
+          "title": "用最少的角色和字族，让层级一目了然",
+          "summary": "角色和字族够用就好；把字号、字重、间距和色调有意识地组合起来分担层级，别只靠字号。",
+          "level": "advice",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              47,
+              47
+            ]
+          }
+        },
+        {
+          "id": "r_s3",
+          "code": "R13",
+          "title": "角色名和令牌按用途命名",
+          "summary": "名字描述它做什么（正文、标题、说明），而不是它的数值。",
+          "level": "required",
+          "do_dont": {
+            "dont": "按数值命名，如「16 号字」",
+            "do": "按用途命名，如「正文」「节标题」"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              47,
+              47
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "apply",
+      "group_title": "落地修改",
+      "short_title": "应用",
+      "items": [
+        {
+          "id": "r_p1",
+          "code": "R14",
+          "title": "正文不小于 16px，除非有理由",
+          "summary": "网页正文的常规下限是 1rem（16px）；只有密集角色、平台惯例或用户设置才能成为更小的理由。正文要保持可读、可放大。",
+          "level": "required",
+          "do_dont": {
+            "dont": "正文 14px，小屏上读着吃力",
+            "do": "正文 16px 起，保持可读可放大"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              51,
+              51
+            ]
+          }
+        },
+        {
+          "id": "r_p2",
+          "code": "R15",
+          "title": "行长守住 45–75 字符，行高随行长反向调",
+          "summary": "散文正文保持在 45–75 个字符宽；行越宽，行高一般要更大。",
+          "level": "advice",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              52,
+              52
+            ]
+          }
+        },
+        {
+          "id": "r_p3",
+          "code": "R16",
+          "title": "深色底上的浅色字，三个感知轴一起补",
+          "summary": "行高略加大、字距略加宽、字体需要时字重加一档。",
+          "level": "advice",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              53,
+              53
+            ]
+          }
+        },
+        {
+          "id": "r_p4",
+          "code": "R17",
+          "title": "行高按字体、宽度、语言和对比度调，没有通用比例",
+          "summary": "不要套一个万能的行高比。",
+          "level": "advice",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              54,
+              54
+            ]
+          }
+        },
+        {
+          "id": "r_p5",
+          "code": "R18",
+          "title": "重复的角色在各屏幕、各状态保持一致",
+          "summary": "同一个文字角色，在每一屏、每一种状态下都长得一样。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              55,
+              55
+            ]
+          }
+        },
+        {
+          "id": "r_p6",
+          "code": "R19",
+          "title": "内容受益时用数字、等宽、代码和标签特性",
+          "summary": "数字列、代码和标签按需要启用字体对应的特性，比如等宽数字。",
+          "level": "advice",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              56,
+              56
+            ]
+          }
+        },
+        {
+          "id": "r_p7",
+          "code": "R20",
+          "title": "只加载用到的字体，回退要度量兼容",
+          "summary": "只加载用到的字体资源和字重；提供度量兼容的回退字体，避免文字被阻塞不显示。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              57,
+              57
+            ]
+          }
+        },
+        {
+          "id": "r_p8",
+          "code": "R21",
+          "title": "展示字可以随空间伸缩，密集界面要空间可预期",
+          "summary": "营销展示字体在有好处时响应可用空间；密集的产品和阅读界面保持空间上可预期。",
+          "level": "advice",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              58,
+              58
+            ]
+          }
+        },
+        {
+          "id": "r_p9",
+          "code": "R22",
+          "title": "保留缩放、用户字体设置和平台文字缩放",
+          "summary": "浏览器缩放、用户字体设置、动态字体和平台文字缩放都要保住。",
+          "level": "required",
+          "do_dont": {
+            "dont": "用固定像素封死字号，缩放失效",
+            "do": "让文字跟随缩放与系统字号设置"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              59,
+              59
+            ]
+          }
+        },
+        {
+          "id": "r_p10",
+          "code": "R23",
+          "title": "段落节奏只选一种：段距或首行缩进",
+          "summary": "两者同时用通常会重复标记段落边界。",
+          "level": "advice",
+          "do_dont": {
+            "dont": "段距加首行缩进一起上",
+            "do": "只留段距，或只留首行缩进"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              60,
+              60
+            ]
+          }
+        },
+        {
+          "id": "r_p11",
+          "code": "R24",
+          "title": "不为装饰牺牲理解，不无故加第二个字族",
+          "summary": "别把文字做成装饰而损害理解；没有只有它能承担的明确角色，就不引入第二个字族。",
+          "level": "redline",
+          "do_dont": {
+            "dont": "为了好看加一款花体字当点缀",
+            "do": "每个字族都有只有它能担的角色"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              62,
+              62
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "line_breaks",
+      "group_title": "断行",
+      "short_title": "断行",
+      "items": [
+        {
+          "id": "r_l0",
+          "code": "R25",
+          "title": "断行一节参照《实用排版》转述",
+          "summary": "参照 Matthew Butterick 的《实用排版》转述；他的数字与本文件不同时，以本文件为准。",
+          "level": "advice",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              64,
+              66
+            ],
+            "heading": "Line breaks"
+          }
+        },
+        {
+          "id": "r_l1",
+          "code": "R26",
+          "title": "标题用平衡换行，正文用美化换行",
+          "summary": "标题和居中的短块设平衡换行（text-wrap: balance），正文设美化换行（text-wrap: pretty）；两者都是渐进增强，不支持的浏览器保持默认换行。",
+          "level": "advice",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              68,
+              68
+            ]
+          }
+        },
+        {
+          "id": "r_l2",
+          "code": "R27",
+          "title": "美化换行只把词拉下来陪伴孤词",
+          "summary": "它不会填满最后一行；结尾剩两个词也没问题。",
+          "level": "advice",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              69,
+              69
+            ]
+          }
+        },
+        {
+          "id": "r_l3",
+          "code": "R28",
+          "title": "栏太窄时改文案或加宽栏",
+          "summary": "窄到两种换行都帮不上忙时，改文字或加宽栏目。",
+          "level": "advice",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              70,
+              70
+            ]
+          }
+        },
+        {
+          "id": "r_l4",
+          "code": "R29",
+          "title": "手动断行只在短语之间，且每个宽度都检查",
+          "summary": "在手机上落到行中间的硬换行，比默认换行更糟。",
+          "level": "advice",
+          "do_dont": {
+            "dont": "随手插硬换行，手机上落在行中",
+            "do": "只在短语间断，并在每个渲染宽度检查"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              71,
+              71
+            ]
+          }
+        },
+        {
+          "id": "r_l5",
+          "code": "R30",
+          "title": "不均匀的断行可以是有意的",
+          "summary": "标题落在一个词上以示分量、海报式的一行、引文——用硬换行或该元素上的换行设置把它做成有意的，并保持稀有。正因如此，检测器的「孤词」和「标题不均衡」两条发现只是建议；要说明哪些断行是有意的。",
+          "level": "advice",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              72,
+              72
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "optical",
+      "group_title": "光学对齐",
+      "short_title": "光学对齐",
+      "items": [
+        {
+          "id": "r_o1",
+          "code": "R31",
+          "title": "文字盒裁切要设在标签元素上，不是容器上",
+          "summary": "把文字盒的两端裁切（按大写高与字母基线）设在标签元素上；行内弹性按钮里的文字是匿名的弹性项，设在按钮上永远作用不到它。把标签包进一个块级的文字层再裁。",
+          "level": "required",
+          "do_dont": {
+            "dont": "把裁切写在弹性容器（按钮）上",
+            "do": "包一层块级标签元素，在它上面裁"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              74,
+              76
+            ],
+            "heading": "Optical alignment"
+          }
+        },
+        {
+          "id": "r_o2",
+          "code": "R32",
+          "title": "回退字体按大写高设字号修正值",
+          "summary": "裁切标签的回退字体，在回退的字体声明里把 size-adjust 设为网页字体的大写高除以回退字体的大写高（都按每 em 计）；ascent-override、descent-override 和 line-gap-override 三个覆盖只改变裁切掉的部分。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              77,
+              77
+            ]
+          }
+        },
+        {
+          "id": "r_o3",
+          "code": "R33",
+          "title": "以渲染出来的组件为准判断",
+          "summary": "居中的大写字母不等于居中的词：混合大小写的标签大部分落在 x 高度里，中心比大写中心低，裁过的标签仍可能显低。在控件发行的每个尺寸上检查真实标签。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              78,
+              78
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "verify",
+      "group_title": "逐项验证与交接",
+      "short_title": "验证",
+      "items": [
+        {
+          "id": "r_v1",
+          "code": "R34",
+          "title": "六项逐条验证",
+          "summary": "主次角色、正文和元信息不读文字也能认出；长文在各宽度和语言下舒适；排版属于产品及其既定视觉世界；加载不引起布局跳动或文字不可见；缩放、文字缩放、焦点、对比度和窄视口路径可用；最终机械扫描没有未解释的发现。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              80,
+              87
+            ],
+            "heading": "Verify"
+          }
+        },
+        {
+          "id": "r_v2",
+          "code": "R35",
+          "title": "每项验证都要给证据，然后重跑扫描",
+          "summary": "每项用渲染结果或源码作答；不许用一个「是」代替验证。",
+          "level": "redline",
+          "do_dont": {
+            "dont": "只回一句「验证通过」",
+            "do": "每项给出渲染截图或源码位置，再重跑扫描"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              89,
+              89
+            ]
+          }
+        },
+        {
+          "id": "r_v3",
+          "code": "R36",
+          "title": "层级成立后交给润色命令",
+          "summary": "当层级站得住时，交接给 /impeccable polish 继续打磨。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              91,
+              91
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "visitor",
+      "group_title": "访客模式与边界",
+      "short_title": "模式",
+      "items": [
+        {
+          "id": "r_m0",
+          "code": "R37",
+          "title": "在既有视觉世界里改进，不擅自替换识别",
+          "summary": "排版承载信息、层级和声音；除非用户要求，不要替换识别。",
+          "level": "redline",
+          "do_dont": {
+            "dont": "顺手把整套字体换成别的风格",
+            "do": "保留已确认的字族，改进它们的用法"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              6,
+              6
+            ]
+          }
+        },
+        {
+          "id": "r_m1",
+          "code": "R38",
+          "title": "说服加体验：展示字体可以带着声音走",
+          "summary": "构图有收益时，用果断的对比和响应式字阶。",
+          "level": "advice",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              12,
+              12
+            ]
+          }
+        },
+        {
+          "id": "r_m2",
+          "code": "R39",
+          "title": "操作加阅读：稳定、可扫读、行长优先",
+          "summary": "一个调校好的字族加固定的角色字阶往往就对。",
+          "level": "advice",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              13,
+              13
+            ]
+          }
+        },
+        {
+          "id": "r_m3",
+          "code": "R40",
+          "title": "原生：按平台参考执行",
+          "summary": "按 iOS 或 Android 平台参考执行，包括平台的缩放与无障碍行为。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              14,
+              14
+            ]
+          }
+        },
+        {
+          "id": "r_m4",
+          "code": "R41",
+          "title": "换字会变成新识别时，转「新视觉作品」流程",
+          "summary": "转交新视觉作品流程并更新设计文档；否则保留已确认的字族、改进其用法。",
+          "level": "required",
+          "do_dont": {
+            "dont": "在排版命令里硬换成一套全新风格",
+            "do": "先走新作品流程定世界，再更新设计文档"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              16,
+              16
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "live_params",
+      "group_title": "实时模式下的参数",
+      "short_title": "实时参数",
+      "items": [
+        {
+          "id": "r_lp1",
+          "code": "R42",
+          "title": "每个变体声明一个粗调的比例参数",
+          "summary": "实时模式下，每个变体声明粗粒度的 scale 参数，并按 var(--p-scale, 1) 编写字阶。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              93,
+              95
+            ],
+            "heading": "Live-mode signature params"
+          }
+        },
+        {
+          "id": "r_lp2",
+          "code": "R43",
+          "title": "至多再加一个配对或字重参数",
+          "summary": "只有当它代表真实的系统选择时才加；遵循实时模式参考里的参数契约。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              101,
+              101
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "live_mode",
+      "group_title": "实时变体模式协议",
+      "short_title": "实时模式",
+      "items": [
+        {
+          "id": "r_lm1",
+          "code": "R44",
+          "title": "前提：本地开发服务器或静态页面，不支持生产站",
+          "summary": "需要带热更新的本地开发服务器，或一个静态页面文件；启动前先探测常用端口。生产站点不支持：用检测器或浏览器扩展查看，绝不削弱生产环境的安全策略与浏览器安全。",
+          "level": "required",
+          "do_dont": {
+            "dont": "为了实时调字而放宽正式站的安全策略",
+            "do": "正式站只用检测器或浏览器扩展检查"
+          },
+          "source_ref": {
+            "file": "reference/live.md",
+            "lines": [
+              3,
+              8
+            ],
+            "heading": "Prerequisites"
+          }
+        },
+        {
+          "id": "r_lm2",
+          "code": "R45",
+          "title": "契约：按顺序执行，不跳步不乱序",
+          "summary": "启动、打开页面、轮询、处理生成、处理转向、接受或丢弃、中断后先查状态、退出时清理，共八步；工具自带的说明优先于本文件。",
+          "level": "required",
+          "source_ref": {
+            "file": "reference/live.md",
+            "lines": [
+              9,
+              29
+            ],
+            "heading": "The contract (read once)"
+          }
+        },
+        {
+          "id": "r_lm3",
+          "code": "R46",
+          "title": "轮询循环：按事件类型分发",
+          "summary": "生成、转向、接受、丢弃、预取、手动编辑应用、变体挂载失败各有处理；连续三次超时（约三十分钟无操作）就暂停，告诉用户页面仍保持实时、他们操作后再继续。",
+          "level": "required",
+          "source_ref": {
+            "file": "reference/live.md",
+            "lines": [
+              30,
+              51
+            ],
+            "heading": "Poll loop"
+          }
+        },
+        {
+          "id": "r_lm4",
+          "code": "R47",
+          "title": "启动：始终带三个固定参数",
+          "summary": "启动命令始终带「允许缺上下文」「开发地址」「自动配置」三个参数；请求指向单体仓库里的某个文件、路由或应用时，推断出具体路径并指定目标。设计文档在视觉决定上优先，产品文档在持久的产品与声音上优先，界面简报在本界面的策略上优先。",
+          "level": "required",
+          "source_ref": {
+            "file": "reference/live.md",
+            "lines": [
+              52,
+              68
+            ],
+            "heading": "Start"
+          }
+        },
+        {
+          "id": "r_lm5",
+          "code": "R48",
+          "title": "中断后先查状态，别瞎猜",
+          "summary": "被中断时先运行状态查询或恢复命令；只有恢复命令报告没有活动会话时才直接改文件。",
+          "level": "advice",
+          "source_ref": {
+            "file": "reference/live.md",
+            "lines": [
+              69,
+              80
+            ],
+            "heading": "Recovery commands"
+          }
+        },
+        {
+          "id": "r_lm6",
+          "code": "R49",
+          "title": "生成事件：先读截图，再包元素",
+          "summary": "只在点「开始」前有批注时才读截图；没有截图时绝不自己截屏，以免被现有布局带偏。包裹元素时复用工具备好的脚手架，参数分开传。",
+          "level": "required",
+          "source_ref": {
+            "file": "reference/live.md",
+            "lines": [
+              81,
+              127
+            ],
+            "heading": "Handle `generate`"
+          }
+        },
+        {
+          "id": "r_lm7",
+          "code": "R50",
+          "title": "读该动作的参考，再按四个阶段规划三个变体",
+          "summary": "先提取识别（不可跳过），再选模式（默认保留识别，约九成情况；只有本次请求明确要求重做才偏离），然后让每个变体押在不同的主轴上，最后做眯眼测试。",
+          "level": "required",
+          "source_ref": {
+            "file": "reference/live.md",
+            "lines": [
+              128,
+              157
+            ]
+          }
+        },
+        {
+          "id": "r_lm8",
+          "code": "R51",
+          "title": "排版动作在实时模式里的变化轴",
+          "summary": "偏离模式下换字体配对和字阶比例；默认模式保留字体，只变字阶比例、大小写和字重。",
+          "level": "advice",
+          "source_ref": {
+            "file": "reference/live.md",
+            "lines": [
+              156,
+              156
+            ]
+          }
+        },
+        {
+          "id": "r_lm9",
+          "code": "R52",
+          "title": "一次编辑交付三个完整变体并回复完成",
+          "summary": "自由提示词限制方向，所有变体都要遵守；写完整的页面替换（不是只补样式）并在一次编辑里写入；参数每个变体零到四个、上限四个；回复完成后立即轮询。开始生成后失败，用错误回复重置工具条。",
+          "level": "required",
+          "source_ref": {
+            "file": "reference/live.md",
+            "lines": [
+              158,
+              194
+            ]
+          }
+        },
+        {
+          "id": "r_lm10",
+          "code": "R53",
+          "title": "回退：自己找真正的源码",
+          "summary": "包裹命令返回需要代理驱动时，在被服务的文件里先给出预览，接受时再把选中的变体写回真正的源码，并清掉临时包裹。",
+          "level": "required",
+          "source_ref": {
+            "file": "reference/live.md",
+            "lines": [
+              195,
+              202
+            ],
+            "heading": "Handle fallback"
+          }
+        },
+        {
+          "id": "r_lm11",
+          "code": "R54",
+          "title": "接受后可能要「碳化」",
+          "summary": "接受事件若要求碳化，必须在轮询前同步完成五步：定位、把样式移到该元素的样式表、烘焙参数与选择器、拆掉变体外壳、删除残留；完成后再确认。丢弃事件通常只需继续轮询。",
+          "level": "required",
+          "source_ref": {
+            "file": "reference/live.md",
+            "lines": [
+              203,
+              229
+            ]
+          }
+        },
+        {
+          "id": "r_lm12",
+          "code": "R55",
+          "title": "转向、预取、手动编辑各有固定处理",
+          "summary": "转向：检查文件、修改或用文字回复；预取：每条路由首次选中时触发一次，解析到源文件、有把握就先读；手动编辑：用户已点应用，只能由本线程应用，只改项目根内的文件。",
+          "level": "required",
+          "source_ref": {
+            "file": "reference/live.md",
+            "lines": [
+              230,
+              249
+            ]
+          }
+        },
+        {
+          "id": "r_lm13",
+          "code": "R56",
+          "title": "退出与清理",
+          "summary": "用户说停、关标签页（一分钟后）或点退出时结束；停掉后台轮询，停止实时服务，清理残留的变体与碳化标记块，按进程号停掉会话启动的开发服务器。",
+          "level": "required",
+          "source_ref": {
+            "file": "reference/live.md",
+            "lines": [
+              250,
+              261
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "new_work",
+      "group_title": "转交：新视觉作品流程",
+      "short_title": "新作品",
+      "items": [
+        {
+          "id": "r_n1",
+          "code": "R57",
+          "title": "第一步：先确认已经成立的事实",
+          "summary": "读设计文档、代表性代码、令牌、组件与资源；分清是重做、沿袭既定世界、品牌不完整、预置世界、请求点名世界，还是没有视觉依据。既定界面里的局部添加沿袭该界面，绝不把局部添加变成新识别练习。",
+          "level": "required",
+          "source_ref": {
+            "file": "reference/new-work.md",
+            "lines": [
+              5,
+              17
+            ],
+            "heading": "1. Decide what is already true"
+          }
+        },
+        {
+          "id": "r_n2",
+          "code": "R58",
+          "title": "第二步：问什么会改变这项工作",
+          "summary": "实现前用结构化提问工具问两三个相关问题；不问已经定下的事实，也不问具体数值或现成的审美路线。",
+          "level": "required",
+          "source_ref": {
+            "file": "reference/new-work.md",
+            "lines": [
+              18,
+              28
+            ],
+            "heading": "2. Ask what will change the work"
+          }
+        },
+        {
+          "id": "r_n3",
+          "code": "R59",
+          "title": "第三步：选择合适剂量的发明",
+          "summary": "扩展既有界面就沿袭它的世界与构图；在既定世界里建整面新界面，保持视觉系统不变、从内容推导五到七个结构；新建或替换视觉世界则读专门的世界参考。",
+          "level": "advice",
+          "source_ref": {
+            "file": "reference/new-work.md",
+            "lines": [
+              29,
+              60
+            ],
+            "heading": "3. Choose the right amount of invention"
+          }
+        },
+        {
+          "id": "r_n4",
+          "code": "R60",
+          "title": "第四步：先定色彩策略再选颜色，字体像从主题世界里挑物件",
+          "summary": "四档色彩策略（克制、投入、全色板、浸染）；操作与阅读界面适合系统字体和任劳任怨的界面字体，说服与体验界面要有观点的字体，并点名了一批因常见而等于停止观察的字体。",
+          "level": "advice",
+          "source_ref": {
+            "file": "reference/new-work.md",
+            "lines": [
+              61,
+              70
+            ],
+            "heading": "4. Commit the world"
+          }
+        },
+        {
+          "id": "r_n5",
+          "code": "R61",
+          "title": "第五步：把方向记录成契约",
+          "summary": "在相关界面简报里写下六个短块（论点、自有世界、故事、首屏、形式、收尾）；任何一块读起来像情绪，方向就还没定。绝不把方向契约复制进交付给浏览器的任何产物。",
+          "level": "required",
+          "source_ref": {
+            "file": "reference/new-work.md",
+            "lines": [
+              71,
+              98
+            ],
+            "heading": "5. Record the decision"
+          }
+        },
+        {
+          "id": "r_n6",
+          "code": "R62",
+          "title": "第六步：全力以赴地构建",
+          "summary": "按指定的方向构建，而不是更保险的解读；首屏是论点而不是页头；证明而非声称；自己创作素材。",
+          "level": "required",
+          "source_ref": {
+            "file": "reference/new-work.md",
+            "lines": [
+              99,
+              119
+            ],
+            "heading": "6. Build with full commitment"
+          }
+        },
+        {
+          "id": "r_n7",
+          "code": "R63",
+          "title": "第七步：检查并收尾",
+          "summary": "每个断点截图自检、交互界面走遍各状态；交给全新的收尾评审代理，按它给出的处置词（重拍、重建、交付、修复）行事；最后由文档代理更新设计文档。",
+          "level": "required",
+          "source_ref": {
+            "file": "reference/new-work.md",
+            "lines": [
+              120,
+              158
+            ],
+            "heading": "7. Inspect and finish"
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "ios_ref",
+      "group_title": "原生参考 · iOS",
+      "short_title": "iOS",
+      "items": [
+        {
+          "id": "r_i1",
+          "code": "R64",
+          "title": "iOS：像不像一个原生 iPhone 应用",
+          "summary": "破绽是「从网站移植过来的」：重造的导航栏、自定义返回手势、网页形状的按钮、依赖悬停的提示。默认用平台组件，只在用户会感谢你的理由下偏离。",
+          "level": "advice",
+          "source_ref": {
+            "file": "reference/ios.md",
+            "lines": [
+              5,
+              10
+            ],
+            "heading": "The iOS slop test"
+          }
+        },
+        {
+          "id": "r_i2",
+          "code": "R65",
+          "title": "iOS：安全区、系统导航与大标题",
+          "summary": "在安全区内布局，不把控件放到刘海和底部横条下面；2 到 5 个顶级分区用标签栏、层级用导航栈、独立任务用表单；左缘右滑返回不能禁用；顶级屏幕用大标题，滚动时收成行内。",
+          "level": "required",
+          "source_ref": {
+            "file": "reference/ios.md",
+            "lines": [
+              11,
+              17
+            ],
+            "heading": "Layout & structure"
+          }
+        },
+        {
+          "id": "r_i3",
+          "code": "R66",
+          "title": "iOS：可点目标不小于 44×44 磅",
+          "summary": "每个可点控件至少 44×44 磅，相邻目标之间留出余地。",
+          "level": "required",
+          "source_ref": {
+            "file": "reference/ios.md",
+            "lines": [
+              18,
+              21
+            ],
+            "heading": "Touch targets"
+          }
+        },
+        {
+          "id": "r_i4",
+          "code": "R67",
+          "title": "iOS：动态字体与系统字体承载界面",
+          "summary": "使用系统文字样式（大标题到脚注），不写死磅值；正文、标签和控件留在系统字体上，品牌字体只出现在展示时刻；11 磅下限，正文 17 磅。",
+          "level": "required",
+          "do_dont": {
+            "dont": "写死 15pt 的标签字号",
+            "do": "用系统文字样式，跟随用户的阅读大小"
+          },
+          "source_ref": {
+            "file": "reference/ios.md",
+            "lines": [
+              22,
+              27
+            ],
+            "heading": "Typography"
+          }
+        },
+        {
+          "id": "r_i5",
+          "code": "R68",
+          "title": "iOS：语义系统色与系统材质",
+          "summary": "用语义系统色（自动适配深色与增强对比）；深色模式是一等外观；一种着色驱动交互元素；模糊与半透明用系统材质。",
+          "level": "advice",
+          "source_ref": {
+            "file": "reference/ios.md",
+            "lines": [
+              28,
+              34
+            ],
+            "heading": "Color & materials"
+          }
+        },
+        {
+          "id": "r_i6",
+          "code": "R69",
+          "title": "iOS：平台控件、系统符号与系统转场",
+          "summary": "开关、分段控件、选择器等用平台的；图标用系统符号；模态要有意；转场用系统的，尊重「减弱动态效果」。",
+          "level": "advice",
+          "source_ref": {
+            "file": "reference/ios.md",
+            "lines": [
+              35,
+              46
+            ]
+          }
+        },
+        {
+          "id": "r_i7",
+          "code": "R70",
+          "title": "iOS：截图来自模拟器，深色与动态字体要进检查",
+          "summary": "构建运行后用模拟器截图，绝不用浏览器；切到深色外观并在大号动态字体下检查截断；说明证据来自模拟器还是真机。",
+          "level": "required",
+          "source_ref": {
+            "file": "reference/ios.md",
+            "lines": [
+              47,
+              52
+            ],
+            "heading": "Verifying the build"
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "android_ref",
+      "group_title": "原生参考 · Android",
+      "short_title": "Android",
+      "items": [
+        {
+          "id": "r_d1",
+          "code": "R71",
+          "title": "Android：Material 3 是规则手册",
+          "summary": "最常见的破绽是穿着 Android 皮的 iOS 应用；Material 3 管结构、导航与交互，品牌通过它的主题（色彩角色、字阶、形状、动效）表达。",
+          "level": "advice",
+          "source_ref": {
+            "file": "reference/android.md",
+            "lines": [
+              5,
+              10
+            ],
+            "heading": "The Android slop test"
+          }
+        },
+        {
+          "id": "r_d2",
+          "code": "R72",
+          "title": "Android：导航随尺寸变化，系统返回始终可用",
+          "summary": "紧凑宽度用底部导航栏（3 到 5 个目的地），展开宽度用导航轨或抽屉；尊重预测性返回手势；全面屏要处理窗口内边距。",
+          "level": "required",
+          "source_ref": {
+            "file": "reference/android.md",
+            "lines": [
+              11,
+              17
+            ],
+            "heading": "Layout & structure"
+          }
+        },
+        {
+          "id": "r_d3",
+          "code": "R73",
+          "title": "Android：可点目标不小于 48×48dp，间距至少 8dp",
+          "summary": "每个可点目标至少 48×48dp，彼此至少间隔 8dp。",
+          "level": "required",
+          "source_ref": {
+            "file": "reference/android.md",
+            "lines": [
+              18,
+              21
+            ],
+            "heading": "Touch targets"
+          }
+        },
+        {
+          "id": "r_d4",
+          "code": "R74",
+          "title": "Android：Material 字阶、系统字体与 sp 单位",
+          "summary": "展示、标题、标题行、正文、标签各分大中小三档；把文字映射到角色，绝不逐屏手挑字号；系统字体是 Roboto，品牌字体通过字阶接入；用 sp 单位，不用固定像素。",
+          "level": "required",
+          "do_dont": {
+            "dont": "每屏手写像素字号",
+            "do": "映射到 Material 字阶角色，用 sp 单位"
+          },
+          "source_ref": {
+            "file": "reference/android.md",
+            "lines": [
+              22,
+              27
+            ],
+            "heading": "Typography"
+          }
+        },
+        {
+          "id": "r_d5",
+          "code": "R75",
+          "title": "Android：Material 色彩角色与动态色",
+          "summary": "用色彩角色令牌（自动适配明暗与对比变体）；Android 12 以上可用动态色；深色主题是一等方案；用色调高度表达层级。",
+          "level": "advice",
+          "source_ref": {
+            "file": "reference/android.md",
+            "lines": [
+              28,
+              34
+            ],
+            "heading": "Color & theming"
+          }
+        },
+        {
+          "id": "r_d6",
+          "code": "R76",
+          "title": "Android：Material 组件与动效",
+          "summary": "按钮、悬浮操作按钮、开关、芯片、短提示、底部表单、对话框都用 Material 的；一个悬浮按钮一个主动作；短暂反馈用短提示条；遵循系统的「移除动画」设置。",
+          "level": "advice",
+          "source_ref": {
+            "file": "reference/android.md",
+            "lines": [
+              35,
+              41
+            ],
+            "heading": "Components & motion"
+          }
+        },
+        {
+          "id": "r_d7",
+          "code": "R77",
+          "title": "Android：截图来自模拟器或真机，深色与字体缩放要进检查",
+          "summary": "构建安装后用设备命令截图；切到深色主题、把字体缩放调到 1.3 检查被裁的标签（先读后恢复设置）；说明证据来自模拟器还是真机。",
+          "level": "required",
+          "source_ref": {
+            "file": "reference/android.md",
+            "lines": [
+              42,
+              47
+            ],
+            "heading": "Verifying the build"
+          }
+        }
+      ]
+    }
+  ],
+  "glossary": [
+    {
+      "term": "字阶",
+      "plain": "一套按角色排好的字号梯子：标题、正文、说明各有固定的一级，彼此差距明显。"
+    },
+    {
+      "term": "字族",
+      "plain": "同一个字体家族连同它的各个粗细；排版命令要求用最少的字族。"
+    },
+    {
+      "term": "行长",
+      "plain": "一行文字从左到右有多长，按能放多少个字符来算；散文正文的舒适区间是 45 到 75 个字符。"
+    },
+    {
+      "term": "行高",
+      "plain": "上一行到下一行之间的距离；行越长、字越细、底色越深，通常需要越大的行高。"
+    },
+    {
+      "term": "字距",
+      "plain": "字符之间的间隔，也叫字间距。"
+    },
+    {
+      "term": "段落节奏",
+      "plain": "段落之间怎么分界：用段间距，或者用首行缩进，二选一。"
+    },
+    {
+      "term": "令牌",
+      "plain": "给某个设计值起的名字，比如「正文」对应 17px；命名按用途，不按数值。"
+    },
+    {
+      "term": "回退字体",
+      "plain": "网页字体还没加载到或不可用时顶上去的备用字体；度量兼容指两者宽高一致，切换时版面不跳。"
+    },
+    {
+      "term": "动态字体",
+      "plain": "苹果系统让用户自己调文字大小的功能；应用要用系统文字样式才能跟着变。"
+    },
+    {
+      "term": "机械扫描",
+      "plain": "由检测脚本自动查一遍代码里机器能判断的排版问题；它没发现问题不等于排版好。"
+    },
+    {
+      "term": "实时变体模式",
+      "plain": "在浏览器里选中页面元素、挑一个设计动作，AI 生成几个变体即时替换显示供你挑选的工作方式。"
+    },
+    {
+      "term": "访客模式",
+      "plain": "impeccable 给界面分的四种使用情境：说服、体验、操作、阅读；不同情境下排版的侧重不同。"
+    },
+    {
+      "term": "变体",
+      "plain": "同一个元素的另一种设计版本；实时模式下一次给出三个供挑选。"
+    },
+    {
+      "term": "碳化",
+      "plain": "实时模式里把选中的变体从临时预览改写成正式源码的收尾步骤。"
+    },
+    {
+      "term": "眯眼测试",
+      "plain": "眯起眼睛只看大形：检查几个变体是不是仍像同一个品牌、主轴是否各不相同。"
+    }
+  ],
+  "env_toggles": [
+    {
+      "id": "subagent",
+      "label": "有子代理工具",
+      "default": false,
+      "hint": "有并允许时，排版评估和机械扫描各自独立运行；没有就自己按顺序做。"
+    },
+    {
+      "id": "live",
+      "label": "实时变体模式",
+      "default": false,
+      "hint": "开启后每个变体要声明参数；需要本地热更新开发服务器或静态页面。"
+    }
+  ],
+  "disclosure": {
+    "live_case_status": "optional_attached",
+    "simulated_capabilities": [
+      {
+        "item": "实时变体模式开关",
+        "note": "开关打开后，「理顺文章页的排版」的回放多出「实时模式参数」一步（声明比例等参数）；页面没有真的进入实时模式。真实模式需要本地热更新开发服务器或静态页面与 impeccable 的实时命令。"
+      },
+      {
+        "item": "子代理开关",
+        "note": "只改变「机械扫描」一步的文字说明；页面没有真的派出子代理。"
+      }
+    ],
+    "omitted_interactive_demos": [
+      {
+        "item": "实时变体模式的完整事件循环（生成、接受、丢弃、转向、预取、手动编辑）",
+        "where_documented": "规则册 · 实时变体模式协议"
+      },
+      {
+        "item": "转交「新视觉作品」流程后的七个步骤",
+        "where_documented": "规则册 · 转交：新视觉作品流程"
+      },
+      {
+        "item": "Android 原生应用路径（与 iOS 场景同构）",
+        "where_documented": "规则册 · 原生参考 · Android"
+      },
+      {
+        "item": "断行里有意为之的不均匀换行",
+        "where_documented": "规则册 · 断行"
+      }
+    ],
+    "imported_from": {
+      "source": "design",
+      "skill_id": "pbakaus-impeccable-typeset",
+      "group": "typecolor",
+      "note": "本页原文条由目标技能目录的 SKILL.md 渲染而来（用于展示而非行级溯源）；design 的 skills.sh 缓存（抓取于 2026-12-08）未用于原文条。flow/catalog 依据目标目录的文件整理。"
+    }
+  },
+  "audit": {
+    "files": [
+      {
+        "path": "reference/android.md",
+        "role": "reference",
+        "bytes": 4203,
+        "tokens": 1050,
+        "line_count": 47
+      },
+      {
+        "path": "reference/ios.md",
+        "role": "reference",
+        "bytes": 3812,
+        "tokens": 953,
+        "line_count": 52
+      },
+      {
+        "path": "reference/live.md",
+        "role": "reference",
+        "bytes": 24100,
+        "tokens": 6020,
+        "line_count": 261
+      },
+      {
+        "path": "reference/new-work.md",
+        "role": "reference",
+        "bytes": 23584,
+        "tokens": 5896,
+        "line_count": 158
+      },
+      {
+        "path": "SKILL.md",
+        "role": "entry",
+        "bytes": 7375,
+        "tokens": 1842,
+        "line_count": 102
+      }
+    ]
+  },
+  "related": [
+    {
+      "id": "pbakaus-impeccable-impeccable",
+      "name": "impeccable 技能",
+      "note": "本命令已并入 impeccable 技能、作为它的一个命令提供：skills.sh 上的旧页面与站点上的旧安装命令可能已经装不到，正确用法是安装 impeccable 后以 /impeccable typeset 命令形式调用。",
+      "href": "https://github.com/pbakaus/impeccable"
+    },
+    "pbakaus/impeccable",
+    {
+      "id": "pbakaus-impeccable-polish",
+      "name": "润色命令 polish",
+      "note": "排版层级成立后交接给它，继续打磨细节。"
+    },
+    {
+      "id": "pbakaus-impeccable-colorize",
+      "name": "配色命令 colorize",
+      "note": "只改颜色的请求归它；同属 impeccable 的命令。"
+    }
+  ],
+  "forks": [],
+  "design_guide": {
+    "lead": "按五个维度给现有排版体检，立一套带语义名的字阶，再逐项用计算值核验",
+    "how_it_works": [
+      "强制前置：先调用 /frontend-design 技能并遵循其 Context Gathering Protocol；还没有设计上下文时必须先运行 /teach-impeccable，再开始排版工作。",
+      "按五个维度评估现有排版：字体选择（是否用了看不见的默认值、是否符合品牌个性、是否超过 2–3 族）、层级（相邻字号是否太近、字重对比是否够）、字号与字阶（有没有成比例的 modular scale、正文是否 ≥16px）、可读性（行长 45–75 字符、行高与对比度）、一致性（同类元素同样式、字重与字距是否有意设置）。",
+      "制定系统方案并改进：确立约 5 级、固定倍率（1.25/1.333/1.5）的字阶；正文固定 rem、标题可用 clamp() 流式；max-width 用 ch 限行长；行高标题 1.1–1.2、正文 1.5–1.7，暗底文字再加一点；细节上用 tabular-nums、按字号设字距、语义令牌名、font-kerning: normal。",
+      "遵守 NEVER 红线：不超过 2–3 个字体族、不随意选尺寸、正文不低于 16px、装饰字体不当正文、不禁用浏览器缩放、字号不用 px、默认不选 Inter/Roboto/Open Sans、不配两个相似的无衬线。",
+      "完成后按六个维度验证（层级能否一眼分辨、长文是否舒适、同类是否一致、有无个性、字体加载是否高效、对比度与 200% 缩放是否达标）。"
+    ],
+    "deps": "依赖：frontend-design 技能（前置，含 Context Gathering Protocol）与 /teach-impeccable（无设计上下文时必须先跑）；无外部 API、无 MCP；web 字体可选（建议 woff2 + font-display: swap + 度量匹配回退）。",
+    "when_to_use": [
+      "文字看起来「挤」或「散」",
+      "中英混排不协调"
+    ],
+    "not_for": [
+      "与文字排版无关的界面问题（配色、布局、动效）——这个技能的全部内容都围绕字体、层级、字号、字重与可读性",
+      "不允许建立设计上下文的一次性零散改动——MANDATORY PREPARATION 要求先跑 /teach-impeccable，跳过前置即违反技能流程"
+    ],
+    "quotes": [
+      "Assess and improve typography that feels generic, inconsistent, or poorly structured — turning default-looking text into intentional, well-crafted type.",
+      "Good typography is invisible; bad typography is distracting."
+    ]
+  },
+  "doc": {
+    "title": "typeset",
+    "description": "Improves typography by fixing font choices, hierarchy, sizing, weight, and readability so text feels intentional. Use when the user mentions fonts, type, readability, text hierarchy, sizing looks off, or wants more polished, intentional typography.",
+    "fetched_at": "",
+    "html": "<p>Typography carries information, hierarchy, and voice. Improve it inside the established visual world; do not replace the identity unless the user asked to.</p>\n<hr>\n<h2>Visitor mode</h2>\n<ul>\n<li><strong>Persuade + Experience:</strong> display type may carry the voice. Use decisive contrast and responsive scale when the composition benefits.</li>\n<li><strong>Operate + Read:</strong> stability, scanability, and measure come first. A single well-tuned family and fixed role scale are often right.</li>\n<li><strong>Native:</strong> follow ios.md (reference/ios.md) or android.md (reference/android.md), including platform scaling and accessibility behavior.</li>\n</ul>\n<p>If typography replacement would create a new identity, route through new-work.md (reference/new-work.md) and update DESIGN.md. Otherwise preserve confirmed families and improve their use.</p>\n<h2>Two isolated assessments</h2>\n<p>When a sub-agent tool is available and permitted, run these independently; otherwise run them yourself in this order. Do not let detector findings anchor the design assessment.</p>\n<ol>\n<li><strong>Typographic assessment:</strong> inspect representative pages and styles. Answer every question below with a file, selector, or computed value:\n<ul>\n<li><strong>Authority and fit:</strong> Which faces, weights, and roles are established? Do they fit the product and selected world, or are they unexamined defaults? Is every family necessary?</li>\n<li><strong>Hierarchy:</strong> Can heading, body, label, metadata, and data roles be distinguished at a glance? Are adjacent sizes or weights too close to carry different jobs?</li>\n<li><strong>Scale and consistency:</strong> Is there a deliberate role scale, or a collection of arbitrary values? Do repeated roles stay identical across screens and states?</li>\n<li><strong>Reading:</strong> Does body copy stay within a comfortable 45–75 character measure? Are line height, paragraph rhythm, contrast, and tracking tuned to the actual face, width, language, and surface?</li>\n<li><strong>Stress:</strong> What happens with long headings, localization expansion, zoom, narrow containers, missing weights, and font fallback?</li>\n<li><strong>Delivery:</strong> Are only used assets loaded? Do fallback metrics, loading strategy, and variable-font settings avoid invisible text and disruptive reflow?</li>\n</ul></li>\n<li><strong>Mechanical scan:</strong> run:</li>\n</ol>\n<pre><code class=\"language-bash\">&quot;&lt;skill-base-dir&gt;/scripts/impeccable&quot; detect --json --scope type [target files or dirs, each single-quoted]</code></pre>\n<p>Also inspect dynamic or arbitrary font values the detector cannot interpret. Synthesize both assessments before editing, noting what each caught alone. A clean scan is a floor, not proof of good typography.</p>\n<h2>Set the system</h2>\n<p>Before editing, state:</p>\n<ul>\n<li>the roles the interface needs;</li>\n<li>the intended contrast between those roles;</li>\n<li>the reading measure and density;</li>\n<li>which existing faces and weights are authoritative;</li>\n<li>any performance, localization, or accessibility constraints.</li>\n</ul>\n<p>Use the fewest roles and families that make the hierarchy unmistakable. Combine size, weight, space, and tone deliberately instead of asking size alone to do all the work. Role names and tokens should describe purpose rather than values.</p>\n<h2>Apply</h2>\n<ul>\n<li>Keep body copy comfortably readable and zoomable. Use 1rem / 16px as the ordinary web body floor unless a dense role, platform convention, or user setting justifies otherwise.</li>\n<li>Keep prose in the 45–75ch range. Tune line height inversely with measure: wider lines generally need more leading.</li>\n<li>Compensate light text on dark surfaces on all three perceptual axes: slightly more line height, a touch more tracking, and one step more weight when the face needs it.</li>\n<li>Tune line height to the face, width, language, and contrast, not a universal ratio.</li>\n<li>Keep repeated roles consistent across screens and states.</li>\n<li>Use numeric, tabular, code, and label features when their content benefits.</li>\n<li>Load only used font assets and weights. Provide metric-compatible fallbacks and avoid blocking text.</li>\n<li>Let marketing display type respond to available space when useful; keep dense product and reading surfaces spatially predictable.</li>\n<li>Preserve browser zoom, user font settings, Dynamic Type, and platform text scaling.</li>\n<li>Use paragraph spacing or first-line indentation as the primary paragraph rhythm; combining both usually double-marks the boundary.</li>\n</ul>\n<p>Do not make type decorative at the expense of comprehension, or introduce a second family without a clear role it alone can perform.</p>\n<h2>Line breaks</h2>\n<p>After Matthew Butterick&#39;s <em>Practical Typography</em>, paraphrased; where his numbers differ from these, these stand.</p>\n<ul>\n<li>Set <code>text-wrap: balance</code> on headings and short centered blocks, and <code>text-wrap: pretty</code> on body copy. Both are progressive: a browser that ignores them keeps its default wrap.</li>\n<li><code>pretty</code> pulls a word down beside a lone last word. It does not fill the last line, and a two-word tail is fine.</li>\n<li>In a column too narrow for either to help, edit the copy or widen the column.</li>\n<li>Break a heading by hand only between phrases, and check the break at every width the heading renders at. A hard break that lands mid-line on a phone is worse than the default wrap.</li>\n<li>An uneven break can carry meaning: a headline that lands on one word for weight, a poster line, a pull quote. Make it deliberate with a hard break or a wrap set on that element, and keep it rare. The detector&#39;s <code>straggler</code> and <code>unbalanced-heading</code> findings are advisory for this reason; say which breaks are intended.</li>\n</ul>\n<h2>Optical alignment</h2>\n<ul>\n<li>Put <code>text-box: trim-both cap alphabetic</code> on the label element, not the flex container. On an <code>inline-flex</code> button the text is an anonymous flex item, and trim on the button never reaches it. Wrap the label in a <code>&lt;span&gt;</code> with <code>display: block</code> and trim that.</li>\n<li>For a trimmed label&#39;s fallback face, set <code>size-adjust</code> in the fallback <code>@font-face</code> to the web font&#39;s cap height over the fallback&#39;s, both per em. <code>ascent-override</code>, <code>descent-override</code> and <code>line-gap-override</code> change only what trim removes.</li>\n<li>Judge the rendered component: centered caps are not a centered word. Most of a mixed-case label sits in the x-height, whose center is below the cap center, so a trimmed label can still look low. Check real labels at every size the control ships.</li>\n</ul>\n<h2>Verify</h2>\n<ul>\n<li>Primary, secondary, body, and metadata roles are recognizable without reading the copy.</li>\n<li>Long text remains comfortable across relevant widths and languages.</li>\n<li>The typography belongs to the product and its established world.</li>\n<li>Loading does not create disruptive reflow or invisible text.</li>\n<li>Zoom, text scaling, focus, contrast, and reduced viewport paths remain usable.</li>\n<li>The final mechanical scan has no unexplained findings.</li>\n</ul>\n<p>Answer each item with rendered or source evidence, then rerun the scan. Do not substitute a bare “yes” for verification.</p>\n<p>When the hierarchy holds, hand off to <code>/impeccable polish</code>.</p>\n<h2>Live-mode signature params</h2>\n<p>Every variant declares a coarse <code>scale</code> parameter and authors its type ramp against <code>var(--p-scale, 1)</code>.</p>\n<pre><code class=\"language-json\">{&quot;id&quot;:&quot;scale&quot;,&quot;kind&quot;:&quot;range&quot;,&quot;min&quot;:0.85,&quot;max&quot;:1.3,&quot;step&quot;:0.05,&quot;default&quot;:1,&quot;label&quot;:&quot;Scale&quot;}</code></pre>\n<p>Add at most one pairing or weight parameter when it represents a real system choice. Follow live.md (reference/live.md)&#39;s parameter contract.</p>"
+  }
+}

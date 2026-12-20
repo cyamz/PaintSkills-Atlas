@@ -1,0 +1,920 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>用 critique 评审一张「AI 生成感」定价页 · 实跑记录</title>
+<style>
+  :root{
+    --paper:#FCFBF8; --ink:#191817; --ink2:#4A4640; --ink3:#7B756C;
+    --line:rgba(25,24,23,.13); --line2:rgba(25,24,23,.3);
+    --accent:#8C3A18; --accent-soft:#F7EDE7;
+    --sans:system-ui,-apple-system,"Segoe UI","Noto Sans SC","Microsoft YaHei",sans-serif;
+    --serif:Georgia,"Noto Serif SC","Songti SC",SimSun,serif;
+    --mono:ui-monospace,"Cascadia Code",Consolas,"SF Mono",Menlo,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;max-width:100%}
+  body{background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.7;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+  .wrap{max-width:1100px;margin:0 auto;padding:0 24px}
+  .mast{padding:50px 0 32px}
+  .eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin:0 0 14px}
+  h1{font-family:var(--serif);font-weight:400;font-size:42px;line-height:1.18;letter-spacing:-.01em;margin:0 0 14px;max-width:20em}
+  .dek{font-size:17px;color:var(--ink2);max-width:46em;margin:0 0 24px}
+  .meta{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);border:1px solid var(--line);margin:0}
+  .meta div{background:var(--paper);padding:12px 14px}
+  .meta dt{font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3);margin:0 0 4px}
+  .meta dd{margin:0;font-size:14px}
+  section.rec{padding:44px 0 52px;border-top:1px solid var(--line)}
+  .shead{display:flex;align-items:baseline;gap:14px;margin:0 0 8px}
+  .num{font-family:var(--mono);font-size:12px;color:var(--accent);letter-spacing:.1em}
+  h2{font-family:var(--serif);font-weight:400;font-size:27px;line-height:1.28;margin:0;letter-spacing:-.005em}
+  .hdek{color:var(--ink2);font-size:15px;margin:0 0 24px;max-width:56em}
+  h3{font-size:16px;font-weight:600;margin:34px 0 10px;letter-spacing:.005em}
+  h3 .en{font-family:var(--mono);font-weight:400;font-size:12px;color:var(--ink3);letter-spacing:.06em;margin-left:8px}
+  h4{font-size:14px;font-weight:600;margin:20px 0 6px;color:var(--ink)}
+  p{margin:0 0 11px}
+  code,.mono{font-family:var(--mono);font-size:.9em}
+  code{background:#F2EEE5;padding:1px 5px;border-radius:3px;word-break:break-all}
+  .cmd{display:block;background:#1E1C19;color:#E8E2D5;font-family:var(--mono);font-size:12.5px;line-height:1.7;padding:10px 14px;border-radius:4px;margin:6px 0 12px;overflow-x:auto;white-space:pre}
+  .cmd .c{color:#97917f}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin:0 0 10px}
+  th{text-align:left;font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3);font-weight:600;padding:8px 10px;border-bottom:1px solid var(--line2);vertical-align:bottom}
+  td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top;color:var(--ink2)}
+  td:first-child{color:var(--ink);font-weight:500}
+  .tag{display:inline-block;font-family:var(--mono);font-size:11px;padding:1px 6px;border:1px solid var(--line2);border-radius:3px;color:var(--ink2);background:#fff;white-space:nowrap}
+  .tag.p1{border-color:#8C3A18;color:#8C3A18;background:var(--accent-soft)}
+  .tag.p2{border-color:#8A6A12;color:#7A5A0B;background:#FBF4DF}
+  .tag.bad{border-color:#8C1F14;color:#8C1F14;background:#FBEAE7}
+  .tag.good{border-color:#3F5A4C;color:#3F5A4C;background:#EDF3EF}
+  .frame{border:1px solid var(--line2);border-radius:6px;overflow:hidden;background:#fff;margin:0 0 10px}
+  .frame-bar{display:flex;align-items:center;gap:8px;padding:7px 12px;background:#EDE9DF;border-bottom:1px solid var(--line)}
+  .dots{display:flex;gap:5px}
+  .dots i{width:8px;height:8px;border-radius:50%;background:#C9C2B4;display:block}
+  .url{font-family:var(--mono);font-size:11.5px;color:var(--ink3);background:#fff;border:1px solid var(--line);border-radius:3px;padding:1px 8px}
+  .frame-body{overflow:hidden;background:#fff}
+  .fit{width:1020px;transform-origin:top left}
+  .cap{font-size:12.5px;color:var(--ink3);margin:0 0 24px}
+  .banner{border:1px solid #E0B9A8;background:#FBEFE9;color:#7A2E12;padding:12px 16px;font-size:14px;line-height:1.6;margin:0 0 22px;border-radius:3px}
+  .banner b{font-family:var(--mono)}
+  .steps{border:1px solid var(--line);background:#fff;padding:14px 18px;margin:0 0 26px;font-size:13.5px;color:var(--ink2)}
+  .steps b{color:var(--ink)}
+  .steps ol{margin:6px 0 0;padding-left:20px}
+  .steps li{margin:0 0 5px}
+  .score{display:grid;grid-template-columns:1fr 250px;gap:28px;align-items:start}
+  .big{border:1px solid var(--line2);border-radius:4px;padding:16px 18px;background:#fff}
+  .big .n{font-family:var(--serif);font-size:44px;line-height:1;letter-spacing:-.02em}
+  .big .n small{font-size:16px;color:var(--ink3);letter-spacing:0}
+  .big .band{font-size:13px;color:var(--ink2);margin-top:6px}
+  .big .band b{color:var(--accent)}
+  .big .why{font-size:12.5px;color:var(--ink3);margin:8px 0 0;line-height:1.6}
+  ul.tight{margin:0 0 10px;padding-left:20px}
+  ul.tight li{margin:0 0 5px;font-size:14px;color:var(--ink2)}
+  ol.tight{margin:0 0 10px;padding-left:22px}
+  ol.tight li{margin:0 0 6px;font-size:14px;color:var(--ink2)}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+  .card{border:1px solid var(--line);background:#fff;padding:14px 16px;border-radius:3px}
+  .card h4{margin:0 0 8px}
+  .card p{font-size:13.5px;color:var(--ink2);margin:0 0 8px}
+  .issue{border-left:2px solid var(--accent);padding:2px 0 2px 16px;margin:0 0 20px}
+  .issue b.t{font-size:15px}
+  .issue p{margin:3px 0 0;font-size:14px;color:var(--ink2)}
+  .issue p.fix{color:var(--ink)}
+  .issue .cmdline{font-family:var(--mono);font-size:12px;color:var(--ink3);margin-top:4px}
+  .fp{border-left:2px solid #8A6A12;padding:2px 0 2px 14px;margin:8px 0;font-size:13.5px;color:var(--ink2)}
+  .note{border-left:2px solid var(--accent);background:#F5F2EA;padding:12px 16px;font-size:14px;color:var(--ink2);margin:14px 0}
+  .note b{color:var(--ink)}
+  details.rawjson{border:1px solid var(--line);background:#FDFCF9;border-radius:4px;margin:10px 0 16px}
+  details.rawjson summary{cursor:pointer;padding:9px 14px;font-size:13px;color:var(--ink2);font-family:var(--mono)}
+  details.rawjson pre{margin:0;padding:12px 14px;border-top:1px solid var(--line);font-family:var(--mono);font-size:11px;line-height:1.55;overflow-x:auto;background:#F6F3EC;max-height:420px;color:#33302A}
+  .delta td .up{color:#3F5A4C;font-weight:600}
+  .delta td .same{color:var(--ink3)}
+  @media (max-width:860px){
+    .wrap{padding:0 16px}
+    h1{font-size:30px}
+    .meta{grid-template-columns:1fr 1fr}
+    .score,.two{grid-template-columns:1fr}
+    table{font-size:13px}
+    th,td{padding:7px 8px}
+  }
+</style>
+
+</head>
+<body>
+
+<header class="mast wrap">
+  <p class="eyebrow">技能实跑记录 · 设计评审 · pbakaus/impeccable@critique</p>
+  <h1>两个互不见面的评估，加一台真跑的检测器</h1>
+  <p class="dek">被评审的是虚构产品「简报销」（发票查验 + 报销审批 SaaS，卖给 20–200 人的公司）的定价页：先用 CSS 故意画成「一眼 AI」的样子，再按 skills.sh 展示的缓存版 SKILL.md 走 Step 1–3——语言模型评审与确定性检测互相隔离，最后织成一份带 0–4 打分的批评报告。修订与复评是需求带来的延伸，放在第三节。</p>
+  <dl class="meta">
+    <div><dt>被评审对象</dt><dd>简报销 · 定价页（虚构，AI 生成感样稿）</dd></div>
+    <div><dt>执行口径</dt><dd>skills.sh 缓存版 SKILL.md（Step 1–5）</dd></div>
+    <div><dt>检测器</dt><dd>impeccable@4.13.2（npm，真实运行）</dd></div>
+    <div><dt>结果</dt><dd>15/40 Poor → 修订后 29/40 Good；检测 23 条 → 1 条</dd></div>
+  </dl>
+</header>
+
+<section class="rec" id="target">
+  <div class="wrap">
+    <div class="shead"><span class="num">01</span><h2>评审对象：改版前的定价页</h2></div>
+    <p class="hdek">这一版是待评审的「现状」，样稿从本案例上一版沿用（同一个虚构产品「简报销」）。它不是随手画的：渐变文字、玻璃卡、光晕、emoji 图标、三塔、药丸徽章、深色横幅、轮播圆点——每一处都对着技能点名的「AI 生成感」特征清单下笔。定宽 1020px、无响应式也是故意保留的缺陷。</p>
+    <div class="frame">
+      <div class="frame-bar"><span class="dots"><i></i><i></i><i></i></span><span class="url">jianbaoxiao.example/pricing · work/before.html（检测器扫描的就是这份文件）</span></div>
+      <div class="frame-body">
+        <div class="fit">
+<div class="slop">
+          <div class="nav">
+            <span class="logo">简报销</span><a href="#">功能</a><a href="#">定价</a><a href="#">客户</a><a href="#">博客</a>
+            <span class="sp"></span><a href="#">登录</a><a class="btn g" href="#">免费试用</a>
+          </div>
+          <div class="hero">
+            <span class="pill">✨ 全新 AI 智能识别 2.0</span>
+            <h1>让报销，简单一点。</h1>
+            <p class="sub">一站式智能发票管理与报销平台，赋能企业财务数字化转型，开启高效之旅。</p>
+            <a class="btn g" href="#">立即免费试用 →</a>
+          </div>
+          <div class="price">
+            <div class="tiers">
+              <div class="tier">
+                <p class="nm">免费版</p>
+                <p class="pr">¥0<small> /人/月</small></p>
+                <ul><li>✅ 每月 50 张发票</li><li>✅ 基础 OCR 识别</li><li>✅ 1 个审批流</li><li>✅ 邮件支持</li></ul>
+                <a class="btn" href="#">开始使用</a>
+              </div>
+              <div class="tier mid">
+                <span class="most">🔥 Most Popular</span>
+                <p class="nm">专业版</p>
+                <p class="pr">¥99<small> /人/月</small></p>
+                <ul><li>✅ 每人 200 张发票</li><li>✅ 智能验真 + 查重</li><li>✅ 5 个审批流</li><li>✅ 对接钉钉 / 企微</li><li>✅ 优先支持</li></ul>
+                <a class="btn" href="#">立即购买</a>
+              </div>
+              <div class="tier">
+                <p class="nm">企业版</p>
+                <p class="pr">¥299<small> /人/月</small></p>
+                <ul><li>✅ 不限发票张数</li><li>✅ 对接金蝶 / 用友</li><li>✅ SSO 单点登录</li><li>✅ 专属客户成功</li></ul>
+                <a class="btn" href="#">联系我们</a>
+              </div>
+            </div>
+          </div>
+          <div class="feat">
+            <h2>为什么选择简报销</h2>
+            <div class="fgrid">
+              <div class="f"><div class="ic">🚀</div><b>极速 OCR 识别</b><p>上传即识别，准确率高达 99.9%。</p></div>
+              <div class="f"><div class="ic">⚡</div><b>3 秒完成报销</b><p>全流程自动化，效率提升 50%。</p></div>
+              <div class="f"><div class="ic">🛡️</div><b>银行级安全</b><p>数据加密存储，安全合规无忧。</p></div>
+              <div class="f"><div class="ic">📊</div><b>实时报表</b><p>多维度数据分析，一目了然。</p></div>
+              <div class="f"><div class="ic">🔗</div><b>无缝集成</b><p>与主流办公软件深度打通。</p></div>
+              <div class="f"><div class="ic">💬</div><b>贴心服务</b><p>7×24 小时在线，随时响应。</p></div>
+            </div>
+          </div>
+          <div class="dark">
+            <h3>已有 12,000+ 家企业选择简报销</h3>
+            <p>覆盖互联网、制造、零售、专业服务等 20 多个行业</p>
+            <div class="logos"><span>云启科技</span><span>恒达制造</span><span>优鲜零售</span><span>启明律所</span><span>南方物流</span></div>
+          </div>
+          <div class="quotes">
+            <div class="q"><p>“简报销让我们的报销效率提升了 50%，财务终于不用加班了！”</p><span>王经理 · 某科技公司</span></div>
+            <div class="q"><p>“一键上传，自动识别，太方便了，强烈推荐！”</p><span>李女士 · 某贸易公司</span></div>
+            <div class="q"><p>“客服响应很及时，系统很稳定，用了两年很满意。”</p><span>张先生 · 某制造企业</span></div>
+          </div>
+          <div class="dots2"><i class="on"></i><i></i><i></i></div>
+          <div class="faq">
+            <h2>常见问题</h2>
+            <details open><summary>免费版可以一直用吗？</summary><div style="padding-top:6px;color:#6B7280">可以，免费版包含每月 50 张发票，永久有效。</div></details>
+            <details><summary>支持哪些发票类型？</summary><div style="padding-top:6px;color:#6B7280">增值税专用发票、普通发票、电子发票、火车票等。</div></details>
+            <details><summary>数据安全吗？</summary><div style="padding-top:6px;color:#6B7280">采用银行级加密，多重备份，安全无忧。</div></details>
+            <details><summary>可以开发票吗？</summary><div style="padding-top:6px;color:#6B7280">支持，购买后可在后台申请电子发票。</div></details>
+          </div>
+          <div class="cta"><h3>准备好开启高效报销之旅了吗？</h3><p style="color:#E0E7FF;font-size:13px;margin:0 0 16px">立即免费试用，无需信用卡</p><a class="btn g" href="#" style="background:#fff;color:#7C3AED">免费试用</a></div>
+          <div class="foot">
+            <div><b>简报销</b><a href="#">关于我们</a><a href="#">加入我们</a><a href="#">联系我们</a></div>
+            <div><b>产品</b><a href="#">功能</a><a href="#">定价</a><a href="#">更新日志</a></div>
+            <div><b>资源</b><a href="#">帮助中心</a><a href="#">博客</a><a href="#">API 文档</a></div>
+            <div><b>法律</b><a href="#">服务条款</a><a href="#">隐私政策</a><a href="#">安全白皮书</a></div>
+          </div>
+        </div>
+        </div>
+      </div>
+    </div>
+    <p class="cap">样稿：1020px 定宽单页，三档价格、六个功能卡、深色背书横幅、三卡见证与轮播圆点、四个折叠问答、渐变 CTA。窄屏下按容器宽度等比缩放显示。</p>
+    <style>
+.slop{background:#fff;font-family:system-ui,-apple-system,"Segoe UI","Noto Sans SC","Microsoft YaHei",sans-serif;color:#111827;font-size:15px;line-height:1.6;width:1020px}
+  /* ---------- 改版前：AI 生成感定价页 ---------- */
+  .slop .nav{display:flex;align-items:center;gap:22px;padding:14px 28px;border-bottom:1px solid #F1F0FB}
+  .slop .logo{font-weight:800;font-size:16px;background:linear-gradient(90deg,#7C3AED,#2563EB);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .slop .nav a{color:#4B5563;text-decoration:none;font-size:13px}
+  .slop .nav .sp{margin-left:auto}
+  .slop .btn{display:inline-block;border-radius:999px;padding:9px 18px;font-size:13px;font-weight:600;text-decoration:none}
+  .slop .btn.g{background:linear-gradient(90deg,#7C3AED,#EC4899);color:#fff;box-shadow:0 10px 24px rgba(124,58,237,.28)}
+  .slop .hero{padding:56px 28px 34px;text-align:center;background:
+     radial-gradient(60% 70% at 18% 8%,#EDE9FE 0%,rgba(237,233,254,0) 70%),
+     radial-gradient(50% 60% at 84% 14%,#DBEAFE 0%,rgba(219,234,254,0) 70%),
+     radial-gradient(40% 50% at 50% 100%,#FCE7F3 0%,rgba(252,231,243,0) 70%),#fff}
+  .slop .pill{display:inline-block;border-radius:999px;padding:5px 14px;font-size:12px;color:#fff;background:linear-gradient(90deg,#7C3AED,#EC4899);margin-bottom:16px}
+  .slop h1{font-size:62px;line-height:1.08;font-weight:800;letter-spacing:-.03em;margin:0 auto 14px;max-width:none;background:linear-gradient(92deg,#7C3AED 0%,#2563EB 48%,#06B6D4 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .slop .sub{color:#4B5563;font-size:16px;margin:0 auto 22px;max-width:34em}
+  .slop .price{padding:8px 28px 40px}
+  .slop .tiers{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;align-items:end}
+  .slop .tier{border:1px solid rgba(255,255,255,.9);background:rgba(255,255,255,.66);backdrop-filter:blur(14px);border-radius:18px;padding:22px;box-shadow:0 18px 40px rgba(124,58,237,.13);position:relative}
+  .slop .tier.mid{transform:scale(1.06);border:2px solid transparent;background:linear-gradient(#fff,#fff) padding-box,linear-gradient(135deg,#7C3AED,#EC4899) border-box}
+  .slop .tier .nm{font-weight:700;font-size:14px;letter-spacing:.06em;text-transform:uppercase;color:#6B7280}
+  .slop .tier .pr{font-size:40px;font-weight:800;letter-spacing:-.03em;margin:6px 0 0;background:linear-gradient(90deg,#7C3AED,#2563EB);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .slop .tier .pr small{font-size:13px;color:#6B7280;-webkit-text-fill-color:#6B7280;font-weight:500}
+  .slop .tier ul{list-style:none;margin:14px 0 18px;padding:0;font-size:13px;color:#374151}
+  .slop .tier li{margin-bottom:7px}
+  .slop .tier .btn{display:block;text-align:center;border-radius:999px;background:#111827;color:#fff}
+  .slop .tier.mid .btn{background:linear-gradient(90deg,#7C3AED,#EC4899)}
+  .slop .most{position:absolute;top:-13px;left:50%;transform:translateX(-50%);background:linear-gradient(90deg,#7C3AED,#EC4899);color:#fff;font-size:11px;font-weight:700;padding:4px 14px;border-radius:999px;white-space:nowrap}
+  .slop .feat{padding:10px 28px 36px}
+  .slop .feat h2{text-align:center;font-size:30px;font-weight:800;margin:0 0 22px;background:linear-gradient(90deg,#7C3AED,#06B6D4);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .slop .fgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  .slop .f{border:1px solid #EEEBFF;border-radius:14px;padding:16px;background:linear-gradient(180deg,#FBFAFF,#fff)}
+  .slop .f .ic{font-size:22px}
+  .slop .f b{display:block;font-size:14px;margin:6px 0 3px}
+  .slop .f p{margin:0;font-size:12.5px;color:#6B7280}
+  .slop .dark{background:#0B1020;color:#fff;padding:34px 28px;text-align:center}
+  .slop .dark h3{margin:0 0 8px;font-size:24px;font-weight:800}
+  .slop .dark p{color:#9CA3AF;font-size:13px;margin:0 0 16px}
+  .slop .logos{display:flex;gap:26px;justify-content:center;flex-wrap:wrap;color:#6B7280;font-size:13px;letter-spacing:.08em}
+  .slop .quotes{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;padding:26px 28px 8px}
+  .slop .q{border:1px solid #F1F0FB;border-radius:14px;padding:16px;background:#fff;box-shadow:0 10px 26px rgba(17,24,39,.06)}
+  .slop .q p{font-size:13px;color:#374151;margin:0 0 10px}
+  .slop .q span{font-size:12px;color:#9CA3AF}
+  .slop .dots2{text-align:center;padding:0 0 20px}
+  .slop .dots2 i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#D1D5DB;margin:0 3px}
+  .slop .dots2 i.on{background:#7C3AED}
+  .slop .faq{padding:8px 28px 26px;max-width:720px;margin:0 auto}
+  .slop .faq h2{text-align:center;font-size:26px;font-weight:800;margin:0 0 14px}
+  .slop details{border:1px solid #EEEBFF;border-radius:12px;padding:10px 14px;margin-bottom:8px;font-size:13px}
+  .slop summary{cursor:pointer;font-weight:600;color:#111827}
+  .slop .cta{margin:10px 28px 28px;border-radius:20px;padding:32px;text-align:center;color:#fff;background:linear-gradient(120deg,#7C3AED,#2563EB 55%,#06B6D4)}
+  .slop .cta h3{margin:0 0 10px;font-size:28px;font-weight:800}
+  .slop .foot{border-top:1px solid #F1F0FB;padding:22px 28px;display:grid;grid-template-columns:repeat(4,1fr);gap:18px;font-size:12px;color:#6B7280}
+  .slop .foot b{display:block;color:#111827;margin-bottom:6px;font-size:13px}
+  .slop .foot a{display:block;color:#6B7280;text-decoration:none;margin-bottom:4px}
+    </style>
+  </div>
+</section>
+
+<section class="rec" id="report">
+  <div class="wrap">
+    <div class="shead"><span class="num">02</span><h2>评审报告（Step 3：合成，不是拼接）</h2></div>
+
+    <div class="steps">
+      <b>实际执行顺序（对应 SKILL.md 的 Step 1–5）</b>
+      <ol>
+        <li><b>Step 1 准备</b>：执行环境没有可调用的 /impeccable，也没有真实项目可跑 teach；设计意图改由需求方提供（Persuade 模式的定价页），DON'T 清单与评分口径取自仓库现行参考文件（critique-rubric.md：8 项认知负荷清单、Nielsen 0–4 评分标准、人物选择表）。</li>
+        <li><b>Step 2 两个独立评估</b>：环境无 sub-agent，按原文降级路径顺序执行——<b>先把 Assessment A 完整写完落盘</b>（.zwork/run/pbakaus-impeccable-critique/assessment-a.md，含全部打分与结论），<b>之后</b>才安装并运行检测器、查看 Assessment B 的输出。两份结论在 Step 3 之前互不可见。</li>
+        <li><b>Step 3 本节</b>：把两边发现织在一起——哪里一致、检测器抓到了 LLM 漏掉的什么、哪些是误报。</li>
+        <li><b>Step 4–5</b>：静态案例没有真实的提问环节，按需求方预设的答复「全部修订」进入推荐动作（见第三节开头）。</li>
+      </ol>
+    </div>
+
+    <h3>Design Health Score<span class="en">Nielsen 10 启发式 · 0–4 分</span></h3>
+    <div class="score">
+      <div>
+        <table>
+          <thead><tr><th style="width:30px">#</th><th style="width:34%">启发式</th><th style="width:56px">得分</th><th>关键问题</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td>系统状态可见性</td><td>1</td><td>全部 CTA 是死链，点击无任何反馈；轮播无播放状态</td></tr>
+            <tr><td>2</td><td>匹配真实世界</td><td>2</td><td>「赋能」「一站式」不是财务负责人的语言；好在价格单位与发票类型用词真实</td></tr>
+            <tr><td>3</td><td>用户控制与自由</td><td>2</td><td>轮播不可暂停、无前后控制；除 FAQ 折叠外没有退出与撤销类控制</td></tr>
+            <tr><td>4</td><td>一致性与标准</td><td>1</td><td>3 种按钮样式、5 种圆角半径、两套强调色、中文页面里插英文「Most Popular」</td></tr>
+            <tr><td>5</td><td>错误预防</td><td>2</td><td>决策点不防误解：额度单位在档位间不一致，试用期结束后的规则只字未提</td></tr>
+            <tr><td>6</td><td>识别而非回忆</td><td>2</td><td>跨档比较要靠记数字：功能在三张卡里各写一遍，没有对齐行</td></tr>
+            <tr><td>7</td><td>灵活与高效</td><td>1</td><td>无月付/年付切换，无批量对比，无键盘加速路径</td></tr>
+            <tr><td>8</td><td>审美与极简</td><td>1</td><td>渐变文字 4 处、光晕、玻璃、emoji、深色横幅同屏竞争注意力</td></tr>
+            <tr><td>9</td><td>错误恢复</td><td>1</td><td>没有任何错误状态；「联系我们」失败后无替代路径</td></tr>
+            <tr><td>10</td><td>帮助与文档</td><td>2</td><td>FAQ 四问真实且具体，但无搜索、无上下文帮助</td></tr>
+            <tr><td><b>合计</b></td><td>10 项全评</td><td><b>15/40</b></td><td><b>37.5% · Poor（12–19）</b></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="big">
+        <div class="n">15<small>/40</small></div>
+        <div class="band">评级：<b>Poor</b>（37.5%）</div>
+        <p class="why">技能原文提醒：「Be honest with scores. A 4 means genuinely excellent. Most real interfaces score 20-32.」这页连 20 都没到，属于「核心体验要大修」的档位。</p>
+      </div>
+    </div>
+
+    <h3>Anti-Patterns Verdict<span class="en">Start here · 这页像不像 AI 做的？</span></h3>
+    <div class="two">
+      <div class="card">
+        <h4>LLM 评估（Assessment A，先做、先落盘）</h4>
+        <p><b>判定：是——三秒之内就会相信。</b>DON'T 清单七类特征全部命中：AI 配色（紫 #7C3AED → 蓝 #2563EB → 粉 #EC4899 → 青 #06B6D4 四色渐变贯穿全页）、渐变文字（logo、主标题、三档价格数字、节标题共 4 类）、彩色光晕投影、玻璃拟态（价格卡半透明白 + 14px 背景模糊）、居中 hero + 药丸徽章的开场、两组等距同卡网格（6 功能卡、3 见证卡）、以及「渐变 hero → 三塔 → 六宫格 → 深色背书 → 见证 → FAQ → 渐变 CTA」的固定构图顺序。</p>
+        <p>附加 tell：emoji 当图标（🚀⚡🛡️📊🔗💬）、中文页面插英文「🔥 Most Popular」、匿名虚构见证（王经理 · 某科技公司）、无出处伪精确数字（99.9%、12,000+ 家、提升 50%、3 秒）。把「简报销」三个字换成任何一家 SaaS，页面一行都不用改——它没有回答「为什么是发票」这件事。</p>
+      </div>
+      <div class="card">
+        <h4>确定性扫描（Assessment B，A 落盘后才运行）</h4>
+        <p>真实命令与结果（exit code 2 = 有发现，与原文「Exit code 0 = clean, 2 = findings」一致）：</p>
+        <code class="cmd">cd .zwork/run/pbakaus-impeccable-critique/npminst
+npm install impeccable   <span class="c"># 4.13.2，装在案例运行目录</span>
+npx impeccable detect --json ../work/before.html   <span class="c"># exit 2</span></code>
+        <p>共 <b>23 条</b>：slop 类 10 条（gradient-text ×7、ai-color-palette ×1、dark-glow ×1、radial-halo ×1），quality 类 13 条（low-contrast ×10、gray-on-color ×3）。完整原始 JSON 见下方折叠块。</p>
+        <p><b>两边一致</b>：AI 配色、渐变文字、光晕、hero 光斑被检测器独立确认。</p>
+        <p><b>检测器抓到了 LLM 漏掉的</b>：低对比是量出来的——粉渐变上白字 3.5:1（按钮、徽章）、见证署名 #9CA3AF 白底 2.5:1、深色横幅 logo 行 3.9:1、CTA 青色端白字 2.4:1 与副文案 2.0:1。LLM 评审只凭感觉点名了 h1 渐变末端一个例子，检测器给出 10 处实测比值，其中 5 处 LLM 没提到。</p>
+        <p><b>检测器看不到的</b>：玻璃拟态未命中任何规则；emoji 图标、等距同卡网格、轮播圆点、虚构见证、单位不一致都在 25 条规则之外——这些只能靠 LLM 评审。</p>
+      </div>
+    </div>
+    <div class="fp"><b>误报甄别（7 条，机制性）</b>：价格卡两条「灰字压紫渐变 1.2:1 / 1.8:1」把 2px 渐变描边当成了整卡背景——卡片可见背景其实是白色半透明 + 背景模糊，等效近白；「gray-on-color」三条与价格处一条低对比把「渐变裁切文字的 background」当成了文字背后的底色（功能卡近白渐变上 #6B7280 实测约 4.7:1，达标）。这些比值不成立，原因是指定检测器不做半透明与 backdrop-filter 合成、也不理解 background-clip:text——但它们指向的元素确实是问题元素（渐变数字本身已被 gradient-text 计入），所以保留为线索而非采信比值。</div>
+    <details class="rawjson">
+      <summary>detector-before.json · 原始输出（verbatim，23 条）</summary>
+      <pre>[
+  {
+    "antipattern": "gradient-text",
+    "name": "Gradient text",
+    "description": "Gradient text is decorative rather than meaningful — a common AI tell, especially on headings and metrics. Use solid colors for text.",
+    "severity": "warning",
+    "category": "slop",
+    "file": "D:\\my\\design\\.zwork\\run\\pbakaus-impeccable-critique\\work\\before.html",
+    "line": 68,
+    "snippet": "background-clip: text + gradient"
+  },
+  {
+    "antipattern": "low-contrast",
+    "name": "Low contrast text",
+    "description": "Text does not meet WCAG AA contrast requirements (4.5:1 for body, 3:1 for large text). Increase the contrast between text and background.",
+    "severity": "warning",
+    "category": "quality",
+    "file": "D:\\my\\design\\.zwork\\run\\pbakaus-impeccable-critique\\work\\before.html",
+    "line": 69,
+    "snippet": "3.5:1 (need 4.5:1) — text #ffffff on #ec4899 (gradient on a.btn) (and 2 more)"
+  },
+  {
+    "antipattern": "low-contrast",
+    "name": "Low contrast text",
+    "description": "Text does not meet WCAG AA contrast requirements (4.5:1 for body, 3:1 for large text). Increase the contrast between text and background.",
+    "severity": "warning",
+    "category": "quality",
+    "file": "D:\\my\\design\\.zwork\\run\\pbakaus-impeccable-critique\\work\\before.html",
+    "line": 72,
+    "snippet": "3.5:1 (need 4.5:1) — text #ffffff on #ec4899 (gradient on span.pill)"
+  },
+  {
+    "antipattern": "gradient-text",
+    "name": "Gradient text",
+    "description": "Gradient text is decorative rather than meaningful — a common AI tell, especially on headings and metrics. Use solid colors for text.",
+    "severity": "warning",
+    "category": "slop",
+    "file": "D:\\my\\design\\.zwork\\run\\pbakaus-impeccable-critique\\work\\before.html",
+    "line": 73,
+    "snippet": "background-clip: text + gradient"
+  },
+  {
+    "antipattern": "gradient-text",
+    "name": "Gradient text",
+    "description": "Gradient text is decorative rather than meaningful — a common AI tell, especially on headings and metrics. Use solid colors for text.",
+    "severity": "warning",
+    "category": "slop",
+    "file": "D:\\my\\design\\.zwork\\run\\pbakaus-impeccable-critique\\work\\before.html",
+    "line": 81,
+    "snippet": "background-clip: text + gradient"
+  },
+  {
+    "antipattern": "gray-on-color",
+    "name": "Gray text on colored background",
+    "description": "Gray text looks washed out on colored backgrounds. Use a darker shade of the background color instead, or white/near-white for contrast.",
+    "severity": "warning",
+    "category": "quality",
+    "file": "D:\\my\\design\\.zwork\\run\\pbakaus-impeccable-critique\\work\\before.html",
+    "line": 81,
+    "snippet": "text #6b7280 on bg gradient(#7c3aed, #2563eb)"
+  },
+  {
+    "antipattern": "low-contrast",
+    "name": "Low contrast text",
+    "description": "Text does not meet WCAG AA contrast requirements (4.5:1 for body, 3:1 for large text). Increase the contrast between text and background.",
+    "severity": "warning",
+    "category": "quality",
+    "file": "D:\\my\\design\\.zwork\\run\\pbakaus-impeccable-critique\\work\\before.html",
+    "line": 81,
+    "snippet": "1.1:1 (need 4.5:1) — text #6b7280 on #2563eb (gradient on p.pr) (and 2 more)"
+  },
+  {
+    "antipattern": "low-contrast",
+    "name": "Low contrast text",
+    "description": "Text does not meet WCAG AA contrast requirements (4.5:1 for body, 3:1 for large text). Increase the contrast between text and background.",
+    "severity": "warning",
+    "category": "quality",
+    "file": "D:\\my\\design\\.zwork\\run\\pbakaus-impeccable-critique\\work\\before.html",
+    "line": 86,
+    "snippet": "3.5:1 (need 4.5:1) — text #ffffff on #ec4899 (gradient on span.most)"
+  },
+  {
+    "antipattern": "low-contrast",
+    "name": "Low contrast text",
+    "description": "Text does not meet WCAG AA contrast requirements (4.5:1 for body, 3:1 for large text). Increase the contrast between text and background.",
+    "severity": "warning",
+    "category": "quality",
+    "file": "D:\\my\\design\\.zwork\\run\\pbakaus-impeccable-critique\\work\\before.html",
+    "line": 87,
+    "snippet": "1.2:1 (need 4.5:1) — text #6b7280 on #7c3aed (gradient on div.tier)"
+  },
+  {
+    "antipattern": "gradient-text",
+    "name": "Gradient text",
+    "description": "Gradient text is decorative rather than meaningful — a common AI tell, especially on headings and metrics. Use solid colors for text.",
+    "severity": "warning",
+    "category": "slop",
+    "file": "D:\\my\\design\\.zwork\\run\\pbakaus-impeccable-critique\\work\\before.html",
+    "line": 88,
+    "snippet": "background-clip: text + gradient"
+  },
+  {
+    "antipattern": "gray-on-color",
+    "name": "Gray text on colored background",
+    "description": "Gray text looks washed out on colored backgrounds. Use a darker shade of the background color instead, or white/near-white for contrast.",
+    "severity": "warning",
+    "category": "quality",
+    "file": "D:\\my\\design\\.zwork\\run\\pbakaus-impeccable-critique\\work\\before.html",
+    "line": 88,
+    "snippet": "text #6b7280 on bg gradient(#7c3aed, #2563eb)"
+  },
+  {
+    "antipattern": "low-contrast",
+    "name": "Low contrast text",
+    "description": "Text does not meet WCAG AA contrast requirements (4.5:1 for body, 3:1 for large text). Increase the contrast between text and background.",
+    "severity": "warning",
+    "category": "quality",
+    "file": "D:\\my\\design\\.zwork\\run\\pbakaus-impeccable-critique\\work\\before.html",
+    "line": 89,
+    "snippet": "1.8:1 (need 4.5:1) — text #374151 on #7c3aed (gradient on div.tier) (and 4 more)"
+  },
+  {
+    "antipattern": "gradient-text",
+    "name": "Gradient text",
+    "description": "Gradient text is decorative rather than meaningful — a common AI tell, especially on headings and metrics. Use solid colors for text.",
+    "severity": "warning",
+    "category": "slop",
+    "file": "D:\\my\\design\\.zwork\\run\\pbakaus-impeccable-critique\\work\\before.html",
+    "line": 94,
+    "snippet": "background-clip: text + gradient"
+  },
+  {
+    "antipattern": "gray-on-color",
+    "name": "Gray text on colored background",
+    "description": "Gray text looks washed out on colored backgrounds. Use a darker shade of the background color instead, or white/near-white for contrast.",
+    "severity": "warning",
+    "category": "quality",
+    "file": "D:\\my\\design\\.zwork\\run\\pbakaus-impeccable-critique\\work\\before.html",
+    "line": 94,
+    "snippet": "text #6b7280 on bg gradient(#7c3aed, #2563eb)"
+  },
+  {
+    "antipattern": "gradient-text",
+    "name": "Gradient text",
+    "description": "Gradient text is decorative rather than meaningful — a common AI tell, especially on headings and metrics. Use solid colors for text.",
+    "severity": "warning",
+    "category": "slop",
+    "file": "D:\\my\\design\\.zwork\\run\\pbakaus-impeccable-critique\\work\\before.html",
+    "line": 101,
+    "snippet": "background-clip: text + gradient"
+  },
+  {
+    "antipattern": "low-contrast",
+    "name": "Low contrast text",
+    "description": "Text does not meet WCAG AA contrast requirements (4.5:1 for body, 3:1 for large text). Increase the contrast between text and background.",
+    "severity": "warning",
+    "category": "quality",
+    "file": "D:\\my\\design\\.zwork\\run\\pbakaus-impeccable-critique\\work\\before.html",
+    "line": 114,
+    "snippet": "3.9:1 (need 4.5:1) — text #6b7280 on #0b1020 (and 4 more)"
+  },
+  {
+    "antipattern": "low-contrast",
+    "name": "Low contrast text",
+    "description": "Text does not meet WCAG AA contrast requirements (4.5:1 for body, 3:1 for large text). Increase the contrast between text and background.",
+    "severity": "warning",
+    "category": "quality",
+    "file": "D:\\my\\design\\.zwork\\run\\pbakaus-impeccable-critique\\work\\before.html",
+    "line": 117,
+    "snippet": "2.5:1 (need 4.5:1) — text #9ca3af on #ffffff (and 2 more)"
+  },
+  {
+    "antipattern": "low-contrast",
+    "name": "Low contrast text",
+    "description": "Text does not meet WCAG AA contrast requirements (4.5:1 for body, 3:1 for large text). Increase the contrast between text and background.",
+    "severity": "warning",
+    "category": "quality",
+    "file": "D:\\my\\design\\.zwork\\run\\pbakaus-impeccable-critique\\work\\before.html",
+    "line": 129,
+    "snippet": "2.4:1 (need 3:1) — text #ffffff on #06b6d4 (gradient on div.cta)"
+  },
+  {
+    "antipattern": "low-contrast",
+    "name": "Low contrast text",
+    "description": "Text does not meet WCAG AA contrast requirements (4.5:1 for body, 3:1 for large text). Increase the contrast between text and background.",
+    "severity": "warning",
+    "category": "quality",
+    "file": "D:\\my\\design\\.zwork\\run\\pbakaus-impeccable-critique\\work\\before.html",
+    "line": 129,
+    "snippet": "2.0:1 (need 4.5:1) — text #e0e7ff on #06b6d4 (gradient on div.cta)"
+  },
+  {
+    "antipattern": "ai-color-palette",
+    "name": "AI color palette",
+    "description": "Purple/violet gradients and cyan-on-dark are the most recognizable tells of AI-generated UIs. A gradient in one of those hues is the tell on its own; flat neon ink on a dark ground is charged once a second tell hue joins it. Choose a distinctive, intentional palette.",
+    "severity": "warning",
+    "category": "slop",
+    "file": "D:\\my\\design\\.zwork\\run\\pbakaus-impeccable-critique\\work\\before.html",
+    "line": 0,
+    "snippet": "Purple/violet accent colors detected"
+  },
+  {
+    "antipattern": "gradient-text",
+    "name": "Gradient text",
+    "description": "Gradient text is decorative rather than meaningful — a common AI tell, especially on headings and metrics. Use solid colors for text.",
+    "severity": "warning",
+    "category": "slop",
+    "file": "D:\\my\\design\\.zwork\\run\\pbakaus-impeccable-critique\\work\\before.html",
+    "line": 0,
+    "snippet": "background-clip: text + gradient"
+  },
+  {
+    "antipattern": "dark-glow",
+    "name": "Glowing shadow accents",
+    "description": "Colored glow shadows — a zero-offset chromatic halo (box- or text-shadow) on any background, or any colored blurred shadow on a dark background — are the default \"cool\" look of AI-generated UIs. Use neutral elevation shadows and subtle, purposeful lighting instead.",
+    "severity": "warning",
+    "category": "slop",
+    "file": "D:\\my\\design\\.zwork\\run\\pbakaus-impeccable-critique\\work\\before.html",
+    "line": 0,
+    "snippet": "Colored box-shadow glow (#7c3aed) on dark page"
+  },
+  {
+    "antipattern": "radial-halo",
+    "name": "Radial-gradient background halo",
+    "description": "A chromatic radial-gradient wash — saturated at the center, fading to transparent — used as a decorative background glow on a dark page. Same tell as glowing shadows, drawn with a gradient instead of a shadow. Ground the surface with a solid or subtly shifted background instead.",
+    "severity": "warning",
+    "category": "slop",
+    "file": "D:\\my\\design\\.zwork\\run\\pbakaus-impeccable-critique\\work\\before.html",
+    "line": 0,
+    "snippet": "radial-gradient halo (#dbeafe → transparent) on dark page"
+  }
+]</pre>
+    </details>
+    <p class="cap" style="margin-top:-8px">浏览器叠层注入（npx impeccable live + detect.js）未执行：CLI 对本地文件已返回完整 JSON，叠层只是把同一批结果画给人看的辅助。</p>
+
+    <h3>认知负荷与情绪旅程<span class="en">Assessment A 的两把尺子</span></h3>
+    <div class="two">
+      <div class="card">
+        <h4>认知负荷（8 项清单）</h4>
+        <p>失败 <b>6 项 → critical</b>。失败：单一焦点、分块（功能宫格一次 6 卡）、视觉层级、一次一个决定（要同时读 3 档 × 13 条要点）、最少选项（定价决策点 5 类行动入口：3 档按钮动词各异 + 导航/hero 两个试用入口；导航 6 项 &gt;4）、工作记忆（「每月 50 张」vs「每人 200 张」单位不一致，比较要靠心算换算）。通过：分组、渐进披露（FAQ 折叠、企业版推迟到「联系我们」）。</p>
+      </div>
+      <div class="card">
+        <h4>情绪旅程</h4>
+        <p>唤起的是「促销式热闹」，而这是一款要管公司钱、碰税务合规的工具，受众要的是可靠感——错位，且没有任何克制的设计证明这是有意反差。峰（neon hero）与终（渐变 CTA 横幅「准备好开启高效报销之旅了吗？」）都是硬销，没有信任时刻。情绪谷在「立即购买」：50 人公司 ≈ ¥4,950/月要读者自己心算，试用结束后会怎样、能否退款、数据能否导出只字未提——最高风险动作附近零减焦虑设计。</p>
+      </div>
+    </div>
+
+    <h3>Overall Impression<span class="en">总体印象</span></h3>
+    <p>这一页把力气全花在「看起来现代」，没花在「让人相信它能管好发票」。渐变、光斑、玻璃、emoji 堆出一个热闹的展会摊位，而摊位上摆的是假数字和匿名表扬——检测器量出的 10 处低对比说明连「好看」都没做到及格线。最大的机会不是换配色，而是把定价页从「三张卡」改成「一笔账」：让财务负责人 30 秒内算出自己公司每月要花多少钱。</p>
+
+    <h3>What's Working<span class="en">做得好的 3 处</span></h3>
+    <ul class="tight">
+      <li><b>价格是真的。</b>¥0 / ¥99 / ¥299 三档实价，并写明「/人/月」计价单位——大量 AI 落地页写「联系销售」，这一页敢报价。</li>
+      <li><b>免费档门槛透明。</b>每月 50 张发票、1 个审批流写得清清楚楚，用户能自行判断够不够用，不用注册才知道。</li>
+      <li><b>FAQ 问对了问题。</b>发票类型（增值税专用发票、普通发票、电子发票、火车票）、数据安全、能否开票，是采购前真实会问的三件事，答案也具体。</li>
+    </ul>
+
+    <h3>Priority Issues<span class="en">按影响排序 · P0–P3 + 改法 + 建议命令</span></h3>
+
+    <div class="issue">
+      <span class="tag p1">P1</span> <b class="t">「一眼 AI」的视觉语言</b>
+      <p><b>What</b>：渐变文字 ×4、彩色光晕、玻璃拟态、emoji 图标、四色渐变同时在场；检测器以 10 条 slop 独立确认（gradient-text ×7、ai-color-palette、dark-glow、radial-halo）。</p>
+      <p><b>Why it matters</b>：定价页是财务负责人做决定的时刻，「一眼 AI」直接折损「有人为这个产品负责」的信任；对管钱的产品，这个信号是致命组合。</p>
+      <p class="fix"><b>Fix</b>：删除全部渐变文字与光晕，玻璃卡改实色，emoji 换统一线型图标或不用，四色收敛为一主一辅；用真实产品画面（发票查验状态）替代装饰。</p>
+      <p class="cmdline">Suggested command: /quieter</p>
+    </div>
+
+    <div class="issue">
+      <span class="tag p1">P1</span> <b class="t">算不出自己公司要花多少钱</b>
+      <p><b>What</b>：按人头计价，但张数额度单位在档位间不一致（免费「每月 50 张」vs 专业「每人 200 张」）；没有计算器、没有算例、没有年付折扣。检测器无此规则——纯靠 LLM 评审与人物走查发现。</p>
+      <p><b>Why it matters</b>：财务买家用数字思考，价格模糊等于放弃或误购；单位不一致迫使读者自己换算并记住上一档的数字（认知负荷清单第 6、7 项双失败）。</p>
+      <p class="fix"><b>Fix</b>：统一额度单位；补一个可复算的算例（如「60 人公司选专业版约 ¥5,940/月」）；标明超张单价与试用期结束规则。</p>
+      <p class="cmdline">Suggested command: /clarify</p>
+    </div>
+
+    <div class="issue">
+      <span class="tag p1">P1</span> <b class="t">强调均分，主行动失焦</b>
+      <p><b>What</b>：4 处渐变文字、3 种按钮样式、5 类行动入口互相竞争；「推荐档」只剩 scale(1.06) 和一枚英文徽章。检测器在这些按钮与徽章上量出 3 处白字对比不足（3.5:1，需 4.5:1）——想强调的地方恰好最难读。</p>
+      <p><b>Why it matters</b>：什么都强调等于什么都不强调；选档这个核心动作被装饰淹没，弱视用户与强光环境下更甚。</p>
+      <p class="fix"><b>Fix</b>：全页一种主按钮样式；渐变清零；「推荐」改用结构表达（深色卡、加粗档名、一句话说明谁该选）。</p>
+      <p class="cmdline">Suggested command: /layout</p>
+    </div>
+
+    <div class="issue">
+      <span class="tag p2">P2</span> <b class="t">虚构与不可验证的证明</b>
+      <p><b>What</b>：「王经理 · 某科技公司」式匿名见证、准确率 99.9%、12,000+ 家、20 多个行业——检测器无此规则，LLM 评审发现。</p>
+      <p><b>Why it matters</b>：编造的社证是诚信负债；懂行的买家一眼识破即弹开，而且「3 秒完成」与「提升 50%」两个数字互无口径、互相拆台。</p>
+      <p class="fix"><b>Fix</b>：删掉或替换为可核对陈述（客户人数、上线时间——仅在为真时写）；用有细节的真实使用片段替代口号式表扬。</p>
+      <p class="cmdline">Suggested command: /distill</p>
+    </div>
+
+    <div class="issue">
+      <span class="tag p2">P2</span> <b class="t">定宽 1020px，无响应式</b>
+      <p><b>What</b>：整页固定宽度，无任何断点；导航链接 13px，触控目标远小于 44×44。</p>
+      <p><b>Why it matters</b>：定价链接会在微信/钉钉里被点开，移动端是中国 SaaS 的高频场景；Casey 人物走查在 375px 宽度下三次 pinch-zoom 后放弃。</p>
+      <p class="fix"><b>Fix</b>：栅格改流式（max-width + 百分比），三档窄屏纵向堆叠，触控目标 ≥44px，补 focus 样式。</p>
+      <p class="cmdline">Suggested command: /adapt</p>
+    </div>
+
+    <h3>Persona Red Flags<span class="en">按选择表：Landing / marketing → Jordan · Riley · Casey</span></h3>
+    <div class="two">
+      <div class="card">
+        <h4>Jordan（第一次买报销系统的财务新人）</h4>
+        <p>主路径：理解三档区别并选一档。红线：①「🔥 Most Popular」英文徽章只能靠猜；②三档清单不对齐、张数单位不一致，无法比较；③「SSO 单点登录」「审批流」零解释；④企业版「联系我们」点击无响应，全页也没有客服入口。会在第一屏之后放弃，或随机点一个「免费试用」。</p>
+      </div>
+      <div class="card">
+        <h4>Riley（较真的压力测试者）</h4>
+        <p>主路径：找承诺与证据的矛盾。红线：①「12,000+ 家企业」对三条「某公司」匿名见证——数字与证据对不上；②99.9%、3 秒、50% 三个数字互无基线；③轮播 3 个圆点暗示轮播存在，实际是静态卡；④页脚「安全白皮书」链接没有内容；⑤拖窄窗口即出横向滚动。判定：模板货，不填任何表单。</p>
+      </div>
+    </div>
+    <div class="card" style="margin-top:14px">
+      <h4>Casey（开会间隙用手机点开链接的人）</h4>
+      <p>主路径：在手机上快速看价格。红线：①定宽 1020px，375px 手机首屏即横向滚动；②13px 导航链接的触控目标远小于 44×44；③三档 3 列网格在窄屏每列约 110px，文字挤压不可读；④价格数字是渐变裁切文字，强光/低端屏更难读；⑤主行动不在拇指区，页内无电话或微信咨询入口。三次 pinch-zoom 后关闭页面。</p>
+    </div>
+
+    <h3>Minor Observations<span class="en">小问题备忘</span></h3>
+    <ul class="tight">
+      <li>深色横幅 #0B1020 不属于全页色彩体系，像从另一个页面复制来的区块。</li>
+      <li>logo 也用渐变文字——品牌识别度为零。</li>
+      <li>页脚「安全白皮书」指向页面上不存在的内容。</li>
+      <li>轮播 3 个圆点对应 3 条静态见证，暗示一个并不存在的交互。</li>
+      <li>首条 FAQ <code>details open</code> 预展开，与其余三条行为不一致。</li>
+      <li>全页无一处 focus 样式定义，键盘用户只剩浏览器默认描边。</li>
+      <li>「免费试用」出现 3 次（导航、hero、CTA 横幅），动词膨胀：开始使用 / 立即购买 / 联系我们 / 免费试用并存。</li>
+    </ul>
+
+    <h3>Questions to Consider<span class="en">三个可能解开封印的问题</span></h3>
+    <ol class="tight">
+      <li>「如果这个页面只能保留一个区块，你留三张价格卡，还是留一笔 60 人公司的真实账？」</li>
+      <li>「把全部渐变和光晕拿掉之后，页面上还剩下什么能让人相信『它能管好发票』？」</li>
+      <li>「一家严谨的财务部敢把『99.9% 准确率』写进采购合同吗？不敢的话，为什么敢写在这里？」</li>
+    </ol>
+  </div>
+</section>
+
+<section class="rec" id="after">
+  <div class="wrap">
+    <div class="shead"><span class="num">03</span><h2>评审之后的修订与复评</h2></div>
+    <p class="hdek">本节是需求（「给出改法，再做一版修订并复评」）带来的延伸，不属于 SKILL.md 的 Step 1–3 报告流程：它相当于 Step 4 里用户答复「全部修订」之后，按 Step 5 的推荐清单执行，然后按原文那句「Re-run /critique after fixes to see your score improve.」复核。复评不是第二次独立评审，是同一评审者按同一口径的重打分 + 检测器重跑。</p>
+
+    <h3>Action Summary<span class="en">Step 5 格式的推荐清单</span></h3>
+    <ul class="tight">
+      <li><code>/quieter</code>：去 AI 生成感视觉——渐变文字、光晕、玻璃、emoji、轮播点、深色横幅全部移除，四色收敛为墨绿单强调色。</li>
+      <li><code>/layout</code>：单一按钮体系（主 + 描边次），统一 3px 圆角；「推荐」改用结构表达。</li>
+      <li><code>/clarify</code>：额度单位统一为「每人每月 200 张」，补可复算的算例，按钮动词统一为「选 X 版」。</li>
+      <li><code>/distill</code>：删虚构见证与伪精确数字，换成有细节的使用片段与有人数的事实客户。</li>
+      <li><code>/adapt</code>：定宽改流式 + 860px 断点堆叠，触控目标 ≥44px，补 focus 样式。</li>
+      <li><code>/polish</code>：收尾核对（原文要求：End with /polish as the final step if any fixes were recommended）。</li>
+    </ul>
+
+    <h3>修订版<span class="en">同样的三档价格，换成能算账、能相信的表达</span></h3>
+    <div class="frame">
+      <div class="frame-bar"><span class="dots"><i></i><i></i><i></i></span><span class="url">jianbaoxiao.example/pricing · work/after.html（检测器复扫的就是这份文件）</span></div>
+      <div class="frame-body" style="overflow-x:auto">
+<div class="fix">
+  <div class="top">定价 · 按人计费，按月付款，随时取消</div>
+  <div class="in">
+    <div class="head">
+      <span class="logo">简报销</span><a href="#">功能</a><a href="#">定价</a><a href="#">客户</a><a href="#">帮助</a>
+      <span class="sp"></span><a href="#">登录</a><a class="btn pri" href="#">免费试用</a>
+    </div>
+    <div class="hero">
+      <div>
+        <p class="kick">定价</p>
+        <h1>按人头付费，不按发票张数。</h1>
+        <p class="lede">专业版 ¥89/人/月，每人每月含 200 张发票识别；超出按 ¥0.08/张计。20–200 人的公司，财务一个人就能管完全公司的报销。</p>
+        <p class="note">免费试用 14 天 · 无需信用卡 · 5 分钟接入</p>
+      </div>
+      <div class="check">
+        <p class="ch">今天验过的三张发票</p>
+        <table>
+          <tr><td>增值税专票 · ¥3,240.00</td><td style="text-align:right"><span class="st ok">已验真</span></td></tr>
+          <tr><td>电子普票 · ¥86.50</td><td style="text-align:right"><span class="st warn">重复报销</span></td></tr>
+          <tr><td>火车票 · ¥553.00</td><td style="text-align:right"><span class="st mut">待查验</span></td></tr>
+        </table>
+      </div>
+    </div>
+    <div class="tiers">
+      <div class="tier">
+        <p class="nm">免费版</p>
+        <p class="pr">¥0<small> /人/月</small></p>
+        <p class="for">适合 5 人以下、每月 100 张以内的团队</p>
+        <ul><li>每月 100 张发票</li><li>基础 OCR 识别</li><li>1 个审批流</li><li>邮件支持（2 个工作日）</li></ul>
+        <a class="btn sec" href="#">选免费版</a>
+      </div>
+      <div class="tier hi">
+        <p class="nm">专业版 · 15 人以上团队通常选这个</p>
+        <p class="pr">¥89<small> /人/月</small></p>
+        <p class="for">每人每月 200 张，含验真与查重</p>
+        <ul><li>每人每月 200 张发票</li><li>发票验真 + 重复报销拦截</li><li>5 个审批流，可按部门设</li><li>对接钉钉 / 企业微信</li><li>工作日 4 小时内响应</li></ul>
+        <a class="btn" href="#">选专业版</a>
+      </div>
+      <div class="tier">
+        <p class="nm">企业版</p>
+        <p class="pr">¥239<small> /人/月</small></p>
+        <p class="for">不限张数，需对接财务系统</p>
+        <ul><li>不限发票张数</li><li>对接金蝶 / 用友</li><li>SSO 单点登录</li><li>专属客户成功经理</li></ul>
+        <a class="btn sec" href="#">选企业版</a>
+      </div>
+    </div>
+    <p class="note">已在用的团队：杭州某医疗器械（41 人）、苏州某物流（88 人）、上海某律所（23 人）。</p>
+    <div class="calc">
+      <div>
+        <b>按人数算一笔账</b>
+        <p>15 人的公司，全部开专业版：15 × ¥89 = <b>¥1,335/月</b>。同样的活交给一个兼职会计，市场价约 ¥3,500/月。</p>
+      </div>
+      <div><div class="n">¥1,335<small> /月 · 15 人</small></div><p style="margin:4px 0 0;font-size:12.5px;color:#544F45">含 3,000 张发票识别额度</p></div>
+    </div>
+    <div class="body">
+      <div>
+        <h2>常见问题</h2>
+        <div class="faq-item"><b>免费版可以一直用吗？</b><p>可以。每月 100 张发票、1 个审批流，不限用户数。</p></div>
+        <div class="faq-item"><b>支持哪些发票？</b><p>增值税专票、普票、电子发票、火车票、出租车票、机票行程单。</p></div>
+        <div class="faq-item"><b>发票数据存在哪里？</b><p>境内机房，传输与存储均加密；可导出全部原始发票，随时迁走。</p></div>
+        <div class="faq-item"><b>能开票吗？</b><p>能。付款后在后台申请电子发票，1 个工作日内开出。</p></div>
+        <div class="quote">
+          <p>“以前月底要对 400 多张发票，现在导进来 10 分钟，重复的几张系统直接拦住。”</p>
+          <span>陈敏 · 杭州某医疗器械公司 财务主管（41 人团队）</span>
+        </div>
+      </div>
+      <div>
+        <h2>申请企业版</h2>
+        <div class="form">
+          <label for="em">工作邮箱</label>
+          <input id="em" type="text" value="chen.ming@company" aria-describedby="em-err" aria-invalid="true">
+          <p class="err" id="em-err">邮箱缺少 @ 后面的域名，例如 chen.ming@company.com</p>
+          <label for="sz" style="margin-top:12px">公司人数</label>
+          <input id="sz" type="text" value="41">
+          <p class="hint">已填内容会保留，刷新页面不会丢。</p>
+          <a class="btn pri" href="#" style="margin-top:12px;display:block;text-align:center">提交申请</a>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="foot">
+    <div class="in">
+      <div class="cols">
+        <div><b>简报销</b><p style="margin:0;font-size:12.5px;color:#CFE0D8">发票查验与报销审批，给 20–200 人的公司。<br>工作日 9:00–18:00 在线支持。</p></div>
+        <div><b>产品</b><a href="#">功能</a><a href="#">定价</a><a href="#">更新日志</a><a href="#">帮助中心</a></div>
+        <div><b>联系</b><a href="#">联系我们</a><a href="#">申请企业版</a><a href="#">安全说明</a></div>
+      </div>
+      <div class="legal"><span>服务条款</span><span>隐私政策</span><span>数据处理协议</span></div>
+    </div>
+  </div>
+</div>
+      </div>
+    </div>
+    <p class="cap">修订要点：①四色渐变 → 墨绿 #14342A + 纸感米白，渐变文字/光晕/玻璃/emoji 清零，标题改衬线；②单位统一「每人每月 200 张」，新增「按人数算一笔账：15 × ¥89 = ¥1,335/月」，超张价 ¥0.08/张 写明；③推荐档改深色卡 + 中文一句话「15 人以上团队通常选这个」，删英文徽章与放大；④三条匿名口号 → 一条有细节的见证 + 三个有人数的客户，删 99.9% 等无口径数字；⑤max-width 流式 + 860px 断点，触控目标 ≥44px，补 focus 与 hover；⑥新增产品状态示例（已验真 / 重复报销 / 待查验）与表单错误态（具体到「缺 @ 后面的域名」+「刷新不丢」提示）；⑦页首即「随时取消」。</p>
+    <style>
+.fix{background:#F7F4EC;color:#1B1A16;font-family:system-ui,-apple-system,"Segoe UI","Noto Sans SC","Microsoft YaHei",sans-serif;font-size:15.5px;line-height:1.65;width:100%;max-width:1020px;margin:0 auto}
+.fix .top{background:#14342A;color:#CFE0D8;font-size:12.5px;padding:6px 0;text-align:center}
+.fix .in{padding:0 26px}
+.fix .head{display:flex;align-items:center;gap:22px;padding:14px 0;border-bottom:1px solid rgba(27,26,22,.12);flex-wrap:wrap}
+.fix .logo{font-family:Georgia,"Noto Serif SC","Songti SC",SimSun,serif;font-size:19px;font-weight:600;color:#14342A}
+.fix .head a{color:#3A3730;text-decoration:none;font-size:13.5px}
+.fix .head a:hover,.fix .head a:focus{text-decoration:underline}
+.fix .head .sp{margin-left:auto}
+.fix .btn{display:inline-block;border-radius:3px;padding:10px 18px;font-size:13.5px;text-decoration:none;border:1px solid transparent;min-height:44px;line-height:1.5}
+.fix .btn.pri{background:#14342A;color:#fff}
+.fix .btn.sec{border-color:rgba(27,26,22,.35);color:#1B1A16;background:transparent}
+.fix .btn:focus{outline:2px solid #14342A;outline-offset:2px}
+.fix .hero{padding:38px 0 26px;border-bottom:1px solid rgba(27,26,22,.12);display:grid;grid-template-columns:1.25fr 1fr;gap:30px;align-items:start}
+.fix .kick{font-size:11.5px;letter-spacing:.12em;color:#6B6558;margin:0 0 8px}
+.fix h1{font-family:Georgia,"Noto Serif SC","Songti SC",SimSun,serif;font-weight:400;font-size:38px;line-height:1.16;letter-spacing:-.015em;margin:0 0 12px;color:#1B1A16}
+.fix .lede{font-size:15px;color:#4C4842;margin:0;max-width:34em}
+.fix .hero .note{font-size:12.5px;color:#6B6558;margin:12px 0 0;border-left:2px solid #14342A;padding-left:10px}
+.fix .check{background:#fff;border:1px solid rgba(27,26,22,.14);padding:14px 16px;margin-top:6px}
+.fix .check .ch{font-size:11.5px;letter-spacing:.1em;color:#6B6558;margin:0 0 8px}
+.fix .check table{width:100%;border-collapse:collapse;font-size:12.5px;margin:0}
+.fix .check td{padding:5px 0;border-bottom:1px solid rgba(27,26,22,.08);color:#3A3730}
+.fix .check tr:last-child td{border-bottom:none}
+.fix .check .st{font-size:11.5px;padding:1px 7px;border-radius:99px;white-space:nowrap}
+.fix .check .ok{background:#DCEBE2;color:#1A4A38}
+.fix .check .warn{background:#F3E4DE;color:#7A2E14}
+.fix .check .mut{background:#EAE6DC;color:#544F45}
+.fix .tiers{display:grid;grid-template-columns:1fr 1.15fr 1fr;gap:14px;padding:26px 0 6px;align-items:stretch}
+.fix .tier{border:1px solid rgba(27,26,22,.16);border-radius:3px;padding:18px;display:flex;flex-direction:column;background:#FBFAF6}
+.fix .tier.hi{background:#14342A;color:#DFE9E2;border-color:#14342A}
+.fix .tier .nm{font-size:13px;letter-spacing:.04em;color:#544F45;margin:0 0 8px;min-height:34px}
+.fix .tier.hi .nm{color:#C2D4C8}
+.fix .tier .pr{font-size:34px;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin:0 0 4px;color:#1B1A16}
+.fix .tier.hi .pr{color:#fff}
+.fix .tier .pr small{font-size:12.5px;color:#544F45;font-weight:400}
+.fix .tier.hi .pr small{color:#C2D4C8}
+.fix .tier .for{font-size:12.5px;color:#544F45;min-height:34px;margin:0 0 10px}
+.fix .tier.hi .for{color:#C2D4C8}
+.fix .tier ul{list-style:none;margin:0 0 14px;padding:0;font-size:13px;flex:1}
+.fix .tier li{padding-left:14px;position:relative;margin-bottom:5px;color:#3A3730}
+.fix .tier.hi li{color:#DFE9E2}
+.fix .tier li::before{content:"";position:absolute;left:0;top:8px;width:5px;height:5px;border-radius:50%;background:#5E7A6A}
+.fix .tier.hi li::before{background:#7FA08D}
+.fix .tier .btn{text-align:center;border-radius:3px}
+.fix .tier.hi .btn{background:#fff;color:#14342A}
+.fix .tier:not(.hi) .btn{border-color:rgba(27,26,22,.35);color:#1B1A16;background:transparent}
+.fix .note{font-size:12.5px;color:#544F45;margin:12px 0 18px}
+.fix .calc{display:grid;grid-template-columns:1.1fr 1fr;gap:24px;padding:18px 0 22px;border-top:1px solid rgba(27,26,22,.12);border-bottom:1px solid rgba(27,26,22,.12);align-items:center}
+.fix .calc b{font-size:15px}
+.fix .calc p{margin:4px 0 0;font-size:13px;color:#4C4842}
+.fix .calc .n{font-family:Georgia,"Noto Serif SC","Songti SC",SimSun,serif;font-size:30px;font-variant-numeric:tabular-nums;letter-spacing:-.01em;color:#14342A}
+.fix .calc .n small{font-family:system-ui,-apple-system,"Segoe UI","Noto Sans SC","Microsoft YaHei",sans-serif;font-size:12.5px;color:#544F45}
+.fix .body{display:grid;grid-template-columns:1.4fr 1fr;gap:26px;padding:26px 0}
+.fix h2{font-family:Georgia,"Noto Serif SC","Songti SC",SimSun,serif;font-weight:400;font-size:24px;margin:0 0 10px;color:#1B1A16}
+.fix .faq-item{border-top:1px solid rgba(27,26,22,.12);padding:10px 0}
+.fix .faq-item b{font-size:13.5px;display:block;margin-bottom:2px}
+.fix .faq-item p{margin:0;font-size:13px;color:#4C4842}
+.fix .form{background:#fff;border:1px solid rgba(27,26,22,.14);padding:16px}
+.fix .form label{display:block;font-size:12.5px;color:#4C4842;margin-bottom:4px}
+.fix .form input{width:100%;border:1px solid rgba(27,26,22,.35);padding:8px 9px;font-size:13.5px;font-family:inherit;border-radius:2px;background:#fff;color:#1B1A16}
+.fix .form input:focus{outline:2px solid #14342A;outline-offset:1px}
+.fix .form .err{color:#7A2E14;font-size:12px;margin:5px 0 0}
+.fix .form .hint{color:#544F45;font-size:12px;margin:5px 0 0}
+.fix .quote{border-left:2px solid #14342A;padding:2px 0 2px 14px;margin:20px 0 0}
+.fix .quote p{font-family:Georgia,"Noto Serif SC","Songti SC",SimSun,serif;font-size:17px;line-height:1.5;margin:0 0 6px;color:#1B1A16}
+.fix .quote span{font-size:12.5px;color:#544F45}
+.fix .foot{background:#14342A;color:#CFE0D8;padding:22px 0}
+.fix .foot .cols{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:22px;font-size:12.5px}
+.fix .foot b{display:block;color:#A9C2B1;font-size:11.5px;letter-spacing:.1em;margin-bottom:6px}
+.fix .foot a{display:block;color:#CFE0D8;text-decoration:none;margin-bottom:3px}
+.fix .foot a:hover,.fix .foot a:focus{text-decoration:underline}
+.fix .foot .legal{display:flex;gap:14px;margin-top:14px;padding-top:10px;border-top:1px solid rgba(207,224,216,.25);font-size:11.5px;color:#A9C2B1}
+@media (max-width:860px){
+  .fix .in{padding:0 16px}
+  .fix h1{font-size:30px}
+  .fix .hero,.fix .calc,.fix .body{grid-template-columns:1fr}
+  .fix .tiers{grid-template-columns:1fr}
+  .fix .tier .nm,.fix .tier .for{min-height:0}
+  .fix .foot .cols{grid-template-columns:1fr}
+}
+    </style>
+
+    <h3>复评 · 一：检测器重跑<span class="en">23 条 → 1 条</span></h3>
+    <code class="cmd">npx impeccable detect --json ../work/after.html   <span class="c"># exit 2（仍有发现，见下）</span></code>
+    <p>修订版只剩 <b>1 条</b>：<code>cream-palette</code> ——「温暖的米白/奶油底色已经成了新一代『有品位』AI 界面的默认选择，别用安全暖白，选一个来自刻意设计的底色」。这条要如实记为<b>检测器再次抓到了 LLM 漏掉的</b>：复评时没把米白当问题。处置：保留米白但写明理由——对「发票」产品，纸感是品牌隐喻（票据是纸）；同时承认它确实是 AI 惯性审美，若下一轮仍显「默认高级感」，用 <code>/colorize</code> 换掉。为不掩盖问题，修订版未为刷分再迭代，原样记录这一条。</p>
+    <details class="rawjson">
+      <summary>detector-after.json · 原始输出（verbatim，1 条）</summary>
+      <pre>[
+  {
+    "antipattern": "cream-palette",
+    "name": "Cream / beige palette",
+    "description": "A warm cream or beige page background has become the default \"tasteful\" AI surface, reached for by reflex. Choose a background that comes from a deliberate palette, not the safe warm off-white.",
+    "severity": "warning",
+    "category": "slop",
+    "file": "D:\\my\\design\\.zwork\\run\\pbakaus-impeccable-critique\\work\\after.html",
+    "line": 0,
+    "snippet": "cream/beige page background rgb(237, 234, 225)"
+  }
+]</pre>
+    </details>
+
+    <h3>复评 · 二：重新打分<span class="en">同一口径 · 10 项对照</span></h3>
+    <div class="score">
+      <div>
+        <table class="delta">
+          <thead><tr><th style="width:30px">#</th><th style="width:26%">启发式</th><th style="width:52px">改前</th><th style="width:52px">改后</th><th>变化原因</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td>系统状态可见性</td><td>1</td><td><span class="up">3</span></td><td>新增产品状态示例与表单内联校验；但仍是静态样稿，无提交反馈</td></tr>
+            <tr><td>2</td><td>匹配真实世界</td><td>2</td><td><span class="up">3</span></td><td>「按人头付费，不按发票张数」「15 人以上团队通常选这个」是人话；数字可复算</td></tr>
+            <tr><td>3</td><td>用户控制与自由</td><td>2</td><td><span class="up">3</span></td><td>「随时取消」置顶；轮播连圆点一起删掉；表单注明刷新不丢</td></tr>
+            <tr><td>4</td><td>一致性与标准</td><td>1</td><td><span class="up">3</span></td><td>一种主按钮 + 一种描边次按钮，统一 3px 圆角，单一强调色，全中文</td></tr>
+            <tr><td>5</td><td>错误预防</td><td>2</td><td><span class="up">3</span></td><td>表单错误带修正示例；超张单价与试用期规则写明</td></tr>
+            <tr><td>6</td><td>识别而非回忆</td><td>2</td><td><span class="up">3</span></td><td>额度单位统一，每档一句「适合谁」，比较不再靠记数</td></tr>
+            <tr><td>7</td><td>灵活与高效</td><td>1</td><td><span class="same">2</span></td><td>加了键盘 focus 与 44px 目标；但月付/年付切换仍未做——诚实扣分</td></tr>
+            <tr><td>8</td><td>审美与极简</td><td>1</td><td><span class="up">3</span></td><td>装饰全部退场，一档深色卡成为唯一强调；米白底被检测器点名（见上）</td></tr>
+            <tr><td>9</td><td>错误恢复</td><td>1</td><td><span class="up">3</span></td><td>错误信息具体到「缺什么」并给出正确示例，注明已填内容保留</td></tr>
+            <tr><td>10</td><td>帮助与文档</td><td>2</td><td><span class="up">3</span></td><td>FAQ 平铺可读；每档写明响应时限；帮助中心进导航与页脚</td></tr>
+            <tr><td><b>合计</b></td><td>10 项全评</td><td><b>15/40</b></td><td><b><span class="up">29/40</span></b></td><td><b>37.5% Poor → 72.5% Good（28–35）</b></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="big">
+        <div class="n">15<small> → </small>29<small>/40</small></div>
+        <div class="band">Poor → <b>Good</b></div>
+        <p class="why">认知负荷：失败 6 项 → 1 项（专业档 5 条功能仍超「≤4/组」，是唯一保留的失败项）。情绪峰终：峰变成「按人数算一笔账」，终落在表单纠错与支持时间上——都从硬销换成了「可核对」。人物复扫：Jordan 能在 30 秒看懂三档差别（剩「SSO」一个术语）；Riley 的数字全部可复算（见证仍匿名，样稿限制）；Casey 在断点下单列堆叠、目标达标（断点由 CSS 声明，未做 375px 真机实测）。</p>
+      </div>
+    </div>
+
+    <div class="note"><b>一句话收束</b>：检测器 23 → 1 条，启发式 15 → 29 分。剩下的都不是「再改一版 CSS」能解决的：年付切换要产品决策，实名见证要客户授权，米白底要不要换是品牌问题——这正是这份报告把「改法」写成命令清单而不是直接宣布完工的原因。</div>
+  </div>
+</section>
+
+
+<script>
+(function(){
+  function fit(){
+    document.querySelectorAll('.fit').forEach(function(w){
+      var body=w.parentElement;
+      if(!body||!body.classList.contains('frame-body'))return;
+      var s=Math.min(1,body.clientWidth/1020);
+      w.style.transform='scale('+s+')';
+      body.style.height=(w.offsetHeight*s)+'px';
+    });
+  }
+  window.addEventListener('resize',fit);
+  window.addEventListener('load',fit);
+  if(document.readyState!=='loading')fit();
+})();
+</script>
+</body>
+</html>

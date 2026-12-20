@@ -1,0 +1,5187 @@
+{
+  "schema_version": "1.1",
+  "theme_default": "paper",
+  "meta": {
+    "id": "hyperframes-animation",
+    "name": "HyperFrames Animation",
+    "tagline": "把动效拆成可组合的原子规则，拼成可逐帧定位的镜头",
+    "archetype": "template_pack",
+    "secondary_archetypes": [
+      "media_gen",
+      "taste_filter",
+      "audit_critique"
+    ],
+    "category": "motion",
+    "token_budget": {
+      "entry": 2110,
+      "full": 306435
+    },
+    "permissions": [
+      "read_fs",
+      "exec_script",
+      "write_fs",
+      "exec_browser"
+    ],
+    "skill_file": "SKILL.md",
+    "tags": [
+      "动画",
+      "Hyperframes",
+      "视频"
+    ],
+    "summary": "HyperFrames 的动效知识库：48 条原子规则、22 个镜头蓝图、七种运行时适配器与场景转场目录，外加写完后的动画地图体检脚本；渲染成片归 hyperframes-cli。",
+    "install": "npx skills add heygen-com/hyperframes@hyperframes-animation -a pi --copy -y",
+    "url": "https://skills.sh/heygen-com/hyperframes/hyperframes-animation",
+    "gh": "https://github.com/heygen-com/hyperframes",
+    "owner": "heygen-com/hyperframes",
+    "group": "motion",
+    "tier": "core",
+    "installs": 1000000,
+    "installs_text": "1M",
+    "labels": [],
+    "source": "09-motion.json",
+    "snapshot_date": "2026-10-04",
+    "repo_url": "https://github.com/heygen-com/hyperframes",
+    "design_id": "heygen-com-hyperframes-hyperframes-animation"
+  },
+  "verdict": {
+    "rigor": {
+      "tier": "script_checked",
+      "label": "含自动检查脚本 · 动画地图体检",
+      "evidence": "48 条原子规则各有专页与专属关键约束，入口契约写明单条暂停时间轴、结果确定、只动变换属性等八条默认；自带一个体检脚本，在无头浏览器里逐个补间采样，算出画面外、不可见、节奏异常、碰撞等六种标记，以及死区、错开节奏和元素生命周期（扫描清单确认 6 个脚本、含浏览器自检）。体检是写完后的一遍报告，不替你改。"
+    },
+    "token_cost": {
+      "tier": "heavy",
+      "label": "重 · 全量三十万",
+      "note": "入口约两千一百 Token，再按路由挑读：单个规则、单个蓝图、单个适配器按需再开；122 个文件全套读完约三十万六千 Token。"
+    },
+    "setup": {
+      "tier": "script_or_browser",
+      "label": "含浏览器或引擎 · 本地脚本",
+      "requires": [
+        "先装 hyperframes-core 技能：合成契约（数据属性、子合成、确定性）在它那里，本技能不重述",
+        "GSAP 动画库：默认运行时，约 95% 的动效都用它",
+        "Node.js 与无头浏览器：体检脚本要起一个截图会话逐个补间采样，缺依赖包时会询问是否安装",
+        "按素材选装：Lottie 播放器、ThreeJS、AnimeJS v4、TypeGPU 或 WebGPU",
+        "lint、check、快照与渲染命令属于 hyperframes-cli 技能"
+      ]
+    },
+    "highlight": "48 条原子动效规则加 22 个镜头蓝图，挑几条拼成可逐帧定位的动效",
+    "caveat": "上游 2026-10-21 已退役本技能，安装命令装不到；本页讲的是 10-04 版",
+    "read_only": false
+  },
+  "overview": {
+    "lead": "它是一套给 AI 用的动效知识库：给网页合成动画做动效时，从 48 条现成的原子规则里挑 2–4 条拼起来，或直接套 22 个多阶段镜头蓝图之一，全部挂在一条可逐帧定位的暂停时间轴上。",
+    "what_it_does": [
+      {
+        "title": "原子规则库",
+        "body": "48 条最小动效配方，分文字、数据、镜头、布局、图标、氛围、转场运动、特效八类，每条都有完整代码和专属的关键约束。"
+      },
+      {
+        "title": "镜头蓝图",
+        "body": "22 个带时间码的多阶段镜头模板，每个含槽位和一个标志性动作，按分镜角色查菜单。"
+      },
+      {
+        "title": "七种运行时适配",
+        "body": "GSAP 是默认，Lottie、ThreeJS、AnimeJS、CSS 关键帧、WAAPI、TypeGPU 各有契约与禁忌，可以在一条合成里共存。"
+      },
+      {
+        "title": "转场、技法与运动模糊",
+        "body": "场景转场目录（CSS 与着色器两路、十三类现成代码）、13 条更广的动效技法和一份运动模糊参考。"
+      },
+      {
+        "title": "动画地图体检",
+        "body": "写完后用自带脚本在无头浏览器里量每个补间，报出死区、节奏、碰撞和生命周期警告。"
+      }
+    ],
+    "how_it_works": [
+      "读入口：查路由表，决定要读哪一层——规则索引、蓝图索引、转场、技法、适配器还是体检脚本",
+      "定运行时：GSAP 是默认；素材自带时间轴或是 3D、GPU 画布时，查对应运行时适配器的契约",
+      "默认路线：从规则索引挑 2–4 条原子规则，用一条暂停的 GSAP 时间轴粘合",
+      "场景对得上现成的多阶段模板时，才加载对应蓝图，取可运行的分阶段编排",
+      "守住合成契约：结果确定、正反可定位、只动变换属性、位置常量预先算好",
+      "写完可跑动画地图体检；之后的 lint、check 与渲染交给 hyperframes-cli"
+    ],
+    "when_to_use": [
+      "给 HyperFrames 网页合成做任何运动或动画：入场、文字、数据、镜头、光标、转场",
+      "想要现成的动效配方或镜头模板，而不是从零设计编排",
+      "镜头里有 After Effects 导出的 Lottie、3D 场景或 GPU 画布，需要查对应运行时怎么接",
+      "想体检一条已写好的 HyperFrames 合成的动效编排"
+    ],
+    "not_for": [
+      "合成骨架本身：数据属性、子合成、片段结构这些合成契约归 hyperframes-core，本技能不重述",
+      "配色、字体、旁白、节拍规划这类非动效的创意方向，归 hyperframes-creative",
+      "渲染成片与检查命令，归 hyperframes-cli",
+      "24 个具名文字特效的实现规格：本仓库不带这份目录，要去外部 animate-text 技能取",
+      "给普通网页代码库做动效体检：体检脚本只认 HyperFrames 合成目录里登记的时间轴",
+      "没有任何运动或动画的静态排版活：技能自述只用于动效与动画任务",
+      "想按站点安装命令装它，或想要上游最新状态：上游已于 2026-10-21 退役本技能（提交 68822931，改由七个知识技能取代），命令已装不到；本页讲的是 2026-10-04 的版本（提交 0c3e244269），此后到 2026-10-18 的八次提交未覆盖"
+    ],
+    "how_to_use": {
+      "inputs": [
+        {
+          "name": "动效需求",
+          "desc": "要做什么镜头、几秒、哪些元素要动；一句话即可",
+          "required": true
+        },
+        {
+          "name": "分镜角色",
+          "short": "角色",
+          "desc": "钩子、痛点、产品介绍、关键功能、收益、社会证明、行动号召、品牌收尾之一，用来在蓝图菜单里查",
+          "required": false
+        },
+        {
+          "name": "素材与运行时",
+          "short": "运行时",
+          "desc": "Lottie 文件、3D 模型、GPU 画布等素材及其所用运行时；默认 GSAP",
+          "required": false
+        },
+        {
+          "name": "合成目录",
+          "short": "合成",
+          "desc": "写完要体检时给出 HyperFrames 合成目录",
+          "required": false
+        }
+      ],
+      "prompts": [
+        "给这个合成做一个 4 秒入场：标题逐词升入，三张功能卡依次弹出，行动按钮按下有回弹",
+        "用提示词提交生成蓝图做一个 8 秒镜头：提示词打进输入框、提交、AI 流式回答",
+        "镜头里要放一个 After Effects 导出的走路吉祥物，按 Lottie 适配器接进来",
+        "跑体检脚本，看这个合成目录的动效编排有没有死区和碰撞"
+      ],
+      "usage_note": "默认从规则索引挑 2–4 条拼，别一上来就读蓝图；蓝图只在场景对得上现成模板时才加载。"
+    },
+    "deps": "需要先有 hyperframes-core 技能与 GSAP；体检脚本要 Node.js 和无头浏览器；Lottie、ThreeJS 等运行时按素材选装。",
+    "quality_and_output": {
+      "deliverables": [
+        "可直接逐帧定位的动效合成页面：一条暂停的 GSAP 时间轴，登记到运行时的全局注册表",
+        "多阶段镜头的可运行分阶段编排代码",
+        "一份 JSON 体检报告：每个补间的标记、错开节奏、死区与元素生命周期"
+      ],
+      "quality_levers": [
+        {
+          "factor": "挑几条规则",
+          "impact": "2–4 条拼在一起最省事，代码也少；堆太多会互相打架"
+        },
+        {
+          "factor": "结果是否确定",
+          "impact": "用了随机数、当前时间或 CSS 过渡，逐帧渲染就会闪烁、对不上帧"
+        },
+        {
+          "factor": "群组错开的总量",
+          "impact": "元素数乘错开间隔压在约半秒内，到场才读作一个节拍"
+        },
+        {
+          "factor": "缓动选择",
+          "impact": "入场默认 power3.out；回弹类缓动只在明确活泼的调性里用"
+        },
+        {
+          "factor": "是否体检",
+          "impact": "跑一遍动画地图能揪出死区、节奏过快过慢和元素碰撞"
+        }
+      ]
+    },
+    "quotes": [
+      "Spatial motion uses GSAP transform aliases only (x, y, scale, rotation).",
+      "GSAP is the default for 95% of motion work — covers timeline orchestration, transforms, easing, stagger.",
+      "Multiple runtimes can coexist in one composition.",
+      "Do not read it speculatively; load it when you've already decided you need scene-level orchestration."
+    ]
+  },
+  "flow": {
+    "topology": "router",
+    "mascot": "cat",
+    "nodes": [
+      {
+        "id": "route",
+        "label": "看需求查路由",
+        "sublabel": "入口的路由表决定读哪一层",
+        "kind": "ref",
+        "stage": "input",
+        "order": 0,
+        "lane": 0,
+        "rules_preview": [
+          "先决定读哪一层",
+          "默认拼原子规则"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            25,
+            51
+          ]
+        }
+      },
+      {
+        "id": "adapter",
+        "label": "选运行时查适配器",
+        "sublabel": "GSAP 是默认，六种运行时可选",
+        "kind": "ref",
+        "stage": "process",
+        "order": 1,
+        "lane": 0,
+        "rules_preview": [
+          "GSAP 覆盖约 95% 动效",
+          "六种运行时可共存"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            52,
+            62
+          ]
+        },
+        "assets": [
+          "adapters/gsap.md",
+          "adapters/gsap-easing-and-stagger.md",
+          "adapters/gsap-timeline-and-labels.md",
+          "adapters/gsap-transforms-and-perf.md",
+          "adapters/lottie.md",
+          "adapters/three.md",
+          "adapters/animejs.md",
+          "adapters/css-animations.md",
+          "adapters/waapi.md",
+          "adapters/typegpu.md",
+          "adapters/html-in-canvas-patterns.md",
+          "adapters/animate-text.md"
+        ]
+      },
+      {
+        "id": "rules",
+        "label": "挑 2–4 条原子规则",
+        "sublabel": "48 条配方分八类",
+        "kind": "ref",
+        "stage": "process",
+        "order": 2,
+        "lane": 0,
+        "rules_preview": [
+          "按触发词在索引里挑",
+          "每条带专属关键约束",
+          "群组错开 ≤ 约 0.5 秒"
+        ],
+        "source_ref": {
+          "file": "rules-index.md",
+          "lines": [
+            20,
+            107
+          ]
+        },
+        "assets": [
+          "rules-index.md"
+        ]
+      },
+      {
+        "id": "blueprint",
+        "label": "套用多阶段蓝图",
+        "sublabel": "对得上现成模板才加载",
+        "kind": "ref",
+        "stage": "process",
+        "order": 2,
+        "lane": 1,
+        "rules_preview": [
+          "22 个带时间码的镜头模板",
+          "先看角色再看形状",
+          "保留标志性动作"
+        ],
+        "source_ref": {
+          "file": "blueprints-index.md",
+          "lines": [
+            7,
+            98
+          ]
+        },
+        "assets": [
+          "blueprints-index.md",
+          "blueprints/agent-progress-theater.md",
+          "blueprints/camera-journey.md",
+          "blueprints/comparison-split.md",
+          "blueprints/constellation-hub.md",
+          "blueprints/cta-morph-press.md",
+          "blueprints/cursor-ui-demo.md",
+          "blueprints/dataviz-countup.md",
+          "blueprints/device-surface-showcase.md",
+          "blueprints/fixed-anchor-cycle.md",
+          "blueprints/grid-card-assemble.md",
+          "blueprints/kinetic-type-beats.md",
+          "blueprints/logo-assemble-lockup.md",
+          "blueprints/overwhelm-surround.md",
+          "blueprints/panel-edit-live-sync.md",
+          "blueprints/prompt-type-submit-generate.md",
+          "blueprints/spatial-pan-stations.md",
+          "blueprints/ticker-takeover.md",
+          "blueprints/titlecard-reveal.md",
+          "blueprints/transcript-scroll-artifact-reveal.md",
+          "blueprints/typewriter-reveal.md",
+          "blueprints/video-text-pivot.md",
+          "blueprints/zoom-out-workspace-reveal.md"
+        ]
+      },
+      {
+        "id": "compose",
+        "label": "单条暂停时间轴合成",
+        "sublabel": "全部挂在一条暂停的 GSAP 时间轴上",
+        "kind": "llm",
+        "stage": "process",
+        "order": 3,
+        "lane": 0,
+        "rules_preview": [
+          "结果确定 · 正反可定位",
+          "只动变换与绘制属性",
+          "位置常量预先算好"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            64,
+            71
+          ]
+        }
+      },
+      {
+        "id": "audit",
+        "label": "动画地图体检",
+        "sublabel": "写完后逐个补间采样",
+        "kind": "script",
+        "stage": "process",
+        "order": 3,
+        "lane": 1,
+        "rules_preview": [
+          "死区 · 错开 · 生命周期",
+          "六种补间标记"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            73,
+            82
+          ]
+        },
+        "assets": [
+          "scripts/animation-map.mjs",
+          "scripts/animation-map-sampling.mjs",
+          "scripts/package-loader.mjs"
+        ]
+      },
+      {
+        "id": "deliver",
+        "label": "交付可定位的合成",
+        "sublabel": "建完才登记，渲染交给 HyperFrames",
+        "kind": "gate",
+        "stage": "output",
+        "order": 4,
+        "lane": 0,
+        "rules_preview": [
+          "登记键等于合成 id",
+          "时长由 data-duration 决定"
+        ],
+        "source_ref": {
+          "file": "adapters/gsap.md",
+          "lines": [
+            27,
+            32
+          ]
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "e_route_adapter",
+        "from": "route",
+        "to": "adapter",
+        "label": "先定运行时"
+      },
+      {
+        "id": "e_adapter_rules",
+        "from": "adapter",
+        "to": "rules",
+        "label": "默认路线"
+      },
+      {
+        "id": "e_adapter_blueprint",
+        "from": "adapter",
+        "to": "blueprint",
+        "label": "对得上模板"
+      },
+      {
+        "id": "e_rules_compose",
+        "from": "rules",
+        "to": "compose",
+        "label": "粘合"
+      },
+      {
+        "id": "e_blueprint_compose",
+        "from": "blueprint",
+        "to": "compose",
+        "label": "分阶段编排"
+      },
+      {
+        "id": "e_compose_audit",
+        "from": "compose",
+        "to": "audit",
+        "label": "写完体检"
+      },
+      {
+        "id": "e_audit_deliver",
+        "from": "audit",
+        "to": "deliver",
+        "label": "通过"
+      }
+    ],
+    "scenarios": [
+      {
+        "id": "s_compose",
+        "title": "拼几条规则做入场动效",
+        "outcome": "hit",
+        "action_tag": "默认路线",
+        "prompt": "给这个合成做一个 4 秒入场：标题逐词升入，三张功能卡依次弹出，行动按钮按下有回弹。",
+        "context_files": [
+          "composition/index.html"
+        ],
+        "steps": [
+          {
+            "node": "route",
+            "edge": null,
+            "action": "查路由：这是个拼规则的活",
+            "detail": "几样东西依次到位，没有现成模板要对——入口的默认做法就是挑 2–4 条原子规则，用一条暂停的时间轴粘起来。"
+          },
+          {
+            "node": "adapter",
+            "edge": "e_route_adapter",
+            "action": "先定运行时：GSAP",
+            "detail": "镜头里没有 Lottie、3D 或 GPU 画布素材，用默认的 GSAP 就够，它覆盖约 95% 的动效活，所有原子规则都基于它。",
+            "env_variant": {
+              "lottie:true": {
+                "action": "改读 Lottie 适配器",
+                "detail": "素材自带预烘焙时间轴（After Effects 导出，含走路、做手势的角色）：关掉自动播放、显式设置循环、把每个播放器登记到 Lottie 的运行时全局；角色的表演留在文件里，舞台交给 GSAP。"
+              },
+              "three:true": {
+                "action": "改读 ThreeJS 适配器",
+                "detail": "3D 场景、镜头运动、着色器视觉：按 HyperFrames 时间而不是墙上时钟渲染，监听定位事件，模型和贴图提前加载完；根节点必须写 data-duration，ThreeJS 适配器不会自动推断时长。"
+              },
+              "anime:true": {
+                "action": "改读 AnimeJS 适配器",
+                "detail": "GSAP 大材小用时的轻量补间：本页只针对 v4，自动播放关掉，每个实例显式登记到运行时全局，随机要用带种子的生成器。"
+              },
+              "css:true": {
+                "action": "改读 CSS 关键帧适配器",
+                "detail": "简单重复的花纹、装饰、微光：用有限的时长和迭代次数，填充模式设 both 让定位到的状态保持；纯 CSS 合成的唯一动画若是无限循环，必须给根节点加 data-duration。"
+              },
+              "waapi:true": {
+                "action": "改读 WAAPI 适配器",
+                "detail": "不依赖 GSAP 的浏览器原生关键帧：用有限的时长与迭代、fill 设 both、创建后暂停；片段内的起始偏移要用 delay 建模。"
+              },
+              "typegpu:true": {
+                "action": "改读 GPU 画布适配器",
+                "detail": "GPU 渲染的画布（粒子、液态玻璃、自定义着色器）：所有 GSAP 补间必须在任何 await 之前同步注册，只在定位事件时重渲，离了 WebGPU 渲不出来就给根节点加 data-requires-webgpu。"
+              }
+            }
+          },
+          {
+            "node": "rules",
+            "edge": "e_adapter_rules",
+            "action": "挑三条原子规则",
+            "detail": "按触发词在索引的八个分类里挑：瀑布式入场让标题逐词甩入，弹跳入场让卡片依次弹出，按压回弹给按钮手感；每条规则的专属关键约束一并读。"
+          },
+          {
+            "node": "compose",
+            "edge": "e_rules_compose",
+            "action": "一条暂停时间轴粘合",
+            "detail": "三条规则共用一条暂停的时间轴：起始态用 fromTo 写明，不用随机数，只动变换属性，群组错开总量压在约 0.5 秒内，压下去再弹回来之后至少停一秒。"
+          },
+          {
+            "node": "audit",
+            "edge": "e_compose_audit",
+            "action": "动画地图体检",
+            "detail": "对合成目录跑体检脚本：逐个补间在无头浏览器里采样，报出死区、错开是否一致、元素生命周期警告和六种补间标记。"
+          },
+          {
+            "node": "deliver",
+            "edge": "e_audit_deliver",
+            "action": "交付可逐帧定位的合成",
+            "detail": "时间轴完全建完才登记，键名等于合成 id；渲染长度由 data-duration 决定，之后的 lint、check 和渲染交给 hyperframes-cli。"
+          }
+        ],
+        "output": {
+          "kind": "ui_preview",
+          "badge": "可定位的入场动效",
+          "summary": "三条规则拼成一段 4 秒入场，拖到任何一帧画面都是对的",
+          "before_desc": "没有它时，AI 容易写出各自为政的补间：入场靠淡入、卡片排着队出现、按钮点了没手感，而且一逐帧定位就闪烁。",
+          "preview_states": [
+            {
+              "label": "首帧",
+              "title": "第 0 帧就是设计好的开场",
+              "body": "每条规则用 fromTo 写明起始状态，拖到第 0 帧画面就是开场该有的样子，不会先闪一下再出现。"
+            },
+            {
+              "label": "入场",
+              "title": "标题与卡片依次到位",
+              "body": "标题逐词从下方甩入，透明度瞬间切换不淡入；卡片以缩放从 0 到位（默认不回弹，活泼变体才带回弹），整组落在同一个约半秒的节拍里。"
+            },
+            {
+              "label": "按压",
+              "title": "按钮按下再弹回",
+              "body": "先线性压下去，再在同一属性上弹回；按压之后合成至少再走一秒，让人看到结果。"
+            }
+          ],
+          "highlights": [
+            "三条规则共用一条时间轴",
+            "拖到任何一帧都能直接定位",
+            "没有随机数，也不用当前时间"
+          ],
+          "env_notes": [
+            {
+              "when": {
+                "lottie": true
+              },
+              "tag": "Lottie 播放器登记到运行时全局"
+            },
+            {
+              "when": {
+                "three": true
+              },
+              "tag": "ThreeJS 场景按定位事件渲染"
+            },
+            {
+              "when": {
+                "anime": true
+              },
+              "tag": "AnimeJS 实例显式登记（v4 无自动发现）"
+            },
+            {
+              "when": {
+                "css": true
+              },
+              "tag": "CSS 关键帧用有限迭代"
+            },
+            {
+              "when": {
+                "waapi": true
+              },
+              "tag": "WAAPI 动画创建后暂停"
+            },
+            {
+              "when": {
+                "typegpu": true
+              },
+              "tag": "GPU 补间在 await 之前同步注册"
+            }
+          ]
+        }
+      },
+      {
+        "id": "s_blueprint",
+        "title": "套蓝图做 AI 演示镜头",
+        "outcome": "hit",
+        "action_tag": "蓝图路线",
+        "prompt": "产品片里要一个 8 秒的关键功能镜头：提示词打进输入框、提交、AI 流式回答，最后落到行动按钮上。",
+        "context_files": [
+          "storyboard.md"
+        ],
+        "steps": [
+          {
+            "node": "route",
+            "edge": null,
+            "action": "查路由：这是多阶段镜头",
+            "detail": "需求是一个多阶段的演示镜头，路由表把它指向蓝图索引：先在角色菜单里找关键功能，再看形状合不合拍。"
+          },
+          {
+            "node": "adapter",
+            "edge": "e_route_adapter",
+            "action": "先定运行时：GSAP",
+            "detail": "输入框、状态演出和流式回答都是 GSAP 时间轴能做的，不需要第二种运行时。",
+            "env_variant": {
+              "lottie:true": {
+                "action": "改读 Lottie 适配器",
+                "detail": "素材自带预烘焙时间轴（After Effects 导出，含走路、做手势的角色）：关掉自动播放、显式设置循环、把每个播放器登记到 Lottie 的运行时全局；角色的表演留在文件里，舞台交给 GSAP。"
+              },
+              "three:true": {
+                "action": "改读 ThreeJS 适配器",
+                "detail": "3D 场景、镜头运动、着色器视觉：按 HyperFrames 时间而不是墙上时钟渲染，监听定位事件，模型和贴图提前加载完；根节点必须写 data-duration，ThreeJS 适配器不会自动推断时长。"
+              },
+              "anime:true": {
+                "action": "改读 AnimeJS 适配器",
+                "detail": "GSAP 大材小用时的轻量补间：本页只针对 v4，自动播放关掉，每个实例显式登记到运行时全局，随机要用带种子的生成器。"
+              },
+              "css:true": {
+                "action": "改读 CSS 关键帧适配器",
+                "detail": "简单重复的花纹、装饰、微光：用有限的时长和迭代次数，填充模式设 both 让定位到的状态保持；纯 CSS 合成的唯一动画若是无限循环，必须给根节点加 data-duration。"
+              },
+              "waapi:true": {
+                "action": "改读 WAAPI 适配器",
+                "detail": "不依赖 GSAP 的浏览器原生关键帧：用有限的时长与迭代、fill 设 both、创建后暂停；片段内的起始偏移要用 delay 建模。"
+              },
+              "typegpu:true": {
+                "action": "改读 GPU 画布适配器",
+                "detail": "GPU 渲染的画布（粒子、液态玻璃、自定义着色器）：所有 GSAP 补间必须在任何 await 之前同步注册，只在定位事件时重渲，离了 WebGPU 渲不出来就给根节点加 data-requires-webgpu。"
+              }
+            }
+          },
+          {
+            "node": "blueprint",
+            "edge": "e_adapter_blueprint",
+            "action": "加载提示词提交生成蓝图",
+            "detail": "关键功能菜单里对应提示词提交生成：键盘是演员，提交后进入思考状态，再流式回答或滚出行动日志；读它的时间码模板、槽位和标志性动作，选一种姿态——复现、改编或组合。"
+          },
+          {
+            "node": "compose",
+            "edge": "e_blueprint_compose",
+            "action": "按阶段编排，一条时间轴",
+            "detail": "把模板的阶段翻译成一条暂停的 GSAP 时间轴：内容随口播节奏陆续到达，而不是一开始全倒出来；规则映射里引用的原子规则逐条对照。"
+          },
+          {
+            "node": "audit",
+            "edge": "e_compose_audit",
+            "action": "动画地图体检",
+            "detail": "写完跑体检脚本：看有没有死区、错开节奏是否一致、元素何时入场何时消失。"
+          },
+          {
+            "node": "deliver",
+            "edge": "e_audit_deliver",
+            "action": "交付可逐帧定位的合成",
+            "detail": "时间轴建完才登记；渲染与检查交给 hyperframes-cli。"
+          }
+        ],
+        "output": {
+          "kind": "ui_preview",
+          "badge": "可运行的分阶段编排",
+          "summary": "套一个蓝图，得到一段 8 秒、内容持续到达的 AI 演示镜头",
+          "before_desc": "没有它时，多阶段镜头容易写成「一上来全出现」的静态页面，或者阶段之间节奏散乱、对不上口播。",
+          "preview_states": [
+            {
+              "label": "提交前",
+              "title": "提示词逐字打进输入框",
+              "body": "键盘是演员：光标闪烁，提示词一个个字符打进真实的产品输入框。"
+            },
+            {
+              "label": "思考中",
+              "title": "状态演出",
+              "body": "提交后进入思考状态：加载器转、状态短语换，让观众看见机器在干活。"
+            },
+            {
+              "label": "回答",
+              "title": "流式回答与行动按钮",
+              "body": "回答流式涌出，最后镜头落到行动按钮上；每个阶段的内容按时间码到达。"
+            }
+          ],
+          "highlights": [
+            "带时间码的模板，内容持续到达",
+            "保留标志性动作",
+            "全程一条暂停的时间轴"
+          ],
+          "env_notes": [
+            {
+              "when": {
+                "lottie": true
+              },
+              "tag": "Lottie 播放器登记到运行时全局"
+            },
+            {
+              "when": {
+                "three": true
+              },
+              "tag": "ThreeJS 场景按定位事件渲染"
+            },
+            {
+              "when": {
+                "anime": true
+              },
+              "tag": "AnimeJS 实例显式登记（v4 无自动发现）"
+            },
+            {
+              "when": {
+                "css": true
+              },
+              "tag": "CSS 关键帧用有限迭代"
+            },
+            {
+              "when": {
+                "waapi": true
+              },
+              "tag": "WAAPI 动画创建后暂停"
+            },
+            {
+              "when": {
+                "typegpu": true
+              },
+              "tag": "GPU 补间在 await 之前同步注册"
+            }
+          ]
+        }
+      },
+      {
+        "id": "s_miss_contract",
+        "title": "要合成骨架和渲染成片",
+        "outcome": "miss",
+        "prompt": "帮我把这个 HyperFrames 合成的骨架搭好（data-* 属性、子合成怎么挂），然后渲染成 mp4。",
+        "context_files": [
+          "storyboard.md"
+        ],
+        "reject_reason": "这活不用读整套动效库。合成结构、数据属性和子合成的规则在 hyperframes-core；渲染成片的 lint、check、快照和渲染命令在 hyperframes-cli。本技能只管动效层：等分镜定了、要给镜头加动效时再用它。",
+        "reject_short": "骨架与渲染另找技能",
+        "steps": [
+          {
+            "node": "route",
+            "edge": null,
+            "action": "查路由：不归本技能",
+            "detail": "入口说明把合成契约（数据属性、子合成、确定性）交给 hyperframes-core，并写明不在这里重述；渲染命令属于 hyperframes-cli。"
+          },
+          {
+            "node": "route",
+            "edge": "__reject__",
+            "is_reject": true,
+            "action": "转介给合成与命令行两个技能",
+            "detail": "本技能只管动效层：骨架去 hyperframes-core，渲染去 hyperframes-cli；等镜头要动起来了再回来。"
+          }
+        ],
+        "output": {
+          "kind": "bypass",
+          "badge": "旁路放行",
+          "title": "旁路放行 · 0 额外 Token 消耗"
+        }
+      },
+      {
+        "id": "s_miss_textfx",
+        "title": "要具名文字特效的实现规格",
+        "outcome": "miss",
+        "prompt": "我要 typewriter 这个文字特效的精确实现规格：时长、缓动、逐字错开，直接给我数据。",
+        "context_files": [],
+        "reject_reason": "24 个具名文字特效的实现规格在 Pixel Point 维护的外部 animate-text 技能里；本技能只保留一份名字表供写分镜时点名，并明确不要拿它当实现来源——仓库不带这份目录，因为上游没有声明许可证。装不上上游技能时，才按描述用已有的 GSAP 知识自行实现。",
+        "reject_short": "规格在外部技能",
+        "steps": [
+          {
+            "node": "route",
+            "edge": null,
+            "action": "查路由：只有名字表",
+            "detail": "路由表里文字特效一栏指向的参考页只列了 24 个特效的编号，供写分镜时点名；实现规格不在本仓库。"
+          },
+          {
+            "node": "route",
+            "edge": "__reject__",
+            "is_reject": true,
+            "action": "转介给外部 animate-text 技能",
+            "detail": "规格要另行安装上游技能去取；上游不可得时才按描述自行实现。"
+          }
+        ],
+        "output": {
+          "kind": "bypass",
+          "badge": "旁路放行",
+          "title": "旁路放行 · 0 额外 Token 消耗"
+        }
+      }
+    ]
+  },
+  "catalog": [
+    {
+      "group_id": "contract",
+      "group_title": "总契约：每条原子规则都默认遵守",
+      "short_title": "总契约",
+      "items": [
+        {
+          "id": "c1",
+          "title": "只跑一条暂停的时间轴",
+          "summary": "每条规则都跑在一条暂停的 GSAP 时间轴上，并登记到 window.__timelines；绝不自动播放，也绝不开第二条。",
+          "level": "redline",
+          "source_ref": {
+            "file": "rules-index.md",
+            "lines": [
+              9,
+              10
+            ]
+          },
+          "do_dont": {
+            "dont": "再开一条时间轴，或让它自己播放",
+            "do": "全部动效挂在同一条暂停时间轴上"
+          }
+        },
+        {
+          "id": "c2",
+          "title": "正反两个方向都能直接定位",
+          "summary": "起始状态用 fromTo 写明；重新接管同一目标时关掉 immediateRender；用绝对值，绝不用加等号的相对补间；状态只是时间轴时间的纯函数，不留可变的追踪变量。",
+          "level": "redline",
+          "source_ref": {
+            "file": "rules-index.md",
+            "lines": [
+              10,
+              10
+            ]
+          },
+          "do_dont": {
+            "dont": "用「在当前位置上加一点」的相对补间",
+            "do": "起止都写成绝对值，起点写在 fromTo 里"
+          }
+        },
+        {
+          "id": "c3",
+          "title": "结果必须确定",
+          "summary": "不用 Math.random()，也不用 Date.now()；随机感来自按序号推导的伪随机和预先算好的时间表；repeat: -1 只允许出现在有有限根 data-duration 的合成里。",
+          "level": "redline",
+          "source_ref": {
+            "file": "rules-index.md",
+            "lines": [
+              11,
+              11
+            ]
+          },
+          "do_dont": {
+            "dont": "用随机数或当前时间制造随机感",
+            "do": "按序号推导伪随机，时间表预先算好"
+          }
+        },
+        {
+          "id": "c4",
+          "title": "只动变换与绘制类属性",
+          "summary": "禁止补间 width、height、top、left；要改布局就用缩放、位移代理、遮罩，或「锚定布局展开」那条规则。",
+          "level": "redline",
+          "source_ref": {
+            "file": "rules-index.md",
+            "lines": [
+              12,
+              12
+            ]
+          },
+          "do_dont": {
+            "dont": "直接补间宽高或位置",
+            "do": "动缩放和位移，布局变化走遮罩或代理"
+          }
+        },
+        {
+          "id": "c5",
+          "title": "一组元素错开封顶",
+          "summary": "一组元素依次到场时，元素数 × 错开间隔不超过约 0.5 秒，到场才读作同一个节拍。",
+          "level": "required",
+          "source_ref": {
+            "file": "rules-index.md",
+            "lines": [
+              13,
+              13
+            ]
+          }
+        },
+        {
+          "id": "c6",
+          "title": "动画元素上不放 CSS 过渡",
+          "summary": "动画元素上不放 CSS transition，它不跟着逐帧定位走、会闪；大量补间同时跑时用 will-change: transform 提示合成器。",
+          "level": "required",
+          "source_ref": {
+            "file": "rules-index.md",
+            "lines": [
+              14,
+              14
+            ]
+          }
+        },
+        {
+          "id": "c7",
+          "title": "量 DOM 只在单场景合成里做",
+          "summary": "offsetHeight、getBoundingClientRect 这类测量，只在单场景合成的构建阶段做；多场景蒙太奇里后面的片段可能还没排好版，改用与 CSS 对齐的写死常量。",
+          "level": "required",
+          "source_ref": {
+            "file": "rules-index.md",
+            "lines": [
+              15,
+              15
+            ]
+          }
+        },
+        {
+          "id": "c8",
+          "title": "规则片段只给机制",
+          "summary": "每条规则住在核心技能规定的标准场景片段里（clip 加 data-* 计时属性）；规则片段只展示机制 DOM，不含场景脚手架。规则自己的「关键约束」一节只写超出本契约的部分。",
+          "level": "advice",
+          "source_ref": {
+            "file": "rules-index.md",
+            "lines": [
+              16,
+              18
+            ]
+          }
+        },
+        {
+          "id": "c9",
+          "title": "高潮之后至少停一秒",
+          "summary": "多条规则的约束都写了同一条通则：最戏剧性的那一刻之后，合成要再走至少一秒，观众才看得见结果；戏剧性的按压变体要两秒以上。",
+          "level": "required",
+          "source_ref": {
+            "file": "rules/physics-press-reaction.md",
+            "lines": [
+              89,
+              98
+            ]
+          }
+        },
+        {
+          "id": "c10",
+          "title": "索引按八个分类查",
+          "summary": "规则索引把 48 条原子规则分成八类：文字与排版、数据与图表、镜头与视口、布局与网络、图标与矢量、闲置与氛围、转场与运动、特效配方；按触发词或标签挑，一个场景拼 2–4 条。",
+          "level": "advice",
+          "source_ref": {
+            "file": "rules-index.md",
+            "lines": [
+              20,
+              107
+            ]
+          }
+        },
+        {
+          "id": "c11",
+          "title": "索引指向的三处邻居",
+          "summary": "规则索引末尾指向三处：蓝图索引把这些规则组合成完整镜头；技法参考是更广的动效技法，少数规则会引用它；转场目录是共享技能的内容，故事拥有入场转场，由挂具注入。",
+          "level": "advice",
+          "source_ref": {
+            "file": "rules-index.md",
+            "lines": [
+              109,
+              114
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "entry",
+      "group_title": "入口说明：路由、硬约束与脚本",
+      "short_title": "入口约束",
+      "items": [
+        {
+          "id": "e0",
+          "title": "插件安装与独立安装",
+          "summary": "本技能装在 HyperFrames 插件里时，跑设置或刷新命令之前要先照插件执行规则来（那份规则在上层的 hyperframes 目录，不在本技能内）；独立安装不走这一步。",
+          "level": "advice",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              6,
+              6
+            ]
+          }
+        },
+        {
+          "id": "e1",
+          "title": "默认做法：拼原子规则",
+          "summary": "从规则索引挑 2–4 条，用一条暂停的 GSAP 时间轴粘起来就完事；这比从蓝图起手更快、代码更少。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              14,
+              16
+            ]
+          }
+        },
+        {
+          "id": "e2",
+          "title": "什么时候才加载蓝图",
+          "summary": "两种情况：场景对得上现成的多阶段模板（品牌揭示、社会证明等），复用它的阶段流水线能省真正的编写时间；或者你想要一段 4–5 阶段复杂编排的可运行参考代码。没决定要做场景级编排之前别去读蓝图。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              18,
+              23
+            ]
+          }
+        },
+        {
+          "id": "e3",
+          "title": "路由表：想做什么就读哪一层",
+          "summary": "挑原子动效读规则索引；读一条规则的完整配方读它自己的文件；挑多阶段模板读蓝图索引；写场景转场读转场总览与目录；查更广的动效技法读技法参考；运动模糊读专门参考；分析现有合成读体检脚本；按运行时查对应适配器。",
+          "level": "advice",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              25,
+              51
+            ]
+          }
+        },
+        {
+          "id": "e4",
+          "title": "先守住核心技能的合成契约",
+          "summary": "前置条件是 hyperframes-core 的「一条暂停时间轴 + 不可协商规则」：单条暂停时间轴；data-duration 决定长度；不用 Math.random、Date.now、performance.now；没有有限根 data-duration 就不许 repeat: -1；后面的场景片段不在页面加载时 gsap.set；不补间 display 或裸 visibility；时间轴完全建完才登记——包括建在 document.fonts.ready 这类异步回调里的情况。",
+          "level": "redline",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              66,
+              66
+            ]
+          },
+          "do_dont": {
+            "dont": "时间轴还没建完就把键登记上去",
+            "do": "建完最后一段再登记，渲染关键动效不调用 play"
+          }
+        },
+        {
+          "id": "e5",
+          "title": "autoAlpha 的例外只用在非片段元素上",
+          "summary": "核心契约允许 GSAP 的 autoAlpha，以及在明确的时间轴边界做零时长的 visibility 设置；这些例外只用在非片段元素或片段内部的包裹层上，片段的显隐由框架掌管。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              66,
+              66
+            ]
+          }
+        },
+        {
+          "id": "e6",
+          "title": "位置常量预先算好",
+          "summary": "绝不在补间进行时用 getBoundingClientRect() 推导位置：渲染器是并行采样的，补间时量 DOM 会错位；坐标在合成初始化时算一次、反复复用。",
+          "level": "redline",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              70,
+              70
+            ]
+          },
+          "do_dont": {
+            "dont": "在补间过程中现量元素位置",
+            "do": "初始化时量一次，存成常量反复用"
+          }
+        },
+        {
+          "id": "e7",
+          "title": "空间运动只用变换别名",
+          "summary": "空间运动只用 x、y、缩放、旋转这几个 GSAP 变换别名；透明度、文字颜色、背景色、圆角可以用于非空间的属性补间；绝不用 width、height、top、left 改布局。",
+          "level": "redline",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              71,
+              71
+            ]
+          },
+          "do_dont": {
+            "dont": "改宽高和位置来做移动或变大",
+            "do": "用位移、缩放、旋转别名"
+          }
+        },
+        {
+          "id": "a1",
+          "title": "体检脚本怎么跑、产出什么",
+          "summary": "对合成目录跑体检脚本，输出到该目录下的 .hyperframes/anim-map：它读取 window.__timelines 上登记的每条 GSAP 时间轴，枚举补间、采样包围盒、算出标记，写成一份 JSON 体检报告；用来在写完之后体检编排——找死区、查错开是否一致、看生命周期警告。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              73,
+              82
+            ]
+          },
+          "code": "animation-map.mjs"
+        },
+        {
+          "id": "a2",
+          "title": "依赖包从哪来",
+          "summary": "体检脚本先从当前项目解析 HyperFrames 辅助包，缺了可以引导安装自带的版本；只有在脱离自带安装单独运行、而且要钉死引导版本时，才设置 HYPERFRAMES_SKILL_PKG_VERSION。",
+          "level": "advice",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              82,
+              82
+            ]
+          }
+        },
+        {
+          "id": "e8",
+          "title": "三个邻居技能各管什么",
+          "summary": "合成结构、数据属性、子合成和确定性渲染契约在 hyperframes-core；配色、字体、旁白、节拍规划这类非动效的创意方向在 hyperframes-creative；lint、check、snapshot、preview、render 这些命令在 hyperframes-cli。",
+          "level": "advice",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              84,
+              88
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "text",
+      "group_title": "原子规则 · 文字与排版",
+      "short_title": "文字排版",
+      "items": [
+        {
+          "id": "hacker-flip-3d",
+          "code": "hacker-flip-3d",
+          "title": "逐字 3D 翻转解密",
+          "summary": "逐字做 3D 旋转，同时按确定性替换字符，做出解密感；用 GSAP 的 back.out 缓动，逐字 onUpdate 驱动乱码闪烁。专属约束：场景根节点必须有 perspective，否则 rotateX 只是 2D 压扁；背后垫一个同字体的占位，防止窄字让布局抖动（优先等宽字体）；闪烁种子取字符序号加量化进度，同一帧必须显示同一字符；翻转居中，不加装饰性的小标签。",
+          "level": "advice",
+          "source_ref": {
+            "file": "rules/hacker-flip-3d.md",
+            "lines": [
+              1,
+              124
+            ]
+          }
+        },
+        {
+          "id": "vertical-spring-ticker",
+          "code": "vertical-spring-ticker",
+          "title": "竖向弹簧滚字",
+          "summary": "老虎机式竖向滚动：在遮罩列里用步进的 GSAP 补间一格一格滚。专属约束：容器高度与条目高度像素级一致；容器 overflow: hidden；在 onUpdate 里把各段弹簧相加，绝不直接补间终点；步与步重叠、每步都用 back.out；绝不用 innerHTML 换条目；最后一步后至少停 1 秒；数字滚字用等宽数字。",
+          "level": "advice",
+          "source_ref": {
+            "file": "rules/vertical-spring-ticker.md",
+            "lines": [
+              1,
+              105
+            ]
+          }
+        },
+        {
+          "id": "counting-dynamic-scale",
+          "code": "counting-dynamic-scale",
+          "title": "计数随数值放大",
+          "summary": "数字越大、缩放越大的计数器：一个数字代理和缩放补间共用同一个时间轴位置。专属约束：必须用等宽数字加固定宽容器；绝不在 onUpdate 里改 fontSize；取整用 Math.round 而不是 floor；计数器本身不用回弹类缓动，数字是数据不是装饰；标签要用大字。",
+          "level": "advice",
+          "source_ref": {
+            "file": "rules/counting-dynamic-scale.md",
+            "lines": [
+              1,
+              116
+            ]
+          }
+        },
+        {
+          "id": "discrete-text-sequence",
+          "code": "discrete-text-sequence",
+          "title": "离散文本序列",
+          "summary": "在时间阈值处整体替换文本状态，做非线性打字：错字、停顿、整段加入、退格；由 GSAP 的 onUpdate 做反向查找。专属约束：每帧反向查找数组；文本容器必须有 min-width；跳变必须瞬时，文字上不加过渡；光标闪烁由时间轴驱动，等宽、不换行；只有非线性状态才用离散，普通打字走平滑版。",
+          "level": "advice",
+          "source_ref": {
+            "file": "rules/discrete-text-sequence.md",
+            "lines": [
+              1,
+              147
+            ]
+          }
+        },
+        {
+          "id": "asr-keyword-glow",
+          "code": "asr-keyword-glow",
+          "title": "语音关键词发光",
+          "summary": "按语音识别给出的词时间戳，用发光、缩放和颜色突出关键词；每词两段补间驱动 CSS 变量 --glow 走攻击、衰减、静息的包络。专属约束：时间窗单调不重叠；品牌词窗口是普通词的 1.5–2 倍；驱动缓动保持 none；用 text-shadow 贴住字形，不用 box-shadow；一个驱动循环所有词；选定一种风格；最后一个词之后至少停 1 秒。",
+          "level": "advice",
+          "source_ref": {
+            "file": "rules/asr-keyword-glow.md",
+            "lines": [
+              1,
+              129
+            ]
+          }
+        },
+        {
+          "id": "3d-text-depth-layers",
+          "code": "3d-text-depth-layers",
+          "title": "3D 文字深度层",
+          "summary": "多层错位的文字层在大字号上堆出 3D 挤出错觉：每层往同一方向偏一点、透明度递减。专属约束：偏移方向隐含光的方向，全片统一；后层半透明或更暗，绝不过饱和；后层颜色用 rgba 写在 color 里，不用元素 opacity；偏移用 translate，绝不用 top、left；不要再叠 text-shadow；别在多层堆叠上再加逐字动画。",
+          "level": "advice",
+          "source_ref": {
+            "file": "rules/3d-text-depth-layers.md",
+            "lines": [
+              1,
+              129
+            ]
+          }
+        },
+        {
+          "id": "context-sensitive-cursor",
+          "code": "context-sensitive-cursor",
+          "title": "随语境变色的光标",
+          "summary": "打字光标的背景色在分段边界切换，并用时间轴时间取模做方波闪烁。专属约束：颜色写在 background 上；闪烁由时间轴驱动，不留可变追踪；文本与容器都保留空白字符；等宽字体加 inline-block 光标；一场里闪烁周期数要是整数。",
+          "level": "advice",
+          "source_ref": {
+            "file": "rules/context-sensitive-cursor.md",
+            "lines": [
+              1,
+              141
+            ]
+          }
+        },
+        {
+          "id": "dynamic-content-sequencing",
+          "code": "dynamic-content-sequencing",
+          "title": "动态内容排程",
+          "summary": "由台词脚本预先算出一张扁平的开始、结束时间表：每句的窗口等于字数乘每字速度再加停留，时长由内容决定、不手调偏移。专属约束：时间表在构建时算一次，绝不在 onUpdate 里重算；只在条目切换时改 DOM，否则渲染会闪；正文元素留 min-height；只支持顺序轨；标题一行放得下。",
+          "level": "advice",
+          "source_ref": {
+            "file": "rules/dynamic-content-sequencing.md",
+            "lines": [
+              1,
+              150
+            ]
+          }
+        },
+        {
+          "id": "kinetic-beat-slam",
+          "code": "kinetic-beat-slam",
+          "title": "节拍重击的动效字",
+          "summary": "打击乐式的动态排版：短句在同一个共享节拍数组上依次砸入，每句入场各不相同（缩放砸、侧闪、升起旋转），可选节拍器刻度和节拍条，最后锁定收尾。专属约束：一个节拍数组，不散落偏移；每句入场不同，只复用缓动族；收尾重复次数用 Math.floor，向上取整会超出 data-duration 并被 lint 拒绝，负数会被当成无限循环；场景之间不用被禁的退场动画；展示字体必须嵌入。",
+          "level": "advice",
+          "source_ref": {
+            "file": "rules/kinetic-beat-slam.md",
+            "lines": [
+              1,
+              138
+            ]
+          }
+        },
+        {
+          "id": "gradient-text-sweep",
+          "code": "gradient-text-sweep",
+          "title": "渐变文字扫光",
+          "summary": "渐变从字形里穿过：background-clip 加超大背景的位移补间。持续扫过停留的标题、逐词高亮、或色相扫过后经像素一致的孪生层交叉淡化收成纯色；字形不动、有限、可定位。专属约束：背景尺寸必须大于 100%；百分比轴是反的；带前缀的和不带前缀的 background-clip 都要写，文字透明；扫光缓动 none；不用 CSS 关键帧做微光。",
+          "level": "advice",
+          "source_ref": {
+            "file": "rules/gradient-text-sweep.md",
+            "lines": [
+              1,
+              137
+            ]
+          }
+        },
+        {
+          "id": "chromatic-glitch",
+          "code": "chromatic-glitch",
+          "title": "色差故障",
+          "summary": "锐利的 RGB 分离或切片故障：偏色副本按「量化后的时间轴时间」做确定性哈希抖动，绝不用随机数；或水平切片带在步进缓动下位移再汇合；短暂振动、干净复原。专属约束：时间必须量化，卡顿才是效果；一切是量化时间与序号的纯函数；包络结束时把静止态夹紧归零；基底始终可读；短促后干净；不用 CSS 关键帧故障循环；克制的商务合成只适合单色切片变体。",
+          "level": "advice",
+          "source_ref": {
+            "file": "rules/chromatic-glitch.md",
+            "lines": [
+              1,
+              151
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "data",
+      "group_title": "原子规则 · 数据与图表",
+      "short_title": "数据图表",
+      "items": [
+        {
+          "id": "stat-bars-and-fills",
+          "code": "stat-bars-and-fills",
+          "title": "数据条、进度填充与星级擦除",
+          "summary": "数字配图形的数据可视化原件：增长条用缩放错开、进度填充用横向缩放或量出来的 SVG 圆环、星级评分用 clip-path 擦除；只用变换、可定位。单焦点与分屏二选一并保持。专属约束：绝不用 height 或 width 补间，条高写死在 CSS 里从 0 缩放；变换原点必须在底部或左侧；填充层要 width: 100%；圆环长度量出来别写死；填充和数字同一时刻到顶。",
+          "level": "advice",
+          "source_ref": {
+            "file": "rules/stat-bars-and-fills.md",
+            "lines": [
+              1,
+              146
+            ]
+          },
+          "do_dont": {
+            "dont": "补间条的 height 让它长高",
+            "do": "终高写在 CSS 里，用 scaleY 从 0 长出来"
+          }
+        },
+        {
+          "id": "chart-scrub-readout",
+          "code": "chart-scrub-readout",
+          "title": "图表游标读出",
+          "summary": "光标或播放头在已画好的图表上刮擦：一个驱动带着竖向追踪线和标记沿预先算好的数据折线走，日期与数值提示框按数据数组逐格跳，文字只在序号变化时写。专属约束：数据表在构建时定死，折线点由它推导；构建时先以 0 进度调一次，否则拖到第 0 帧时线还停在默认位置；单一驱动；读数用等宽数字；图表的绘制入场属于别的规则，排在本规则之前；最后读数至少停 0.8 秒。",
+          "level": "advice",
+          "source_ref": {
+            "file": "rules/chart-scrub-readout.md",
+            "lines": [
+              1,
+              152
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "camera",
+      "group_title": "原子规则 · 镜头与视口",
+      "short_title": "镜头视口",
+      "items": [
+        {
+          "id": "coordinate-target-zoom",
+          "code": "coordinate-target-zoom",
+          "title": "坐标定点放大",
+          "summary": "通过缩放（外层包裹）加反向平移（内层包裹），放大到不在画面中心的元素。专属约束：外层缩放、内层平移，绝不在同一元素上两样都做；外层变换原点必须在正中；场景根 overflow: hidden；缩放与反向平移同一时长、同一缓动、同一时间位置；偏移在初始化时量一次后固定；放大后目标不超过画布的约 88%。",
+          "level": "advice",
+          "source_ref": {
+            "file": "rules/coordinate-target-zoom.md",
+            "lines": [
+              1,
+              139
+            ]
+          }
+        },
+        {
+          "id": "camera-cursor-tracking",
+          "code": "camera-cursor-tracking",
+          "title": "两阶段镜头跟随光标",
+          "summary": "两阶段的虚拟镜头，把视口锁到移动的焦点（打字光标）：先静止取景，再焦点锁定跟随；在字体就绪之后用浏览器原生接口量文字。专属约束：时间轴必须同步建，不要套字体就绪的门，因为渲染器并行出帧；用真实测量而不是字符数乘字号去估；阶段边界用连续数学；世界层不换行并预留宽度；光标用有限次的补间闪烁，绝不用无限循环的 CSS 关键帧；视口 overflow: hidden。",
+          "level": "advice",
+          "source_ref": {
+            "file": "rules/camera-cursor-tracking.md",
+            "lines": [
+              1,
+              134
+            ]
+          }
+        },
+        {
+          "id": "multi-phase-camera",
+          "code": "multi-phase-camera",
+          "title": "多阶段镜头",
+          "summary": "顺序的镜头缩放系统（拉回、聚焦、推进）加持续的微漂移。专属约束：镜头包住场景里的一切，不给单个元素做镜头；只有一个写入者；场景 overflow: hidden；镜头变换原点在正中；背景放在场景层而不是镜头层；主角揭示要等初始拉回落地之后再开始。",
+          "level": "advice",
+          "source_ref": {
+            "file": "rules/multi-phase-camera.md",
+            "lines": [
+              1,
+              130
+            ]
+          }
+        },
+        {
+          "id": "viewport-change",
+          "code": "viewport-change",
+          "title": "视口变换（虚拟相机）",
+          "summary": "用一个包住全部场景内容的世界层做单一复合变换，模拟放大、平移、焦点锁定；单层包裹的反向平移公式是负偏移乘缩放，和「坐标定点放大」的公式不同。专属约束：一个世界层承担整个镜头，第二个变换层就是第二台相机；相机状态对象加一个应用函数作为单一真源；场景 overflow: hidden；世界层变换原点居中；背景永远不放在世界层上。",
+          "level": "advice",
+          "source_ref": {
+            "file": "rules/viewport-change.md",
+            "lines": [
+              1,
+              149
+            ]
+          }
+        },
+        {
+          "id": "3d-camera-flight",
+          "code": "3d-camera-flight",
+          "title": "3D 镜头飞行",
+          "summary": "在按 3D 摆开的世界里做透视镜头飞行：静态的透视舞台加保留 3D 的世界层，机位从单一相机状态对象逐段补间——俯冲进斜角网格、压平拉回、飞过立着的卡片、减速入焦；非焦平面配景深模糊。专属约束：透视只放在静态舞台上，绝不被补间，世界里不再套第二层透视；只有应用函数写变换；变换顺序固定为平移在旋转之外；世界层保持干净，不加滤镜、不透明度、裁剪或遮罩；第一段用 fromTo 且初始化时先应用一次机位；只有牺牲性道具可以穿过相机平面；要读的文字在落地时给清晰的近扁平机位或至少 1 秒特写；场景 overflow: hidden 与世界层的允许溢出标记成对出现。",
+          "level": "advice",
+          "source_ref": {
+            "file": "rules/3d-camera-flight.md",
+            "lines": [
+              1,
+              181
+            ]
+          }
+        },
+        {
+          "id": "depth-of-field-blur",
+          "code": "depth-of-field-blur",
+          "title": "景深模糊（选择性对焦）",
+          "summary": "用一个 CSS 变量对离焦层补间模糊并轻微压暗，焦点元素保持锐利；可做单次拉焦、双平面移焦、或推进时模糊整个群组。专属约束：在时间轴上补间那个变量；模糊小的或成组的层而不是巨大的那层，大面积半径不超过约 24 像素，靠压暗来推远；会动模糊的层加 will-change: filter；焦点层保持为 0；移焦时状态连续；景深独立于镜头；交接前先回到锐利；锐利的焦点层叠在最上。",
+          "level": "advice",
+          "source_ref": {
+            "file": "rules/depth-of-field-blur.md",
+            "lines": [
+              1,
+              113
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "layout",
+      "group_title": "原子规则 · 布局与网络",
+      "short_title": "布局网络",
+      "items": [
+        {
+          "id": "avatar-cloud-network",
+          "code": "avatar-cloud-network",
+          "title": "头像云网络",
+          "summary": "头像排在椭圆环上，SVG 连线伸向中心点，错开入场。专属约束：云中心坐标必须与中心元素实际渲染的中心完全一致；中心层级在线之上；线向外画，从头像基本落定后开始；横向半径大于纵向半径，椭圆才读出透视；连线完成后至少停 1 秒。",
+          "level": "advice",
+          "source_ref": {
+            "file": "rules/avatar-cloud-network.md",
+            "lines": [
+              1,
+              146
+            ]
+          }
+        },
+        {
+          "id": "3d-page-scroll",
+          "code": "3d-page-scroll",
+          "title": "3D 页面滚动",
+          "summary": "整张网页渲染成倾斜的 3D 卡片，内部内容滚动揭示特定区块；可配语音关键词发光做页面上的关键词高亮。专属约束：倾斜角整场静止；阴影方向与倾斜一致；页面内容是真实 HTML 不是截图；卡片 overflow: hidden 加保留 3D；聚光是滚动内容之上的覆盖层；多阶段滚动用同一缓动且窗口不重叠。",
+          "level": "advice",
+          "source_ref": {
+            "file": "rules/3d-page-scroll.md",
+            "lines": [
+              1,
+              136
+            ]
+          }
+        },
+        {
+          "id": "center-outward-expansion",
+          "code": "center-outward-expansion",
+          "title": "中心向外扩散",
+          "summary": "元素先聚在屏幕中心，再扩散到最终位置；每个元素的目标位置由 CSS 定一次，GSAP 把位移偏移补间到 0。专属约束：在预置的居中偏移之上补间 x、y；只用出场缓动；包裹层内不放其他绝对定位的兄弟；爆发本身就是节拍，别在下面摆一个真正的标题；同步变体要相同时长与缓动。",
+          "level": "advice",
+          "source_ref": {
+            "file": "rules/center-outward-expansion.md",
+            "lines": [
+              1,
+              89
+            ]
+          }
+        },
+        {
+          "id": "split-tilt-cards",
+          "code": "split-tilt-cards",
+          "title": "分裂倾斜卡片",
+          "summary": "两张卡片并排，带相反的 rotationY 倾斜，从各自一侧滑入；持续漂浮相位相反。专属约束：场景根必须有 perspective，舞台和每张卡都保留 3D；阴影方向与倾斜匹配；两卡反相闲置；徽章放在卡片外面，否则会跟着转；每张卡正文不超过两行；两卡宽度、垂直中心、行数对称。",
+          "level": "advice",
+          "source_ref": {
+            "file": "rules/split-tilt-cards.md",
+            "lines": [
+              1,
+              124
+            ]
+          }
+        },
+        {
+          "id": "orbit-3d-entry",
+          "code": "orbit-3d-entry",
+          "title": "3D 入场后环绕",
+          "summary": "元素从 3D 空间翻入（rotateX、rotateY、translateZ），再落入持续的椭圆轨道。专属约束：入场必须在轨道起始位置原地翻转，而不是在中心——先把它摆到轨道位置再补间；中心标签要留净空，推前并限制条目层级，环的大小保证任何角度都不压到标签；每个条目自己的轨道补间；中心元素才是标题，环绕只是装饰。",
+          "level": "advice",
+          "source_ref": {
+            "file": "rules/orbit-3d-entry.md",
+            "lines": [
+              1,
+              149
+            ]
+          },
+          "do_dont": {
+            "dont": "在舞台中心翻入再瞬移到轨道上",
+            "do": "先摆到轨道起点，再原地翻入"
+          }
+        },
+        {
+          "id": "ai-tracking-box",
+          "code": "ai-tracking-box",
+          "title": "AI 追踪框",
+          "summary": "AI 检测覆盖层：黄色的 L 形角括号加置信度标签（在 95–99% 之间波动），沿正弦弧线跟随目标。专属约束：框每帧从目标位置重算，绝不单独补间框的位置；用角括号不用全边框；深色底上用黄色；置信度在窄幅内波动并用等宽字体；框不响应指针。",
+          "level": "advice",
+          "source_ref": {
+            "file": "rules/ai-tracking-box.md",
+            "lines": [
+              1,
+              140
+            ]
+          }
+        },
+        {
+          "id": "depth-scatter-assemble",
+          "code": "depth-scatter-assemble",
+          "title": "深度散射与聚合",
+          "summary": "多个元素散射进或聚合出一个旋转的 3D 深度云：每个从按序号推导的 3D 偏移出发，落到干净的扁平布局；有翻滚交换和径向爆开变体。专属约束：每个散射值按序号推导，不用随机数；加补间前先把云摆好，否则第 0 帧显示的是聚合后的布局；舞台与每个碎片都要透视和保留 3D；落定时深度归零、旋转归零；翻滚交换时两组字形共用一个进度。",
+          "level": "advice",
+          "source_ref": {
+            "file": "rules/depth-scatter-assemble.md",
+            "lines": [
+              1,
+              140
+            ]
+          }
+        },
+        {
+          "id": "anchored-layout-expand",
+          "code": "anchored-layout-expand",
+          "title": "锚定布局展开",
+          "summary": "边缘钉住的容器沿一个轴展开或收起，流内内容跟着重排：胶囊弹出下拉、面板长出子任务堆、输入卡片随换行变高。只用变换实现：布局按展开态写好，再用遮罩加面板滑动，或代理驱动的纵向缩放加反向补缩放。专属约束：绝不补间宽、高、位置、外边距、内边距；遮罩上标允许溢出，因为收起阶段面板停在遮罩外是设计如此；面板与下方内容共用同一个补间；下游内容都挂在同一个包裹层里；遮罩 overflow: hidden；反向补缩放要夹住最小值，避免除零。",
+          "level": "advice",
+          "source_ref": {
+            "file": "rules/anchored-layout-expand.md",
+            "lines": [
+              1,
+              149
+            ]
+          },
+          "do_dont": {
+            "dont": "补间容器的 width 或 height 让它展开",
+            "do": "布局按展开态写好，用遮罩或缩放代理做展开"
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "svg",
+      "group_title": "原子规则 · 图标与矢量",
+      "short_title": "图标矢量",
+      "items": [
+        {
+          "id": "svg-icon-enrichment",
+          "code": "svg-icon-enrichment",
+          "title": "SVG 图标活化",
+          "summary": "让 SVG 内部元素动起来——转动的指针、摆动的叶片、脉冲的点、流动的虚线——图标就有了生命。专属约束：绕明确的内部点旋转或缩放，要用 SVG 自己的 transform 属性，绝不用 CSS 的变换原点加 fill-box，细线会偏心；不用 requestAnimationFrame；幅度克制，图标是装饰不是标题；部件相位错开，全同步显得机械；流动虚线用圆头；图标是主角节拍时之后至少停 1 秒。",
+          "level": "advice",
+          "source_ref": {
+            "file": "rules/svg-icon-enrichment.md",
+            "lines": [
+              1,
+              142
+            ]
+          }
+        },
+        {
+          "id": "svg-path-draw",
+          "code": "svg-path-draw",
+          "title": "SVG 路径描画",
+          "summary": "轮廓一笔一笔画出来：用 stroke-dasharray 和 stroke-dashoffset，初始化时用 getTotalLength() 量长度，起始偏移等于长度、补间到 0；圆环进度把描边转负 90 度，从 12 点钟方向起画。专属约束：只描边时 fill: none；长度用量出来的值，SVG 必须已在页面里；复杂路径量不准就略放大 5%；多段描画错开前一段时长的 70–80%；画出来的线要落在真实元素上并承担作用，只装饰空白的线就删掉。",
+          "level": "advice",
+          "source_ref": {
+            "file": "rules/svg-path-draw.md",
+            "lines": [
+              1,
+              123
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "idle",
+      "group_title": "原子规则 · 闲置与氛围",
+      "short_title": "闲置氛围",
+      "items": [
+        {
+          "id": "sine-wave-loop",
+          "code": "sine-wave-loop",
+          "title": "正弦闲置循环",
+          "summary": "持续的呼吸或待机氛围运动。两种形式：GSAP 的 sine.inOut 来回摆动加有限次重复（单独使用时首选），或在 onUpdate 里读时间轴时间（叠在另一个活值上时首选）。专属约束：先揭示、再抖动、后呼吸，幅度取低端；闲置窗口长（超过 6 秒或超过三成时长）就把幅度减半、周期放慢到 3–4 秒并加收尾淡出；多个元素同时闲置时每个幅度按数量开方缩小并错开周期；闲置叠加在入场终态上而不是覆盖它；相位补间缓动 none；不用 CSS 关键帧做闲置。",
+          "level": "advice",
+          "source_ref": {
+            "file": "rules/sine-wave-loop.md",
+            "lines": [
+              1,
+              86
+            ]
+          }
+        },
+        {
+          "id": "ambient-glow-bloom",
+          "code": "ambient-glow-bloom",
+          "title": "环境辉光",
+          "summary": "主角元素背后无触发地泛起柔和的径向辉光，并保持有界的呼吸；或一道单次掠过的光泽。没有点击，也不按词同步。专属约束：辉光峰值不透明度不超过 0.45，默认取低端；辉光在后、主角在前；辉光与主角同一拍落地；呼吸有界、掠过只一次；多个光晕同时存在时各自缩小幅度并错开周期；不要再和主角上的阴影辉光叠加。",
+          "level": "advice",
+          "source_ref": {
+            "file": "rules/ambient-glow-bloom.md",
+            "lines": [
+              1,
+              134
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "motion",
+      "group_title": "原子规则 · 转场与运动",
+      "short_title": "转场运动",
+      "items": [
+        {
+          "id": "reactive-displacement",
+          "code": "reactive-displacement",
+          "title": "物理碰撞位移",
+          "summary": "进入元素的补间驱动退出元素的位移：同一时间位置三条并发补间，被撞者的时长是闯入者的 40–50%。专属约束：单一驱动、单一真源，两个运动都在同一个 onUpdate 里算；被撞者在驱动的一小段内完成；动量同轴反向；闯入者层级在上；闯入者带倾角进入、落平；撞击后留够停留；场景 overflow: hidden。",
+          "level": "advice",
+          "source_ref": {
+            "file": "rules/reactive-displacement.md",
+            "lines": [
+              1,
+              93
+            ]
+          }
+        },
+        {
+          "id": "press-release-spring",
+          "code": "press-release-spring",
+          "title": "按压回弹",
+          "summary": "按钮的触感按压：先线性压缩，再在同一属性上用相邻的另一段补间弹回。变体有颜色过渡、阴影深度、释放爆发、背景辉光。专属约束：释放起点必须等于按压终点；线性压、弹簧放，两个都弹簧会糊、两个都线性会僵；绕中心压缩；爆发层在按钮后面；同一元素不同时补间阴影和滤镜；爆发峰值与揭示后合成至少再走 1 秒，戏剧性变体要 2 秒以上。",
+          "level": "advice",
+          "source_ref": {
+            "file": "rules/press-release-spring.md",
+            "lines": [
+              1,
+              109
+            ]
+          }
+        },
+        {
+          "id": "physics-press-reaction",
+          "code": "physics-press-reaction",
+          "title": "物理按压反应",
+          "summary": "模拟一次真实点击：两段连续的缩放补间（压到 0.9、回到 1.0）近似带回弹的弹簧；把光标和按钮放进同一个目标数组，一起压缩才有接触感。专属约束：光标与按钮同一按压比例；光标先到再压；释放用 back.out，且一定在按压之后；按压时内辉光出现、释放时淡出；光标变换原点在箭头尖；释放后合成至少再走 1 秒；不用真实的鼠标事件，一切都走时间轴。",
+          "level": "advice",
+          "source_ref": {
+            "file": "rules/physics-press-reaction.md",
+            "lines": [
+              1,
+              102
+            ]
+          }
+        },
+        {
+          "id": "cursor-click-ripple",
+          "code": "cursor-click-ripple",
+          "title": "光标点击涟漪",
+          "summary": "动画光标移到目标，点击时光标与目标一起下压，发出带攻击衰减包络的扩散涟漪。专属约束：先移到位再点；涟漪从第 0 帧就在点击目标中心，缩放为 0 且不可见，绝不条件渲染，展开补间关掉 immediateRender；涟漪从按钮视觉中心发出；光标与目标同步下压并一起弹回；光标在最上层且不响应指针。",
+          "level": "advice",
+          "source_ref": {
+            "file": "rules/cursor-click-ripple.md",
+            "lines": [
+              1,
+              105
+            ]
+          }
+        },
+        {
+          "id": "cursor-drag",
+          "code": "cursor-drag",
+          "title": "光标拖拽",
+          "summary": "驱动型光标的拖拽动词：抓取（下压加抬起）、移动（半透明幽灵与光标严格同步）、落入放置位并带选中外观。变体有填充柄自动填充、角柄等比缩放、抓起重排。专属约束：严格同步是铁律，匹配补间、绝对终点，并在中点验证；幽灵预先渲染——第 0 帧就在的 DOM 克隆，不可见，到点再揭示；抓取有重量；放下是状态提交，幽灵关与放置位开在同一时间位置；缩放用等比 scale、原点在锚定角，绝不用宽高；填充柄移动用线性缓动；一个节拍只做一个动词。",
+          "level": "advice",
+          "source_ref": {
+            "file": "rules/cursor-drag.md",
+            "lines": [
+              1,
+              142
+            ]
+          }
+        },
+        {
+          "id": "multi-cursor-choreography",
+          "code": "multi-cursor-choreography",
+          "title": "多光标编排",
+          "summary": "2–4 个带名字标签的独立光标同时在一张画布上干活：每个演员一张确定性的路径点表，名字标签用不同颜色，在交错的节拍网格上做抓、放、悬停——一次只有一个结果落地、路径分区、互不碰撞；镜头锁定。专属约束：路径点表就是编排，读表就能验证不碰撞；每段都是显式 fromTo，除初始摆放外关掉 immediateRender；交错而不重叠，同时赶路可以，同时出结果不行；合唱强度——每个动作都是它独奏版的安静版；静止就是不动；载荷与演员同步；箭头与名字标签作为一个整体移动；镜头锁定，绝不对准某个演员放大；光标要像人。",
+          "level": "advice",
+          "source_ref": {
+            "file": "rules/multi-cursor-choreography.md",
+            "lines": [
+              1,
+              134
+            ]
+          }
+        },
+        {
+          "id": "control-target-sync",
+          "code": "control-target-sync",
+          "title": "控件与目标同步联动",
+          "summary": "被刮擦、输入或选择的控件与它绑定的目标在同一拍变化：读数补间与目标变换补间共用一个时间标签、时长和缓动，或一张阈值状态数组同时驱动两边。专属约束：一个标签一个手势，绝不让目标落后读数哪怕 0.1 秒；离散步共享一个状态对象；读数是数据，不过冲；控件与目标同时可见是承重的，镜头移动绝不能把镜像裁掉；读数用等宽数字且每帧工作量恒定；结束在一个落定的编辑上；手势的执行者属于光标规则。",
+          "level": "advice",
+          "source_ref": {
+            "file": "rules/control-target-sync.md",
+            "lines": [
+              1,
+              132
+            ]
+          }
+        },
+        {
+          "id": "scale-swap-transition",
+          "code": "scale-swap-transition",
+          "title": "缩放交换转场",
+          "summary": "屏幕同一中心两个元素协调地变形交换：退出的一方缩小淡出，进场的一方带 back.out(2) 回弹弹出。专属约束：进场方层级在上；两个元素变换原点都在正中；弹跳缓动只给进场方；两张卡片绝对定位叠在同一个固定尺寸的包裹层里；退出方淡出后别设成不显示，留在透明即可；内部内容在容器落定后揭示，落定后至少停 1 秒。",
+          "level": "advice",
+          "source_ref": {
+            "file": "rules/scale-swap-transition.md",
+            "lines": [
+              1,
+              89
+            ]
+          }
+        },
+        {
+          "id": "card-morph-anchor",
+          "code": "card-morph-anchor",
+          "title": "卡片变形锚点",
+          "summary": "容器在两个镜头之间变形表观尺寸、圆角与表面处理，再淡出露出底下真正的目标。用等比 scale 代替被禁的宽高补间，加上只影响绘制的圆角、背景、阴影。专属约束：绝不用宽高，只用缩放加绘制通道；交接锚点必须与卡片终态像素级一致，做不到就放弃交接；叠放靠 DOM 顺序，绝不在淡化中途改层级；卡片 overflow: hidden；变形前停一拍，形状与交叉淡化用同一缓动族。",
+          "level": "advice",
+          "source_ref": {
+            "file": "rules/card-morph-anchor.md",
+            "lines": [
+              1,
+              135
+            ]
+          }
+        },
+        {
+          "id": "theme-crossfade-morph",
+          "code": "theme-crossfade-morph",
+          "title": "主题交叉淡化变形",
+          "summary": "固定锚点下的整主题原地变形：背景、字体、圆角、图标、边框与标志约 0.3 秒同时混合，穿过多套预先做好的皮肤，一个锚点元素始终不动。专属约束：锚点永不动；除了透明度什么都不补间；共享几何像素对齐；一切预先做好样式；出场与进场补间同一时间位置；只在相邻皮肤之间过渡；镜头永远静止；要硬切的感觉就改用离散文本序列。",
+          "level": "advice",
+          "source_ref": {
+            "file": "rules/theme-crossfade-morph.md",
+            "lines": [
+              1,
+              127
+            ]
+          }
+        },
+        {
+          "id": "spring-pop-entrance",
+          "code": "spring-pop-entrance",
+          "title": "弹跳入场",
+          "summary": "标准的入场弹出：元素或错开的组以缩放从 0 到 1 带回弹到位，用 fromTo 保证拖到第 0 帧也正确；单个主角或错开组，错开总量不超过 500 毫秒。专属约束：默认缓动 power3.out 不带回弹，back.out 只在明确活泼的变体里用，回弹不超过约 2；起始态写在 fromTo 里，不靠 CSS 藏；原地弹出时变换原点在正中；入场是有限的，闲置运动是之后另一条补间。",
+          "level": "advice",
+          "source_ref": {
+            "file": "rules/spring-pop-entrance.md",
+            "lines": [
+              1,
+              108
+            ]
+          }
+        },
+        {
+          "id": "motion-blur-streak",
+          "code": "motion-blur-streak",
+          "title": "运动模糊拖影",
+          "summary": "快速入场或镜头推进时的假方向性速度模糊：模糊在最高速时到峰、落定时归零。两条路——SVG 高斯模糊沿运动轴（代理补间），或确定性的回声幽灵拖尾收进主体；只用于入场和镜头中段。专属约束：模糊峰对速度峰、落定归零，位置与包络共享缓动与窗口；绝不用在合成中段的退场；初始化时播种模糊量；滤镜区域放大以免被裁；模糊轴按运动方向选；急停后清晰停留至少 1 秒；厚重元素配纯色场；场景 overflow: hidden。",
+          "level": "advice",
+          "source_ref": {
+            "file": "rules/motion-blur-streak.md",
+            "lines": [
+              1,
+              188
+            ]
+          }
+        },
+        {
+          "id": "waterfall-entry",
+          "code": "waterfall-entry",
+          "title": "瀑布式入场",
+          "summary": "错开的到场级联：词或元素从下方甩入，前一个还没落定下一个就出发，一道加速的波浪最后收成排版。适合标题卡、段落开场、列表介绍。专属约束：透明度用时间轴上的瞬时设置做二值切换，绝不让到场淡入；级联元素互相重叠 1–2 帧而不是排队等前一个落定；偏移与时长按权重变化。",
+          "level": "advice",
+          "source_ref": {
+            "file": "rules/waterfall-entry.md",
+            "lines": [
+              1,
+              82
+            ]
+          },
+          "do_dont": {
+            "dont": "让入场的元素慢慢淡入",
+            "do": "透明度瞬间从 0 到 1，靠位移做出到场感"
+          }
+        },
+        {
+          "id": "particle-burst",
+          "code": "particle-burst",
+          "title": "粒子爆发",
+          "summary": "确定性的粒子或彩纸事件：向上炸开受重力飘落、文字后方炸出圆点、字形溶解成粒子。固定粒子池、按序号播种，一个线性驱动的 onUpdate 把每个粒子算成时间的纯弹道函数，不超过约 40 个。专属约束：位置是时间的纯函数、驱动缓动 none，绝不逐帧累加；固定粒子池，不逐帧建 DOM；粒子起止都不可见；粒子是标点——一拍一次、有因才发、下一拍前消失。",
+          "level": "advice",
+          "source_ref": {
+            "file": "rules/particle-burst.md",
+            "lines": [
+              1,
+              150
+            ]
+          }
+        },
+        {
+          "id": "nudge-curve",
+          "code": "nudge-curve",
+          "title": "轻推曲线",
+          "summary": "慢、快、慢三段的群组滑动（起步约 10% 距离、线性爆发约 65%、收尾约 25%，收尾时间至少是起步的 3 倍），用来重新定位一个已成组的组，并在爆发中揭示内容。专属约束：还嫌撞就延长收尾的时间而不是距离，或用更高的幂次缓动；第二段保持线性；新内容在第二段期间揭示；竖向同比、时间比不变。",
+          "level": "advice",
+          "source_ref": {
+            "file": "rules/nudge-curve.md",
+            "lines": [
+              1,
+              48
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "effects",
+      "group_title": "原子规则 · 特效配方",
+      "short_title": "特效配方",
+      "items": [
+        {
+          "id": "gsap-effects",
+          "code": "gsap-effects",
+          "title": "GSAP 即用特效：打字机与音频可视化",
+          "summary": "即插即用的时间轴片段。打字机：逐字揭示，可选光标、退格和换词旋转，需要 GSAP 的 TextPlugin；音频可视化：预先抽取音频数据，再从时间轴驱动 Canvas 或 DOM 渲染。",
+          "level": "advice",
+          "source_ref": {
+            "file": "rules/gsap-effects.md",
+            "lines": [
+              1,
+              197
+            ]
+          }
+        },
+        {
+          "id": "css-marker-patterns",
+          "code": "css-marker-patterns",
+          "title": "CSS 马克笔标注",
+          "summary": "五种马克笔高亮绘制模式的纯 CSS 加 GSAP 实现：高亮（黄色扫过）、圈选（手绘椭圆）、爆发（放射线）、涂鸦、粗略矩形描边。字幕里可按组循环切换模式：高能量每 2–3 组换一种，中等 3–4 组，低等 4–5 组。",
+          "level": "advice",
+          "source_ref": {
+            "file": "rules/css-marker-patterns.md",
+            "lines": [
+              1,
+              209
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "gsap",
+      "group_title": "GSAP 参考：在 HyperFrames 里怎么写才不翻车",
+      "short_title": "GSAP 参考",
+      "items": [
+        {
+          "id": "gs1",
+          "title": "同步建一条暂停时间轴并登记",
+          "summary": "同步创建一条暂停的时间轴，用与合成根节点 data-composition-id 完全一致的键登记到 window.__timelines，然后交给 HyperFrames 去定位；方括号和点号写法都能登记，键里有连字符时必须用方括号。",
+          "level": "required",
+          "source_ref": {
+            "file": "adapters/gsap.md",
+            "lines": [
+              10,
+              28
+            ]
+          }
+        },
+        {
+          "id": "gs2",
+          "title": "登记键、注册时机与时长",
+          "summary": "不要为渲染关键的动效调用 play()；在 document.fonts.ready 这类异步回调里建时间轴可以，坏的是没建完就登记键——提前登记的空时间轴会被当成就绪，渲染成空白，lint 会报错；渲染时长来自合成根节点的 data-duration，不用空补间把时间轴垫长；循环保持有限。",
+          "level": "redline",
+          "source_ref": {
+            "file": "adapters/gsap.md",
+            "lines": [
+              29,
+              32
+            ]
+          },
+          "do_dont": {
+            "dont": "先登记一条空时间轴再慢慢往里加",
+            "do": "建完最后一段再登记"
+          }
+        },
+        {
+          "id": "gs3",
+          "title": "核心补间方法与常用参数",
+          "summary": "四个核心方法：to、from、fromTo、set；属性名一律用驼峰。常用参数有 duration（秒，默认 0.5）、ease（默认 power1.out）、stagger、repeat（必须有限，按可见时长算）、yoyo、overwrite、immediateRender（from 与 fromTo 默认开启，后续接管同一属性要关掉）和三个回调。",
+          "level": "advice",
+          "source_ref": {
+            "file": "adapters/gsap.md",
+            "lines": [
+              34,
+              55
+            ]
+          }
+        },
+        {
+          "id": "gs4",
+          "title": "可动画属性清单",
+          "summary": "优先只动合成器便宜的属性（透明度、位移、各类缩放与旋转、变换原点）、视觉填充（文字颜色、背景色、边框色、圆角）和 CSS 变量；数字计数器可以直接补间 innerText 并配 snap 取整。注意这份清单实际是黑名单：宽高、滤镜、clip-path、描边偏移也能动，有变换可用时优先变换，为的是性能而不是对错。",
+          "level": "required",
+          "source_ref": {
+            "file": "adapters/gsap.md",
+            "lines": [
+              57,
+              76
+            ]
+          }
+        },
+        {
+          "id": "gs5",
+          "title": "片段元素的显隐不能接管",
+          "summary": "绝不对片段元素做 display 或裸 visibility 的时长补间——HyperFrames 掌管片段显隐，lint 会拒绝；要淡入淡出用 autoAlpha，或在明确边界做零时长设置。任何由随机数、当前时间或事件处理器驱动的东西都禁止，动画状态必须只由时间决定。",
+          "level": "redline",
+          "source_ref": {
+            "file": "adapters/gsap.md",
+            "lines": [
+              71,
+              74
+            ]
+          },
+          "do_dont": {
+            "dont": "给片段补间 display 让它消失",
+            "do": "用 autoAlpha 或边界处的零时长设置"
+          }
+        },
+        {
+          "id": "gs6",
+          "title": "媒体音量不要补间",
+          "summary": "音频、视频元素的音量不要拿来做淡入淡出或压低；用核心技能里的 data-automation 音量轨，同一元素上音量轨优先于补间。",
+          "level": "advice",
+          "source_ref": {
+            "file": "adapters/gsap.md",
+            "lines": [
+              64,
+              64
+            ]
+          }
+        },
+        {
+          "id": "gs7",
+          "title": "GSAP 禁忌清单",
+          "summary": "有变换可用时不动布局属性；同一 SVG 元素不同时用 svgOrigin 和 transformOrigin；能用时间轴排版就不用 delay 串动画；DOM 还没出现前不建补间；没有有限根 data-duration 不用无限重复，循环要先于合成结束就用按可见时长算出的有限次数。",
+          "level": "redline",
+          "source_ref": {
+            "file": "adapters/gsap.md",
+            "lines": [
+              93,
+              99
+            ]
+          },
+          "do_dont": {
+            "dont": "用一串 delay 把动画接起来",
+            "do": "放进时间轴，用位置参数排版"
+          }
+        },
+        {
+          "id": "gs8",
+          "title": "最佳实践与出处",
+          "summary": "属性名用驼峰，优先变换别名与 autoAlpha；优先时间轴而不是带延迟的链式补间；用 addLabel 让顺序可读；默认值传进时间轴构造器；要控制播放时留住补间返回值。页末列了适配器源码位置与 GSAP 文档链接。",
+          "level": "advice",
+          "source_ref": {
+            "file": "adapters/gsap.md",
+            "lines": [
+              78,
+              106
+            ]
+          }
+        },
+        {
+          "id": "gs9",
+          "title": "缓动词汇：性格与情绪",
+          "summary": "power1 与 power2 的出场缓动给次要元素；power3.out 是家规默认，power4.out 同为长尾收束，用于入场、标题卡、主角揭示；sine.inOut 给缓慢平静的运动；back.out 与 elastic.out 只在明确活泼的调性里用，绝不作默认；expo.inOut 给主角场景间的快速切换；none 给镜头移动和机械运动。入场用 .out，退场用 .in，对称与持续运动用 .inOut。",
+          "level": "advice",
+          "source_ref": {
+            "file": "adapters/gsap-easing-and-stagger.md",
+            "lines": [
+              3,
+              21
+            ]
+          }
+        },
+        {
+          "id": "gs9b",
+          "title": "缓动是语气",
+          "summary": "缓动是说话的语气：一条只会耳语的视频很无聊，在耳语、正常和重击之间变化才抓人；一条合成应该用到约 3 种缓动，按节拍的情绪选缓动的性格。power1 到 power4 从温和到激进，power3 是家规主力；back、elastic、bounce 都很少用，只给明确活泼或物理喜剧的调性；expo 给高端奢华的揭示和戏剧性入场；sine 平滑有机，给氛围漂浮、呼吸和一切循环；circ 给镜头移动、场景转场和环绕运动；steps 给打字、光标闪烁和计数跳动。",
+          "level": "advice",
+          "source_ref": {
+            "file": "adapters/gsap-easing-and-stagger.md",
+            "lines": [
+              23,
+              41
+            ]
+          }
+        },
+        {
+          "id": "gs10",
+          "title": "默认值写进时间轴",
+          "summary": "把 duration 和 ease 的默认值写进时间轴构造器，而不是每行重复；在时间轴作用域设默认值更好，它一处就写明了整条合成的动效语言。",
+          "level": "advice",
+          "source_ref": {
+            "file": "adapters/gsap-easing-and-stagger.md",
+            "lines": [
+              42,
+              57
+            ]
+          }
+        },
+        {
+          "id": "gs11",
+          "title": "烘焙的弹簧缓动",
+          "summary": "「系统级手感」是阻尼弹簧的速度曲线而不是弹跳：快速启动、长长的渐近收束。不用实时弹簧库，因为带状态的积分器逐帧累积速度，无法确定性地定位；这里把弹簧的精确位置曲线烘焙成一个可定位的 GSAP 缓动。",
+          "level": "advice",
+          "source_ref": {
+            "file": "adapters/gsap-easing-and-stagger.md",
+            "lines": [
+              59,
+              137
+            ]
+          }
+        },
+        {
+          "id": "gs12",
+          "title": "错开与函数值",
+          "summary": "优先用 stagger 而不是 N 条手动延迟的补间，目标数量或顺序变了仍然正确；对象形式可设 each、from（起点、终点、中心、边缘、随机或序号）、amount（总时长，会覆盖 each）、grid 与 axis。任何参数都可以是函数，按序号、属性或量出的尺寸给每个元素不同的值，比循环建补间更省更地道。",
+          "level": "advice",
+          "source_ref": {
+            "file": "adapters/gsap-easing-and-stagger.md",
+            "lines": [
+              138,
+              179
+            ]
+          }
+        },
+        {
+          "id": "gs13",
+          "title": "matchMedia 只用于预览",
+          "summary": "matchMedia 只在媒体查询匹配时跑设置、失配时自动还原，适合在浏览器里按不同视口或减少动态偏好做预览，不能替代渲染时的时间轴驱动。",
+          "level": "advice",
+          "source_ref": {
+            "file": "adapters/gsap-easing-and-stagger.md",
+            "lines": [
+              180,
+              200
+            ]
+          }
+        },
+        {
+          "id": "gs14",
+          "title": "时间轴、位置参数与标签",
+          "summary": "时间轴选项：paused 必须为 true；repeat 与 yoyo 作用于整条时间轴；defaults 合并进每个子补间。位置参数（方法的第三个参数）控制补间落在时间轴哪里：绝对秒数、相对末尾加减，或标签名；标签让长时间轴可读，多段补间能在同一拍汇合而不用重打绝对时间。",
+          "level": "required",
+          "source_ref": {
+            "file": "adapters/gsap-timeline-and-labels.md",
+            "lines": [
+              5,
+              56
+            ]
+          }
+        },
+        {
+          "id": "gs15",
+          "title": "不要把子合成的时间轴嵌进宿主",
+          "summary": "通过 data-composition-src 加载的子合成由 HyperFrames 独立定位，不要把它的时间轴嵌进宿主的时间轴。",
+          "level": "required",
+          "source_ref": {
+            "file": "adapters/gsap-timeline-and-labels.md",
+            "lines": [
+              58,
+              70
+            ]
+          }
+        },
+        {
+          "id": "gs16",
+          "title": "子合成里优先 fromTo",
+          "summary": "子合成里的入场补间优先用 fromTo：宿主片段每次可见都会重新定位子合成，from 在登记时抓的起始快照会错位。顶层独立合成两种都行。play、pause、seek 这些播放控制只用于浏览器预览；渲染时 HyperFrames 自己定位，同一时间值必须每次得到同样的状态。",
+          "level": "required",
+          "source_ref": {
+            "file": "adapters/gsap-timeline-and-labels.md",
+            "lines": [
+              71,
+              97
+            ]
+          }
+        },
+        {
+          "id": "gs17",
+          "title": "变换别名、autoAlpha 与 clearProps",
+          "summary": "优先用 GSAP 的变换别名而不是手写 transform 字符串：x、y、z 对应位移，xPercent、yPercent 对应百分比位移，scale 系列对应缩放，rotation 系列对应旋转——别名让每个轴独立插值，同元素的多个补间不会互相覆盖。显隐优先用 autoAlpha：到 0 时同时设透明度和 visibility，元素真正「不在」；clearProps 在补间结束时清掉 GSAP 写的内联样式，把元素还给 CSS。",
+          "level": "advice",
+          "source_ref": {
+            "file": "adapters/gsap-transforms-and-perf.md",
+            "lines": [
+              3,
+              39
+            ]
+          }
+        },
+        {
+          "id": "gs18",
+          "title": "CSS 变量、相对值与 SVG 要点",
+          "summary": "任何自定义属性都能补间；相对值与方向旋转可用；SVG 的 svgOrigin 设全局坐标原点，不要和 transformOrigin 同用；先挂好 SVG 再建依赖中心的原点变换。",
+          "level": "advice",
+          "source_ref": {
+            "file": "adapters/gsap-transforms-and-perf.md",
+            "lines": [
+              40,
+              58
+            ]
+          }
+        },
+        {
+          "id": "gs19",
+          "title": "动变换，不动布局属性",
+          "summary": "在 HyperFrames 里这是渲染正确性规则而不只是性能建议：渲染器逐帧定位并截图，浏览器把布局属性吸附到整像素，补间位置、宽高、边距、字距或字号会抖。字号改用缩放；字距要平滑就拆成逐字或逐词元素；唯一例外是经 html-in-canvas 画出来的元素。",
+          "level": "redline",
+          "source_ref": {
+            "file": "adapters/gsap-transforms-and-perf.md",
+            "lines": [
+              59,
+              95
+            ]
+          },
+          "do_dont": {
+            "dont": "补间 left、top、fontSize 或 letterSpacing",
+            "do": "位置用 x、y 偏移，字号用 scale，字距拆字"
+          }
+        },
+        {
+          "id": "gs20",
+          "title": "修 lint 报的布局补间要保住原意",
+          "summary": "lint 只说哪个属性会抖，不说怎么修；只为过 lint 的修法会悄悄改变画面。先复现同样的起止状态和轨迹，再和原版在关键时刻对比，差别应该只有抖动消失了；忠实的修法不简单就把它做出来或说明取舍，绝不降级成另一个更便宜的效果。",
+          "level": "required",
+          "source_ref": {
+            "file": "adapters/gsap-transforms-and-perf.md",
+            "lines": [
+              74,
+              95
+            ]
+          }
+        },
+        {
+          "id": "gs21",
+          "title": "will-change、quickTo 与清理",
+          "summary": "will-change 只加在真的会动的元素上，到处加既无用又耗内存；quickTo 只服务于浏览器预览里的事件驱动更新，渲染模式没有输入事件；一个带 stagger 的补间胜过 N 条手动延迟；实时预览里把屏幕外的动画暂停或杀掉，渲染模式不受影响。",
+          "level": "advice",
+          "source_ref": {
+            "file": "adapters/gsap-transforms-and-perf.md",
+            "lines": [
+              97,
+              130
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "runtime",
+      "group_title": "运行时适配器：GSAP 之外六种运行时怎么接",
+      "short_title": "运行时适配",
+      "items": [
+        {
+          "id": "rt0",
+          "title": "GSAP 是 95% 动效的默认",
+          "summary": "GSAP 是约 95% 动效工作的默认选择，覆盖时间轴编排、变换、缓动与错开；本技能的原子规则全部基于 GSAP。",
+          "level": "advice",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              52,
+              54
+            ]
+          }
+        },
+        {
+          "id": "rt1",
+          "title": "六种运行时各在什么时候用",
+          "summary": "素材自带预烘焙时间轴（通常是 After Effects 导出，含会走路、做手势的角色）用 Lottie；3D 场景、镜头运动、着色器驱动的视觉用 ThreeJS；GSAP 大材小用时的轻量补间用 AnimeJS；简单重复的花纹、装饰、微光用 CSS，不花 JavaScript 动画成本；不依赖 GSAP 的浏览器原生关键帧用 WAAPI；GPU 渲染的画布（粒子、液态玻璃、自定义着色器）用 TypeGPU 或 WebGPU。",
+          "level": "advice",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              55,
+              60
+            ]
+          }
+        },
+        {
+          "id": "rt2",
+          "title": "多种运行时可以在一条合成里共存",
+          "summary": "每种运行时把自己创建的实例登记到各自的运行时全局上，HyperFrames 一次遍历就能把它们全部定位。",
+          "level": "advice",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              62,
+              62
+            ]
+          }
+        },
+        {
+          "id": "rt3",
+          "title": "Lottie 适配器总览",
+          "summary": "Lottie 很合拍，因为动画时间线已经编码在素材里，HyperFrames 只需要一个能定位的播放器对象。文件里还有 lottie-web 与 dotLottie 两种播放器写法、多动画登记、纯 Lottie 合成的时长推断、适用场景，以及改完后的 lint 与 check 命令和出处链接。",
+          "level": "advice",
+          "source_ref": {
+            "file": "adapters/lottie.md",
+            "lines": [
+              1,
+              131
+            ]
+          }
+        },
+        {
+          "id": "rt4",
+          "title": "Lottie 契约",
+          "summary": "素材从本地项目文件加载（通常在 assets 下）；autoplay 关掉；一次性播放用 loop: false，循环（走路、待机、转圈）用 loop: true，且一定要显式设置；每个返回的动画或播放器登记到 window.__hfLottie；容器尺寸用 CSS 固定。",
+          "level": "required",
+          "source_ref": {
+            "file": "adapters/lottie.md",
+            "lines": [
+              10,
+              18
+            ]
+          }
+        },
+        {
+          "id": "rt5",
+          "title": "Lottie 角色：身体归 Lottie，舞台归 GSAP",
+          "summary": "走路、停下、指向、待机这些表演放在一个 Lottie 文件自己的时间线里，手脚才不会散架；卡片、字幕、镜头移动放在暂停的 GSAP 时间轴上，按 Lottie 文件里的标记对上节拍。没有逐动画的开始偏移，4 秒该做的手势要在文件内部的 4 秒处开始；短循环配原地走，再用 GSAP 的 x 横移并让速度对上步幅。",
+          "level": "advice",
+          "source_ref": {
+            "file": "adapters/lottie.md",
+            "lines": [
+              89,
+              99
+            ]
+          }
+        },
+        {
+          "id": "rt6",
+          "title": "角色素材必须有授权",
+          "summary": "用用户或设计师自己做的文件，或许可证允许再分发的文件，并写明来源；绝不使用从网站上扒下来的角色。",
+          "level": "redline",
+          "source_ref": {
+            "file": "adapters/lottie.md",
+            "lines": [
+              97,
+              97
+            ]
+          },
+          "do_dont": {
+            "dont": "从素材网站扒一个角色就用",
+            "do": "用自制或授权允许再分发的文件并注明来源"
+          }
+        },
+        {
+          "id": "rt7",
+          "title": "Lottie 四不要",
+          "summary": "不要依赖远程地址在渲染时加载；不要用 play() 起播；不要假设 After Effects 里不支持的特效能活到导出之后，先在浏览器里测文件；不要异步加载播放器、在 HyperFrames 校验之后才登记。",
+          "level": "required",
+          "source_ref": {
+            "file": "adapters/lottie.md",
+            "lines": [
+              108,
+              113
+            ]
+          }
+        },
+        {
+          "id": "rt8",
+          "title": "ThreeJS 适配器总览",
+          "summary": "适配器不拥有你的场景：它发布 HyperFrames 时间并派发定位事件，由合成渲染精确的那一帧。文件里还有基础写法、加载插件、重资源的处理、AnimationMixer 写法、适用场景、禁忌、校验命令与出处。",
+          "level": "advice",
+          "source_ref": {
+            "file": "adapters/three.md",
+            "lines": [
+              1,
+              146
+            ]
+          }
+        },
+        {
+          "id": "rt9",
+          "title": "ThreeJS 契约",
+          "summary": "场景、相机、渲染器、材质和资源尽量同步创建；按 HyperFrames 时间渲染而不是墙上时钟；监听 hf-seek 事件并精确渲染那个时间；模型、贴图、HDRI 在渲染关键的定位之前加载完；不要用 requestAnimationFrame 或 setAnimationLoop 当渲染关键运动的真源；根节点必须写 data-duration——three 适配器不会自动推断时长。",
+          "level": "required",
+          "source_ref": {
+            "file": "adapters/three.md",
+            "lines": [
+              10,
+              19
+            ]
+          }
+        },
+        {
+          "id": "rt10",
+          "title": "重资源要登记 buildReady",
+          "summary": "运行时只等 Three 默认加载管理器里排队的贴图和模型，看不见你自己做的 CPU 重活（大程序化网格、着色器编译）。这类工作要在开始构建的同一个 script 块里同步登记到 window.__hf.buildReady，运行时才会等，播放器显示加载态而不是空白帧。",
+          "level": "advice",
+          "source_ref": {
+            "file": "adapters/three.md",
+            "lines": [
+              90,
+              102
+            ]
+          }
+        },
+        {
+          "id": "rt11",
+          "title": "ThreeJS 五不要",
+          "summary": "不用 Date.now、performance.now 或时钟增量更新场景；不把渲染关键的工作留在自由运行的动画循环里；不在渲染时加载远程模型或贴图；不用依赖设备像素比的输出，渲染视频要固定渲染器尺寸和像素比；不用依赖前帧历史的后处理，除非能从时间重建状态。",
+          "level": "required",
+          "source_ref": {
+            "file": "adapters/three.md",
+            "lines": [
+              123,
+              129
+            ]
+          }
+        },
+        {
+          "id": "rt12",
+          "title": "AnimeJS 适配器总览（v4）",
+          "summary": "合成拥有动画对象，HyperFrames 拥有时钟。本页针对 v4（示例钉在 4.5.0）：v4 与 v3 是硬断裂——没有可调用的 anime()，easing 改名为 ease，缓动名去掉了前缀，凭记忆写 v3 会做出会抛错或悄悄乱动的合成。文件里还有加载 v4、基础与时间轴写法、模块构建、确定性与校验命令。",
+          "level": "advice",
+          "source_ref": {
+            "file": "adapters/animejs.md",
+            "lines": [
+              1,
+              131
+            ]
+          }
+        },
+        {
+          "id": "rt13",
+          "title": "AnimeJS 契约",
+          "summary": "动画或时间轴在合成初始化时同步创建；autoplay 设 false；每个返回的动画或时间轴显式登记到 window.__hfAnime——v4 没有可用的自动发现；用有限的时长和循环次数（v4 的 loop 数的是重复次数，loop: 1 会播两遍）。",
+          "level": "required",
+          "source_ref": {
+            "file": "adapters/animejs.md",
+            "lines": [
+              14,
+              22
+            ]
+          }
+        },
+        {
+          "id": "rt14",
+          "title": "随机要用带种子的",
+          "summary": "需要散布或抖动时用 createSeededRandom(seed) 代替 Math.random()，同一帧每次渲染都一样；anime.utils 的 random、randomPick、shuffle 没有种子，会破坏逐帧可复现。",
+          "level": "required",
+          "source_ref": {
+            "file": "adapters/animejs.md",
+            "lines": [
+              87,
+              96
+            ]
+          }
+        },
+        {
+          "id": "rt15",
+          "title": "AnimeJS 七不要",
+          "summary": "不要留着默认的 autoplay；不要依赖适配器的自动发现（v4 上不可能成功）；不要用 onScroll 触发（无头定位渲染里没有滚动）；不要用 waapi.animate 做需要适配器定位的动画（是否服从 seek 未经验证）；不要用 createDraggable 和指针驱动的循环（渲染时没有输入）；不要无限循环；不要在定时器、Promise、事件处理器或异步加载之后才建动画。复杂场景编排仍用 GSAP。",
+          "level": "required",
+          "source_ref": {
+            "file": "adapters/animejs.md",
+            "lines": [
+              98,
+              116
+            ]
+          }
+        },
+        {
+          "id": "rt16",
+          "title": "CSS 关键帧适配器总览",
+          "summary": "通过 css 运行时适配器，HyperFrames 能定位 CSS 关键帧动画：用于简单重复的花纹、背景运动、微光、发光、遮罩和非序列装饰；场景编排通常 GSAP 更清楚，CSS 动画最适合属于单个元素、时长固定的运动。适配器发现有 animation-name 的元素，能拿到浏览器动画句柄时就定位，否则退回用负延迟暂停。文件里还有基础写法、错开写法、适用场景、时长与校验命令。",
+          "level": "advice",
+          "source_ref": {
+            "file": "adapters/css-animations.md",
+            "lines": [
+              1,
+              144
+            ]
+          }
+        },
+        {
+          "id": "rt17",
+          "title": "CSS 关键帧契约",
+          "summary": "动画元素在运行时初始化完成之前就在 DOM 里；有计时的元素给 data-start，让本地动画时间与片段对齐；用有限的 animation-duration 和 iteration-count，因为负延迟回退表示不了无界时长；优先 animation-fill-mode: both，让定位到的状态在运动前后都能保持；不用墙上时钟脚本、悬停状态和依赖用户事件的类切换。",
+          "level": "required",
+          "source_ref": {
+            "file": "adapters/css-animations.md",
+            "lines": [
+              12,
+              20
+            ]
+          }
+        },
+        {
+          "id": "rt18",
+          "title": "纯 CSS 合成的时长与四不要",
+          "summary": "纯 CSS 合成没有时间轴对象，运行时从最长的动画结束时间推断时长；无限循环没有有限终点，推断不出来——合成的唯一动画是无限循环时，必须给根节点加 data-duration。四不要：不要无限循环的 CSS 动画，除非确认浏览器暴露可定位的句柄，优先用覆盖可见时长的有限次数；有变换可用时不动布局属性；不靠悬停、焦点、滚动或媒体查询触发渲染关键的运动；启动后不改动画类，除非另一个确定性时间轴控制这次变化。",
+          "level": "required",
+          "source_ref": {
+            "file": "adapters/css-animations.md",
+            "lines": [
+              104,
+              127
+            ]
+          }
+        },
+        {
+          "id": "rt19",
+          "title": "WAAPI 适配器总览",
+          "summary": "通过 waapi 运行时适配器，HyperFrames 能定位 Web Animations API 动画：适合想要浏览器原生关键帧、用 JavaScript 创建时序、又不依赖 GSAP 的场景。适配器调用 document.getAnimations()，把每个动画的 currentTime 设为 HyperFrames 时间（毫秒）再暂停。文件里还有基础写法、错开写法、适用场景、时长、禁忌与校验命令。",
+          "level": "advice",
+          "source_ref": {
+            "file": "adapters/waapi.md",
+            "lines": [
+              1,
+              102
+            ]
+          }
+        },
+        {
+          "id": "rt20",
+          "title": "WAAPI 契约",
+          "summary": "动画在合成初始化时同步创建；用 element.animate 加有限的 duration 与 iterations；用 fill: both 让定位到的状态保持；创建后暂停动画，或让适配器在第一次定位时暂停；渲染关键的状态不靠回调和 Promise。",
+          "level": "required",
+          "source_ref": {
+            "file": "adapters/waapi.md",
+            "lines": [
+              10,
+              18
+            ]
+          }
+        },
+        {
+          "id": "rt21",
+          "title": "WAAPI 五不要",
+          "summary": "不要无限迭代；不要靠 animation.finished 改渲染关键的 DOM；不要另起时钟（requestAnimationFrame、定时器、performance.now）；变换和透明度能表达时不动布局属性；不要假设片段内的起始时间会自动生效——WAAPI 适配器定位的是文档级动画时间，片段偏移要用 delay 建模，或把动画建在由 HyperFrames 控制显隐的元素上。",
+          "level": "required",
+          "source_ref": {
+            "file": "adapters/waapi.md",
+            "lines": [
+              77,
+              85
+            ]
+          }
+        },
+        {
+          "id": "rt22",
+          "title": "TypeGPU / WebGPU 适配器总览",
+          "summary": "通过 typegpu 运行时适配器，HyperFrames 支持 TypeGPU 和原生 WebGPU：适配器不拥有你的管线，只发布时间并派发定位事件。文件里还有基础写法、时间轴登记、视频支撑的特效（液态玻璃、扭曲）、降采样磨砂模糊、透明与不透明画布、WGSL 全屏三角形、圆角矩形 SDF 液态玻璃药丸等配方。",
+          "level": "advice",
+          "source_ref": {
+            "file": "adapters/typegpu.md",
+            "lines": [
+              1,
+              183
+            ]
+          }
+        },
+        {
+          "id": "rt23",
+          "title": "GPU 合成的契约",
+          "summary": "WebGPU 异步初始化，但所有 GSAP 补间必须在任何 await 之前同步注册——播放器在页面加载时立刻读时间轴；按 HyperFrames 时间渲染；监听 hf-seek 并精确重渲；自己防 WebGPU 不可用的环境，适配器不会替你检查；合成离了 WebGPU 渲不出来就在根节点加 data-requires-webgpu；提交 GPU 工作后用事件里的 waitUntil 同步登记队列完成。",
+          "level": "required",
+          "source_ref": {
+            "file": "adapters/typegpu.md",
+            "lines": [
+              14,
+              23
+            ]
+          }
+        },
+        {
+          "id": "rt24",
+          "title": "GPU 合成的渲染环境前提",
+          "summary": "渲染引擎会给 Chrome 自动加两个启动参数，才让 WebGPU 与 drawElementImage 同时可用——液态玻璃那类块靠的正是这个组合；原版 Chromium 和自带的无头壳都不支持。",
+          "level": "required",
+          "source_ref": {
+            "file": "adapters/typegpu.md",
+            "lines": [
+              10,
+              12
+            ]
+          }
+        },
+        {
+          "id": "rt25",
+          "title": "GPU 合成的确定性渲染细则",
+          "summary": "不用 Math.random，用带种子的伪随机；不要自主的 requestAnimationFrame 模拟循环，只在 hf-seek 时重渲（暂停时可能重复派发同一时间，要原样重渲）；不用 performance.now 当动画时间；在事件监听器返回前登记 GPU 队列完成。",
+          "level": "required",
+          "source_ref": {
+            "file": "adapters/typegpu.md",
+            "lines": [
+              177,
+              182
+            ]
+          }
+        },
+        {
+          "id": "rt26",
+          "title": "HTML 当贴图进 WebGL",
+          "summary": "HyperFrames 最强的视觉能力：把任何活的 HTML/CSS 抓成 GPU 贴图，再经 WebGL 着色器、ThreeJS 场景或后处理渲染。文件先给所有特效共用的一份核心样板，再是十个特效配方：带辉光的 3D 旋转、磁性光标扭曲、碎裂爆炸、液态表面、传送门揭示、全息虹彩、扫描线与 CRT、磨砂玻璃模糊、像素排序故障，外加「自造任何特效」的三步模式（抓取内容、上传为纹理、写片元着色器）。一条视频里用在 1–3 个主角节拍，不要每个节拍都用。",
+          "level": "advice",
+          "source_ref": {
+            "file": "adapters/html-in-canvas-patterns.md",
+            "lines": [
+              1,
+              508
+            ]
+          }
+        },
+        {
+          "id": "rt27",
+          "title": "何时用 HTML 贴图、何时用普通 GSAP",
+          "summary": "主角产品截图展示、行动号召与品牌揭示、幕间转场、背景氛围用 HTML 贴图；功能列表与数据、社会证明与标志、快速功能卡片用普通 GSAP——平铺节拍与贴图节拍的对比本身就是效果的一部分。",
+          "level": "advice",
+          "source_ref": {
+            "file": "adapters/html-in-canvas-patterns.md",
+            "lines": [
+              329,
+              341
+            ]
+          }
+        },
+        {
+          "id": "rt28",
+          "title": "24 个具名文字特效：只有名字表",
+          "summary": "本技能把确定性的文字动画规格交给外部 animate-text 技能，不把目录带进本仓库——上游没有声明许可证，单独加载技能才能保持法律上干净。24 个特效的编号列在这里只为写分镜时点名：逐字 7 个、逐词 8 个、逐行 2 个、整元素 7 个；不要拿这份名单当实现来源。",
+          "level": "required",
+          "source_ref": {
+            "file": "adapters/animate-text.md",
+            "lines": [
+              39,
+              48
+            ]
+          }
+        },
+        {
+          "id": "rt29",
+          "title": "怎么装上游技能",
+          "summary": "在项目根目录用 npx skills add 装上游技能到 .agents/skills，或在支持技能的运行时里用 /animate-text 调用；装好后每个特效有两份文件：一份可移植的运动契约，一份按库（GSAP、AnimeJS、WAAPI）的实现配方，给出精确的时长、缓动、DOM 拆分规则和错开算法。",
+          "level": "advice",
+          "source_ref": {
+            "file": "adapters/animate-text.md",
+            "lines": [
+              1,
+              30
+            ]
+          }
+        },
+        {
+          "id": "rt30",
+          "title": "什么时候不必装上游技能",
+          "summary": "台词的文字动效一句话就能说清（标题逐词淡入、错开 80 毫秒），就直接用已有的 GSAP 知识实现。上游目录在这几种情况最值：要跨多个节拍复用某个具名特效；在几个相似特效之间比较、想一次看全 24 个；需要带布局算法的特效。",
+          "level": "advice",
+          "source_ref": {
+            "file": "adapters/animate-text.md",
+            "lines": [
+              31,
+              37
+            ]
+          }
+        },
+        {
+          "id": "rt31",
+          "title": "分镜里怎么点名特效",
+          "summary": "每个文字元素都可以按编号点名一个特效；实现节拍时再去上游技能读对应规格。上游不可得（离线构建、网络限制、运行时不支持加载技能）时，按描述自行实现——用 GSAP 知识加特效编号表达的意图。",
+          "level": "advice",
+          "source_ref": {
+            "file": "adapters/animate-text.md",
+            "lines": [
+              50,
+              65
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "transition",
+      "group_title": "场景转场：两个场景之间怎么接",
+      "short_title": "场景转场",
+      "items": [
+        {
+          "id": "t0",
+          "title": "转场在讲两个场景的关系",
+          "summary": "交叉淡化说「还在继续」，推拉说「下一点」，模糊交叉淡化说「跟我漂」。按内容的情绪选转场，而不只看技术。转场总览负责「用哪种、什么时候用」，具体代码和每种转场都遵守的硬规则要去转场目录里看。",
+          "level": "advice",
+          "source_ref": {
+            "file": "transitions/overview.md",
+            "lines": [
+              1,
+              15
+            ]
+          }
+        },
+        {
+          "id": "t1",
+          "title": "多场景合成的三条不可协商规则",
+          "summary": "每个合成都用转场，没有例外，没有转场就像跳切；每个场景都有入场动画，元素要动进来，用 fromTo 而不是 from；除最后一个场景外禁止退场动画——转场就是退场，退场场景的内容在转场开始时必须完全可见。",
+          "level": "redline",
+          "source_ref": {
+            "file": "transitions/overview.md",
+            "lines": [
+              17,
+              36
+            ]
+          },
+          "do_dont": {
+            "dont": "先把旧场景淡出，再让新场景入场",
+            "do": "旧场景退与新场景进在同一时刻同时发生"
+          }
+        },
+        {
+          "id": "t2",
+          "title": "最后一场的例外",
+          "summary": "合成最后一个场景可以让元素淡出（比如结尾淡黑），这是唯一允许退场动画的场景。",
+          "level": "advice",
+          "source_ref": {
+            "file": "transitions/overview.md",
+            "lines": [
+              23,
+              24
+            ]
+          }
+        },
+        {
+          "id": "t3",
+          "title": "能量决定主转场",
+          "summary": "平静（健康、品牌故事、奢华）：模糊交叉淡化、焦点拉移，0.5–0.8 秒；中等（企业、软件介绍、讲解）：推拉、错落方块，0.3–0.5 秒；高能（促销、运动、音乐、发布）：穿透缩放、过曝，0.15–0.3 秒。选一个主转场占 60–70% 的场景切换，再加 1–2 个点缀；绝不要每个场景换一种转场。",
+          "level": "advice",
+          "source_ref": {
+            "file": "transitions/overview.md",
+            "lines": [
+              40,
+              48
+            ]
+          }
+        },
+        {
+          "id": "t4",
+          "title": "情绪决定转场类型",
+          "summary": "温暖亲切用漏光、模糊交叉淡化、焦点拉移；冰冷临床用挤压、缩小、百叶、快门；杂志编辑感用推拉、纵向推、对角分割；科技未来用网格溶解、错落方块、色差；紧张边缘用故障、VHS、涟漪；俏皮有趣用弹性推、3D 翻转、圆形光圈；戏剧电影感用穿透缩放、重力下落、过曝；高端奢华用焦点拉移、模糊交叉淡化；复古模拟用胶片燃烧、漏光、VHS。",
+          "level": "advice",
+          "source_ref": {
+            "file": "transitions/overview.md",
+            "lines": [
+              50,
+              64
+            ]
+          }
+        },
+        {
+          "id": "t5",
+          "title": "叙事位置决定用哪一招",
+          "summary": "开场用最有辨识度、合情绪的，0.4–0.6 秒，为全片定调；相关要点之间用主转场，0.3 秒，别抢内容；换话题用与主转场不同的；高潮与主角揭示用最大胆的，把最好的花在这；收尾回到轻柔，0.5–0.7 秒；结尾最慢最简，0.6–1.0 秒，别在最后引入新能量。",
+          "level": "advice",
+          "source_ref": {
+            "file": "transitions/overview.md",
+            "lines": [
+              66,
+              74
+            ]
+          }
+        },
+        {
+          "id": "t6",
+          "title": "模糊强度按能量分档",
+          "summary": "平静：20–30 像素，0.8–1.2 秒，峰值停 0.3–0.5 秒；中等：8–15 像素，0.4–0.6 秒，停 0.1–0.2 秒；高能：3–6 像素，0.2–0.3 秒，不停。",
+          "level": "advice",
+          "source_ref": {
+            "file": "transitions/overview.md",
+            "lines": [
+              77,
+              83
+            ]
+          }
+        },
+        {
+          "id": "t7",
+          "title": "六个转场预设",
+          "summary": "snappy 0.2 秒、smooth 0.4 秒、gentle 0.6 秒、dramatic 0.5 秒、instant 0.15 秒、luxe 0.7 秒，各配一组缓动。",
+          "level": "advice",
+          "source_ref": {
+            "file": "transitions/overview.md",
+            "lines": [
+              85,
+              94
+            ]
+          }
+        },
+        {
+          "id": "t8",
+          "title": "实现：代码在目录与分类文件里",
+          "summary": "每种转场的 GSAP 代码与硬规则在转场目录，按分类的实现细节在各分类文件。总览还有一张按动作类别（推拉、缩放、揭示遮罩、溶解、覆盖、光、扭曲、图案）对照 CSS 与着色器两路的表。",
+          "level": "advice",
+          "source_ref": {
+            "file": "transitions/overview.md",
+            "lines": [
+              96,
+              109
+            ]
+          }
+        },
+        {
+          "id": "t9",
+          "title": "CSS 做不了的转场别用",
+          "summary": "避免：星形光圈、移轴、镜头光晕、铰链开门；原因在转场目录里。",
+          "level": "required",
+          "source_ref": {
+            "file": "transitions/overview.md",
+            "lines": [
+              111,
+              113
+            ]
+          }
+        },
+        {
+          "id": "t10",
+          "title": "CSS 与着色器都是一等选项",
+          "summary": "CSS 转场用透明度、变换、clip-path 和滤镜动场景容器；着色器转场在 WebGL 画布上逐像素合成两张场景贴图，能做 CSS 做不到的扭曲、溶解、变形。着色器由 @hyperframes/shader-transitions 包提供，从包里导入而不是手写 GLSL；两者可以混用，省略 shader 字段就是平滑的透明度交叉淡化；让 HyperShader 建时间轴，节拍动画加到它返回的时间轴上。",
+          "level": "advice",
+          "source_ref": {
+            "file": "transitions/overview.md",
+            "lines": [
+              115,
+              136
+            ]
+          }
+        },
+        {
+          "id": "t11",
+          "title": "着色器转场要守的六条 CSS 规则",
+          "summary": "着色器转场把 DOM 场景抓成 WebGL 贴图，画布渲染与 CSS 不完全一致，为避免边界瑕疵：渐变里不要用 transparent 关键字，改用目标色的零透明度；细于 4 像素的元素不用渐变背景；被抓取的元素上不用 CSS 变量；无法被抓取的装饰元素标 data-no-capture；渐变透明度不低于 0.15；每个场景 div 写明 background-color，并把同一颜色传给 init 的 bgColor。这些只约束用着色器转场的合成。",
+          "level": "required",
+          "source_ref": {
+            "file": "transitions/overview.md",
+            "lines": [
+              138,
+              149
+            ]
+          }
+        },
+        {
+          "id": "t12",
+          "title": "别做可见的重复几何图案",
+          "summary": "避免产生可见重复几何图案的转场——格子、六边形单元、均匀点阵、等距圆点，无论背后数学多好都显得廉价人工；有机噪声（FBM、域扭曲）因为不规则反而好。",
+          "level": "advice",
+          "source_ref": {
+            "file": "transitions/overview.md",
+            "lines": [
+              151,
+              154
+            ]
+          }
+        },
+        {
+          "id": "t13",
+          "title": "目录导读",
+          "summary": "转场目录集合了 CSS 转场的硬规则、场景模板和到实现代码的路由；只读你需要的那一类参考文件，不要全加载。",
+          "level": "advice",
+          "source_ref": {
+            "file": "transitions/catalog.md",
+            "lines": [
+              1,
+              11
+            ]
+          }
+        },
+        {
+          "id": "t14",
+          "title": "CSS 转场的硬规则",
+          "summary": "场景 1 默认可见（不设 opacity: 0），场景 2 起在容器 div 上设 opacity: 0、由 GSAP 揭示，不用可见性垫片；字体只写 font-family，编译器会自动嵌入；独立合成的场景 div 不加 clip 类，只有根 div 带合成属性；错落方块必须是全屏块而不是细条，故障叠层用正常混合 35% 透明度，漏光叠层要比画框大，过曝用滤镜；VHS 要克隆真实场景内容并用带种子的伪随机；重力下落、缩小、对角分割要让退场场景在上层；页面燃烧结束时用瞬时设置隐藏旧场景，绝不用 onComplete。不要用星形光圈、移轴、镜头光晕、铰链开门。",
+          "level": "redline",
+          "source_ref": {
+            "file": "transitions/catalog.md",
+            "lines": [
+              13,
+              37
+            ]
+          },
+          "do_dont": {
+            "dont": "让新场景默认可见再想办法遮",
+            "do": "新场景容器先不可见，由 GSAP 揭示"
+          }
+        },
+        {
+          "id": "t15",
+          "title": "着色器转场由包负责",
+          "summary": "着色器的设置、WebGL 初始化、抓取与片元着色器都由 @hyperframes/shader-transitions 包处理；用着色器的合成要遵守转场总览里的着色器兼容规则。",
+          "level": "advice",
+          "source_ref": {
+            "file": "transitions/catalog.md",
+            "lines": [
+              39,
+              41
+            ]
+          }
+        },
+        {
+          "id": "t16",
+          "title": "场景模板",
+          "summary": "一份可以直接改的独立合成骨架：1920×1080 的页面、GSAP 从内容分发网络引入、字体由编译器自动嵌入。",
+          "level": "advice",
+          "source_ref": {
+            "file": "transitions/catalog.md",
+            "lines": [
+              43,
+              102
+            ]
+          }
+        },
+        {
+          "id": "t17",
+          "title": "十三类 CSS 转场的路由",
+          "summary": "推（推拉、纵向推、弹性推、挤压）、径向与形状（圆形光圈、菱形光圈、对角分割）、3D（卡片翻转）、缩放（穿透缩放、缩小）、溶解（交叉淡化、模糊交叉淡化、焦点拉移、色彩下压）、覆盖（错落方块、横向与纵向百叶）、光（漏光、过曝燃烧、胶片燃烧）、扭曲（故障、色差、涟漪、VHS）、机械（快门、时钟擦除）、图案（网格溶解）、其它（重力下落、形变圆）、模糊（穿透模糊、方向模糊）、销毁（页面燃烧）。示例统一用 old 指退场场景的内层、new 指进场场景，T 为转场开始时间。",
+          "level": "advice",
+          "source_ref": {
+            "file": "transitions/catalog.md",
+            "lines": [
+              103,
+              121
+            ]
+          }
+        },
+        {
+          "id": "t18",
+          "title": "内置不是上限",
+          "summary": "没有内置能覆盖的效果，可以从零写 GLSL、改编网上的着色器代码，或自建不属于任何分类的 CSS 转场——用新方式组合 clip-path、变换和滤镜；不要手抄原始 GLSL。",
+          "level": "advice",
+          "source_ref": {
+            "file": "transitions/catalog.md",
+            "lines": [
+              123,
+              128
+            ]
+          }
+        },
+        {
+          "id": "t19",
+          "title": "转场登记表：机器真源",
+          "summary": "供 product-launch-video 的确定性注入器读取的单一真源：它把对应的 GSAP 模板盖到主时间轴上，规划者只需写出转场名。它不是全部转场的目录，只收录已就绪的 5 种——只对两个场景片段包裹层做纯变换、透明度与滤镜的转场；叠层类与着色器转场留到后续阶段。",
+          "level": "advice",
+          "source_ref": {
+            "file": "transitions/TRANSITION-REGISTRY.md",
+            "lines": [
+              1,
+              15
+            ]
+          }
+        },
+        {
+          "id": "t20",
+          "title": "注入器怎么套用转场",
+          "summary": "在两个场景的断点处：把 outgoing 包裹层的 data-duration 延长转场时长以保持末帧；把 incoming 包裹层的 data-start 提前同样的时长形成重叠窗口；把所有片段的轨道号按 0/1 交替重排，让重叠的两个包裹层不同轨；在重叠开始时刻把 GSAP 模板盖进主时间轴。",
+          "level": "advice",
+          "source_ref": {
+            "file": "transitions/TRANSITION-REGISTRY.md",
+            "lines": [
+              16,
+              35
+            ]
+          }
+        },
+        {
+          "id": "t21",
+          "title": "模板占位符",
+          "summary": "注入器会替换模板里的记号：outgoing 与 incoming 包裹层选择器、重叠开始时间、本次断点的时长、方向类的横向与纵向位移，以及挤压用的一对变换原点。主时间轴上的 filter、scaleX 与 transformOrigin 能通过 lint。",
+          "level": "advice",
+          "source_ref": {
+            "file": "transitions/TRANSITION-REGISTRY.md",
+            "lines": [
+              37,
+              54
+            ]
+          }
+        },
+        {
+          "id": "t22",
+          "title": "登记表里的五种",
+          "summary": "JSON 块里收录 crossfade、blur-crossfade、push-slide、zoom-through、squeeze 五种，各带时长与模板。",
+          "level": "advice",
+          "source_ref": {
+            "file": "transitions/TRANSITION-REGISTRY.md",
+            "lines": [
+              56,
+              141
+            ]
+          }
+        },
+        {
+          "id": "t23",
+          "title": "规划者不写转场时的默认推导",
+          "summary": "断点上没点名转场时：incoming 场景的创意简报读作高能量就用 zoom-through，否则用 blur-crossfade——通用默认，模糊能遮住任何背景切换并显得有意为之，整条视频保持约两种转场。",
+          "level": "advice",
+          "source_ref": {
+            "file": "transitions/TRANSITION-REGISTRY.md",
+            "lines": [
+              142,
+              150
+            ]
+          }
+        },
+        {
+          "id": "t24",
+          "title": "规划者只写转场名",
+          "summary": "整条视频挑 2–3 种类型重复使用，重复才读出专业感；这个预算只数登记表里的类型，共享元素变形不计入。在每个场景上写出进入转场，省略则接受默认；不要写 GSAP、不碰时间、不改页面文件。",
+          "level": "required",
+          "source_ref": {
+            "file": "transitions/TRANSITION-REGISTRY.md",
+            "lines": [
+              152,
+              169
+            ]
+          }
+        },
+        {
+          "id": "t25",
+          "title": "CSS 转场 · 推",
+          "summary": "推拉、纵向推、弹性推、挤压四种的现成代码。",
+          "level": "advice",
+          "source_ref": {
+            "file": "transitions/css-push.md",
+            "lines": [
+              1,
+              42
+            ]
+          }
+        },
+        {
+          "id": "t26",
+          "title": "CSS 转场 · 径向与形状",
+          "summary": "圆形光圈、菱形光圈、对角分割三种的现成代码。",
+          "level": "advice",
+          "source_ref": {
+            "file": "transitions/css-radial.md",
+            "lines": [
+              1,
+              38
+            ]
+          }
+        },
+        {
+          "id": "t27",
+          "title": "CSS 转场 · 3D 卡片翻转",
+          "summary": "绕 Y 轴 180 度：两层场景内层都要 backface-visibility: hidden 与 preserve-3d，父级加 perspective: 1200px。",
+          "level": "advice",
+          "source_ref": {
+            "file": "transitions/css-3d.md",
+            "lines": [
+              1,
+              13
+            ]
+          }
+        },
+        {
+          "id": "t28",
+          "title": "CSS 转场 · 缩放",
+          "summary": "穿透缩放、缩小两种的现成代码。",
+          "level": "advice",
+          "source_ref": {
+            "file": "transitions/css-scale.md",
+            "lines": [
+              1,
+              25
+            ]
+          }
+        },
+        {
+          "id": "t29",
+          "title": "CSS 转场 · 溶解",
+          "summary": "交叉淡化、模糊交叉淡化、焦点拉移、色彩下压四种的现成代码。",
+          "level": "advice",
+          "source_ref": {
+            "file": "transitions/css-dissolve.md",
+            "lines": [
+              1,
+              67
+            ]
+          }
+        },
+        {
+          "id": "t30",
+          "title": "CSS 转场 · 覆盖",
+          "summary": "错落色块、横向百叶、纵向百叶三种的现成代码。",
+          "level": "advice",
+          "source_ref": {
+            "file": "transitions/css-cover.md",
+            "lines": [
+              1,
+              44
+            ]
+          }
+        },
+        {
+          "id": "t31",
+          "title": "CSS 转场 · 光",
+          "summary": "漏光、过曝燃烧、胶片燃烧三种的现成代码。",
+          "level": "advice",
+          "source_ref": {
+            "file": "transitions/css-light.md",
+            "lines": [
+              1,
+              50
+            ]
+          }
+        },
+        {
+          "id": "t32",
+          "title": "CSS 转场 · 扭曲",
+          "summary": "故障、色差、涟漪、VHS 录像带四种的现成代码。",
+          "level": "advice",
+          "source_ref": {
+            "file": "transitions/css-distortion.md",
+            "lines": [
+              1,
+              46
+            ]
+          }
+        },
+        {
+          "id": "t33",
+          "title": "CSS 转场 · 机械",
+          "summary": "快门、时钟擦除两种的现成代码。",
+          "level": "advice",
+          "source_ref": {
+            "file": "transitions/css-mechanical.md",
+            "lines": [
+              1,
+              31
+            ]
+          }
+        },
+        {
+          "id": "t34",
+          "title": "CSS 转场 · 图案",
+          "summary": "网格溶解的现成代码。",
+          "level": "advice",
+          "source_ref": {
+            "file": "transitions/css-grid.md",
+            "lines": [
+              1,
+              11
+            ]
+          }
+        },
+        {
+          "id": "t35",
+          "title": "CSS 转场 · 其它",
+          "summary": "重力下落、形变圆两种的现成代码。",
+          "level": "advice",
+          "source_ref": {
+            "file": "transitions/css-other.md",
+            "lines": [
+              1,
+              26
+            ]
+          }
+        },
+        {
+          "id": "t36",
+          "title": "CSS 转场 · 模糊",
+          "summary": "穿透模糊、方向模糊的现成代码；所有模糊转场随能量缩放。穿透模糊：内容先完全抽象再清晰还原，是最重的模糊转场，默认按平静档处理。",
+          "level": "advice",
+          "source_ref": {
+            "file": "transitions/css-blur.md",
+            "lines": [
+              1,
+              52
+            ]
+          }
+        },
+        {
+          "id": "t37",
+          "title": "CSS 转场 · 销毁",
+          "summary": "页面燃烧的现成代码：内容随页面烧掉，没有坠落碎片。",
+          "level": "advice",
+          "source_ref": {
+            "file": "transitions/css-destruction.md",
+            "lines": [
+              1,
+              96
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "blueprint_rules",
+      "group_title": "蓝图怎么挑：先看角色，再看形状",
+      "short_title": "蓝图挑选",
+      "items": [
+        {
+          "id": "bp1",
+          "title": "蓝图是什么",
+          "summary": "与产品无关、带时间码的镜头模板——写明第几到第几秒发生什么、哪些是留给你填的槽位，外加一个标志性动作；从 178 个黄金产品发布片段两轮挖掘而来（另有 13 个旧蓝图转成了同一简报格式）。它编码整个镜头在全程里的揭示节奏，照着做内容就会不断到达而不是一开始全倒出来。",
+          "level": "advice",
+          "source_ref": {
+            "file": "blueprints-index.md",
+            "lines": [
+              1,
+              12
+            ]
+          }
+        },
+        {
+          "id": "bp2",
+          "title": "角色菜单是软建议",
+          "summary": "故事真相优先：只有产品自己的节拍需要那个形状时才伸手去拿，菜单是建议不是命令。每个角色有 4–11 个选项，都不合适就自由编排。角色与分镜帧的类型一一对应：钩子、痛点、产品介绍、关键功能、收益、社会证明、行动号召、品牌收尾。",
+          "level": "required",
+          "source_ref": {
+            "file": "blueprints-index.md",
+            "lines": [
+              99,
+              103
+            ]
+          }
+        },
+        {
+          "id": "bp3",
+          "title": "四步挑法",
+          "summary": "先在菜单里找到这一帧的角色，挑形状合拍的蓝图（故事可能已点名候选，确认或推翻），两个都合适就选动作更接近计划的；打开蓝图文件读时间码模板、槽位和标志性动作；选一种姿态——复现（槽位对得上）、改编（结构合适、内容或表面不同，保留标志性动作）、组合（都不合适就从动效词汇搭）；菜单里没有合适的就自由组合，别硬套错的蓝图。怎么写每一帧由视觉设计技能负责。",
+          "level": "required",
+          "source_ref": {
+            "file": "blueprints-index.md",
+            "lines": [
+              189,
+              194
+            ]
+          }
+        },
+        {
+          "id": "bp4",
+          "title": "动效覆盖与唯一的范围外特例",
+          "summary": "黄金词汇里的每个常见动作都有本技能的本地规则支撑，每条蓝图的规则映射都引用真实规则。唯一的范围外特例：设备界面展示蓝图的「3D 手势输入 + WebGL 辉光/传送门」需要 R3F、ThreeJS 与 WebGL，比规则库更重——少用，或选更简单的变体。",
+          "level": "required",
+          "source_ref": {
+            "file": "blueprints-index.md",
+            "lines": [
+              196,
+              203
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "technique",
+      "group_title": "更广的动效技法：13 条",
+      "short_title": "动效技法",
+      "items": [
+        {
+          "id": "k0",
+          "title": "十三条技法，每条合成都该用上几条",
+          "summary": "13 条来自生产级 HyperFrames 视频的技法，每条带一段可改编的最小代码。它们不算高阶，是标准动效设计模式，每条合成都应该至少用 2–3 条；每条合成至少用 3 种不同缓动。",
+          "level": "advice",
+          "source_ref": {
+            "file": "techniques.md",
+            "lines": [
+              1,
+              31
+            ]
+          }
+        },
+        {
+          "id": "k1",
+          "title": "SVG 路径描画",
+          "summary": "一条路径像有人用笔描出来一样实时画出自己；用于揭示图表、箭头、连接线或品牌标志。",
+          "level": "advice",
+          "source_ref": {
+            "file": "techniques.md",
+            "lines": [
+              32,
+              61
+            ]
+          }
+        },
+        {
+          "id": "k2",
+          "title": "Canvas 2D 程序化艺术",
+          "summary": "逐帧演化的动画噪声、粒子场、数据可视化；用一个 GSAP 代理对象驱动。",
+          "level": "advice",
+          "source_ref": {
+            "file": "techniques.md",
+            "lines": [
+              62,
+              111
+            ]
+          }
+        },
+        {
+          "id": "k3",
+          "title": "CSS 3D 变换",
+          "summary": "透视旋转制造纵深；用于产品展示、卡片翻转、建筑式揭示。",
+          "level": "advice",
+          "source_ref": {
+            "file": "techniques.md",
+            "lines": [
+              112,
+              131
+            ]
+          }
+        },
+        {
+          "id": "k4",
+          "title": "逐词动态排版",
+          "summary": "文字按转写时间戳一个词一个词出现，是旁白驱动视频的核心技法。",
+          "level": "advice",
+          "source_ref": {
+            "file": "techniques.md",
+            "lines": [
+              132,
+              175
+            ]
+          }
+        },
+        {
+          "id": "k5",
+          "title": "Lottie 动画",
+          "summary": "在合成里播放的矢量动画，用于标志、角色动画和图标。",
+          "level": "advice",
+          "source_ref": {
+            "file": "techniques.md",
+            "lines": [
+              176,
+              203
+            ]
+          }
+        },
+        {
+          "id": "k6",
+          "title": "视频合成",
+          "summary": "在合成里嵌入真实视频素材：视频用 playsinline，静音素材加 muted，要保留片段自身声音时标 data-has-audio。",
+          "level": "advice",
+          "source_ref": {
+            "file": "techniques.md",
+            "lines": [
+              204,
+              227
+            ]
+          }
+        },
+        {
+          "id": "k7",
+          "title": "逐字打字",
+          "summary": "终端式打字效果：用时间轴上的回调逐字更新文本内容。",
+          "level": "advice",
+          "source_ref": {
+            "file": "techniques.md",
+            "lines": [
+              228,
+              263
+            ]
+          }
+        },
+        {
+          "id": "k8",
+          "title": "可变字体轴动画",
+          "summary": "补间 font-variation-settings 实时重塑字形，适用于带光学尺寸、字重、柔和度等轴的可变字体；用本地捕获的字体文件，不要用在线字体导入。",
+          "level": "advice",
+          "source_ref": {
+            "file": "techniques.md",
+            "lines": [
+              264,
+              297
+            ]
+          }
+        },
+        {
+          "id": "k9",
+          "title": "GSAP MotionPathPlugin",
+          "summary": "让元素沿任意 SVG 路径运动；用于沿曲线滑动的滑块、沿轨迹飞的粒子、引导式揭示。",
+          "level": "advice",
+          "source_ref": {
+            "file": "techniques.md",
+            "lines": [
+              298,
+              320
+            ]
+          }
+        },
+        {
+          "id": "k10",
+          "title": "速度匹配转场",
+          "summary": "一个节拍退出、下一个节拍以匹配的速度进入，形成感知上的连续运动。",
+          "level": "advice",
+          "source_ref": {
+            "file": "techniques.md",
+            "lines": [
+              321,
+              356
+            ]
+          }
+        },
+        {
+          "id": "k11",
+          "title": "音频响应动画",
+          "summary": "用正在播放的音频驱动任何可补间属性：鼓点让标志脉动、镲片让按钮发光、振幅让背景呼吸。适合有音乐或戏剧性旁白的视频，平静的教程节奏跳过。做法是预先把音频频段抽成数据文件，再逐帧采样。",
+          "level": "advice",
+          "source_ref": {
+            "file": "techniques.md",
+            "lines": [
+              357,
+              394
+            ]
+          }
+        },
+        {
+          "id": "k12",
+          "title": "clip-path 揭示遮罩",
+          "summary": "一个固定的窗口，内容从一侧滑入并被看不见的边界裁掉；与 SVG 路径描画不同——遮罩不动，内容动。",
+          "level": "advice",
+          "source_ref": {
+            "file": "techniques.md",
+            "lines": [
+              395,
+              427
+            ]
+          }
+        },
+        {
+          "id": "k13",
+          "title": "WebGL 片元着色器艺术",
+          "summary": "全 GPU 的生成式背景：域扭曲的 FBM 噪声、余弦调色、虹彩有机图案，比 Canvas 2D 丰富得多。",
+          "level": "advice",
+          "source_ref": {
+            "file": "techniques.md",
+            "lines": [
+              428,
+              498
+            ]
+          }
+        },
+        {
+          "id": "k14",
+          "title": "何时用什么",
+          "summary": "高冲击（发布、促销）：逐词排版 + 速度转场 + 计数动画；电影感（导览、故事）：SVG 描画 + 视频合成 + 3D 变换；技术向（开发工具、接口）：逐字打字 + Canvas 程序化 + 路径运动；高端（奢侈、企业）：可变字体 + Lottie + 慢速转场；数据驱动：Canvas 程序化 + 计数动画 + SVG 描画。",
+          "level": "advice",
+          "source_ref": {
+            "file": "techniques.md",
+            "lines": [
+              499,
+              508
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "blur",
+      "group_title": "运动模糊：快门拖影什么时候加、什么时候别加",
+      "short_title": "运动模糊",
+      "items": [
+        {
+          "id": "b1",
+          "title": "先读这段：哪些情况不要模糊",
+          "summary": "模糊不是润色，而是真实快门在主体越过画面时留下的拖影，只有主体走得够远才读作正确。不要模糊：位移不到每帧约一个元素宽度；淡入、变色、模糊入场、滤镜节拍；此刻要被人读的文字；慢漂移、视差层、呼吸循环；整个场景或装了很多元素的容器。要模糊的是会急停的节拍——砸入、甩入、位置的硬切、旋转、缩放冲击；一条合成里 1–3 处，不是每个补间。",
+          "level": "required",
+          "source_ref": {
+            "file": "references/motion-blur.md",
+            "lines": [
+              3,
+              21
+            ]
+          },
+          "do_dont": {
+            "dont": "给每个补间都加上模糊",
+            "do": "只给急停的 1–3 个节拍加"
+          }
+        },
+        {
+          "id": "b2",
+          "title": "两条路线不可互换",
+          "summary": "组件路线：在页面里合成一个 DOM 快门，沿采样轨迹叠出多份加色混合的拷贝，预览里就能看到拖影，按元素授权；引擎路线：渲染器的运动模糊选项对整帧做真实的子帧积分，连画布、视频和被变换的祖先都糊，但只在最终渲染里出现、预览看不到。",
+          "level": "required",
+          "source_ref": {
+            "file": "references/motion-blur.md",
+            "lines": [
+              23,
+              32
+            ]
+          }
+        },
+        {
+          "id": "b3",
+          "title": "契约：一个属性",
+          "summary": "把组件片段贴进合成，然后给元素标上 data-hf-motion-blur 即可，没有调用顺序要管；标记的元素在它所属合成的时间轴登记后就被挂上，登记表在加载后还会轮询约八秒。元素跟随最近的带 data-composition-id 的祖先所登记的时间轴，所以子合成的目标跟着子合成走。属性留空即默认值，其他值必须是双引号的 JSON 对象，解析成别的会告警并跳过。晚于这个窗口才创建的元素用 attachMotionBlur，它必须在所有补间之后调用。",
+          "level": "required",
+          "source_ref": {
+            "file": "references/motion-blur.md",
+            "lines": [
+              34,
+              60
+            ]
+          }
+        },
+        {
+          "id": "b4",
+          "title": "四个选项",
+          "summary": "shutterAngle 默认 720（两帧，照真实 After Effects 导出量的）；shutterPhase 默认 -360（窗口以帧时间为中心）；samplesPerFrame 默认 16，上限 64；fps 默认取目标自己合成根节点的帧率，否则 30。不在四个之内的键、不是有限数的值都会被指名拒绝。没有轴向、强度、半径这类参数：拖影就是轨迹的积分。",
+          "level": "advice",
+          "source_ref": {
+            "file": "references/motion-blur.md",
+            "lines": [
+              62,
+              78
+            ]
+          }
+        },
+        {
+          "id": "b5",
+          "title": "失败模式都是静默的",
+          "summary": "多数失败渲染出一个看似正常的清晰元素、什么也不报。会告警的有：元素不在任何合成内、属性不是 JSON、选项名拼错、值带单位、父子同时标记、不同帧率的合成混在一次调用里、同一合成登记了两条时间轴。不告警的有：补间的是位置或宽高而非变换、标记的容器自己不动、动的祖先在变换、宿主从不定位时间轴、目标被重新挂到别的父级、用会拷贝到的类名选元素。",
+          "level": "required",
+          "source_ref": {
+            "file": "references/motion-blur.md",
+            "lines": [
+              80,
+              100
+            ]
+          }
+        },
+        {
+          "id": "b6",
+          "title": "成本",
+          "summary": "每个目标要多出整棵子树的若干份拷贝，挂上和缩放时重设样式、每帧重新变换，时间轴每帧也要多定位若干次；默认 16 就是每个目标每帧 17 份拷贝、17 次定位。标三个元素没问题，三十个就是另一回事。先降 samplesPerFrame 再放弃效果，降到 8 成本减半，快节拍上阶梯仍然平滑。",
+          "level": "advice",
+          "source_ref": {
+            "file": "references/motion-blur.md",
+            "lines": [
+              102,
+              111
+            ]
+          }
+        },
+        {
+          "id": "b7",
+          "title": "数字依据",
+          "summary": "默认值是对照一段 1920×1080、30 帧每秒的 After Effects 平移文字导出量出来的，不是拍脑袋：最外侧拖尾拷贝正好在前一帧位置、最前导拷贝在下一帧位置，中间各 8 份均匀拷贝。三角加权比它差 1.6 分贝；逐节拍对比锐利渲染，平移提升 3.38 分贝、缩放 0.62、绕 X 轴旋转 0.43、绕 Y 轴 0.84、绕 Z 轴 1.15。",
+          "level": "advice",
+          "source_ref": {
+            "file": "references/motion-blur.md",
+            "lines": [
+              113,
+              127
+            ]
+          }
+        },
+        {
+          "id": "b8",
+          "title": "相关的现成组件",
+          "summary": "同一模型的片段与完整表头放在登记表的 motion-blur 目录；shutter-slam 是它的可安装组件版——After Effects 参考案例、六个节拍、容器的弹性缓动。",
+          "level": "advice",
+          "source_ref": {
+            "file": "references/motion-blur.md",
+            "lines": [
+              129,
+              134
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "audit",
+      "group_title": "动画地图体检脚本：写完之后量一遍",
+      "short_title": "体检脚本",
+      "items": [
+        {
+          "id": "au1",
+          "title": "命令行参数",
+          "summary": "用法：对合成目录运行体检脚本，可选参数有采样点数（默认 6）、输出目录、最短时长（默认 0.15 秒）、宽高（默认 1920×1080）和帧率（默认 30）；缺合成目录会直接报错退出。",
+          "level": "advice",
+          "source_ref": {
+            "file": "scripts/animation-map.mjs",
+            "lines": [
+              8,
+              53
+            ]
+          }
+        },
+        {
+          "id": "au2",
+          "title": "报告里有什么",
+          "summary": "每个补间算出的标记有六种：退化、画面外、不可见、节奏过快、节奏过慢、碰撞；报告还包含按元素的错开检测、元素生命周期、密度与死区，写出到输出目录并打印一份摘要。",
+          "level": "checked",
+          "source_ref": {
+            "file": "scripts/animation-map.mjs",
+            "lines": [
+              116,
+              159
+            ]
+          }
+        },
+        {
+          "id": "au3",
+          "title": "采样怎么量",
+          "summary": "在一个浏览器求值里把一个补间的所有采样点量完：有 HyperFrames 的 seek 就用它，否则逐条定位登记的时间轴；每个点记录元素的位置、尺寸、透明度和是否可见。",
+          "level": "checked",
+          "source_ref": {
+            "file": "scripts/animation-map-sampling.mjs",
+            "lines": [
+              1,
+              41
+            ]
+          }
+        },
+        {
+          "id": "au4",
+          "title": "引导安装的安全防线",
+          "summary": "依赖包规格钉死版本，不浮动到最新版；安装用 ignore-scripts，包的生命周期脚本永不执行；用不保存的方式装进一次性临时目录，宿主项目不动；需要交互确认或显式设置环境变量才装；npm 用参数数组启动，不经过 shell。",
+          "level": "advice",
+          "source_ref": {
+            "file": "scripts/package-loader.mjs",
+            "lines": [
+              1,
+              10
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "presets": {
+    "kind": "layout_wireframe",
+    "tab_label": "蓝图图鉴",
+    "intro": "22 个带时间码的多阶段镜头模板，按「镜头由什么驱动」分成五组；每条卡片写着适用角色、时长与标志性动作，点开出处的原文可看完整的阶段配方。线框只是版式示意，真正的模板是时间编排。",
+    "standalone_threshold": 12,
+    "filter_groups": [
+      "文字驱动",
+      "镜头驱动",
+      "光标驱动",
+      "元素编排",
+      "AI 演示"
+    ],
+    "items": [
+      {
+        "id": "kinetic-type-beats",
+        "name": "动态字节拍",
+        "group": "文字驱动",
+        "summary": "扁平居中的粗体字镜头，动效就是字在变：一行字原地换词硬切，或一句话分几个全屏节拍逐个砌起来，落到一次弹跳收尾。六个角色都能用的主力模板。",
+        "tags": [
+          "文字镜头",
+          "3.0–12.9 秒",
+          "钩子",
+          "痛点",
+          "产品介绍",
+          "收益",
+          "行动号召",
+          "品牌收尾"
+        ],
+        "thumb": null,
+        "wireframe": "poster_center",
+        "prompt_tpl": "请用 HyperFrames Animation 的「动态字节拍」蓝图，做一个 6 秒的开场钩子：一句话分三拍砸出来，最后落到品牌名。",
+        "source_ref": {
+          "file": "blueprints/kinetic-type-beats.md",
+          "lines": [
+            1,
+            134
+          ]
+        }
+      },
+      {
+        "id": "typewriter-reveal",
+        "name": "打字机揭示",
+        "group": "文字驱动",
+        "summary": "一个活的光标像真人一样打字、还会改字，然后收起来弹出品牌收尾；或在一个常驻标志下方打出一行行动号召。",
+        "tags": [
+          "文字镜头",
+          "3.6–7 秒",
+          "钩子",
+          "品牌收尾"
+        ],
+        "thumb": null,
+        "wireframe": "poster_center",
+        "prompt_tpl": "请用 HyperFrames Animation 的「打字机揭示」蓝图，做一个 5 秒的钩子：打出一句接地气的痛点，收起后弹出品牌。",
+        "source_ref": {
+          "file": "blueprints/typewriter-reveal.md",
+          "lines": [
+            1,
+            52
+          ]
+        }
+      },
+      {
+        "id": "ticker-takeover",
+        "name": "跑马灯接管",
+        "group": "文字驱动",
+        "summary": "打出一句引子，一个强调词像老虎机一样轮换，然后主角从画外砸进来、把文字物理地撞到一边——是碰撞不是淡入，最后只留主角。",
+        "tags": [
+          "文字镜头",
+          "碰撞",
+          "5–7 秒",
+          "钩子",
+          "品牌收尾"
+        ],
+        "thumb": null,
+        "wireframe": "poster_center",
+        "prompt_tpl": "请用 HyperFrames Animation 的「跑马灯接管」蓝图，做一个 6 秒的品牌收尾：选项轮换后品牌标志砸进来接管画面。",
+        "source_ref": {
+          "file": "blueprints/ticker-takeover.md",
+          "lines": [
+            1,
+            30
+          ]
+        }
+      },
+      {
+        "id": "fixed-anchor-cycle",
+        "name": "固定锚点循环",
+        "group": "文字驱动",
+        "summary": "一个元素钉住不动——字标、输入框或一句锚定语——旁边的区域循环切换许多离散状态：硬切换标签、竖向轮播、逐词高亮、整主题原地变形，最后在一个强调节拍上收成完整锁定。",
+        "tags": [
+          "锚点不动",
+          "6.6–11.1 秒",
+          "钩子",
+          "收益",
+          "品牌收尾"
+        ],
+        "thumb": null,
+        "wireframe": "split_hero",
+        "prompt_tpl": "请用 HyperFrames Animation 的「固定锚点循环」蓝图，做一个 8 秒的收益镜头：产品界面钉在中央，整套主题逐拍换肤。",
+        "source_ref": {
+          "file": "blueprints/fixed-anchor-cycle.md",
+          "lines": [
+            1,
+            47
+          ]
+        }
+      },
+      {
+        "id": "titlecard-reveal",
+        "name": "标题卡揭示",
+        "group": "文字驱动",
+        "summary": "平静的喘息或落点：一张干净的标题或单张品牌卡，只用一个克制的动作揭示，然后静止保持。低动效本身就是内容。也可做 2–3 张近乎静止的卡片链，用硬切或模糊快接串起来。",
+        "tags": [
+          "标题卡",
+          "低动效",
+          "3–5 秒",
+          "收益",
+          "社会证明",
+          "行动号召",
+          "产品介绍"
+        ],
+        "thumb": null,
+        "wireframe": "poster_center",
+        "prompt_tpl": "请用 HyperFrames Animation 的「标题卡揭示」蓝图，做一个 4 秒的收益镜头：两行价值标题，一次上滑交叉淡化后静止。",
+        "source_ref": {
+          "file": "blueprints/titlecard-reveal.md",
+          "lines": [
+            1,
+            81
+          ]
+        }
+      },
+      {
+        "id": "spatial-pan-stations",
+        "name": "空间平移站点",
+        "group": "镜头驱动",
+        "summary": "在一张超大厅布上预先摆好带标签的站点，由一台虚拟相机逐个平移过去：反复的横向或斜向摇移把每个站点居中并揭示一条标注，最后停在终点站。",
+        "tags": [
+          "站点平移",
+          "7–10 秒",
+          "钩子",
+          "痛点",
+          "产品介绍"
+        ],
+        "thumb": null,
+        "wireframe": "timeline",
+        "prompt_tpl": "请用 HyperFrames Animation 的「空间平移站点」蓝图，做一个 8 秒的钩子：一条里程碑时间线逐站平移到今天。",
+        "source_ref": {
+          "file": "blueprints/spatial-pan-stations.md",
+          "lines": [
+            1,
+            38
+          ]
+        }
+      },
+      {
+        "id": "camera-journey",
+        "name": "镜头旅程",
+        "group": "镜头驱动",
+        "summary": "真正的视口相机就是讲故事的人：在同一个连续世界里走多段有动机的旅程（扎进去、一个节拍发生、移到后果处、落地推进）。两种子形：动作往返（光标只在铰链处动一次）与无光标飞行（纯电影感 3D 飞行）。",
+        "tags": [
+          "相机是主角",
+          "5.6–11.1 秒",
+          "收益",
+          "关键功能"
+        ],
+        "thumb": null,
+        "wireframe": "split_hero",
+        "prompt_tpl": "请用 HyperFrames Animation 的「镜头旅程」蓝图，做一个 9 秒的关键功能镜头：相机扎进面板，一个点击后飞到后果出现的地方。",
+        "source_ref": {
+          "file": "blueprints/camera-journey.md",
+          "lines": [
+            1,
+            62
+          ]
+        }
+      },
+      {
+        "id": "zoom-out-workspace-reveal",
+        "name": "拉远揭示工作区",
+        "group": "镜头驱动",
+        "summary": "紧贴一个满屏细节开场，让微动作在特写里演，然后一次连续减速的拉远揭示容纳它的整体；画面锁定后元素级的收尾继续。拉远就是引擎，全片没有任何推近。",
+        "tags": [
+          "一次拉远",
+          "6.8–11 秒",
+          "钩子",
+          "收益"
+        ],
+        "thumb": null,
+        "wireframe": "editorial_grid",
+        "prompt_tpl": "请用 HyperFrames Animation 的「拉远揭示工作区」蓝图，做一个 9 秒的钩子：从一个神秘细节拉开，露出它所在的设计工具工作区。",
+        "source_ref": {
+          "file": "blueprints/zoom-out-workspace-reveal.md",
+          "lines": [
+            1,
+            69
+          ]
+        }
+      },
+      {
+        "id": "dataviz-countup",
+        "name": "数据可视化计数",
+        "group": "镜头驱动",
+        "summary": "数字和图表是主角：计数环、趋势图、倾斜的数据网格，相机穿过或滚过它们落在一个主指标上。",
+        "tags": [
+          "数据主角",
+          "4–12 秒",
+          "钩子",
+          "痛点",
+          "产品介绍",
+          "关键功能",
+          "社会证明"
+        ],
+        "thumb": null,
+        "wireframe": "cards_3col",
+        "prompt_tpl": "请用 HyperFrames Animation 的「数据可视化计数」蓝图，做一个 6 秒的冷开场：一个惊人的统计数字炸大，图标向四周飞开。",
+        "source_ref": {
+          "file": "blueprints/dataviz-countup.md",
+          "lines": [
+            1,
+            60
+          ]
+        }
+      },
+      {
+        "id": "cursor-ui-demo",
+        "name": "光标驱动界面演示",
+        "group": "光标驱动",
+        "summary": "一个可见的自定义光标驱动重建的应用界面，点击、悬停、拖拽让画面一拍一拍变状态，相机追逐每次交互（或锁死舞台让元素切换充当镜头）。",
+        "tags": [
+          "光标是演员",
+          "4.0–12.9 秒",
+          "产品介绍",
+          "关键功能",
+          "钩子",
+          "收益"
+        ],
+        "thumb": null,
+        "wireframe": "editorial_grid",
+        "prompt_tpl": "请用 HyperFrames Animation 的「光标驱动界面演示」蓝图，做一个 8 秒的关键功能镜头：光标把一个多步流程从头演到行动按钮。",
+        "source_ref": {
+          "file": "blueprints/cursor-ui-demo.md",
+          "lines": [
+            1,
+            90
+          ]
+        }
+      },
+      {
+        "id": "panel-edit-live-sync",
+        "name": "面板编辑实时联动",
+        "group": "光标驱动",
+        "summary": "双边舞台：一个检查器或编辑面板绑定到一个目标面，光标或插入符连续操作控件（刮数值、拉缓动手柄、改写），被绑定的面在同一拍实时更新；相机保持或推进再拉回，但不丢掉这对搭档。",
+        "tags": [
+          "双边同步",
+          "5.3–11.9 秒",
+          "关键功能"
+        ],
+        "thumb": null,
+        "wireframe": "split_hero",
+        "prompt_tpl": "请用 HyperFrames Animation 的「面板编辑实时联动」蓝图，做一个 7 秒的关键功能镜头：拖动旋转数值，页面按钮同步转动。",
+        "source_ref": {
+          "file": "blueprints/panel-edit-live-sync.md",
+          "lines": [
+            1,
+            74
+          ]
+        }
+      },
+      {
+        "id": "cta-morph-press",
+        "name": "行动按钮形变按压",
+        "group": "光标驱动",
+        "summary": "一个静止的品牌标志在同一中心凝聚成更亮、更小的行动按钮，然后光标从画外赶来落下一次有人味的点击。也可作开场：一个孤立控件原地变形、表演、消失后打出标题。",
+        "tags": [
+          "同心形变",
+          "4–6 秒",
+          "行动号召",
+          "钩子"
+        ],
+        "thumb": null,
+        "wireframe": "poster_center",
+        "prompt_tpl": "请用 HyperFrames Animation 的「行动按钮形变按压」蓝图，做一个 5 秒的行动号召：品牌标志缩成按钮，光标落下一击。",
+        "source_ref": {
+          "file": "blueprints/cta-morph-press.md",
+          "lines": [
+            1,
+            64
+          ]
+        }
+      },
+      {
+        "id": "grid-card-assemble",
+        "name": "网格卡片聚合",
+        "group": "元素编排",
+        "summary": "多个条目（卡片、标志、列表行）错开级联、自己聚合成网格或纵向列表并保持；可选一次镜头拉远揭示这组阵列坐在更大的整体里。",
+        "tags": [
+          "阵列聚合",
+          "3.0–10.5 秒",
+          "关键功能",
+          "收益",
+          "社会证明"
+        ],
+        "thumb": null,
+        "wireframe": "cards_3col",
+        "prompt_tpl": "请用 HyperFrames Animation 的「网格卡片聚合」蓝图，做一个 7 秒的关键功能镜头：九个功能瓦片依次聚成网格。",
+        "source_ref": {
+          "file": "blueprints/grid-card-assemble.md",
+          "lines": [
+            1,
+            82
+          ]
+        }
+      },
+      {
+        "id": "logo-assemble-lockup",
+        "name": "标志聚合锁定",
+        "group": "元素编排",
+        "summary": "品牌标志或字标在屏幕上「诞生」——零件聚合、字母级联、轮廓描出、相机穿过负空间，或从零弹开、从前一句话变形而来——最后收成居中的锁定，可延伸到网址或行动号召。",
+        "tags": [
+          "品牌标志",
+          "4.4–11 秒",
+          "产品介绍",
+          "行动号召",
+          "品牌收尾"
+        ],
+        "thumb": null,
+        "wireframe": "poster_center",
+        "prompt_tpl": "请用 HyperFrames Animation 的「标志聚合锁定」蓝图，做一个 6 秒的品牌收尾：零件围绕中心标志聚合，字标级联到位。",
+        "source_ref": {
+          "file": "blueprints/logo-assemble-lockup.md",
+          "lines": [
+            1,
+            122
+          ]
+        }
+      },
+      {
+        "id": "constellation-hub",
+        "name": "星群枢纽",
+        "group": "元素编排",
+        "summary": "带图标的节点弹成一个环绕中心的环，然后落到核心：相机推进、中心标志带着卫星环绕，或一次点击让轨道坍缩并弹出产品演示。另有散点漂移的结束卡变体。",
+        "tags": [
+          "环形环绕",
+          "5–8 秒",
+          "钩子",
+          "社会证明",
+          "行动号召"
+        ],
+        "thumb": null,
+        "wireframe": "poster_center",
+        "prompt_tpl": "请用 HyperFrames Animation 的「星群枢纽」蓝图，做一个 6 秒的社会证明：合作方标志环绕产品标志旋转。",
+        "source_ref": {
+          "file": "blueprints/constellation-hub.md",
+          "lines": [
+            1,
+            64
+          ]
+        }
+      },
+      {
+        "id": "overwhelm-surround",
+        "name": "压顶包围",
+        "group": "元素编排",
+        "summary": "用堆积表现不堪重负：可辨认的界面聚拢，密度标记散入，中心那个变成观众自己的头像，然后元素从四面八方逼近——是被包围，不是被放大。另有杂物推开变体：慢拉远后推近把杂物推到边缘，中央建起一个问题。",
+        "tags": [
+          "堆积包围",
+          "6–9 秒",
+          "痛点"
+        ],
+        "thumb": null,
+        "wireframe": "poster_center",
+        "prompt_tpl": "请用 HyperFrames Animation 的「压顶包围」蓝图，做一个 7 秒的痛点镜头：工具越堆越多，最后把观众埋在里面。",
+        "source_ref": {
+          "file": "blueprints/overwhelm-surround.md",
+          "lines": [
+            1,
+            59
+          ]
+        }
+      },
+      {
+        "id": "comparison-split",
+        "name": "对比分卡",
+        "group": "元素编排",
+        "summary": "两个等重的配对条目从两翼带着镜像的 3D「翻书」倾斜进入，并排保持，然后每张卡内缘弹出一个药丸徽章作标点。适合 A/B 或「X 加 Y」——不超过两项，也不是顺序步骤。",
+        "tags": [
+          "两卡并置",
+          "4–6 秒",
+          "关键功能"
+        ],
+        "thumb": null,
+        "wireframe": "split_hero",
+        "prompt_tpl": "请用 HyperFrames Animation 的「对比分卡」蓝图，做一个 5 秒的关键功能镜头：两项能力并排翻书式进场。",
+        "source_ref": {
+          "file": "blueprints/comparison-split.md",
+          "lines": [
+            1,
+            28
+          ]
+        }
+      },
+      {
+        "id": "video-text-pivot",
+        "name": "视频转向文字",
+        "group": "元素编排",
+        "summary": "一段产品视频居中保持并呼吸，然后滑到一边把分量交给一个主数字，两者清场后动态字打进空出的中心，一枚渐变药丸收尾。",
+        "tags": [
+          "视频让位",
+          "6–8 秒",
+          "产品介绍",
+          "关键功能"
+        ],
+        "thumb": null,
+        "wireframe": "split_hero",
+        "prompt_tpl": "请用 HyperFrames Animation 的「视频转向文字」蓝图，做一个 7 秒的产品介绍：产品视频滑开，让位给一个主数字。",
+        "source_ref": {
+          "file": "blueprints/video-text-pivot.md",
+          "lines": [
+            1,
+            31
+          ]
+        }
+      },
+      {
+        "id": "device-surface-showcase",
+        "name": "设备界面展示",
+        "group": "元素编排",
+        "summary": "一个设备样机或浮动窗口作为主角保持，屏幕循环走完一个真实流程，相机从静止保持到连续 3D 推进。变体丰富：静态导览、浮窗滚动、3D 手势演示、无光标分步流程、轮播。",
+        "tags": [
+          "设备样机",
+          "5–11.3 秒",
+          "关键功能",
+          "产品介绍"
+        ],
+        "thumb": null,
+        "wireframe": "split_hero",
+        "prompt_tpl": "请用 HyperFrames Animation 的「设备界面展示」蓝图，做一个 8 秒的产品介绍：设备屏幕里把核心流程走一遍。",
+        "source_ref": {
+          "file": "blueprints/device-surface-showcase.md",
+          "lines": [
+            1,
+            69
+          ]
+        }
+      },
+      {
+        "id": "prompt-type-submit-generate",
+        "name": "提示词提交生成",
+        "group": "AI 演示",
+        "summary": "AI 时代的演示镜头：一条提示词逐字打进真实的产品输入框，机器作答——状态演出后流式回答、行动日志、差异卡、图表或生成的产物；或片尾停在提交那一刻，提问本身就是戏。",
+        "tags": [
+          "键盘是演员",
+          "5.2–12 秒",
+          "钩子",
+          "产品介绍",
+          "关键功能",
+          "行动号召"
+        ],
+        "thumb": null,
+        "wireframe": "timeline",
+        "prompt_tpl": "请用 HyperFrames Animation 的「提示词提交生成」蓝图，做一个 8 秒的关键功能镜头：提示词打进输入框，提交后 AI 流式回答。",
+        "source_ref": {
+          "file": "blueprints/prompt-type-submit-generate.md",
+          "lines": [
+            1,
+            86
+          ]
+        }
+      },
+      {
+        "id": "agent-progress-theater",
+        "name": "智能体进度表演",
+        "group": "AI 演示",
+        "summary": "把智能体干活演成工作状态戏：一个触发节拍后交给机器——加载器转、状态短语换——然后回执级联进来：一张逐行打勾的清单卡，或一条逐条堆到确认的信息线程。",
+        "tags": [
+          "状态演出",
+          "4.2–11.6 秒",
+          "关键功能"
+        ],
+        "thumb": null,
+        "wireframe": "timeline",
+        "prompt_tpl": "请用 HyperFrames Animation 的「智能体进度表演」蓝图，做一个 8 秒的关键功能镜头：智能体扫描仓库，清单逐行打勾。",
+        "source_ref": {
+          "file": "blueprints/agent-progress-theater.md",
+          "lines": [
+            1,
+            77
+          ]
+        }
+      },
+      {
+        "id": "transcript-scroll-artifact-reveal",
+        "name": "对话记录滚动到产物揭示",
+        "group": "AI 演示",
+        "summary": "画面沿一条很长的内容面竖向移动——智能体对话记录、任务流或分析文档——把生成的工作当证据读，然后一次聚焦交互转向产物揭示。",
+        "tags": [
+          "长面竖移",
+          "5–11.8 秒",
+          "关键功能"
+        ],
+        "thumb": null,
+        "wireframe": "timeline",
+        "prompt_tpl": "请用 HyperFrames Animation 的「对话记录滚动到产物揭示」蓝图，做一个 9 秒的关键功能镜头：滚过一段很长的对话记录，点开一个文件芯片露出产物。",
+        "source_ref": {
+          "file": "blueprints/transcript-scroll-artifact-reveal.md",
+          "lines": [
+            1,
+            46
+          ]
+        }
+      }
+    ]
+  },
+  "glossary": [
+    {
+      "term": "HyperFrames",
+      "plain": "一个用网页代码写视频的框架：把合成页面逐帧定位并截图渲染成成片，本技能的动效都为它而写。"
+    },
+    {
+      "term": "合成",
+      "plain": "一个会被渲染成视频的网页：根节点带合成数据属性，里面挂着一条登记好的时间轴。"
+    },
+    {
+      "term": "片段",
+      "plain": "合成里的一个场景容器，带开始时间与时长属性决定它何时出现；它的显隐由框架掌管。"
+    },
+    {
+      "term": "时间轴",
+      "plain": "把许多段动画按时间排在一起的容器；本技能要求全片只有一条，而且是暂停的。"
+    },
+    {
+      "term": "补间",
+      "plain": "一段动画从起始状态到结束状态的过程，比如 0.6 秒内从透明变成不透明。"
+    },
+    {
+      "term": "seek",
+      "plain": "把时间轴直接拨到某一时刻只看那一帧；渲染器就是这样一帧一帧取画面的，所以任何一帧都要能直接算出来。"
+    },
+    {
+      "term": "确定性",
+      "plain": "同一时刻永远得到同一画面：不靠随机数，不靠当前时间，也不靠上一帧的累积。"
+    },
+    {
+      "term": "GSAP",
+      "plain": "一个网页动画库，负责时间轴、缓动和错开编排；本技能的默认运行时。"
+    },
+    {
+      "term": "运行时适配器",
+      "plain": "HyperFrames 用来驱动某种动画技术的接口：GSAP、Lottie、ThreeJS 等各有各的登记方式和规矩。"
+    },
+    {
+      "term": "Lottie",
+      "plain": "把 After Effects 做的动画导出成 JSON、在网页里播放的格式，动画时间线已经打包在文件里。"
+    },
+    {
+      "term": "蓝图",
+      "plain": "一个带时间码的多阶段镜头模板：写明每一秒发生什么、哪些位置留给你填，外加一个标志性动作。"
+    },
+    {
+      "term": "原子规则",
+      "plain": "最小单位的动效配方，比如按钮按下回弹；一条规则只做一件事，挑 2–4 条拼成一个场景。"
+    },
+    {
+      "term": "变换属性",
+      "plain": "位移、缩放、旋转这类不触发重新排版的属性；动它们画面最顺，动宽高和位置会抖。"
+    },
+    {
+      "term": "无头浏览器",
+      "plain": "不弹窗口、在后台干活的浏览器，体检脚本用它逐帧量元素位置。"
+    },
+    {
+      "term": "死区",
+      "plain": "一段时间里画面上什么都没在动；体检脚本会把它找出来。"
+    }
+  ],
+  "env_toggles": [
+    {
+      "id": "lottie",
+      "label": "Lottie 素材",
+      "default": false,
+      "hint": "After Effects 导出、自带预烘焙时间轴的素材，含会走路、做手势的角色"
+    },
+    {
+      "id": "three",
+      "label": "ThreeJS 3D 场景",
+      "default": false,
+      "hint": "3D 场景、镜头运动、着色器驱动的视觉"
+    },
+    {
+      "id": "anime",
+      "label": "AnimeJS 轻量补间",
+      "default": false,
+      "hint": "GSAP 大材小用时的轻量补间；适配器只针对 v4"
+    },
+    {
+      "id": "css",
+      "label": "CSS 关键帧装饰",
+      "default": false,
+      "hint": "简单重复的花纹、装饰、微光，不花 JavaScript 动画成本"
+    },
+    {
+      "id": "waapi",
+      "label": "WAAPI 原生关键帧",
+      "default": false,
+      "hint": "不依赖 GSAP 的浏览器原生关键帧"
+    },
+    {
+      "id": "typegpu",
+      "label": "GPU 画布",
+      "default": false,
+      "hint": "TypeGPU 或 WebGPU 渲染的画布：粒子、液态玻璃、自定义着色器"
+    }
+  ],
+  "disclosure": {
+    "live_case_status": "optional_attached",
+    "simulated_capabilities": [
+      {
+        "item": "Lottie 素材开关",
+        "note": "只改画布上的步骤说明和输出卡上的标签，不会真的加载 Lottie 文件或播放器"
+      },
+      {
+        "item": "ThreeJS 3D 场景开关",
+        "note": "只是示意，不会真的建场景或渲染 3D"
+      },
+      {
+        "item": "AnimeJS 轻量补间开关",
+        "note": "只是示意，不会真的加载 AnimeJS"
+      },
+      {
+        "item": "CSS 关键帧装饰开关",
+        "note": "只是示意，不会真的写关键帧动画"
+      },
+      {
+        "item": "WAAPI 原生关键帧开关",
+        "note": "只是示意，不会真的调用浏览器动画接口"
+      },
+      {
+        "item": "GPU 画布开关",
+        "note": "只是示意，不会真的初始化 WebGPU"
+      }
+    ],
+    "omitted_interactive_demos": [
+      {
+        "item": "场景转场的编写路线（没有单独的画布场景）",
+        "where_documented": "规则册「场景转场」组逐条收录"
+      },
+      {
+        "item": "13 条更广的动效技法",
+        "where_documented": "规则册「更广的动效技法」组逐条收录"
+      },
+      {
+        "item": "运动模糊参考",
+        "where_documented": "规则册「运动模糊」组"
+      },
+      {
+        "item": "HTML 当贴图进 WebGL 的十个特效配方",
+        "where_documented": "规则册「运行时适配器」组的「HTML 当贴图进 WebGL」"
+      },
+      {
+        "item": "六种运行时各自的基础写法、错开写法与模块构建等代码样例",
+        "where_documented": "规则册「运行时适配器」组各条的总览卡片"
+      },
+      {
+        "item": "每条蓝图里各变体的完整时间码模板",
+        "where_documented": "蓝图图鉴各条目，点开出处看原文"
+      },
+      {
+        "item": "examples/brand-reveal-assemble-zoom.html（参考成片页，与「标志聚合锁定」蓝图的一个变体同名）",
+        "where_documented": "蓝图图鉴的「标志聚合锁定」；本次未运行"
+      },
+      {
+        "item": "examples/comparison-split-cards.html（参考成片页，与「对比分卡」蓝图的一个变体同名）",
+        "where_documented": "蓝图图鉴的「对比分卡」；本次未运行"
+      },
+      {
+        "item": "examples/concept-demo-decode-pan.html（参考成片页，与「空间平移站点」蓝图的一个变体同名）",
+        "where_documented": "蓝图图鉴的「空间平移站点」；本次未运行"
+      },
+      {
+        "item": "examples/cta-morph-press.html（参考成片页，与「行动按钮形变按压」蓝图的一个变体同名）",
+        "where_documented": "蓝图图鉴的「行动按钮形变按压」；本次未运行"
+      },
+      {
+        "item": "examples/cta-orbit-collapse.html（参考成片页：光标点击涟漪规则引用的参考数值出处，与「星群枢纽」蓝图的一个变体同名）",
+        "where_documented": "规则册「转场运动」组的光标点击涟漪；本次未运行"
+      },
+      {
+        "item": "examples/demo-page-scroll-spotlight.html（参考成片页，与「设备界面展示」蓝图的一个变体同名）",
+        "where_documented": "蓝图图鉴的「设备界面展示」；本次未运行"
+      },
+      {
+        "item": "examples/hook-counter-burst.html（参考成片页，与「数据可视化计数」蓝图的一个变体同名）",
+        "where_documented": "蓝图图鉴的「数据可视化计数」；本次未运行"
+      },
+      {
+        "item": "examples/messaging-multi-phrase.html（参考成片页：动态内容排程规则引用的参考）",
+        "where_documented": "规则册「文字与排版」组的动态内容排程；本次未运行"
+      },
+      {
+        "item": "examples/metric-video-text-pivot.html（参考成片页，与「视频转向文字」蓝图的一个变体同名）",
+        "where_documented": "蓝图图鉴的「视频转向文字」；本次未运行"
+      },
+      {
+        "item": "examples/problem-mockup-overwhelm.html（参考成片页，与「压顶包围」蓝图的一个变体同名）",
+        "where_documented": "蓝图图鉴的「压顶包围」；本次未运行"
+      },
+      {
+        "item": "examples/proof-logo-chain.html（参考成片页：黑客翻转解密与竖向弹簧滚字两条规则引用的参考，与「星群枢纽」蓝图的一个变体同名）",
+        "where_documented": "规则册「文字与排版」组与蓝图图鉴的「星群枢纽」；本次未运行"
+      },
+      {
+        "item": "examples/takeover-ticker-displace.html（参考成片页，与「跑马灯接管」蓝图的一个变体同名）",
+        "where_documented": "蓝图图鉴的「跑马灯接管」；本次未运行"
+      },
+      {
+        "item": "examples/workflow-approve-press.html（参考成片页，与「光标驱动界面演示」蓝图的一个变体同名）",
+        "where_documented": "蓝图图鉴的「光标驱动界面演示」；本次未运行"
+      },
+      {
+        "item": "scripts/animation-map.test.mjs（体检脚本的测试文件）",
+        "where_documented": "规则册「体检脚本」组说明了被测脚本本身"
+      },
+      {
+        "item": "scripts/animation-map-sampling.test.mjs（采样模块的测试文件）",
+        "where_documented": "规则册「体检脚本」组的「采样怎么量」"
+      },
+      {
+        "item": "scripts/package-loader.test.mjs（依赖包加载模块的测试文件）",
+        "where_documented": "规则册「体检脚本」组的「引导安装的安全防线」"
+      },
+      {
+        "item": "24 个具名文字特效的实现（在外部 animate-text 技能里）",
+        "where_documented": "规则册「运行时适配器」组的「24 个具名文字特效」"
+      }
+    ],
+    "imported_from": {
+      "source": "design",
+      "skill_id": "heygen-com-hyperframes-hyperframes-animation",
+      "group": "motion",
+      "note": "本页原文条由目标技能目录的 SKILL.md 渲染而来（用于展示而非行级溯源）；design 的 skills.sh 缓存（抓取于 2026-12-08）未用于原文条。flow/catalog 依据目标目录的文件整理。"
+    }
+  },
+  "audit": {
+    "files": [
+      {
+        "path": "adapters/animate-text.md",
+        "role": "reference",
+        "bytes": 4069,
+        "tokens": 1014,
+        "line_count": 65
+      },
+      {
+        "path": "adapters/animejs.md",
+        "role": "reference",
+        "bytes": 6224,
+        "tokens": 1550,
+        "line_count": 131
+      },
+      {
+        "path": "adapters/css-animations.md",
+        "role": "reference",
+        "bytes": 5407,
+        "tokens": 1350,
+        "line_count": 144
+      },
+      {
+        "path": "adapters/gsap-easing-and-stagger.md",
+        "role": "reference",
+        "bytes": 13270,
+        "tokens": 3285,
+        "line_count": 200
+      },
+      {
+        "path": "adapters/gsap-timeline-and-labels.md",
+        "role": "reference",
+        "bytes": 3791,
+        "tokens": 945,
+        "line_count": 97
+      },
+      {
+        "path": "adapters/gsap-transforms-and-perf.md",
+        "role": "reference",
+        "bytes": 8552,
+        "tokens": 2125,
+        "line_count": 130
+      },
+      {
+        "path": "adapters/gsap.md",
+        "role": "reference",
+        "bytes": 7602,
+        "tokens": 1890,
+        "line_count": 106
+      },
+      {
+        "path": "adapters/html-in-canvas-patterns.md",
+        "role": "reference",
+        "bytes": 17166,
+        "tokens": 4279,
+        "line_count": 508
+      },
+      {
+        "path": "adapters/lottie.md",
+        "role": "reference",
+        "bytes": 6181,
+        "tokens": 1545,
+        "line_count": 131
+      },
+      {
+        "path": "adapters/three.md",
+        "role": "reference",
+        "bytes": 6473,
+        "tokens": 1616,
+        "line_count": 146
+      },
+      {
+        "path": "adapters/typegpu.md",
+        "role": "reference",
+        "bytes": 8100,
+        "tokens": 2019,
+        "line_count": 183
+      },
+      {
+        "path": "adapters/waapi.md",
+        "role": "reference",
+        "bytes": 4248,
+        "tokens": 1061,
+        "line_count": 102
+      },
+      {
+        "path": "blueprints/agent-progress-theater.md",
+        "role": "reference",
+        "bytes": 16091,
+        "tokens": 3952,
+        "line_count": 77
+      },
+      {
+        "path": "blueprints/camera-journey.md",
+        "role": "reference",
+        "bytes": 13648,
+        "tokens": 3367,
+        "line_count": 62
+      },
+      {
+        "path": "blueprints/comparison-split.md",
+        "role": "reference",
+        "bytes": 3316,
+        "tokens": 817,
+        "line_count": 28
+      },
+      {
+        "path": "blueprints/constellation-hub.md",
+        "role": "reference",
+        "bytes": 7144,
+        "tokens": 1761,
+        "line_count": 64
+      },
+      {
+        "path": "blueprints/cta-morph-press.md",
+        "role": "reference",
+        "bytes": 6407,
+        "tokens": 1580,
+        "line_count": 64
+      },
+      {
+        "path": "blueprints/cursor-ui-demo.md",
+        "role": "reference",
+        "bytes": 20276,
+        "tokens": 5001,
+        "line_count": 90
+      },
+      {
+        "path": "blueprints/dataviz-countup.md",
+        "role": "reference",
+        "bytes": 14611,
+        "tokens": 3605,
+        "line_count": 60
+      },
+      {
+        "path": "blueprints/device-surface-showcase.md",
+        "role": "reference",
+        "bytes": 17151,
+        "tokens": 4233,
+        "line_count": 69
+      },
+      {
+        "path": "blueprints/fixed-anchor-cycle.md",
+        "role": "reference",
+        "bytes": 9089,
+        "tokens": 2241,
+        "line_count": 47
+      },
+      {
+        "path": "blueprints/grid-card-assemble.md",
+        "role": "reference",
+        "bytes": 15594,
+        "tokens": 3832,
+        "line_count": 82
+      },
+      {
+        "path": "blueprints/kinetic-type-beats.md",
+        "role": "reference",
+        "bytes": 29151,
+        "tokens": 7189,
+        "line_count": 134
+      },
+      {
+        "path": "blueprints/logo-assemble-lockup.md",
+        "role": "reference",
+        "bytes": 26609,
+        "tokens": 6552,
+        "line_count": 122
+      },
+      {
+        "path": "blueprints/overwhelm-surround.md",
+        "role": "reference",
+        "bytes": 6140,
+        "tokens": 1510,
+        "line_count": 59
+      },
+      {
+        "path": "blueprints/panel-edit-live-sync.md",
+        "role": "reference",
+        "bytes": 13394,
+        "tokens": 3297,
+        "line_count": 74
+      },
+      {
+        "path": "blueprints/prompt-type-submit-generate.md",
+        "role": "reference",
+        "bytes": 18636,
+        "tokens": 4588,
+        "line_count": 86
+      },
+      {
+        "path": "blueprints/spatial-pan-stations.md",
+        "role": "reference",
+        "bytes": 4868,
+        "tokens": 1206,
+        "line_count": 38
+      },
+      {
+        "path": "blueprints/ticker-takeover.md",
+        "role": "reference",
+        "bytes": 3052,
+        "tokens": 749,
+        "line_count": 30
+      },
+      {
+        "path": "blueprints/titlecard-reveal.md",
+        "role": "reference",
+        "bytes": 7441,
+        "tokens": 1828,
+        "line_count": 81
+      },
+      {
+        "path": "blueprints/transcript-scroll-artifact-reveal.md",
+        "role": "reference",
+        "bytes": 11666,
+        "tokens": 2879,
+        "line_count": 46
+      },
+      {
+        "path": "blueprints/typewriter-reveal.md",
+        "role": "reference",
+        "bytes": 6276,
+        "tokens": 1543,
+        "line_count": 52
+      },
+      {
+        "path": "blueprints/video-text-pivot.md",
+        "role": "reference",
+        "bytes": 3281,
+        "tokens": 805,
+        "line_count": 31
+      },
+      {
+        "path": "blueprints/zoom-out-workspace-reveal.md",
+        "role": "reference",
+        "bytes": 14714,
+        "tokens": 3613,
+        "line_count": 69
+      },
+      {
+        "path": "blueprints-index.md",
+        "role": "reference",
+        "bytes": 26512,
+        "tokens": 6530,
+        "line_count": 203
+      },
+      {
+        "path": "examples/brand-reveal-assemble-zoom.html",
+        "role": "asset",
+        "bytes": 12285,
+        "tokens": 3064,
+        "line_count": 383
+      },
+      {
+        "path": "examples/comparison-split-cards.html",
+        "role": "asset",
+        "bytes": 21754,
+        "tokens": 5429,
+        "line_count": 650
+      },
+      {
+        "path": "examples/concept-demo-decode-pan.html",
+        "role": "asset",
+        "bytes": 18382,
+        "tokens": 4584,
+        "line_count": 521
+      },
+      {
+        "path": "examples/cta-morph-press.html",
+        "role": "asset",
+        "bytes": 15192,
+        "tokens": 3784,
+        "line_count": 469
+      },
+      {
+        "path": "examples/cta-orbit-collapse.html",
+        "role": "asset",
+        "bytes": 50646,
+        "tokens": 12613,
+        "line_count": 1299
+      },
+      {
+        "path": "examples/demo-page-scroll-spotlight.html",
+        "role": "asset",
+        "bytes": 25019,
+        "tokens": 6243,
+        "line_count": 760
+      },
+      {
+        "path": "examples/hook-counter-burst.html",
+        "role": "asset",
+        "bytes": 23004,
+        "tokens": 5737,
+        "line_count": 730
+      },
+      {
+        "path": "examples/messaging-multi-phrase.html",
+        "role": "asset",
+        "bytes": 12223,
+        "tokens": 3041,
+        "line_count": 353
+      },
+      {
+        "path": "examples/metric-video-text-pivot.html",
+        "role": "asset",
+        "bytes": 25640,
+        "tokens": 6397,
+        "line_count": 780
+      },
+      {
+        "path": "examples/problem-mockup-overwhelm.html",
+        "role": "asset",
+        "bytes": 44482,
+        "tokens": 11095,
+        "line_count": 1375
+      },
+      {
+        "path": "examples/proof-logo-chain.html",
+        "role": "asset",
+        "bytes": 28911,
+        "tokens": 7201,
+        "line_count": 862
+      },
+      {
+        "path": "examples/takeover-ticker-displace.html",
+        "role": "asset",
+        "bytes": 10947,
+        "tokens": 2726,
+        "line_count": 348
+      },
+      {
+        "path": "examples/workflow-approve-press.html",
+        "role": "asset",
+        "bytes": 20656,
+        "tokens": 5057,
+        "line_count": 607
+      },
+      {
+        "path": "references/motion-blur.md",
+        "role": "reference",
+        "bytes": 12795,
+        "tokens": 3199,
+        "line_count": 134
+      },
+      {
+        "path": "rules/3d-camera-flight.md",
+        "role": "reference",
+        "bytes": 18137,
+        "tokens": 4483,
+        "line_count": 181
+      },
+      {
+        "path": "rules/3d-page-scroll.md",
+        "role": "reference",
+        "bytes": 7406,
+        "tokens": 1837,
+        "line_count": 136
+      },
+      {
+        "path": "rules/3d-text-depth-layers.md",
+        "role": "reference",
+        "bytes": 6708,
+        "tokens": 1655,
+        "line_count": 129
+      },
+      {
+        "path": "rules/ai-tracking-box.md",
+        "role": "reference",
+        "bytes": 6562,
+        "tokens": 1622,
+        "line_count": 140
+      },
+      {
+        "path": "rules/ambient-glow-bloom.md",
+        "role": "reference",
+        "bytes": 9840,
+        "tokens": 2424,
+        "line_count": 134
+      },
+      {
+        "path": "rules/anchored-layout-expand.md",
+        "role": "reference",
+        "bytes": 10313,
+        "tokens": 2557,
+        "line_count": 149
+      },
+      {
+        "path": "rules/asr-keyword-glow.md",
+        "role": "reference",
+        "bytes": 6762,
+        "tokens": 1667,
+        "line_count": 129
+      },
+      {
+        "path": "rules/avatar-cloud-network.md",
+        "role": "reference",
+        "bytes": 6578,
+        "tokens": 1624,
+        "line_count": 146
+      },
+      {
+        "path": "rules/camera-cursor-tracking.md",
+        "role": "reference",
+        "bytes": 7911,
+        "tokens": 1960,
+        "line_count": 134
+      },
+      {
+        "path": "rules/card-morph-anchor.md",
+        "role": "reference",
+        "bytes": 7411,
+        "tokens": 1836,
+        "line_count": 135
+      },
+      {
+        "path": "rules/center-outward-expansion.md",
+        "role": "reference",
+        "bytes": 4263,
+        "tokens": 1058,
+        "line_count": 89
+      },
+      {
+        "path": "rules/chart-scrub-readout.md",
+        "role": "reference",
+        "bytes": 10348,
+        "tokens": 2561,
+        "line_count": 152
+      },
+      {
+        "path": "rules/chromatic-glitch.md",
+        "role": "reference",
+        "bytes": 10339,
+        "tokens": 2556,
+        "line_count": 151
+      },
+      {
+        "path": "rules/context-sensitive-cursor.md",
+        "role": "reference",
+        "bytes": 6938,
+        "tokens": 1717,
+        "line_count": 141
+      },
+      {
+        "path": "rules/control-target-sync.md",
+        "role": "reference",
+        "bytes": 10276,
+        "tokens": 2544,
+        "line_count": 132
+      },
+      {
+        "path": "rules/coordinate-target-zoom.md",
+        "role": "reference",
+        "bytes": 7607,
+        "tokens": 1877,
+        "line_count": 139
+      },
+      {
+        "path": "rules/counting-dynamic-scale.md",
+        "role": "reference",
+        "bytes": 5977,
+        "tokens": 1479,
+        "line_count": 116
+      },
+      {
+        "path": "rules/css-marker-patterns.md",
+        "role": "reference",
+        "bytes": 5702,
+        "tokens": 1420,
+        "line_count": 209
+      },
+      {
+        "path": "rules/cursor-click-ripple.md",
+        "role": "reference",
+        "bytes": 6397,
+        "tokens": 1583,
+        "line_count": 105
+      },
+      {
+        "path": "rules/cursor-drag.md",
+        "role": "reference",
+        "bytes": 10215,
+        "tokens": 2528,
+        "line_count": 142
+      },
+      {
+        "path": "rules/depth-of-field-blur.md",
+        "role": "reference",
+        "bytes": 8876,
+        "tokens": 2194,
+        "line_count": 113
+      },
+      {
+        "path": "rules/depth-scatter-assemble.md",
+        "role": "reference",
+        "bytes": 7054,
+        "tokens": 1741,
+        "line_count": 140
+      },
+      {
+        "path": "rules/discrete-text-sequence.md",
+        "role": "reference",
+        "bytes": 6454,
+        "tokens": 1593,
+        "line_count": 147
+      },
+      {
+        "path": "rules/dynamic-content-sequencing.md",
+        "role": "reference",
+        "bytes": 8558,
+        "tokens": 2112,
+        "line_count": 150
+      },
+      {
+        "path": "rules/gradient-text-sweep.md",
+        "role": "reference",
+        "bytes": 8751,
+        "tokens": 2162,
+        "line_count": 137
+      },
+      {
+        "path": "rules/gsap-effects.md",
+        "role": "reference",
+        "bytes": 6912,
+        "tokens": 1717,
+        "line_count": 197
+      },
+      {
+        "path": "rules/hacker-flip-3d.md",
+        "role": "reference",
+        "bytes": 5586,
+        "tokens": 1385,
+        "line_count": 124
+      },
+      {
+        "path": "rules/kinetic-beat-slam.md",
+        "role": "reference",
+        "bytes": 6445,
+        "tokens": 1599,
+        "line_count": 138
+      },
+      {
+        "path": "rules/motion-blur-streak.md",
+        "role": "reference",
+        "bytes": 16190,
+        "tokens": 4010,
+        "line_count": 188
+      },
+      {
+        "path": "rules/multi-cursor-choreography.md",
+        "role": "reference",
+        "bytes": 10520,
+        "tokens": 2607,
+        "line_count": 134
+      },
+      {
+        "path": "rules/multi-phase-camera.md",
+        "role": "reference",
+        "bytes": 7773,
+        "tokens": 1916,
+        "line_count": 130
+      },
+      {
+        "path": "rules/nudge-curve.md",
+        "role": "reference",
+        "bytes": 2689,
+        "tokens": 664,
+        "line_count": 48
+      },
+      {
+        "path": "rules/orbit-3d-entry.md",
+        "role": "reference",
+        "bytes": 6628,
+        "tokens": 1636,
+        "line_count": 149
+      },
+      {
+        "path": "rules/particle-burst.md",
+        "role": "reference",
+        "bytes": 9956,
+        "tokens": 2461,
+        "line_count": 150
+      },
+      {
+        "path": "rules/physics-press-reaction.md",
+        "role": "reference",
+        "bytes": 6687,
+        "tokens": 1652,
+        "line_count": 102
+      },
+      {
+        "path": "rules/press-release-spring.md",
+        "role": "reference",
+        "bytes": 7041,
+        "tokens": 1737,
+        "line_count": 109
+      },
+      {
+        "path": "rules/reactive-displacement.md",
+        "role": "reference",
+        "bytes": 6539,
+        "tokens": 1612,
+        "line_count": 93
+      },
+      {
+        "path": "rules/scale-swap-transition.md",
+        "role": "reference",
+        "bytes": 5517,
+        "tokens": 1364,
+        "line_count": 89
+      },
+      {
+        "path": "rules/sine-wave-loop.md",
+        "role": "reference",
+        "bytes": 6163,
+        "tokens": 1520,
+        "line_count": 86
+      },
+      {
+        "path": "rules/split-tilt-cards.md",
+        "role": "reference",
+        "bytes": 5669,
+        "tokens": 1401,
+        "line_count": 124
+      },
+      {
+        "path": "rules/spring-pop-entrance.md",
+        "role": "reference",
+        "bytes": 6533,
+        "tokens": 1612,
+        "line_count": 108
+      },
+      {
+        "path": "rules/stat-bars-and-fills.md",
+        "role": "reference",
+        "bytes": 5486,
+        "tokens": 1353,
+        "line_count": 146
+      },
+      {
+        "path": "rules/svg-icon-enrichment.md",
+        "role": "reference",
+        "bytes": 7621,
+        "tokens": 1885,
+        "line_count": 142
+      },
+      {
+        "path": "rules/svg-path-draw.md",
+        "role": "reference",
+        "bytes": 5646,
+        "tokens": 1401,
+        "line_count": 123
+      },
+      {
+        "path": "rules/theme-crossfade-morph.md",
+        "role": "reference",
+        "bytes": 9404,
+        "tokens": 2327,
+        "line_count": 127
+      },
+      {
+        "path": "rules/vertical-spring-ticker.md",
+        "role": "reference",
+        "bytes": 5495,
+        "tokens": 1360,
+        "line_count": 105
+      },
+      {
+        "path": "rules/viewport-change.md",
+        "role": "reference",
+        "bytes": 8974,
+        "tokens": 2218,
+        "line_count": 149
+      },
+      {
+        "path": "rules/waterfall-entry.md",
+        "role": "reference",
+        "bytes": 4582,
+        "tokens": 1133,
+        "line_count": 82
+      },
+      {
+        "path": "rules-index.md",
+        "role": "reference",
+        "bytes": 21484,
+        "tokens": 5346,
+        "line_count": 114
+      },
+      {
+        "path": "scripts/animation-map-sampling.mjs",
+        "role": "script",
+        "bytes": 1400,
+        "tokens": 350,
+        "line_count": 41
+      },
+      {
+        "path": "scripts/animation-map-sampling.test.mjs",
+        "role": "script",
+        "bytes": 1689,
+        "tokens": 423,
+        "line_count": 49
+      },
+      {
+        "path": "scripts/animation-map.mjs",
+        "role": "script",
+        "bytes": 23340,
+        "tokens": 5595,
+        "line_count": 660
+      },
+      {
+        "path": "scripts/animation-map.test.mjs",
+        "role": "script",
+        "bytes": 19354,
+        "tokens": 4812,
+        "line_count": 445
+      },
+      {
+        "path": "scripts/package-loader.mjs",
+        "role": "script",
+        "bytes": 14451,
+        "tokens": 3580,
+        "line_count": 416
+      },
+      {
+        "path": "scripts/package-loader.test.mjs",
+        "role": "script",
+        "bytes": 4279,
+        "tokens": 1070,
+        "line_count": 115
+      },
+      {
+        "path": "SKILL.md",
+        "role": "entry",
+        "bytes": 8471,
+        "tokens": 2110,
+        "line_count": 89
+      },
+      {
+        "path": "techniques.md",
+        "role": "reference",
+        "bytes": 15914,
+        "tokens": 3964,
+        "line_count": 508
+      },
+      {
+        "path": "transitions/catalog.md",
+        "role": "reference",
+        "bytes": 6679,
+        "tokens": 1666,
+        "line_count": 128
+      },
+      {
+        "path": "transitions/css-3d.md",
+        "role": "reference",
+        "bytes": 421,
+        "tokens": 105,
+        "line_count": 13
+      },
+      {
+        "path": "transitions/css-blur.md",
+        "role": "reference",
+        "bytes": 1787,
+        "tokens": 447,
+        "line_count": 52
+      },
+      {
+        "path": "transitions/css-cover.md",
+        "role": "reference",
+        "bytes": 1448,
+        "tokens": 362,
+        "line_count": 44
+      },
+      {
+        "path": "transitions/css-destruction.md",
+        "role": "reference",
+        "bytes": 4484,
+        "tokens": 1114,
+        "line_count": 96
+      },
+      {
+        "path": "transitions/css-dissolve.md",
+        "role": "reference",
+        "bytes": 2462,
+        "tokens": 614,
+        "line_count": 67
+      },
+      {
+        "path": "transitions/css-distortion.md",
+        "role": "reference",
+        "bytes": 1803,
+        "tokens": 450,
+        "line_count": 46
+      },
+      {
+        "path": "transitions/css-grid.md",
+        "role": "reference",
+        "bytes": 370,
+        "tokens": 92,
+        "line_count": 11
+      },
+      {
+        "path": "transitions/css-light.md",
+        "role": "reference",
+        "bytes": 2376,
+        "tokens": 594,
+        "line_count": 50
+      },
+      {
+        "path": "transitions/css-mechanical.md",
+        "role": "reference",
+        "bytes": 1613,
+        "tokens": 404,
+        "line_count": 31
+      },
+      {
+        "path": "transitions/css-other.md",
+        "role": "reference",
+        "bytes": 838,
+        "tokens": 210,
+        "line_count": 26
+      },
+      {
+        "path": "transitions/css-push.md",
+        "role": "reference",
+        "bytes": 1243,
+        "tokens": 311,
+        "line_count": 42
+      },
+      {
+        "path": "transitions/css-radial.md",
+        "role": "reference",
+        "bytes": 1060,
+        "tokens": 265,
+        "line_count": 38
+      },
+      {
+        "path": "transitions/css-scale.md",
+        "role": "reference",
+        "bytes": 715,
+        "tokens": 179,
+        "line_count": 25
+      },
+      {
+        "path": "transitions/overview.md",
+        "role": "reference",
+        "bytes": 13857,
+        "tokens": 3448,
+        "line_count": 154
+      },
+      {
+        "path": "transitions/TRANSITION-REGISTRY.md",
+        "role": "reference",
+        "bytes": 8171,
+        "tokens": 2037,
+        "line_count": 169
+      }
+    ]
+  },
+  "related": [
+    {
+      "id": "heygen-com/hyperframes",
+      "name": "HyperFrames 上游仓库",
+      "note": "本技能已被上游退役：2026-10-21 的提交 68822931 移除了它，改由七个知识技能取代；站点缓存的安装命令已装不到",
+      "href": "https://github.com/heygen-com/hyperframes"
+    },
+    {
+      "id": "hyperframes-core",
+      "name": "hyperframes-core",
+      "note": "合成契约（数据属性、子合成、确定性渲染）在它那里，是本技能的前置"
+    },
+    {
+      "id": "hyperframes-creative",
+      "name": "hyperframes-creative",
+      "note": "配色、字体、旁白、节拍规划这类非动效的创意方向"
+    },
+    {
+      "id": "hyperframes-cli",
+      "name": "hyperframes-cli",
+      "note": "lint、check、快照、预览与渲染命令"
+    },
+    {
+      "id": "pixel-point/animate-text",
+      "name": "animate-text",
+      "note": "Pixel Point 维护的外部技能：24 个具名文字特效的实现规格，本仓库不带",
+      "href": "https://github.com/pixel-point/animate-text"
+    }
+  ],
+  "forks": [],
+  "design_guide": {
+    "lead": "把动效拆成可组合的原子规则，并约束成可逐帧定位的时间轴",
+    "how_it_works": [
+      "默认做法是从 rules-index.md 挑 2–4 条原子规则，用一条暂停的 GSAP 时间轴粘合，比从蓝图起手更快、代码更少。",
+      "场景匹配现成多阶段模板（品牌揭示、社会证明等）时才加载 blueprint，直接取可运行的分阶段编排。",
+      "合成必须是单条暂停时间轴、可 seek、确定性：data-duration 决定长度，禁用 Math.random / Date.now / repeat:-1。",
+      "空间运动只用 GSAP transform 别名（x、y、scale、rotation），坐标在合成初始化时算好，不在 tween 时测量 DOM。",
+      "GSAP 是约 95% 场景的默认运行时，Lottie、Three.js、Anime.js、CSS、WAAPI、TypeGPU 按素材类型选用，可共存。"
+    ],
+    "deps": "依赖：HyperFrames CLI（npx hyperframes lint/check/snapshot/render）、GSAP；可选 Lottie、Three.js、Anime.js 等运行时适配器。",
+    "when_to_use": [
+      "做代码驱动的动画 / 视频素材",
+      "需要可复现、可版本管理的动效"
+    ],
+    "not_for": [
+      "静态版式或纯排版交付，不需要时间轴编排",
+      "审计现有代码库里的动效问题（应使用 improve-animations）"
+    ],
+    "quotes": [
+      "Pick 2-4 rules from rules-index.md, glue them together with a single paused GSAP timeline, done.",
+      "Spatial motion uses GSAP transform aliases only (x, y, scale, rotation)."
+    ]
+  },
+  "doc": {
+    "title": "hyperframes-animation",
+    "description": "All animation knowledge for HyperFrames — atomic motion rules, multi-phase scene blueprints, scene transitions, broader motion-design techniques, AND the seven runtime adapters (GSAP default, plus Lottie, Three.js, Anime.js, CSS keyframes, Web Animations API, TypeGPU). Use for any motion or animation task: pick 2-4 rules and compose, or load a blueprint, or look up runtime-specific API (e.g. GSAP eases / Lottie player / Three.js mixer). Also covers auditing an existing composition's choreography (animation map) and 24 named text-animation effects. HyperFrames-native: single paused timeline, seek-safe, deterministic.",
+    "fetched_at": "",
+    "html": "<p><strong>Plugin installs:</strong> Before setup or freshness commands, follow plugin execution rules (../hyperframes/references/plugin-installation.md) when this skill is inside a HyperFrames plugin. Standalone installs keep the update instructions below.</p>\n<h1>HyperFrames Animation</h1>\n<p>All motion knowledge in one skill: <strong>rules</strong> (atomic recipes), <strong>blueprints</strong> (multi-phase scene templates), <strong>transitions</strong> (scene-to-scene), <strong>techniques</strong> (broader motion-design patterns), and <strong>adapters</strong> (per-runtime APIs).</p>\n<p>For the composition contract (data attributes, sub-compositions, determinism) see <code>hyperframes-core</code>.</p>\n<h2>Default: compose atomic rules</h2>\n<p>Pick 2-4 rules from <code>rules-index.md</code>, glue them together with a single paused GSAP timeline, done. This is faster and produces less code than starting from a blueprint.</p>\n<h2>Load a blueprint when</h2>\n<ul>\n<li>The scene matches an existing pre-designed multi-phase template (brand-reveal, social-proof, etc.) and reusing its phase pipeline saves real authoring time</li>\n<li>You want runnable ground-truth code for a complex 4-5 phase choreography</li>\n</ul>\n<p>Blueprints live in <code>blueprints-index.md</code>. Each entry points to <code>blueprints/&lt;id&gt;.md</code> (recipe). Do not read it speculatively; load it when you&#39;ve already decided you need scene-level orchestration.</p>\n<h2>Routing</h2>\n<table>\n<thead>\n<tr>\n<th>Want to…</th>\n<th>Read</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Pick an atomic motion pattern by trigger / tag</td>\n<td><code>rules-index.md</code></td>\n</tr>\n<tr>\n<td>Read one rule&#39;s full HTML / CSS / GSAP recipe</td>\n<td><code>rules/&lt;name&gt;.md</code></td>\n</tr>\n<tr>\n<td>Pick a multi-phase scene template</td>\n<td><code>blueprints-index.md</code></td>\n</tr>\n<tr>\n<td>Read one blueprint&#39;s full recipe</td>\n<td><code>blueprints/&lt;id&gt;.md</code></td>\n</tr>\n<tr>\n<td>Author a scene transition (CSS-driven, between two clips)</td>\n<td><code>transitions/overview.md</code>, <code>transitions/catalog.md</code></td>\n</tr>\n<tr>\n<td>Look up a broader motion-design technique</td>\n<td><code>techniques.md</code></td>\n</tr>\n<tr>\n<td>Motion blur — shutter smear on an element, and when not to use it</td>\n<td><code>references/motion-blur.md</code></td>\n</tr>\n<tr>\n<td>Analyze an existing composition&#39;s animation map</td>\n<td><code>scripts/animation-map.mjs</code></td>\n</tr>\n<tr>\n<td>GSAP API — timeline / tweens / position parameters</td>\n<td><code>adapters/gsap.md</code></td>\n</tr>\n<tr>\n<td>GSAP — drop-in effect recipes</td>\n<td><code>rules/gsap-effects.md</code></td>\n</tr>\n<tr>\n<td>GSAP — transforms / perf</td>\n<td><code>adapters/gsap-transforms-and-perf.md</code></td>\n</tr>\n<tr>\n<td>GSAP — eases / stagger</td>\n<td><code>adapters/gsap-easing-and-stagger.md</code></td>\n</tr>\n<tr>\n<td>GSAP — timeline / labels</td>\n<td><code>adapters/gsap-timeline-and-labels.md</code></td>\n</tr>\n<tr>\n<td>Lottie / dotLottie (After Effects exports, <code>window.__hfLottie</code>)</td>\n<td><code>adapters/lottie.md</code></td>\n</tr>\n<tr>\n<td>Character animation (walk cycle, mascot, jointed puppet, gestures)</td>\n<td><code>adapters/lottie.md</code> → Characters</td>\n</tr>\n<tr>\n<td>Three.js / WebGL (3D scenes, <code>AnimationMixer</code>, <code>hf-seek</code>)</td>\n<td><code>adapters/three.md</code></td>\n</tr>\n<tr>\n<td>Anime.js (<code>window.__hfAnime</code>)</td>\n<td><code>adapters/animejs.md</code></td>\n</tr>\n<tr>\n<td>CSS keyframes (<code>animation-delay</code> / <code>play-state</code> / <code>fill-mode</code>)</td>\n<td><code>adapters/css-animations.md</code></td>\n</tr>\n<tr>\n<td>Web Animations API (<code>element.animate()</code>, <code>currentTime</code> seek)</td>\n<td><code>adapters/waapi.md</code></td>\n</tr>\n<tr>\n<td>TypeGPU / WebGPU (<code>navigator.gpu</code>, WGSL, compute pipelines)</td>\n<td><code>adapters/typegpu.md</code></td>\n</tr>\n<tr>\n<td>HTML-as-texture + WebGL/GLSL post-fx (capture live DOM via <code>drawElementImage</code>)</td>\n<td><code>adapters/html-in-canvas-patterns.md</code></td>\n</tr>\n<tr>\n<td>Named text-animation effects (24 IDs via external <code>animate-text</code> skill)</td>\n<td><code>adapters/animate-text.md</code></td>\n</tr>\n</tbody>\n</table>\n<h2>Picking a runtime</h2>\n<ul>\n<li><strong>GSAP</strong> is the default for 95% of motion work — covers timeline orchestration, transforms, easing, stagger. All atomic rules in this skill are GSAP-based.</li>\n<li><strong>Lottie</strong> when an asset has its own pre-baked timeline (typically After Effects exports), including characters that walk, gesture or react.</li>\n<li><strong>Three.js</strong> for 3D scenes, camera motion, shader-driven visuals.</li>\n<li><strong>Anime.js</strong> for lightweight tweening when GSAP is overkill.</li>\n<li><strong>CSS</strong> for simple repeated motifs, decoration, shimmer — no JavaScript animation cost.</li>\n<li><strong>WAAPI</strong> for native browser keyframes without a GSAP dependency.</li>\n<li><strong>TypeGPU / WebGPU</strong> for GPU-rendered canvases (particles, liquid glass, custom shaders).</li>\n</ul>\n<p>Multiple runtimes can coexist in one composition. Each registers its instances on the runtime-specific global so HyperFrames can seek all of them in one pass.</p>\n<h2>Critical Constraints</h2>\n<p><strong>Prerequisite: <code>hyperframes-core</code> → One paused timeline + Non-negotiable rules</strong> (single paused timeline, <code>data-duration</code> governs length, no <code>Math.random</code> / <code>Date.now</code> / <code>performance.now</code>, no <code>repeat: -1</code> without a finite root <code>data-duration</code>, no page-load <code>gsap.set</code> on later-scene clips, no <code>display</code> or raw <code>visibility</code> tweens, and register the timeline only after it is fully built, including when the build runs inside an async callback such as <code>document.fonts.ready</code>). GSAP <code>autoAlpha</code> and zero-duration visibility sets at explicit timeline boundaries remain allowed by core. Use those exceptions only on non-clip elements or wrappers inside a clip; the framework owns <code>.clip</code> lifecycle. Don&#39;t restate the full contract here.</p>\n<p>Animation-craft additions on top of core&#39;s contract:</p>\n<ul>\n<li><strong>Pre-calculated layout constants</strong> — never derive positions from <code>getBoundingClientRect()</code> at tween time. Tween-time DOM measurements desync because the renderer samples in parallel; compute coordinates once at composition setup and reuse.</li>\n<li><strong>Spatial motion uses GSAP transform aliases only</strong> (<code>x</code>, <code>y</code>, <code>scale</code>, <code>rotation</code>). Core&#39;s allowlist also permits <code>opacity</code> / <code>color</code> / <code>backgroundColor</code> / <code>borderRadius</code> for non-spatial property tweens — but never <code>width</code> / <code>height</code> / <code>top</code> / <code>left</code> for layout changes.</li>\n</ul>\n<h2>Scripts</h2>\n<pre><code class=\"language-bash\">node &lt;SKILL_DIR&gt;/scripts/animation-map.mjs &lt;composition-dir&gt; \\\n  --out &lt;composition-dir&gt;/.hyperframes/anim-map</code></pre>\n<p>Reads every GSAP timeline registered on <code>window.__timelines</code>, enumerates tweens, samples bboxes, computes flags, outputs <code>animation-map.json</code>. Use it to audit choreography (dead zones, stagger consistency, lifecycle warnings) after authoring.</p>\n<p><code>animation-map.mjs</code> resolves helper packages from the current project first, then can bootstrap the bundled HyperFrames package version. Set <code>HYPERFRAMES_SKILL_PKG_VERSION=&lt;version&gt;</code> only when running the skill outside the bundled CLI/skill install and you need to pin that bootstrap version explicitly.</p>\n<h2>See Also</h2>\n<ul>\n<li><code>hyperframes-core</code> — composition structure, data attributes, sub-compositions, deterministic render contract</li>\n<li><code>hyperframes-creative</code> — palettes, typography, narration, beat planning (non-animation creative direction)</li>\n<li><code>hyperframes-cli</code> — <code>npx hyperframes lint / check / snapshot / preview / render</code></li>\n</ul>"
+  }
+}

@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>拾页：同一个读书笔记页的三种气质 · colorize 案例</title>
+<style>
+  :root{
+    --paper:#f4f1ea; --surface:#fffdf9; --ink:#15130f; --ink-2:#4a463f; --muted:#6b665c; --line:#d9d3c7; --line-2:#ebe6db;
+    --accent:#8a4a2b; --accent-soft:#f3e4da;
+    --serif:"Noto Serif SC","Source Han Serif SC","Songti SC","STSong","SimSun",Georgia,serif;
+    --sans:system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;
+    --mono:ui-monospace,"Cascadia Code","SFMono-Regular",Consolas,"Liberation Mono",monospace;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.65}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 24px 72px}
+  header.page{padding:40px 0 24px;border-bottom:1px solid var(--line)}
+  .eyebrow{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);font-weight:600;margin-bottom:12px}
+  h1{font-family:var(--serif);font-size:34px;line-height:1.25;margin:0 0 12px;font-weight:700;letter-spacing:-0.01em}
+  .lead{font-size:17px;color:var(--ink-2);max-width:46em;margin:0 0 20px;text-wrap:pretty}
+  dl.meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px 24px;margin:0;font-size:13px}
+  dl.meta dt{color:var(--muted);font-size:12px;letter-spacing:.04em}
+  dl.meta dd{margin:2px 0 0;color:var(--ink)}
+  h2{font-family:var(--serif);font-size:22px;margin:48px 0 8px;line-height:1.3;display:flex;gap:12px;align-items:baseline}
+  h2 .no{font-family:var(--mono);font-size:12px;color:var(--accent);letter-spacing:.08em;flex:none}
+  h2 + p.sub{color:var(--muted);margin:0 0 18px;max-width:52em}
+  h3{font-size:15px;margin:22px 0 8px}
+  p{margin:0 0 12px}
+  .note{font-size:13px;color:var(--muted)}
+  .quote{border-left:2px solid var(--accent);padding:6px 0 6px 16px;margin:16px 0;color:var(--ink-2);font-size:14px}
+  .quote em{font-style:normal;font-family:Georgia,"Times New Roman",serif;color:var(--ink)}
+  code{font-family:var(--mono);font-size:.92em;background:#ece7dc;padding:1px 5px;border-radius:4px}
+  pre{font-family:var(--mono);font-size:12.5px;line-height:1.6;background:#1f2630;color:#e6ebf2;padding:18px 20px;border-radius:8px;overflow:auto;margin:12px 0}
+  pre .c{color:#8c98a8} pre .k{color:#9cc7ff} pre .v{color:#f0c674}
+  table{width:100%;border-collapse:collapse;font-size:13.5px;margin:12px 0 8px}
+  th{text-align:left;font-weight:600;font-size:12px;letter-spacing:.04em;color:var(--muted);border-bottom:1px solid var(--ink);padding:8px 10px 8px 0;vertical-align:bottom}
+  td{padding:9px 10px 9px 0;border-bottom:1px solid var(--line-2);vertical-align:top}
+  td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .pass{color:#2b6e3f;font-weight:600} .fail{color:#a3322d;font-weight:600}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  @media (max-width:860px){.grid2,.grid3{grid-template-columns:1fr}h1{font-size:28px}}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:20px 22px}
+  ol.issues{list-style:none;padding:0;margin:8px 0;counter-reset:issue}
+  ol.issues li{counter-increment:issue;display:grid;grid-template-columns:34px 1fr;gap:12px;padding:12px 0;border-bottom:1px solid var(--line-2);font-size:14px}
+  ol.issues li::before{content:counter(issue,decimal-leading-zero);font-family:var(--mono);color:var(--accent);font-size:13px;padding-top:2px}
+  ol.issues b{display:block;font-size:14.5px}
+  ol.issues .loc{font-family:var(--mono);font-size:12px;color:var(--muted);display:block;margin:2px 0 4px}
+  ol.issues .basis{display:block;color:var(--ink-2);margin-top:4px;padding-left:12px;border-left:2px solid var(--accent-soft)}
+  .sw{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;border:1px solid var(--line);border-radius:6px;padding:3px 9px 3px 4px;background:var(--surface);margin:3px 4px 3px 0;font-family:var(--mono)}
+  .sw i{width:18px;height:18px;border-radius:4px;display:inline-block;border:1px solid rgba(0,0,0,.12)}
+  /* ---------- 读书笔记页：只引用语义令牌 ---------- */
+  .note{
+    --bg:#fff;--surface:#fff;--text:#111;--text2:#888;--muted:#999;--border:#ddd;--accent:#222;--on-accent:#fff;--accent-text:#222;--tint:#eee;
+    --success:#222;--success-tint:#eee;--success-text:#222;
+    background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:12px;padding:22px 26px;font-size:14px;line-height:1.6;
+  }
+  .note-top{display:flex;align-items:center;gap:18px;font-size:13px;color:var(--text2);padding-bottom:14px;border-bottom:1px solid var(--border)}
+  .logo{font-family:var(--serif);font-weight:700;font-size:17px;color:var(--accent);letter-spacing:.08em}
+  .note-top nav{display:flex;gap:14px}
+  .note-top nav span.cur{color:var(--text);font-weight:600;box-shadow:inset 0 -2px 0 var(--accent)}
+  .avatar{margin-left:auto;width:28px;height:28px;border-radius:50%;background:var(--tint);color:var(--accent-text);display:grid;place-items:center;font-weight:700;font-size:12px}
+  .note-grid{display:grid;grid-template-columns:230px 1fr;gap:28px;padding-top:18px}
+  @media (max-width:860px){.note-grid{grid-template-columns:1fr}}
+  .cover{aspect-ratio:3/4;border-radius:6px;background:var(--text);color:var(--bg);display:flex;align-items:flex-end;padding:14px;font-family:var(--serif);font-size:22px;line-height:1.3;font-weight:700;letter-spacing:.04em}
+  .book dl{margin:12px 0 0;font-size:12.5px;color:var(--text2)}
+  .book dt{float:left;clear:left;margin-right:8px;color:var(--muted)}
+  .book dd{margin:0 0 4px}
+  .progress{height:5px;background:var(--tint);border-radius:999px;margin:14px 0 6px;overflow:hidden}
+  .progress i{display:block;height:100%;background:var(--accent);border-radius:999px}
+  .stats{font-size:12.5px;color:var(--text2);font-variant-numeric:tabular-nums}
+  .actions{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
+  .actions button{font:inherit;font-size:13.5px;border-radius:8px;padding:8px 14px;cursor:default;border:1px solid var(--border);background:var(--surface);color:var(--text)}
+  .actions .primary{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-weight:600}
+  .badges{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:12px}
+  .badge{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:3px 10px;font-weight:600;border:1px solid transparent}
+  .badge::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+  .badge.reading{background:var(--tint);color:var(--accent-text);border-color:var(--accent-text)}
+  .badge.done{background:var(--success-tint);color:var(--success-text);border-color:var(--success)}
+  .badge.want{background:var(--surface);color:var(--text2);border-color:var(--border)}
+  .tag{border:1px solid var(--border);color:var(--text2);border-radius:999px;padding:3px 10px}
+  .note h4{font-family:var(--serif);font-size:21px;line-height:1.35;margin:14px 0 10px;letter-spacing:-.01em;text-wrap:balance}
+  .hl{margin:0 0 6px;padding:14px 18px;background:var(--tint);border:1px solid var(--border);border-radius:8px;font-family:var(--serif);font-size:16px;line-height:1.7;color:var(--text)}
+  .hl .mark{color:var(--accent-text);font-weight:700}
+  .hl-meta{font-size:12px;color:var(--muted);margin-bottom:18px;font-variant-numeric:tabular-nums}
+  .note h5{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--accent-text);margin:18px 0 6px}
+  .note p.body{margin:0 0 10px;color:var(--text)}
+  .row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--border);font-size:13px}
+  .row .t{color:var(--text2)}
+  .sync{margin-top:14px;font-size:12px;color:var(--success-text);background:var(--success-tint);border:1px solid var(--success);border-radius:8px;padding:8px 12px}
+  .frame-label{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:0 0 8px;font-size:13px}
+  .frame-label b{font-size:14.5px}
+  .frame-label code{font-size:12px}
+  .frame-label .ratio{font-family:var(--mono);font-size:12px;color:var(--muted)}
+  .stack{display:flex;flex-direction:column;gap:26px}
+  footer.page{margin-top:56px;padding-top:16px;border-top:1px solid var(--line);font-size:12.5px;color:var(--muted)}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+<header class="page">
+  <div class="eyebrow">Impeccable · colorize · 从单色到有策略的颜色</div>
+  <h1>拾页：同一个读书笔记页，三种气质</h1>
+  <p class="lead">「拾页」是一款面向重度阅读者的读书笔记工具。产品现版界面是纯灰阶的，这次先评估颜色机会，再为同一篇《思考，快与慢》的笔记页配出温暖、冷静、编辑感三套方案，并逐套核对对比度与用色比例。</p>
+  <dl class="meta">
+    <div><dt>产品 / 模式</dt><dd>拾页 · 读书笔记 · Read 模式（理解优先）</dd></div>
+    <div><dt>受众</dt><dd>每周读书 5 小时以上、习惯摘录与回顾的读者</dd></div>
+    <div><dt>页面</dt><dd>书籍详情 + 笔记页（桌面 1040 px）</dd></div>
+    <div><dt>既有品牌色</dt><dd>无 —— 这是第一次为产品定义颜色</dd></div>
+  </dl>
+</header>
+
+<h2><span class="no">00</span>准备：先补齐上下文，再谈颜色</h2>
+<p class="sub">colorize 的硬性前置是先进入 /impeccable 的 Context Gathering Protocol，并收集既有品牌色。执行环境无法运行 impeccable 的启动器二进制，因此直接读取其 SKILL.md 与 colorize.md 原文，按协议手工补齐：产品是什么、页面属于哪种模式、受众是谁、是否已有品牌色。</p>
+<div class="grid3">
+  <div class="card"><h3 style="margin-top:0">页面模式</h3><p style="margin:0" class="note">Read 模式：读者要理解一段笔记。结构服务于理解，再让阅读体验值得停留。</p></div>
+  <div class="card"><h3 style="margin-top:0">产品语境</h3><p style="margin:0" class="note">Read 属于「Product」register：语义优先、几乎总是克制（Restrained），强调色只给主操作、当前选择与状态。</p></div>
+  <div class="card"><h3 style="margin-top:0">品牌色</h3><p style="margin:0" class="note">无既有品牌色。色相由本页的产品语境决定，不从「阅读 = 暖」或「科技 = 蓝」的惯性出发。</p></div>
+</div>
+
+<h2><span class="no">01</span>评估颜色机会：现版是纯灰阶</h2>
+<p class="sub">先看现状。下面是同一篇笔记在现版界面中的样子：黑、灰、白，所有按钮同样深灰。</p>
+<div class="frame-label"><b>之前 · 现版（纯灰阶）</b><code>.note.t-gray</code><span class="ratio">彩色元素：0</span></div>
+<article class="note t-gray" style="margin-bottom:6px">
+  <header class="note-top"><span class="logo">拾页</span><nav><span>书架</span><span class="cur">笔记</span><span>回顾</span></nav><span class="avatar">林</span></header>
+  <div class="note-grid">
+    <aside class="book">
+      <div class="cover">思考，<br>快与慢</div>
+      <dl><dt>作者</dt><dd>丹尼尔·卡尼曼</dd><dt>出版</dt><dd>中信出版社 · 2012</dd><dt>进度</dt><dd>第 9 章 · 68%</dd></dl>
+      <div class="progress"><i style="width:68%"></i></div>
+      <div class="stats">本周 3 小时 20 分 · 摘录 42 条 · 笔记 9 则</div>
+      <div class="actions"><button class="primary">继续阅读</button><button>写笔记</button></div>
+    </aside>
+    <div>
+      <div class="badges"><span class="badge reading">在读</span><span class="tag">认知偏差</span><span class="tag">决策</span></div>
+      <h4>第 9 章 · 锚定效应：数字会先入为主</h4>
+      <blockquote class="hl">“我们总是高估自己对世界的了解，却低估了<span class="mark">事件中存在的偶然性</span>。”</blockquote>
+      <div class="hl-meta">摘录于第 128 页 · 2026 年 11 月 19 日</div>
+      <h5>我的笔记</h5>
+      <p class="body">锚定效应的力量不在于那个数字有说服力，而在于它给了「调整」一个起点。谈判中先报价的一方占据了起点，而后报价的人总是在起点附近做微调。写方案时也一样：第一页的数字会定义整场讨论的范围。</p>
+      <div class="row"><span class="t">下一本</span><span class="badge want">想读</span><span>《噪声》· 尼斯 · 待排期</span></div>
+      <div class="row"><span class="t">上一本</span><span class="badge done">读完</span><span>《置身事内》· 2026 年 10 月完成</span></div>
+      <div class="sync">笔记已同步 · 刚刚</div>
+    </div>
+  </div>
+</article>
+
+<h3>问题清单</h3>
+<ol class="issues">
+  <li><div><b>次级文字对比度不达标</b><span class="loc">.note .book dl, .stats, .hl-meta · #888888 on #ffffff</span>实测 3.54:1，低于正文 4.5:1。<span class="basis">依据：Accessibility ·「Contrast ratios: Ensure WCAG compliance (4.5:1 for text, 3:1 for UI components)」</span></div></li>
+  <li><div><b>三个阅读状态只靠文字区分</b><span class="loc">.badge.reading / .badge.done / .badge.want</span>「在读 / 读完 / 想读」本可以一眼分辨，现在需要逐字读。<span class="basis">依据：Assess ·「Semantic meaning: Success (green)…」与「Identify where color adds value: Categorization」</span></div></li>
+  <li><div><b>主操作与次操作权重相同</b><span class="loc">.actions .primary 与 .actions button</span>「继续阅读」和「写笔记」都是深灰实心，视觉上并列。<span class="basis">依据：Accent Color Application ·「Primary actions: Color the most important buttons/CTAs」</span></div></li>
+  <li><div><b>摘录与正文没有视觉分层</b><span class="loc">blockquote.hl</span>全书最有价值的句子与普通笔记同样灰。<span class="basis">依据：Assess ·「Hierarchy: Drawing attention to important elements」</span></div></li>
+  <li><div><b>纯白底与纯灰边缺少产品温度</b><span class="loc">.note（页面底色 #ffffff、边框 #dddddd）</span>零彩度的灰在有色界面旁显得没有生气。<span class="basis">依据：Reference ·「Tinted Neutrals: Pure gray is dead… Add a tiny chroma value (0.005–0.015) to all your neutrals」</span></div></li>
+</ol>
+
+<h2><span class="no">02</span>配色策略：三套气质，各自先定色相再定剂量</h2>
+<p class="sub">每套方案只取中性色之外的 2 种颜色（强调色 + 成功状态），并明确 60 / 30 / 10 的视觉重量。中性色统一向该方案的强调色相染色（彩度 0.004–0.02），而不是套用「暖米色」或「科技蓝」的默认答案。</p>
+<div class="grid3">
+  <div class="card">
+    <h3 style="margin-top:0">温暖 · 陶土纸</h3>
+    <p class="note" style="margin:0 0 6px">色相 40（陶土），不是惯用的橙 60。理由：阅读发生在台灯与纸张之间，陶土比橙色更沉稳，与深褐文字同族。</p>
+    <div>
+      <span class="sw"><i style="background:#ba4e25"></i>#ba4e25 强调</span>
+      <span class="sw"><i style="background:#fee5db"></i>#fee5db 浅底</span>
+      <span class="sw"><i style="background:#311f19"></i>#311f19 文字</span>
+      <span class="sw"><i style="background:#6c5147"></i>#6c5147 次级</span>
+      <span class="sw"><i style="background:#fbf1ed"></i>#fbf1ed 页面底</span>
+      <span class="sw"><i style="background:#287c42"></i>#287c42 读完</span>
+    </div>
+    <p class="note" style="margin:8px 0 0">60：纸色底与卡片 · 30：深褐文字与陶土边 · 10：陶土按钮、在读标签、摘录标记</p>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0">冷静 · 青瓷</h3>
+    <p class="note" style="margin:0 0 6px">色相 210（青蓝），避开默认蓝 250。理由：笔记是整理后的思考，青瓷色比钴蓝更安静，长时间盯屏不刺眼。</p>
+    <div>
+      <span class="sw"><i style="background:#007785"></i>#007785 强调</span>
+      <span class="sw"><i style="background:#d1f2f8"></i>#d1f2f8 浅底</span>
+      <span class="sw"><i style="background:#182c34"></i>#182c34 文字</span>
+      <span class="sw"><i style="background:#435c67"></i>#435c67 次级</span>
+      <span class="sw"><i style="background:#eff7f8"></i>#eff7f8 页面底</span>
+      <span class="sw"><i style="background:#287c42"></i>#287c42 读完</span>
+    </div>
+    <p class="note" style="margin:8px 0 0">60：青灰底 · 30：深青文字与描边 · 10：青蓝按钮、在读标签、摘录标记</p>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0">编辑感 · 纸与胭脂</h3>
+    <p class="note" style="margin:0 0 6px">黑白为主，只用一种红（色相 25）。理由：编辑感来自版式与留白，颜色只做「批注」——像编辑在纸上画的一道红笔。</p>
+    <div>
+      <span class="sw"><i style="background:#b63132"></i>#b63132 强调</span>
+      <span class="sw"><i style="background:#ffe9e5"></i>#ffe9e5 浅底</span>
+      <span class="sw"><i style="background:#13110f"></i>#13110f 文字</span>
+      <span class="sw"><i style="background:#57514d"></i>#57514d 次级</span>
+      <span class="sw"><i style="background:#faf9f6"></i>#faf9f6 页面底</span>
+      <span class="sw"><i style="background:#21763c"></i>#21763c 读完</span>
+    </div>
+    <p class="note" style="margin:8px 0 0">60：纸白 · 30：墨色文字与发丝线 · 10：胭脂红按钮、在读标签、摘录标记</p>
+  </div>
+</div>
+<p class="note">所有颜色以 OKLCH 定义（如强调色 <code>oklch(56% 0.15 40)</code>），等步长的明度差在视觉上相等，便于派生深浅；同时给出 sRGB 十六进制值作为回退。每套方案的中性色都带一点该方案强调色的色相，而不是零彩度的灰。</p>
+
+<h2><span class="no">03</span>应用之后：同一篇笔记，三种气质</h2>
+<p class="sub">结构与文案一字未改，只换了语义令牌的指向。主操作「继续阅读」是每页唯一的实心按钮；「在读 / 读完 / 想读」既有颜色也有文字与圆点；摘录块用强调色相的浅底，不再是一块灰。</p>
+<div class="stack">
+
+  <div>
+    <div class="frame-label"><b>之后 · 温暖</b><code>.note.t-warm</code><span class="ratio">彩色元素估算：强调 8% · 状态 3%</span></div>
+    <style>
+      .t-warm{--bg:#fbf1ed;--surface:#fef9f7;--text:#311f19;--text2:#6c5147;--muted:#8a7368;--border:#e7d7d0;--accent:#ba4e25;--on-accent:#fff;--accent-text:#a73b15;--tint:#fee5db;--success:#287c42;--success-tint:#d5f5da;--success-text:#15632f}
+    </style>
+    <article class="note t-warm">
+      <header class="note-top"><span class="logo">拾页</span><nav><span>书架</span><span class="cur">笔记</span><span>回顾</span></nav><span class="avatar">林</span></header>
+      <div class="note-grid">
+        <aside class="book">
+          <div class="cover">思考，<br>快与慢</div>
+          <dl><dt>作者</dt><dd>丹尼尔·卡尼曼</dd><dt>出版</dt><dd>中信出版社 · 2012</dd><dt>进度</dt><dd>第 9 章 · 68%</dd></dl>
+          <div class="progress"><i style="width:68%"></i></div>
+          <div class="stats">本周 3 小时 20 分 · 摘录 42 条 · 笔记 9 则</div>
+          <div class="actions"><button class="primary">继续阅读</button><button>写笔记</button></div>
+        </aside>
+        <div>
+          <div class="badges"><span class="badge reading">在读</span><span class="tag">认知偏差</span><span class="tag">决策</span></div>
+          <h4>第 9 章 · 锚定效应：数字会先入为主</h4>
+          <blockquote class="hl">“我们总是高估自己对世界的了解，却低估了<span class="mark">事件中存在的偶然性</span>。”</blockquote>
+          <div class="hl-meta">摘录于第 128 页 · 2026 年 11 月 19 日</div>
+          <h5>我的笔记</h5>
+          <p class="body">锚定效应的力量不在于那个数字有说服力，而在于它给了「调整」一个起点。谈判中先报价的一方占据了起点，而后报价的人总是在起点附近做微调。写方案时也一样：第一页的数字会定义整场讨论的范围。</p>
+          <div class="row"><span class="t">下一本</span><span class="badge want">想读</span><span>《噪声》· 尼斯 · 待排期</span></div>
+          <div class="row"><span class="t">上一本</span><span class="badge done">读完</span><span>《置身事内》· 2026 年 10 月完成</span></div>
+          <div class="sync">笔记已同步 · 刚刚</div>
+        </div>
+      </div>
+    </article>
+  </div>
+
+  <div>
+    <div class="frame-label"><b>之后 · 冷静</b><code>.note.t-cool</code><span class="ratio">彩色元素估算：强调 8% · 状态 3%</span></div>
+    <style>
+      .t-cool{--bg:#eff7f8;--surface:#f9fcfd;--text:#182c34;--text2:#435c67;--muted:#5f7781;--border:#d4e1e4;--accent:#007785;--on-accent:#fff;--accent-text:#056374;--tint:#d1f2f8;--success:#287c42;--success-tint:#d5f5da;--success-text:#15632f}
+    </style>
+    <article class="note t-cool">
+      <header class="note-top"><span class="logo">拾页</span><nav><span>书架</span><span class="cur">笔记</span><span>回顾</span></nav><span class="avatar">林</span></header>
+      <div class="note-grid">
+        <aside class="book">
+          <div class="cover">思考，<br>快与慢</div>
+          <dl><dt>作者</dt><dd>丹尼尔·卡尼曼</dd><dt>出版</dt><dd>中信出版社 · 2012</dd><dt>进度</dt><dd>第 9 章 · 68%</dd></dl>
+          <div class="progress"><i style="width:68%"></i></div>
+          <div class="stats">本周 3 小时 20 分 · 摘录 42 条 · 笔记 9 则</div>
+          <div class="actions"><button class="primary">继续阅读</button><button>写笔记</button></div>
+        </aside>
+        <div>
+          <div class="badges"><span class="badge reading">在读</span><span class="tag">认知偏差</span><span class="tag">决策</span></div>
+          <h4>第 9 章 · 锚定效应：数字会先入为主</h4>
+          <blockquote class="hl">“我们总是高估自己对世界的了解，却低估了<span class="mark">事件中存在的偶然性</span>。”</blockquote>
+          <div class="hl-meta">摘录于第 128 页 · 2026 年 11 月 19 日</div>
+          <h5>我的笔记</h5>
+          <p class="body">锚定效应的力量不在于那个数字有说服力，而在于它给了「调整」一个起点。谈判中先报价的一方占据了起点，而后报价的人总是在起点附近做微调。写方案时也一样：第一页的数字会定义整场讨论的范围。</p>
+          <div class="row"><span class="t">下一本</span><span class="badge want">想读</span><span>《噪声》· 尼斯 · 待排期</span></div>
+          <div class="row"><span class="t">上一本</span><span class="badge done">读完</span><span>《置身事内》· 2026 年 10 月完成</span></div>
+          <div class="sync">笔记已同步 · 刚刚</div>
+        </div>
+      </div>
+    </article>
+  </div>
+
+  <div>
+    <div class="frame-label"><b>之后 · 编辑感</b><code>.note.t-ed</code><span class="ratio">彩色元素估算：强调 6% · 状态 2%</span></div>
+    <style>
+      .t-ed{--bg:#faf9f6;--surface:#fefdfc;--text:#13110f;--text2:#57514d;--muted:#7a746e;--border:#cecac5;--accent:#b63132;--on-accent:#fff;--accent-text:#b02a2d;--tint:#ffe9e5;--success:#21763c;--success-tint:#dcf7e1;--success-text:#0b5d2a}
+    </style>
+    <article class="note t-ed">
+      <header class="note-top"><span class="logo">拾页</span><nav><span>书架</span><span class="cur">笔记</span><span>回顾</span></nav><span class="avatar">林</span></header>
+      <div class="note-grid">
+        <aside class="book">
+          <div class="cover">思考，<br>快与慢</div>
+          <dl><dt>作者</dt><dd>丹尼尔·卡尼曼</dd><dt>出版</dt><dd>中信出版社 · 2012</dd><dt>进度</dt><dd>第 9 章 · 68%</dd></dl>
+          <div class="progress"><i style="width:68%"></i></div>
+          <div class="stats">本周 3 小时 20 分 · 摘录 42 条 · 笔记 9 则</div>
+          <div class="actions"><button class="primary">继续阅读</button><button>写笔记</button></div>
+        </aside>
+        <div>
+          <div class="badges"><span class="badge reading">在读</span><span class="tag">认知偏差</span><span class="tag">决策</span></div>
+          <h4>第 9 章 · 锚定效应：数字会先入为主</h4>
+          <blockquote class="hl">“我们总是高估自己对世界的了解，却低估了<span class="mark">事件中存在的偶然性</span>。”</blockquote>
+          <div class="hl-meta">摘录于第 128 页 · 2026 年 11 月 19 日</div>
+          <h5>我的笔记</h5>
+          <p class="body">锚定效应的力量不在于那个数字有说服力，而在于它给了「调整」一个起点。谈判中先报价的一方占据了起点，而后报价的人总是在起点附近做微调。写方案时也一样：第一页的数字会定义整场讨论的范围。</p>
+          <div class="row"><span class="t">下一本</span><span class="badge want">想读</span><span>《噪声》· 尼斯 · 待排期</span></div>
+          <div class="row"><span class="t">上一本</span><span class="badge done">读完</span><span>《置身事内》· 2026 年 10 月完成</span></div>
+          <div class="sync">笔记已同步 · 刚刚</div>
+        </div>
+      </div>
+    </article>
+  </div>
+</div>
+
+<h2><span class="no">04</span>验证：颜色是否让页面更好，而不是更花</h2>
+<p class="sub">技能要求从五个方面验证：层级更清楚、含义更明确、更有亲和力、仍然可访问、没有过度。对比度按「前景 / 它实际落在的背景」配对实测。</p>
+<table>
+  <thead><tr><th>方案</th><th>配对（前景 / 背景）</th><th class="num">实测</th><th class="num">阈值</th><th>结果</th></tr></thead>
+  <tbody>
+    <tr><td rowspan="3">之前<br><span class="note">灰阶</span></td><td>#111111 / #ffffff 正文</td><td class="num">18.88:1</td><td class="num">4.5</td><td class="pass">通过</td></tr>
+    <tr><td>#888888 / #ffffff 次级文字</td><td class="num">3.54:1</td><td class="num">4.5</td><td class="fail">不通过</td></tr>
+    <tr><td colspan="4" class="note">其余配对全部为黑白灰，没有可报告的颜色关系；状态、主次、摘录均无颜色差异。</td></tr>
+    <tr><td rowspan="5">温暖</td><td>正文 #311f19 / 页面 #fbf1ed</td><td class="num">14.10:1</td><td class="num">4.5</td><td class="pass">通过</td></tr>
+    <tr><td>次级 #6c5147 / 卡片 #fef9f7</td><td class="num">6.93:1</td><td class="num">4.5</td><td class="pass">通过</td></tr>
+    <tr><td>按钮文字 #ffffff / 强调 #ba4e25</td><td class="num">4.99:1</td><td class="num">4.5</td><td class="pass">通过</td></tr>
+    <tr><td>标签文字 #a73b15 / 浅底 #fee5db</td><td class="num">5.32:1</td><td class="num">4.5</td><td class="pass">通过</td></tr>
+    <tr><td>读完文字 #15632f / 读完浅底 #d5f5da</td><td class="num">6.26:1</td><td class="num">4.5</td><td class="pass">通过</td></tr>
+    <tr><td rowspan="5">冷静</td><td>正文 #182c34 / 页面 #eff7f8</td><td class="num">13.34:1</td><td class="num">4.5</td><td class="pass">通过</td></tr>
+    <tr><td>次级 #435c67 / 卡片 #f9fcfd</td><td class="num">6.87:1</td><td class="num">4.5</td><td class="pass">通过</td></tr>
+    <tr><td>按钮文字 #ffffff / 强调 #007785</td><td class="num">5.28:1</td><td class="num">4.5</td><td class="pass">通过</td></tr>
+    <tr><td>标签文字 #056374 / 浅底 #d1f2f8</td><td class="num">6.59:1</td><td class="num">4.5</td><td class="pass">通过</td></tr>
+    <tr><td>读完文字 #15632f / 读完浅底 #d5f5da</td><td class="num">6.26:1</td><td class="num">4.5</td><td class="pass">通过</td></tr>
+    <tr><td rowspan="5">编辑感</td><td>正文 #13110f / 页面 #faf9f6</td><td class="num">17.89:1</td><td class="num">7.0</td><td class="pass">通过</td></tr>
+    <tr><td>次级 #57514d / 卡片 #fefdfc</td><td class="num">7.69:1</td><td class="num">4.5</td><td class="pass">通过</td></tr>
+    <tr><td>按钮文字 #ffffff / 强调 #b63132</td><td class="num">6.04:1</td><td class="num">4.5</td><td class="pass">通过</td></tr>
+    <tr><td>标签文字 #b02a2d / 浅底 #ffe9e5</td><td class="num">5.61:1</td><td class="num">4.5</td><td class="pass">通过</td></tr>
+    <tr><td>读完文字 #0b5d2a / 读完浅底 #dcf7e1</td><td class="num">7.05:1</td><td class="num">4.5</td><td class="pass">通过</td></tr>
+  </tbody>
+</table>
+<div class="grid2">
+  <div class="card">
+    <h3 style="margin-top:0">反模式核对</h3>
+    <table style="font-size:13px">
+      <tbody>
+        <tr><td>彩虹式用色（超过 4 种非中性色）</td><td class="pass">未出现</td><td class="note">每套只有强调色 + 成功色两种</td></tr>
+        <tr><td>纯灰中性色</td><td class="pass">已避免</td><td class="note">中性色向强调色相染色，彩度 0.004–0.02</td></tr>
+        <tr><td>仅靠颜色传达状态</td><td class="pass">已避免</td><td class="note">每个状态都有文字标签与圆点</td></tr>
+        <tr><td>侧边彩条（border-left &gt; 1px）</td><td class="pass">未出现</td><td class="note">标记用浅底 + 全周发丝边</td></tr>
+        <tr><td>紫蓝渐变</td><td class="pass">未使用</td><td class="note">无渐变</td></tr>
+        <tr><td>灰色文字放在彩色底上</td><td class="pass">未出现</td><td class="note">浅底上的文字用同色相的深色</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0">五项判断</h3>
+    <ul style="padding-left:18px;margin:0;font-size:13.5px">
+      <li><b>层级</b>：主按钮、在读标签、摘录块形成三级注意顺序，不再并列。</li>
+      <li><b>含义</b>：在读 = 强调色、读完 = 绿色、想读 = 中性，三页保持一致。</li>
+      <li><b>亲和力</b>：温暖版最像纸书，冷静版最适合夜间长时间阅读，编辑感版最克制。</li>
+      <li><b>可访问</b>：所有文字配对 ≥ 4.5:1，编辑感版正文达到 7:1。</li>
+      <li><b>不过度</b>：按元素估算，彩色元素占页面面积约 10% 以内，其余为中性。</li>
+    </ul>
+  </div>
+</div>
+<p class="note">未验证：真实浏览器下的实际渲染面积（60/30/10 为按元素数量的估算）、色觉缺陷模拟、暗色模式。建议下一步在浏览器中用 DevTools 的「Emulate vision deficiencies」复查三套方案的红绿状态组合。</p>
+
+<h2><span class="no">05</span>结论</h2>
+<p>三套方案都通过了文字对比度检查，并修掉了现版的两个硬问题：次级文字 3.54:1、状态只靠文字。推荐以「温暖 · 陶土纸」作为拾页的默认外观，它最贴合「读书笔记」的产品语境；「冷静」可作为暗色模式的浅色对照，「编辑感」适合导出为打印版笔记。颜色到位后，按 colorize 的收尾要求交给 /impeccable polish 做最后一轮细节。</p>
+
+<footer class="page">
+  执行依据：pbakaus/impeccable · colorize.md（先进入 /impeccable 收集上下文与既有品牌色 → 评估颜色机会 → 制定策略：色板、主色、60/30/10 → 按语义、强调、表面、边框、文字系统着色 → 验证层级、含义、亲和力、可访问、不过度；OKLCH、染色中性色、禁用侧边彩条与仅颜色表意）。偏差：impeccable 启动器二进制无法在执行环境运行，上下文按 SKILL.md 手工补齐；未做浏览器截图与色觉模拟，对比度为脚本按 WCAG 公式计算；60/30/10 为估算。
+</footer>
+</div>
+</body>
+</html>

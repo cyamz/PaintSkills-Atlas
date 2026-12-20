@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>「晴屿」城市详情页 · 有物理感的动效</title>
+<style>
+  :root{
+    --page-bg:#EEF1F4; --page-fg:#17212B; --page-muted:#5B6B79; --border:#D4DBE1;
+    --sky1:#7FA8CF; --sky2:#B8CFE3; --card:#FFFFFF; --accent:#2E6FA3; --rain:#4A90C4;
+    --sheet-bg:rgba(255,255,255,.72); --toolbar-bg:rgba(255,255,255,.55);
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html{font:100%/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;}
+  body{background:var(--page-bg); color:var(--page-fg); font-variant-numeric:tabular-nums;}
+  .wrap{max-width:1100px; margin:0 auto; padding:0 24px 56px;}
+  header.page{padding:34px 0 10px;}
+  h1{font-size:27px; letter-spacing:-0.015em; line-height:1.25;}
+  .sub{color:var(--page-muted); margin-top:8px; max-width:80ch; font-size:14.5px;}
+  .badges{display:flex; flex-wrap:wrap; gap:8px; margin-top:14px;}
+  .badge{font-size:12.5px; padding:4px 10px; border-radius:999px; border:1px solid var(--border); background:#fff;}
+  .badge.ok{background:#E3EFE8; border-color:#C4DCCD; color:#255943;}
+  section{margin-top:34px;}
+  h2{font-size:19px; letter-spacing:-0.01em; padding-bottom:8px; border-bottom:2px solid var(--page-fg); margin-bottom:16px;}
+  h2 small{font-weight:400; color:var(--page-muted); font-size:13px; margin-left:10px; letter-spacing:0;}
+  .card{background:#fff; border:1px solid var(--border); border-radius:14px; padding:18px 20px;}
+  /* 控制条 */
+  .ctrl{display:flex; flex-wrap:wrap; gap:10px 22px; align-items:center; margin-bottom:14px; background:#fff; border:1px solid var(--border); border-radius:14px; padding:12px 16px;}
+  .ctrl-row{display:flex; align-items:center; gap:8px; flex-wrap:wrap;}
+  .ctrl-row .lab{font-size:12.5px; color:var(--page-muted); font-weight:600;}
+  .chip{font:inherit; font-size:13px; padding:5px 13px; border-radius:999px; border:1px solid var(--border); background:#fff; cursor:pointer; color:var(--page-fg);}
+  .chip.on{background:var(--accent); border-color:var(--accent); color:#fff;}
+  .ctrl-note{font-size:12px; color:var(--page-muted); flex-basis:100%;}
+  /* 演示布局 */
+  .demo-grid{display:grid; grid-template-columns:minmax(330px,400px) minmax(0,1fr); gap:26px; align-items:start;}
+  @media (max-width:960px){ .demo-grid{grid-template-columns:minmax(0,1fr);} .phone{margin:0 auto;} }
+  /* 手机容器 */
+  .phone{width:100%; max-width:400px; height:680px; border-radius:30px; overflow:hidden; position:relative; background:linear-gradient(180deg,var(--sky1),var(--sky2) 55%,#DCE9F2); box-shadow:0 14px 34px rgba(23,33,43,.16); touch-action:none; user-select:none;}
+  /* 顶栏：半透明材质，内容从其下滚过 */
+  .toolbar{position:absolute; top:0; left:0; right:0; z-index:4; display:flex; align-items:center; gap:8px; padding:12px 16px; background:var(--toolbar-bg); -webkit-backdrop-filter:blur(20px) saturate(180%); backdrop-filter:blur(20px) saturate(180%); border-bottom:1px solid rgba(255,255,255,.4); transition:background .2s, backdrop-filter .2s;}
+  .toolbar .tb-title{font-size:15px; font-weight:700; letter-spacing:-0.01em;}
+  .toolbar .tb-sub{font-size:11px; opacity:.75;}
+  .tb-btn{width:30px; height:30px; border-radius:50%; border:none; background:rgba(255,255,255,.5); display:flex; align-items:center; justify-content:center; cursor:pointer; margin-left:auto;}
+  .tb-btn + .tb-btn{margin-left:0;}
+  .tb-btn:active{transform:scale(0.92);}
+  .tb-btn svg{width:16px; height:16px; fill:#2B4A63;}
+  .scrollarea{position:absolute; inset:0; overflow-y:auto; padding:66px 16px 90px; scrollbar-width:none;}
+  .scrollarea::-webkit-scrollbar{display:none;}
+  /* 当前天气 */
+  .hero{color:#173040; padding:6px 2px 14px;}
+  .hero .cond{font-size:15px; font-weight:600; display:flex; align-items:center; gap:8px;}
+  .temp-row{display:flex; align-items:flex-start;}
+  .big-temp{font-size:76px; font-weight:200; letter-spacing:-0.02em; line-height:1.05;}
+  .big-temp .deg{font-size:34px; font-weight:300; vertical-align:22px;}
+  .hero-meta{margin-left:14px; padding-top:16px; font-size:12.5px; line-height:1.7; opacity:.85;}
+  .hero-line{font-size:13px; margin-top:2px; opacity:.9;}
+  /* 24 小时横滑 */
+  .strip{background:rgba(255,255,255,.5); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); border:1px solid rgba(255,255,255,.5); border-radius:16px; padding:10px 4px; margin-bottom:12px;}
+  .strip h3, .week h3{font-size:12px; font-weight:600; color:#3D5A6E; padding:0 10px 6px; text-transform:uppercase; letter-spacing:.05em;}
+  .hours{display:flex; overflow-x:auto; gap:2px; scrollbar-width:none; padding:0 6px;}
+  .hours::-webkit-scrollbar{display:none;}
+  .hour{flex:none; width:52px; display:flex; flex-direction:column; align-items:center; gap:3px; padding:6px 0; border-radius:12px;}
+  .hour.now{background:rgba(255,255,255,.65);}
+  .hour .t{font-size:15px; font-weight:600;}
+  .hour .ic{width:18px; height:18px;}
+  .hour .pp{font-size:10px; color:#2E6FA3; min-height:13px;}
+  .hour .hlab{font-size:10.5px; color:#51707F;}
+  /* 7 天列表 */
+  .week{background:rgba(255,255,255,.5); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); border:1px solid rgba(255,255,255,.5); border-radius:16px; padding:10px 4px;}
+  .dayrow{display:flex; align-items:center; gap:10px; padding:7px 12px; border-radius:12px;}
+  .dayrow:active{background:rgba(255,255,255,.6);}
+  .dayrow .d{width:44px; font-size:13px; font-weight:600; color:#24404F;}
+  .dayrow .ic{width:20px; height:20px; flex:none;}
+  .dayrow .pp{width:44px; font-size:10.5px; color:#2E6FA3;}
+  .dayrow .range{flex:1; display:flex; align-items:center; gap:8px; font-size:12.5px;}
+  .rangebar{flex:1; height:4px; border-radius:2px; background:rgba(23,48,64,.18); position:relative;}
+  .rangebar i{position:absolute; height:100%; border-radius:2px; background:linear-gradient(90deg,#6FA7CF,#E2A54B);}
+  .range .lo{color:#51707F;} .range .hi{color:#24404F; font-weight:600;}
+  /* 遮罩 */
+  .scrim{position:absolute; inset:0; background:#0E1E2A; opacity:0; z-index:5; pointer-events:none;}
+  /* 底部 sheet */
+  .sheet{position:absolute; left:0; right:0; top:0; height:calc(100% - 30%); z-index:6; background:var(--sheet-bg); -webkit-backdrop-filter:blur(24px) saturate(170%); backdrop-filter:blur(24px) saturate(170%); border-radius:22px 22px 0 0; box-shadow:0 -6px 30px rgba(14,30,42,.18); border-top:1px solid rgba(255,255,255,.55); display:flex; flex-direction:column; overflow:hidden;}
+  .grabber{padding:10px 16px 8px; cursor:grab; flex:none;}
+  .grabber:active{cursor:grabbing;}
+  .grabber .bar{width:40px; height:5px; border-radius:3px; background:rgba(23,48,64,.3); margin:0 auto;}
+  .sheet-head{display:flex; align-items:baseline; gap:8px; padding:2px 18px 10px; flex:none;}
+  .sheet-head .t{font-size:16px; font-weight:700; letter-spacing:-0.01em; color:#1B3140;}
+  .sheet-head .chev{margin-left:auto; font-size:14px; color:#51707F; transition:opacity .2s;}
+  .sheet-body{flex:1; padding:0 18px 16px; overflow:hidden;}
+  .sheet-body .tip{font-size:12.5px; color:#2A4C60; background:rgba(255,255,255,.55); border:1px solid rgba(255,255,255,.6); border-radius:12px; padding:9px 12px; margin-bottom:10px;}
+  .chartwrap{background:rgba(255,255,255,.55); border:1px solid rgba(255,255,255,.6); border-radius:14px; padding:10px 8px 6px;}
+  .chartwrap svg{width:100%; height:118px; display:block;}
+  .facts{display:flex; gap:8px; margin-top:10px;}
+  .fact{flex:1; background:rgba(255,255,255,.55); border:1px solid rgba(255,255,255,.6); border-radius:12px; padding:8px 10px; font-size:11.5px; color:#2A4C60;}
+  .fact b{display:block; font-size:14px; color:#1B3140; margin-top:1px; font-weight:600;}
+  /* 三个模拟系统设置的信号 */
+  .phone.reduced .sheet{transition:none;}
+  .phone.solid .toolbar, .phone.solid .sheet, .phone.solid .strip, .phone.solid .week{background:#FFFFFF; -webkit-backdrop-filter:none; backdrop-filter:none;}
+  .phone.solid .strip, .phone.solid .week, .phone.solid .fact, .phone.solid .tip, .phone.solid .chartwrap{background:#F4F7FA; border-color:#C9D4DC;}
+  .phone.hc .sheet{background:#FDFEFE;}
+  .phone.hc .toolbar{border-bottom:1.5px solid #9FB2BF;}
+  .phone.hc .sheet{border-top:1.5px solid #9FB2BF; box-shadow:0 -6px 30px rgba(14,30,42,.3);}
+  .phone.hc .dayrow{border-bottom:1px solid rgba(23,48,64,.14); border-radius:0;}
+  @media (prefers-reduced-transparency: reduce){
+    .toolbar,.sheet{background:#fff; -webkit-backdrop-filter:none; backdrop-filter:none;}
+    .strip,.week{background:#F4F7FA; -webkit-backdrop-filter:none; backdrop-filter:none;}
+  }
+  @media (prefers-contrast: more){
+    .toolbar,.sheet{border-color:#8FA3B0;}
+    .sheet{background:#FDFEFE;}
+  }
+  /* 原则映射 */
+  .pmap{list-style:none; display:flex; flex-direction:column; gap:10px;}
+  .pmap li{background:#fff; border:1px solid var(--border); border-radius:12px; padding:11px 14px; font-size:13px; line-height:1.55;}
+  .pmap b{display:block; font-size:12px; color:var(--accent); margin-bottom:3px;}
+  .pmap .en{color:#7B8B97; font-size:11.5px;}
+  /* 参数表 */
+  .tablewrap{overflow-x:auto;}
+  table.params{width:100%; border-collapse:collapse; font-size:13px;}
+  table.params th{font-size:12px; color:var(--page-muted); text-align:left; font-weight:600; padding:6px 10px; border-bottom:1px solid var(--border);}
+  table.params td{padding:7px 10px; border-bottom:1px solid #E7ECF0;}
+  table.params code{font-family:ui-monospace,Consolas,monospace; font-size:12px; background:#EFF3F6; border-radius:5px; padding:1px 6px;}
+  /* 实测表 */
+  table.results{width:100%; border-collapse:collapse; font-size:13px;}
+  table.results th{font-size:12px; color:var(--page-muted); text-align:left; font-weight:600; padding:6px 10px; border-bottom:1px solid var(--border);}
+  table.results td{padding:7px 10px; border-bottom:1px solid #E7ECF0; vertical-align:top;}
+  table.results td b{color:#255943;}
+  pre.snippet{background:#1E2A33; color:#D7E3EA; font:12px/1.6 ui-monospace,Consolas,monospace; border-radius:10px; padding:12px 14px; overflow-x:auto; white-space:pre;}
+  footer{margin-top:40px; padding-top:14px; border-top:1px solid var(--border); font-size:12.5px; color:var(--page-muted); line-height:1.7;}
+  @media (max-width:760px){ .wrap{padding:0 14px 40px;} h1{font-size:23px;} .phone{height:640px;} }
+  /* 减少动效（真实系统设置 + 页面内模拟开关共用） */
+  @media (prefers-reduced-motion: reduce){
+    .tb-btn:active{transform:none;}
+    .sheet-head .chev{transition:none;}
+  }
+
+  /* 只保留演示：去掉右侧说明栏后让手机居中 */
+  .demo-grid{grid-template-columns:minmax(330px,400px); justify-content:center;}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="page"><h1>「晴屿」城市详情页 · 有物理感的动效</h1></header>
+<section id="demo">
+  <h2>可交互演示<small>拖动底部面板：慢拖 1:1 跟手、快甩按惯性投放到最近档位、运动中随时抓住反向；边界是橡皮筋不是硬墙</small></h2>
+  <div class="ctrl">
+    <div class="ctrl-row"><span class="lab">减少动效</span>
+      <button class="chip on" data-rm="system">跟随系统</button>
+      <button class="chip" data-rm="off">关</button>
+      <button class="chip" data-rm="on">开（模拟）</button>
+    </div>
+    <div class="ctrl-row"><span class="lab">降低透明</span>
+      <button class="chip" id="tpToggle">模拟开启</button>
+      <span style="font-size:12px;color:var(--page-muted)">对应 prefers-reduced-transparency：半透明材质变实底、去 blur（页面里也写了真实 @media 规则）</span>
+    </div>
+    <div class="ctrl-row"><span class="lab">提高对比</span>
+      <button class="chip" id="hcToggle">模拟开启</button>
+      <span style="font-size:12px;color:var(--page-muted)">对应 prefers-contrast: more：近实底 + 明确边框</span>
+    </div>
+    <div class="ctrl-note">「跟随系统」读取真实的 prefers-reduced-motion；在无法改系统设置的环境里用「开（模拟）」强制，两条路径走同一套逻辑。</div>
+  </div>
+  <div class="demo-grid">
+    <div class="phone" id="phone">
+      <div class="scrollarea" id="scrollarea">
+        <div class="hero">
+          <div class="cond">
+            <svg viewBox="0 0 24 24" style="width:20px;height:20px;fill:#E2A54B"><circle cx="12" cy="12" r="5.2"/><g fill="#E2A54B"><rect x="11" y="1.5" width="2" height="3.4" rx="1"/><rect x="11" y="19.1" width="2" height="3.4" rx="1"/><rect x="1.5" y="11" width="3.4" height="2" rx="1"/><rect x="19.1" y="11" width="3.4" height="2" rx="1"/></g></svg>
+            <svg viewBox="0 0 24 24" style="width:20px;height:20px;fill:#8FA6B6;opacity:.9"><path d="M7.2 18.5a4.2 4.2 0 0 1-.4-8.4 5.6 5.6 0 0 1 10.9 1.2 3.6 3.6 0 0 1-.6 7.2z"/></svg>
+            多云间晴 · 湿度 58% · 东南风 2 级
+          </div>
+          <div class="temp-row">
+            <div class="big-temp">24<span class="deg">°</span></div>
+            <div class="hero-meta">体感 25°<br>今日降水 10%<br>AQI 42 · 优</div>
+          </div>
+          <div class="hero-line">最高 26° · 最低 19° · 日出 06:52 · 日落 17:08</div>
+        </div>
+        <div class="strip">
+          <h3>未来 24 小时</h3>
+          <div class="hours" id="hours"></div>
+        </div>
+        <div class="week">
+          <h3>未来 7 天</h3>
+          <div id="days"></div>
+        </div>
+      </div>
+      <div class="toolbar">
+        <svg viewBox="0 0 24 24" style="width:18px;height:18px;fill:#2B4A63"><path d="M15.5 4.5a1.2 1.2 0 0 1 0 1.7L10 11.7l5.5 5.5a1.2 1.2 0 1 1-1.7 1.7l-6.3-6.3a1.2 1.2 0 0 1 0-1.7l6.3-6.4a1.2 1.2 0 0 1 1.7 0z"/></svg>
+        <div><div class="tb-title">晴屿 · 西屿</div><div class="tb-sub">12月8日 周二 · 更新于 14:05</div></div>
+        <button class="tb-btn" aria-label="定位"><svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 1 7 7c0 4.4-5.3 10.7-6.4 11.9a.9.9 0 0 1-1.3 0C10.3 19.7 5 13.4 5 9a7 7 0 0 1 7-7zm0 4.6A2.4 2.4 0 1 0 12 11.4 2.4 2.4 0 0 0 12 6.6z"/></svg></button>
+        <button class="tb-btn" aria-label="城市列表"><svg viewBox="0 0 24 24"><path d="M4 6.5h16a1.2 1.2 0 0 1 0 2.4H4a1.2 1.2 0 0 1 0-2.4zm0 4.8h16a1.2 1.2 0 0 1 0 2.4H4a1.2 1.2 0 0 1 0-2.4zm0 4.8h10a1.2 1.2 0 0 1 0 2.4H4a1.2 1.2 0 0 1 0-2.4z"/></svg></button>
+      </div>
+      <div class="scrim" id="scrim"></div>
+      <div class="sheet" id="sheet">
+        <div class="grabber" id="grabber"><div class="bar"></div></div>
+        <div class="sheet-head">
+          <span class="t">每小时详情</span><span style="font-size:12px;color:#51707F">温度 · 降水概率</span><span class="chev" id="chev">▾</span>
+        </div>
+        <div class="sheet-body">
+          <div class="tip">今日 02–05 时降水概率最高（60%），夜骑或晨练建议带雨具；白天以多云为主。</div>
+          <div class="chartwrap">
+            <svg id="chart" viewBox="0 0 336 118" preserveAspectRatio="none" aria-hidden="true"></svg>
+          </div>
+          <div class="facts">
+            <div class="fact">体感<b>25°</b></div>
+            <div class="fact">紫外线<b>弱 · 2</b></div>
+            <div class="fact">能见度<b>16 km</b></div>
+            <div class="fact">露点<b>15°</b></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+</div>
+
+<script>
+(function(){
+  /* ---------- 数据 ---------- */
+  var hoursData=[
+    {h:'14时',t:24,p:10},{h:'15时',t:24,p:10},{h:'16时',t:23,p:10},{h:'17时',t:22,p:15},
+    {h:'18时',t:21,p:20},{h:'19时',t:20,p:20},{h:'20时',t:20,p:25},{h:'21时',t:19,p:30},
+    {h:'22时',t:19,p:40},{h:'23时',t:19,p:50},{h:'00时',t:19,p:55},{h:'01时',t:19,p:60},
+    {h:'02时',t:18,p:60},{h:'03时',t:18,p:60},{h:'04时',t:18,p:55},{h:'05时',t:18,p:50},
+    {h:'06时',t:19,p:40},{h:'07时',t:20,p:30},{h:'08时',t:21,p:20},{h:'09时',t:22,p:15},
+    {h:'10时',t:23,p:10},{h:'11时',t:24,p:10},{h:'12时',t:25,p:10},{h:'13时',t:26,p:10}
+  ];
+  var sunIco='<svg viewBox="0 0 24 24" class="ic" style="fill:#E2A54B"><circle cx="12" cy="12" r="5"/><rect x="11" y="2" width="2" height="3.2" rx="1"/><rect x="11" y="18.8" width="2" height="3.2" rx="1"/><rect x="2" y="11" width="3.2" height="2" rx="1"/><rect x="18.8" y="11" width="3.2" height="2" rx="1"/></svg>';
+  var cloudIco='<svg viewBox="0 0 24 24" class="ic" style="fill:#8FA6B6"><path d="M7.2 18.5a4.2 4.2 0 0 1-.4-8.4 5.6 5.6 0 0 1 10.9 1.2 3.6 3.6 0 0 1-.6 7.2z"/></svg>';
+  var rainIco='<svg viewBox="0 0 24 24" class="ic" style="fill:#4A90C4"><path d="M7.2 15.5a4.2 4.2 0 0 1-.4-8.4 5.6 5.6 0 0 1 10.9 1.2 3.6 3.6 0 0 1-.6 7.2z"/><rect x="8.6" y="17.4" width="1.7" height="4" rx="0.8"/><rect x="12.2" y="17.4" width="1.7" height="4.8" rx="0.8"/><rect x="15.8" y="17.4" width="1.7" height="3.6" rx="0.8"/></svg>';
+  document.getElementById('hours').innerHTML=hoursData.map(function(d,i){
+    var ico = d.p>=40?rainIco:(d.t>=24||d.t<=18?sunIco:cloudIco);
+    return '<div class="hour'+(i===0?' now':'')+'"><div class="hlab">'+d.h+'</div><div class="t">'+d.t+'°</div><div class="ic">'+ico+'</div><div class="pp">'+(d.p>=20?d.p+'%':'')+'</div></div>';
+  }).join('');
+  var daysData=[
+    {d:'今天',ico:'c',lo:19,hi:26,p:'10%'},
+    {d:'周三',ico:'r',lo:18,hi:22,p:'70%'},
+    {d:'周四',ico:'c',lo:17,hi:20,p:'30%'},
+    {d:'周五',ico:'s',lo:18,hi:24,p:'5%'},
+    {d:'周六',ico:'s',lo:19,hi:25,p:'5%'},
+    {d:'周日',ico:'c',lo:18,hi:23,p:'20%'},
+    {d:'周一',ico:'r',lo:17,hi:21,p:'60%'}
+  ];
+  var icoMap={s:sunIco,c:cloudIco,r:rainIco};
+  var gMin=16,gMax=27;
+  document.getElementById('days').innerHTML=daysData.map(function(d){
+    var l=(d.lo-gMin)/(gMax-gMin)*100, r=(d.hi-gMin)/(gMax-gMin)*100;
+    return '<div class="dayrow"><span class="d">'+d.d+'</span><span class="ic">'+icoMap[d.ico]+'</span><span class="pp">'+d.p+'</span><span class="range"><span class="lo">'+d.lo+'°</span><span class="rangebar"><i style="left:'+l+'%;width:'+(r-l)+'%"></i></span><span class="hi">'+d.hi+'°</span></span></div>';
+  }).join('');
+  /* sheet 内图表：温度折线 + 降水概率柱 */
+  (function(){
+    var svg=document.getElementById('chart'); var W=336,Hc=118;
+    var temps=hoursData.map(function(d){return d.t;}); var ps=hoursData.map(function(d){return d.p;});
+    var tMin=Math.min.apply(null,temps)-1, tMax=Math.max.apply(null,temps)+1;
+    function tx(i){return 4+i*(W-8)/(hoursData.length-1);}
+    function ty(t){return 8+(tMax-t)/(tMax-tMin)*54;}
+    var line=temps.map(function(t,i){return (i?'L':'M')+tx(i).toFixed(1)+' '+ty(t).toFixed(1);}).join(' ');
+    var bars=ps.map(function(p,i){
+      var bh=p/70*44;
+      return '<rect x="'+(tx(i)-2.2).toFixed(1)+'" y="'+(Hc-10-bh).toFixed(1)+'" width="4.4" height="'+bh.toFixed(1)+'" rx="1.6" fill="#4A90C4" opacity="'+(p>=20?0.85:0.35)+'"/>';
+    }).join('');
+    var labs='';
+    [0,6,12,18,23].forEach(function(i){ labs+='<text x="'+tx(i).toFixed(1)+'" y="'+(Hc-1)+'" font-size="8" fill="#51707F" text-anchor="middle">'+hoursData[i].h+'</text>'; });
+    var tline=temps.map(function(t,i){ return '<circle cx="'+tx(i).toFixed(1)+'" cy="'+ty(t).toFixed(1)+'" r="1.6" fill="#E2A54B"/>'; }).join('');
+    svg.innerHTML=bars+'<path d="'+line+'" fill="none" stroke="#E2A54B" stroke-width="2" stroke-linejoin="round"/>'+tline+labs;
+  })();
+
+  /* ---------- 弹簧物理（ζ/T 参数化，rAF 积分） ---------- */
+  function Spring(opts){
+    this.zeta=opts.zeta; this.T=opts.response;
+    this.k=Math.pow(2*Math.PI/this.T,2); this.c=2*this.zeta*Math.sqrt(this.k);
+    this.x=opts.value||0; this.v=0; this.target=this.x; this.animating=false;
+  }
+  Spring.prototype.step=function(dt){          // dt 秒；子步长 4ms 半隐式欧拉
+    var h=Math.min(dt,0.032), n=Math.max(1,Math.ceil(h/0.004)), s=h/n;
+    for(var i=0;i<n;i++){
+      var a=this.k*(this.target-this.x)-this.c*this.v;
+      this.v+=a*s; this.x+=this.v*s;
+    }
+  };
+  Spring.prototype.settled=function(){ return Math.abs(this.v)<2 && Math.abs(this.target-this.x)<0.4; };
+  Spring.prototype.retarget=function(target,v0){ this.target=target; if(v0!=null) this.v=v0; this.animating=true; };
+
+  /* ---------- 面板几何与手势 ---------- */
+  var phone=document.getElementById('phone'), sheet=document.getElementById('sheet'),
+      scrim=document.getElementById('scrim'), chev=document.getElementById('chev');
+  var H=function(){ return phone.clientHeight; };
+  var FULLpct=0.30;
+  function bounds(){ var h=H(); return { full:h*FULLpct, mid:h*0.52, peek:h-64 }; }
+  var spring=new Spring({value:bounds().peek, zeta:0.8, response:0.3});
+  var raf=null, lastT=0;
+  var frames=[];                                  // 逐帧日志（供 Playwright 读取）
+  var reducedChip='system';
+  var mqRM=window.matchMedia('(prefers-reduced-motion: reduce)');
+  function reduced(){ return reducedChip==='on' || (reducedChip==='system' && mqRM.matches); }
+  function rubberband(overshoot, dimension, constant){   // §9 原式
+    constant=constant||0.55;
+    return (overshoot*dimension*constant)/(dimension+constant*Math.abs(overshoot));
+  }
+  function clampRubber(raw){                      // 边界渐进阻力
+    var b=bounds();
+    if(raw<b.full) return b.full-rubberband(b.full-raw, H());
+    if(raw>b.peek) return b.peek+rubberband(raw-b.peek, H());
+    return raw;
+  }
+  function render(){
+    var b=bounds();
+    sheet.style.transform='translateY('+spring.x+'px)';
+    var prog=Math.min(1,Math.max(0,(b.peek-spring.x)/(b.peek-b.full)));
+    scrim.style.opacity=(prog*0.28).toFixed(3);
+    chev.textContent = prog>0.5 ? '▴' : '▾';      // §8 中间帧指向终点
+  }
+  function loop(t){
+    var dt=lastT?(t-lastT)/1000:0.016; lastT=t;
+    spring.step(dt);
+    frames.push([Math.round(t), +spring.x.toFixed(2), Math.round(spring.v), 'a']);
+    render();
+    if(spring.settled()){ spring.animating=false; spring.x=spring.target; render(); raf=null; lastT=0; return; }
+    raf=requestAnimationFrame(loop);
+  }
+  function startAnim(){ if(!raf){ lastT=0; raf=requestAnimationFrame(loop); } }
+  function nearestSnap(v){
+    var b=bounds(), arr=[b.full,b.mid,b.peek], best=arr[0];
+    for(var i=1;i<3;i++) if(Math.abs(arr[i]-v)<Math.abs(best-v)) best=arr[i];
+    return best;
+  }
+  function project(v){ return (v/1000)*0.998/(1-0.998); }   // §6 原式
+
+  /* 指针历史求速度（§2、§5） */
+  var hist=[];
+  function vel(){                                  // px/s，向下为正
+    if(hist.length<2) return 0;
+    var now=hist[hist.length-1], ref=null;
+    for(var i=hist.length-2;i>=0;i--){ if(now.t-hist[i].t>=40){ ref=hist[i]; break; } }
+    if(!ref) ref=hist[0];
+    var dt=now.t-ref.t; if(dt<=0) return 0;
+    return (now.y-ref.y)/dt*1000;
+  }
+
+  var dragging=false, grabY=0, grabTop=0, moved=false, wasAnimating=false, interruptV=0;
+  sheet.addEventListener('pointerdown',function(e){
+    e.preventDefault();
+    sheet.setPointerCapture(e.pointerId);
+    wasAnimating=spring.animating;
+    if(spring.animating){ spring.animating=false; if(raf){cancelAnimationFrame(raf); raf=null; lastT=0;}
+      interruptV=spring.v;              // §3 从实时值接续，速度上下文留给松手
+      frames.push([Math.round(e.timeStamp), +spring.x.toFixed(2), Math.round(interruptV), 'g']); }
+    dragging=true; moved=false;
+    grabY=e.clientY; grabTop=spring.x;
+    hist=[{t:e.timeStamp,y:e.clientY}];
+    sheet.style.cursor='grabbing';
+  });
+  sheet.addEventListener('pointermove',function(e){
+    if(!dragging) return;
+    var dy=e.clientY-grabY;
+    if(!moved && Math.abs(dy)<10) return;          // §10 阈值
+    moved=true;
+    hist.push({t:e.timeStamp,y:e.clientY});
+    if(hist.length>10) hist.shift();
+    spring.x=clampRubber(grabTop+dy);              // §2 1:1 + §9 橡皮筋
+    spring.v=vel();
+    frames.push([Math.round(e.timeStamp), +spring.x.toFixed(2), Math.round(spring.v), 'd']);
+    render();
+  });
+  function endDrag(e){
+    if(!dragging) return;
+    dragging=false; sheet.style.cursor='';
+    hist.push({t:e.timeStamp,y:e.clientY});
+    var v=vel();
+    if(!moved){                                    // 视为点按：半开↔全开切换
+      var b=bounds();
+      spring.retarget(spring.x>(b.full+b.mid)/2?b.full:b.mid, 0);
+    } else if(reduced()){                          // §14 静态过渡
+      spring.animating=false;
+      spring.x=nearestSnap(spring.x+project(v)*0.4);
+      spring.v=0; frames.push([Math.round(e.timeStamp), +spring.x.toFixed(2), 0, 'r']); render(); return;
+    } else {
+      var projected=spring.x+project(v);           // §6 投影
+      spring.retarget(nearestSnap(projected), v);  // §5 速度交接 + §4 ζ0.8/T0.3
+      window.__lastRelease=Math.round(v);
+    }
+    startAnim();
+  }
+  sheet.addEventListener('pointerup',endDrag);
+  sheet.addEventListener('pointercancel',endDrag);
+  render();
+
+  /* 模拟开关 */
+  document.querySelectorAll('[data-rm]').forEach(function(c){
+    c.addEventListener('click',function(){
+      reducedChip=c.getAttribute('data-rm');
+      document.querySelectorAll('[data-rm]').forEach(function(x){x.classList.toggle('on',x===c);});
+    });
+  });
+  var tp=document.getElementById('tpToggle'), hc=document.getElementById('hcToggle');
+  tp.addEventListener('click',function(){ phone.classList.toggle('solid'); tp.classList.toggle('on'); tp.textContent=phone.classList.contains('solid')?'模拟关闭':'模拟开启'; });
+  hc.addEventListener('click',function(){ phone.classList.toggle('hc'); hc.classList.toggle('on'); hc.textContent=phone.classList.contains('hc')?'模拟关闭':'模拟开启'; });
+
+  /* 供测试读取 */
+  window.__sheet={ get top(){return spring.x;}, get target(){return spring.target;}, get animating(){return spring.animating;}, get vel(){return spring.v;}, bounds:bounds };
+  window.__lastRelease=null;
+  window.__frames=frames;
+  window.__setReduced=function(on){ reducedChip=on?'on':'off'; };
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,438 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>案例 · animate · 「山与豆」电商首页三个动效</title>
+<style>
+  :root{
+    --paper:#f7f4ef; --card:#fffdf9; --ink:#241d15; --ink2:#5c5347; --ink3:#8d8375;
+    --line:#e5dfd4; --line2:#cfc7b8; --terra:#b4552d; --terra-ink:#8a3d1d; --green:#3e6b3f;
+    --serif:Georgia,"Noto Serif SC","Source Han Serif SC","Songti SC",serif;
+    --sans:system-ui,-apple-system,"Segoe UI","Noto Sans SC","Microsoft YaHei",sans-serif;
+    --mono:ui-monospace,"Cascadia Code",Consolas,"SF Mono",Menlo,monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.75 var(--sans)}
+  .wrap{max-width:1100px;margin:0 auto;padding:0 24px 72px}
+  header{padding:38px 0 22px;border-bottom:1px solid var(--line)}
+  .kicker{font-size:12px;letter-spacing:.08em;color:var(--ink3);margin:0 0 10px;text-transform:uppercase}
+  h1{font:650 30px/1.3 var(--serif);margin:0 0 10px;letter-spacing:-.01em}
+  .lede{font-size:15.5px;color:var(--ink2);margin:0;max-width:840px}
+  .tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+  .tag{font-size:12px;padding:2px 9px;border:1px solid var(--line2);border-radius:999px;color:var(--ink2)}
+  section{margin-top:38px}
+  h2{font:650 20px/1.35 var(--serif);margin:0 0 6px}
+  h2 .en{font-size:12px;color:var(--ink3);font-weight:400;margin-left:8px;font-family:var(--sans)}
+  h3{font-size:15px;margin:18px 0 8px;font-weight:650}
+  p{margin:0 0 10px;color:var(--ink2)}
+  code{font:12.5px var(--mono);background:#efe9df;padding:1px 5px;border-radius:3px;color:#3d3226}
+  pre{background:#2a241d;color:#efe8dc;padding:16px 18px;border-radius:8px;font:12.5px/1.7 var(--mono);white-space:pre-wrap;word-break:break-word;margin:10px 0;overflow-x:auto}
+  pre .c{color:#97897a}
+  table{width:100%;border-collapse:collapse;font-size:13.5px;margin:10px 0 14px;background:var(--card)}
+  th,td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--line)}
+  th{font-weight:600;color:var(--ink3);font-size:12px;letter-spacing:.03em;background:#efe9df}
+  .ok{color:var(--green);font-weight:600}
+  .quote{border-left:3px solid var(--terra);background:#f4ebe2;padding:10px 14px;border-radius:0 6px 6px 0;font-size:13.5px;color:#5a4634;margin:12px 0}
+  .quote i{font-style:normal;font-family:var(--mono);font-size:12.5px}
+  .quote .zh{display:block;margin-top:4px;color:#7d6852}
+  .decisions{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;margin:12px 0}
+  .dcard{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  .dcard .head{padding:10px 14px;background:#efe9df;font-weight:650;font-size:14px;border-bottom:1px solid var(--line)}
+  .dcard .head span{font-weight:400;color:var(--ink3);font-size:12px;margin-left:6px}
+  .dcard ol{margin:0;padding:0;list-style:none;font-size:13px;color:var(--ink2)}
+  .dcard ol li{padding:8px 14px;border-bottom:1px dashed var(--line)}
+  .dcard ol li:last-child{border-bottom:none}
+  .dcard b{color:var(--ink);font-weight:650}
+  .dcard .k{display:inline-block;font-size:11px;color:var(--terra-ink);background:#f4ebe2;border-radius:3px;padding:0 5px;margin-right:6px;font-weight:600}
+  .dcard .no{color:#8a4b16}
+  /* ===== 演示舞台 ===== */
+  .toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 12px;font-size:13px;color:var(--ink2)}
+  .switch{display:inline-flex;align-items:center;gap:8px;cursor:pointer;user-select:none}
+  .switch input{position:absolute;opacity:0}
+  .switch .track{width:38px;height:22px;border-radius:999px;background:#cbc2b2;position:relative;transition:background 150ms ease}
+  .switch .track::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fffdf9;transition:transform 150ms ease}
+  .switch input:checked + .track{background:var(--terra)}
+  .switch input:checked + .track::after{transform:translateX(16px)}
+  .chip{font-size:12px;padding:3px 10px;border-radius:999px;border:1px solid var(--line2);color:var(--ink2)}
+  .chip.on{border-color:#79c796;color:#2c5c34;background:#eef6ee}
+  .stage{position:relative;border:1px solid var(--line2);border-radius:14px;background:#efe9df;overflow:hidden}
+  .nav{display:flex;align-items:center;gap:12px;padding:12px 18px;background:var(--card);border-bottom:1px solid var(--line)}
+  .nav .brand{font:650 17px var(--serif);letter-spacing:.02em}
+  .nav .brand small{display:block;font:400 10.5px var(--sans);color:var(--ink3);letter-spacing:.14em}
+  .nav .links{display:flex;gap:14px;font-size:13px;color:var(--ink2);margin-left:10px}
+  .nav .spacer{flex:1}
+  .cartbtn{position:relative;border:1px solid var(--line2);background:#fffdf9;border-radius:10px;padding:8px 14px;font:600 13px var(--sans);color:var(--ink);cursor:pointer;transition:transform 160ms var(--ease-out)}
+  .cartbtn:active{transform:scale(0.97)}
+  .badge{position:absolute;top:-7px;right:-7px;min-width:20px;height:20px;border-radius:999px;background:var(--terra);color:#fffdf9;font:600 11.5px/20px var(--sans);text-align:center;padding:0 5px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;padding:16px 18px 90px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;opacity:0;transform:translateY(8px);animation:cardIn 280ms var(--ease-out) forwards;animation-play-state:paused}
+  .stage.inview .card{animation-play-state:running}
+  .stage.inview .card:nth-child(2){animation-delay:50ms}
+  .stage.inview .card:nth-child(3){animation-delay:90ms}
+  .stage.inview .card:nth-child(4){animation-delay:130ms}
+  .stage.inview .card:nth-child(5){animation-delay:170ms}
+  .stage.inview .card:nth-child(6){animation-delay:210ms}
+  @keyframes cardIn{to{opacity:1;transform:translateY(0)}}
+  /* 动效开关（演示对比用）：时长归零 = 状态直接切换 */
+  .motion-off .card{animation-duration:0.01ms !important;animation-delay:0s !important}
+  .motion-off .toast,.motion-off .drawer,.motion-off .backdrop,
+  .motion-off .cartbtn,.motion-off .addbtn,.motion-off .checkout,.motion-off .pcard{transition-duration:0.01ms !important}
+  @keyframes cardInFade{to{opacity:1}}
+  @media (hover:hover) and (pointer:fine){
+    .pcard{transition:transform 150ms var(--ease-out)}
+    .pcard:hover{transform:translateY(-2px)}
+  }
+  .pcard .thumb{height:118px;border-radius:8px;background:#e7dfd2;display:flex;align-items:center;justify-content:center}
+  .pcard .thumb svg{width:62px;height:86px}
+  .pcard .name{font-weight:650;font-size:13.5px;margin:9px 0 1px}
+  .pcard .origin{font-size:12px;color:var(--ink3)}
+  .pcard .foot{display:flex;justify-content:space-between;align-items:center;margin-top:8px}
+  .pcard .price{font:650 14px var(--sans);color:var(--terra-ink)}
+  .addbtn{border:1px solid var(--line2);background:#fffdf9;border-radius:8px;padding:5px 12px;font:600 12.5px var(--sans);color:var(--ink);cursor:pointer;transition:transform 160ms var(--ease-out)}
+  .addbtn:active{transform:scale(0.97)}
+  /* toast */
+  .toast{position:absolute;right:14px;bottom:14px;z-index:30;background:#33291d;color:#f7f2ea;font:600 13px var(--sans);padding:11px 16px;border-radius:10px;display:flex;gap:8px;align-items:center;box-shadow:0 8px 24px rgba(30,20,10,.18);
+    opacity:1;transform:translateY(0);
+    transition:opacity 400ms ease, transform 400ms ease;}
+  .toast[data-state="hidden"]{display:none}
+  @starting-style{ .toast[data-enter]{opacity:0;transform:translateY(100%)} }
+  .toast[data-closing]{opacity:0;transform:translateY(100%)}
+  .toast svg{width:16px;height:16px;color:#9ec89a;flex:none}
+  /* drawer */
+  .backdrop{position:absolute;inset:0;background:rgba(26,17,9,.42);opacity:0;transform:translateY(100%);pointer-events:none;transition:opacity 500ms var(--ease-drawer)}
+  .backdrop[data-open="true"]{opacity:1;transform:none;pointer-events:auto}
+  .drawer{position:absolute;left:0;right:0;bottom:0;z-index:20;background:var(--card);border-top:1px solid var(--line2);border-radius:16px 16px 0 0;padding:10px 18px 18px;transform:translateY(100%);transition:transform 500ms var(--ease-drawer)}
+  .drawer[data-open="true"]{transform:translateY(0)}
+  .drawer .grip{width:40px;height:4px;border-radius:999px;background:#d8d0c2;margin:2px auto 10px}
+  .drawer .dhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+  .drawer .dhead b{font:650 15px var(--serif)}
+  .drawer .close{border:none;background:none;font:500 13px var(--sans);color:var(--ink2);cursor:pointer;padding:6px;border-radius:6px}
+  .ditem{display:flex;justify-content:space-between;font-size:13.5px;padding:8px 0;border-bottom:1px dashed var(--line);color:var(--ink2)}
+  .ditem b{color:var(--ink);font-weight:600}
+  .dfoot{display:flex;justify-content:space-between;align-items:center;margin-top:12px}
+  .dfoot .total{font-size:13px;color:var(--ink2)}
+  .dfoot .total b{font-size:16px;color:var(--ink)}
+  .checkout{border:none;background:var(--ink);color:#f7f2ea;font:600 13.5px var(--sans);padding:10px 22px;border-radius:10px;cursor:pointer;transition:transform 160ms var(--ease-out)}
+  .checkout:active{transform:scale(0.97)}
+  .empty{font-size:13px;color:var(--ink3);padding:10px 0 4px}
+  .hint{font-size:12.5px;color:var(--ink3);margin-top:8px}
+
+  /* ===== 减少动效：同节奏、只留 opacity，不是全关（置于末尾以覆盖基础 transition 简写） ===== */
+  @media (prefers-reduced-motion: reduce){
+    .card{transform:none;animation-name:cardInFade}
+    .drawer{transition-property:opacity}
+    .drawer[data-open="false"]{transform:none;opacity:0}
+    .backdrop{transition-property:opacity}
+    .toast{transition-property:opacity}
+    .toast[data-closing]{transform:none}
+    .cartbtn:active{transform:none}
+    .pcard:hover{transform:none}
+  }
+</style>
+<style id="motionvars">
+  :root{
+    --ease-out:cubic-bezier(0.23, 1, 0.32, 1);
+    --ease-in-out:cubic-bezier(0.77, 0, 0.175, 1);
+    --ease-drawer:cubic-bezier(0.32, 0.72, 0, 1);
+  }
+</style>
+
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <p class="kicker">真实案例 · animate（emilkowalski/skills）</p>
+  <h1>「山与豆」首页三个动效</h1>
+  <p class="lede">给独立咖啡烘焙品牌「山与豆」的电商首页做三个交互：加入购物车的反馈、产品卡进入视口、结账抽屉的开合。严格按 animate 技能的构建顺序执行：先过「该不该动」的频率门，再命名目的，然后才是工具、属性、曲线与时长；动效开关与 prefers-reduced-motion 与动效一起交付，可在下方演示里实时对比。</p>
+  <div class="tags">
+    <span class="tag">原生 CSS transition / @starting-style，零依赖</span>
+    <span class="tag">transform + opacity</span>
+    <span class="tag">三条曲线全部来自技能曲线表</span>
+    <span class="tag">prefers-reduced-motion 内置</span>
+  </div>
+</header>
+
+<section id="gate">
+  <h2>第一步先回答：该不该动<span class="en">the gate comes first</span></h2>
+  <div class="quote"><i>"Run the sequence in order. Steps 1 and 2 gate everything. Don't reach for a curve before you know whether it animates at all."</i></div>
+  <p>按技能的频率表逐一过门：100+ 次/天（键盘快捷键、命令面板）→ 永不动；几十次/天（hover、列表）→ 近不可见或不动；偶尔（弹层、抽屉、toast）→ 标准动效；罕见/首次 → 欢乐预算。三个交互都不是高频操作，但 ② 位于回访用户天天刷的商品列表，按「几十次/天」档处理，只给近不可见的入场。</p>
+  <div class="quote"><i>"Keyboard-initiated actions are a disqualifier, not a judgment call."</i><span class="zh">键盘触发的操作直接出局。本页的 Esc 关抽屉是退出路径，退出跟随进入方式（抽屉本身达标），不额外加动效。</span></div>
+</section>
+
+<section id="decisions">
+  <h2>三个动效的决策记录<span class="en">gate → purpose → tool → params</span></h2>
+  <p>技能要求：不把选项摆成菜单，直接做决定、一行说清理由、写代码。以下每一条决定都按这个格式落档。</p>
+  <div class="decisions">
+    <div class="dcard">
+      <div class="head">① 加入购物车的反馈<span>button + toast</span></div>
+      <ol>
+        <li><span class="k">该不该动</span><b>动。</b>频率：偶尔（一次下单点几次），进「标准动效」档。</li>
+        <li><span class="k">目的</span><b>Feedback</b>——确认界面听到了点击、豆子已进购物车。</li>
+        <li><span class="k">工具</span>CSS transition（:active 状态自己控制）；toast 入场用 CSS <code>@starting-style</code>。零 JS 库。</li>
+        <li><span class="k">属性</span>按钮 <code>scale(0.97)</code>；toast <code>translateY(100%)</code> + <code>opacity</code>。不用 <code>scale(0)</code>。</li>
+        <li><span class="k">曲线/时长</span>按钮 160ms <code>--ease-out</code>（按钮按压 100–160ms 档）；toast 400ms <code>ease</code>（配方原文：toast 稍慢、个性曲线，属文档例外）。</li>
+        <li><span class="k">中断/退出</span>toast 用 transition 而非 keyframes，可被快速连点重定向；退出走原路（下滑出屏）。</li>
+        <li><span class="k">减少动效</span>保留 opacity 渐显，去掉位移。</li>
+        <li><span class="k">被否决</span><span class="no">购物车图标弹跳——欢乐预算只属于罕见/首次档，且 toast 已承载反馈，动效不重复堆叠。</span></li>
+      </ol>
+    </div>
+    <div class="dcard">
+      <div class="head">② 产品卡进入视口<span>grid stagger</span></div>
+      <ol>
+        <li><span class="k">该不该动</span><b>动，但按「几十次/天」档收紧。</b>回访用户天天扫商品列表，只允许近不可见的入场。</li>
+        <li><span class="k">目的</span><b>Preventing a jarring change</b>——图片就位后卡片突现很割裂，用一次轻微入场把变化接住。</li>
+        <li><span class="k">工具</span>CSS animation + IntersectionObserver 加类名，<code>once</code> 语义（只放一次）。</li>
+        <li><span class="k">属性</span><code>opacity 0→1</code> + <code>translateY(8px)→0</code>，只有 transform 与 opacity。</li>
+        <li><span class="k">曲线/时长</span>280ms <code>--ease-out</code>（UI 300ms 之内）；stagger 50ms 起步、间隔 40ms（30–80ms 区间），非均匀延迟。</li>
+        <li><span class="k">中断/退出</span>没有退出——重复触发入场是「界面跟读者打架」。</li>
+        <li><span class="k">减少动效</span>换成纯 opacity 渐显（同 280ms），去掉位移。</li>
+        <li><span class="k">被否决</span><span class="no">clip-path 揭幕 600ms（scroll reveal 配方）——配方自注 marketing surfaces only，对功能性商品列表太抢。</span></li>
+      </ol>
+    </div>
+    <div class="dcard">
+      <div class="head">③ 结账抽屉的开与关<span>bottom sheet</span></div>
+      <ol>
+        <li><span class="k">该不该动</span><b>动。</b>频率：偶尔（每次结算一两次），标准动效。</li>
+        <li><span class="k">目的</span><b>Spatial consistency</b>——从底部边缘滑入，表明它是叠在页面上的临时层，从哪来回哪去。</li>
+        <li><span class="k">工具</span>CSS transition（data-open 属性切换），可被中断并从当前值重定向。</li>
+        <li><span class="k">属性</span><code>translateY(100%) ↔ 0</code>；backdrop 只动 opacity，与抽屉读作一个表面。</li>
+        <li><span class="k">曲线/时长</span>500ms <code>--ease-drawer</code>（iOS 式抽屉曲线）。500ms 是技能里抽屉的书面例外——普通 UI 一律 300ms 内。</li>
+        <li><span class="k">中断/退出</span>退出 = 进入的镜像（滑回底部）；进行中反方向操作会从当前位置重定向，不闪跳。</li>
+        <li><span class="k">减少动效</span>只保留 backdrop / 抽屉的 opacity 渐显，位移全部去掉。</li>
+        <li><span class="k">附注</span>技能提醒抽屉是「组件」而非动效，正规项目应去组件库选型；本页是独立动效演示所以手工实现壳子，但补齐了焦点管理（打开聚焦、Esc 关闭、关闭归还焦点）。</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section id="demo">
+  <h2>演示：动效开 / 关，实时对比<span class="en">live demo</span></h2>
+  <div class="toolbar">
+    <label class="switch">
+      <input type="checkbox" id="motionToggle" checked>
+      <span class="track"></span>
+      <span id="motionLabel">动效：开</span>
+    </label>
+    <span class="chip" id="rmChip">检测系统减少动效设置…</span>
+    <span class="chip">提示：点「加入购物车」→ toast；点购物车 → 结账抽屉；连点 / 中途反向可试中断重定向</span>
+  </div>
+  <div class="stage" id="stage">
+    <div class="nav">
+      <div class="brand">山与豆<small>SHAN &amp; BEAN</small></div>
+      <div class="links"><span>咖啡豆</span><span>订阅</span><span>冲煮器具</span></div>
+      <div class="spacer"></div>
+      <button class="cartbtn" id="cartBtn">购物车<span class="badge" id="badge" hidden>0</span></button>
+    </div>
+    <div class="grid" id="grid"></div>
+
+    <div class="backdrop" id="backdrop" data-open="false"></div>
+    <div class="drawer" id="drawer" data-open="false" role="dialog" aria-modal="true" aria-label="结账抽屉">
+      <div class="grip"></div>
+      <div class="dhead"><b>结账</b><button class="close" id="drawerClose">关闭</button></div>
+      <div id="ditems"><div class="empty">购物车还是空的——先去挑一包豆子。</div></div>
+      <div class="dfoot">
+        <span class="total">合计 <b id="dtotal">¥0</b></span>
+        <button class="checkout" id="checkout">去结算</button>
+      </div>
+    </div>
+    <div class="toast" id="toast" data-state="hidden" data-enter>
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6.5"></circle><path d="M5.2 8.2l2 2 3.6-4"></path></svg>
+      <span id="toastText">已加入购物车</span>
+    </div>
+  </div>
+  <p class="hint">动效开关只关本页动效，用于对比「有动效 / 无动效」的手感；系统级「减少动效」由 CSS 媒体查询自动跟随，优先级独立于开关。</p>
+</section>
+
+<section id="params">
+  <h2>参数表：曲线与时长全部来自技能，不自造<span class="en">tokens, not vibes</span></h2>
+  <div class="quote"><i>"No approximated values. Every curve, duration, and spring config comes from the codebase's existing tokens or the tables below."</i></div>
+  <table>
+    <tr><th>令牌</th><th>值</th><th>用途</th></tr>
+    <tr><td><code>--ease-out</code></td><td><code>cubic-bezier(0.23, 1, 0.32, 1)</code></td><td>按钮按压、卡片入场（内建 ease-out 太弱，换技能给定的强曲线）</td></tr>
+    <tr><td><code>--ease-drawer</code></td><td><code>cubic-bezier(0.32, 0.72, 0, 1)</code></td><td>抽屉与 backdrop（iOS 式抽屉曲线）</td></tr>
+    <tr><td><code>--ease-in-out</code></td><td><code>cubic-bezier(0.77, 0, 0.175, 1)</code></td><td>本页未用到（无屏内移动/形变类动效）——需要时从表里取，不现造第四条</td></tr>
+  </table>
+  <table>
+    <tr><th>动效</th><th>时长</th><th>技能的档位</th><th>说明</th></tr>
+    <tr><td>按钮 / 卡片加入购物车按压</td><td>160ms</td><td>Button press 100–160ms</td><td>:active 即真实按压，触屏同样成立，不需 hover 门控</td></tr>
+    <tr><td>产品卡入场</td><td>280ms + 50/90/130/170/210ms 延迟</td><td>UI ≤300ms；stagger 30–80ms</td><td>非均匀延迟；装饰性 stagger 不阻塞交互</td></tr>
+    <tr><td>toast 进 / 出</td><td>400ms ease</td><td>抽屉/弹层文档例外</td><td>RECIPES.md 原样：toast 稍慢于常规 UI，读起来更从容</td></tr>
+    <tr><td>抽屉开 / 关</td><td>500ms</td><td>Modals, drawers 200–500ms</td><td>书面例外，抽屉允许超过 300ms</td></tr>
+    <tr><td>卡片 hover 上浮</td><td>150ms</td><td>Tens/day → 近不可见</td><td>包在 <code>@media (hover:hover) and (pointer:fine)</code> 里，触屏不误触发</td></tr>
+  </table>
+  <h3>关键实现（与演示完全一致）</h3>
+  <pre>/* 三条曲线令牌（SKILL.md 原文给定的值） */
+:root {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+/* ① 按压反馈：transition 命名具体属性，不用 transition: all */
+.addbtn, .cartbtn, .checkout {
+  transition: transform 160ms var(--ease-out);
+}
+.addbtn:active, .cartbtn:active, .checkout:active { transform: scale(0.97); }
+
+/* ① toast 入场：@starting-style + transition（不用 keyframes，可中断） */
+.toast {
+  opacity: 1; transform: translateY(0);
+  transition: opacity 400ms ease, transform 400ms ease;
+}
+.toast[data-state="hidden"] { display: none; }
+@starting-style { .toast[data-enter] { opacity: 0; transform: translateY(100%); } }
+.toast[data-closing] { opacity: 0; transform: translateY(100%); }
+
+/* ② 入场：IntersectionObserver 只触发一次；stagger 非均匀延迟 */
+.card { opacity: 0; transform: translateY(8px);
+        animation: cardIn 280ms var(--ease-out) forwards; animation-play-state: paused; }
+.stage.inview .card { animation-play-state: running; }
+.stage.inview .card:nth-child(2) { animation-delay: 50ms; }
+.stage.inview .card:nth-child(3) { animation-delay: 90ms; }
+/* …40ms 递增… */
+
+/* ③ 抽屉：transform 进出，退出即进入的镜像 */
+.drawer { transform: translateY(100%); transition: transform 500ms var(--ease-drawer); }
+.drawer[data-open="true"] { transform: translateY(0); }
+.backdrop { opacity: 0; transition: opacity 500ms var(--ease-drawer); pointer-events: none; }
+.backdrop[data-open="true"] { opacity: 1; pointer-events: auto; }
+
+/* ⑦ 减少动效：同节奏、只留 opacity，不是全关 */
+@media (prefers-reduced-motion: reduce) {
+  .card { transform: none; animation-name: cardInFade; }
+  .drawer { transition-property: opacity; }
+  .drawer[data-open="false"] { transform: none; opacity: 0; }
+  .toast[data-closing] { transform: none; }
+  .cartbtn:active { transform: none; }
+}</pre>
+</section>
+
+
+<section id="feelcheck">
+  <h2>手感待验项<span class="en">what to feel-check</span></h2>
+  <div class="quote"><i>"What to feel-check — if the result depends on feel you can't judge from code … play it at 2–5× duration or in the DevTools animation inspector, step it frame by frame, test gestures on a real device, and look again the next day with fresh eyes."</i></div>
+  <p>代码能保证的是参数全部来自技能表格、结构可中断、门控齐全；以下三处依赖手感，本页留待真人设备复核：① toast 的 400ms ease 在低端机上的跟手度；② 抽屉 500ms --ease-drawer 的收尾是否「落定而不拖沓」；③ 卡片 stagger 的 40ms 间隔在大屏 6 卡与手机 2 卡两种排布下是否都自然。验证方式：DevTools 动效检查器放慢 2–5 倍逐帧看，真机滑一遍，隔天再看一眼。</p>
+</section>
+
+</div>
+<script>
+(function(){
+  const PRODUCTS = [
+    {name:'耶加雪菲 G1', origin:'埃塞俄比亚 · 水洗', price:68, hue:'#8c4a2f'},
+    {name:'滇红波旁', origin:'云南 保山 · 日晒', price:52, hue:'#a35533'},
+    {name:'花魁 7.0', origin:'埃塞俄比亚 · 日晒', price:75, hue:'#b4552d'},
+    {name:'曼特宁 G1', origin:'印尼 苏门答腊 · 湿刨', price:58, hue:'#6d4429'},
+    {name:'哥伦比亚 惠兰', origin:'哥伦比亚 · 水洗', price:62, hue:'#96502e'},
+    {name:'蓝山风味拼配', origin:'拼配 · 深烘', price:45, hue:'#5c3a24'},
+  ];
+  const bagSVG = (c) => '<svg viewBox="0 0 62 86" aria-hidden="true"><path d="M8 18h46l4 62H4z" fill="'+c+'"/><path d="M8 18c0-6 10-10 23-10s23 4 23 10" fill="none" stroke="'+c+'" stroke-width="4"/><rect x="4" y="46" width="54" height="16" fill="#f2ead9"/><text x="31" y="58" text-anchor="middle" font-size="9" font-family="Georgia,serif" fill="'+c+'">山与豆</text></svg>';
+
+  const stage = document.getElementById('stage');
+  const grid = document.getElementById('grid');
+  grid.innerHTML = PRODUCTS.map(p =>
+    '<div class="pcard card"><div class="thumb">'+bagSVG(p.hue)+'</div>'+
+    '<div class="name">'+p.name+'</div><div class="origin">'+p.origin+'</div>'+
+    '<div class="foot"><span class="price">¥'+p.price+' / 200g</span>'+
+    '<button class="addbtn" data-name="'+p.name+'" data-price="'+p.price+'">加入购物车</button></div></div>'
+  ).join('');
+
+  // —— ② 进入视口：只触发一次 ——
+  const reduceMQ = window.matchMedia('(prefers-reduced-motion: reduce)');
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver((es) => {
+      es.forEach(e => { if (e.isIntersecting) { stage.classList.add('inview'); io.disconnect(); } });
+    }, { rootMargin: '0px 0px -60px 0px' });
+    io.observe(grid);
+  } else { stage.classList.add('inview'); }
+
+  // —— ① 加入购物车 + toast ——
+  const toast = document.getElementById('toast');
+  const toastText = document.getElementById('toastText');
+  const badge = document.getElementById('badge');
+  const ditems = document.getElementById('ditems');
+  const dtotal = document.getElementById('dtotal');
+  let cart = [], toastTimer = null;
+  function renderCart(){
+    badge.hidden = cart.length === 0;
+    badge.textContent = cart.length;
+    if (!cart.length) { ditems.innerHTML = '<div class="empty">购物车还是空的——先去挑一包豆子。</div>'; dtotal.textContent = '¥0'; return; }
+    ditems.innerHTML = cart.map(i => '<div class="ditem"><b>'+i.name+'</b><span>¥'+i.price+'</span></div>').join('');
+    dtotal.textContent = '¥' + cart.reduce((s,i)=>s+i.price,0);
+  }
+  function showToast(msg){
+    toastText.textContent = msg;
+    clearTimeout(toastTimer);
+    if (toast.dataset.state === 'hidden') {
+      toast.dataset.state = 'shown';        // display:none → 显示，触发 @starting-style 入场
+      void toast.offsetWidth;               // 强制一次样式解析，确保入场过渡生效
+    } else {
+      delete toast.dataset.closing;         // 重复触发：transition 从当前值重定向回场
+    }
+    toastTimer = setTimeout(() => {
+      toast.dataset.closing = 'true';       // 退出走原路（下滑）
+      toast.addEventListener('transitionend', function h(ev){
+        if (ev.target !== toast || ev.propertyName !== 'opacity') return;
+        if (toast.dataset.closing !== 'true') return; // 中途被重新打开：这次结束不算数
+        toast.removeEventListener('transitionend', h);
+        toast.dataset.state = 'hidden';
+        delete toast.dataset.closing;
+      });
+    }, 3200);
+  }
+  grid.addEventListener('click', (e) => {
+    const btn = e.target.closest('.addbtn'); if (!btn) return;
+    const name = btn.dataset.name, price = +btn.dataset.price;
+    cart.push({name, price}); renderCart();
+    showToast('已加入购物车 · ' + name + ' 200g');
+  });
+
+  // —— ③ 抽屉 ——
+  const drawer = document.getElementById('drawer');
+  const backdrop = document.getElementById('backdrop');
+  const cartBtn = document.getElementById('cartBtn');
+  let lastFocus = null;
+  function openDrawer(){
+    lastFocus = document.activeElement;
+    drawer.dataset.open = 'true'; backdrop.dataset.open = 'true';
+    document.getElementById('drawerClose').focus();
+  }
+  function closeDrawer(){
+    drawer.dataset.open = 'false'; backdrop.dataset.open = 'false';
+    if (lastFocus) lastFocus.focus();
+  }
+  cartBtn.addEventListener('click', openDrawer);
+  document.getElementById('drawerClose').addEventListener('click', closeDrawer);
+  backdrop.addEventListener('click', closeDrawer);
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && drawer.dataset.open === 'true') closeDrawer();
+  });
+  document.getElementById('checkout').addEventListener('click', () => {
+    showToast(cart.length ? '演示页：结算不会真的发生 · 共 ' + cart.length + ' 件' : '先挑一包豆子吧');
+  });
+
+  // —— 动效开关（演示对比用） ——
+  const motionToggle = document.getElementById('motionToggle');
+  const motionLabel = document.getElementById('motionLabel');
+  motionToggle.addEventListener('change', () => {
+    const on = motionToggle.checked;
+    stage.classList.toggle('motion-off', !on);
+    motionLabel.textContent = '动效：' + (on ? '开' : '关');
+  });
+
+  // —— 系统减少动效状态显示 ——
+  const rmChip = document.getElementById('rmChip');
+  const rmSync = () => {
+    const on = reduceMQ.matches;
+    rmChip.textContent = on ? '系统减少动效：开（本页自动跟随，保留 opacity）' : '系统减少动效：关（完整动效）';
+    rmChip.classList.toggle('on', on);
+  };
+  rmSync();
+  reduceMQ.addEventListener?.('change', rmSync);
+})();
+</script>
+</body>
+</html>
+
+</body>
+</html>

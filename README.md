@@ -4,7 +4,7 @@ PaintSkills 的第三方技能样例与展示画廊：`skills-ir/` 收录各技�
 
 ## 目录现状
 
-`skills-ir/` 下现有 9 个样例：7 个 v1.0 样例（`brand-discovery`、`design-taste-frontend`、`impeccable`、`logo-designer`、`ui-taste`、`ui-typography`、`web-design-guidelines`）是**冻结的旧基线**，原样保留、不再修改，后续会按 v1.1 契约整体重写（W5）；2 个 v1.1 样例（`high-end-visual-design`、`frontend-design`）是四类原型样板演练的产出。
+`skills-ir/` 下现有 33 个样例：3 个 v1.0 样例（`brand-discovery`、`logo-designer`、`ui-typography`）是**冻结的旧基线**，原样保留、不再修改；30 个 v1.1 样例——`high-end-visual-design`、`frontend-design` 是四类原型样板演练的产出，其余 28 个是 W5 迁移产出（目录名 = design 站的规范 id）。原来另有 4 个 v1.0 样例（`design-taste-frontend`、`impeccable`、`ui-taste`、`web-design-guidelines`）已被各自的 v1.1 版本取代（`leonxlnx-taste-skill-design-taste-frontend`、`pbakaus-impeccable-impeccable`、`uizze-sh-ui-taste`、`vercel-labs-agent-skills-web-design-guidelines`）。
 
 ## 本地构建
 
@@ -20,6 +20,8 @@ PAINTSKILLS_BIN=../PaintSkills/bin/paintskills.mjs npm run validate && PAINTSKIL
 ```
 
 产物在 `site/`（纯静态、零外链），直接双击 `site/index.html` 即可浏览。
+
+新增或改动样例后再跑 `npm run assets`（核对每个样例的实战包引用的文件都在样例目录里）。
 
 ## CI
 

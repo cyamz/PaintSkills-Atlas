@@ -1,0 +1,1937 @@
+{
+  "schema_version": "1.1",
+  "theme_default": "paper",
+  "meta": {
+    "id": "apple-design",
+    "name": "Apple 界面与动效",
+    "tagline": "「Apple 设计」——把 Apple 的界面与流体动效思路翻译成网页做法：即时响应、跟手、可打断",
+    "archetype": "taste_filter",
+    "secondary_archetypes": [
+      "audit_critique"
+    ],
+    "category": "motion",
+    "token_budget": {
+      "entry": 5690,
+      "full": 5690
+    },
+    "permissions": [
+      "read_fs",
+      "exec_browser"
+    ],
+    "tags": [
+      "Apple 风格",
+      "网页动效",
+      "弹簧",
+      "可打断"
+    ],
+    "summary": "Apple 的界面与流体动效思路，翻译成网页做法：即时响应、跟手、可打断，用弹簧代替写死的动画。",
+    "install": "npx skills add emilkowalski/skills@apple-design -a pi --copy -y",
+    "url": "https://skills.sh/emilkowalski/skills/apple-design",
+    "gh": "https://github.com/emilkowalski/skills",
+    "owner": "emilkowalski/skills",
+    "group": "mobile",
+    "tier": "core",
+    "installs": 362600,
+    "installs_text": "363K",
+    "labels": [],
+    "source": "03-mobile.json",
+    "snapshot_date": "2026-12-16",
+    "repo_url": "https://github.com/emilkowalski/skills",
+    "design_id": "emilkowalski-skills-apple-design"
+  },
+  "verdict": {
+    "rigor": {
+      "tier": "structured_rules",
+      "label": "结构化硬标准 · 75 条规矩",
+      "evidence": "292 行的单文件写满 75 条规则：6 条带「绝不」的红线、29 条必做硬门槛、40 条建议；没有脚本，也没有自动检查（清单 0 个脚本），效果要靠在浏览器里亲手拖、放慢看。"
+    },
+    "token_cost": {
+      "tier": "medium",
+      "label": "全量约 5.7k tokens",
+      "note": "入口与全量相同：只有一份文件，一次读入 5690 tokens。"
+    },
+    "setup": {
+      "tier": "script_or_browser",
+      "label": "含浏览器 · 无脚本",
+      "requires": [
+        "一个能运行网页的浏览器：做出来的界面要在里面亲手拖一拖、放慢或逐帧看",
+        "技能本身不需要安装任何东西；它假定你用网页技术实现（样式表、指针事件、逐帧回调）",
+        "可选：一个带弹簧的动画库（如 Motion），要选能在改目标时带着速度走的那种"
+      ]
+    },
+    "highlight": "按 Apple 流体界面原则，把网页做成跟手、可打断的手感",
+    "caveat": "只讲网页平台的做法，原生 iOS / Android 的动效实现不在范围内",
+    "read_only": true
+  },
+  "overview": {
+    "lead": "这个技能把 Apple 在开发者大会上讲的界面与动效设计思路翻译成网页做法：让界面像实物一样即时响应、跟手、有惯性，并且随时能被打断。",
+    "what_it_does": [
+      {
+        "title": "先把延迟消灭掉",
+        "body": "按下那一刻就给反馈，拖动全程 1:1 跟手，输入路径上每一处多余的等待都算倒退。"
+      },
+      {
+        "title": "用弹簧代替写死的动画",
+        "body": "手势碰得到的东西都用弹簧：新输入只是改目标，运动连续不断；松手时把手指的速度交给弹簧。"
+      },
+      {
+        "title": "材质、反馈与排印",
+        "body": "半透明材质怎么分层、声音与触觉怎么同步、字距与行距怎么随字号变，都给了具体数值。"
+      },
+      {
+        "title": "照顾系统设置与八条设计基础",
+        "body": "回应「减少动效」等三个系统信号，并用 Apple 的八条原则和一套流程来推敲界面。"
+      }
+    ],
+    "how_it_works": [
+      "响应：按下即反馈，拖动全程 1:1 更新，审计每一处延迟",
+      "跟手：指针事件加捕获，记住抓取偏移，记录速度历史",
+      "可打断：过渡中不锁输入，永远从屏幕上的呈现值出发",
+      "弹簧：阻尼比定过冲、响应定快慢，有惯性才加回弹",
+      "交接：松手速度当弹簧初速，按惯性投影的落点吸附",
+      "收尾：路径对称、橡皮筋边界，材质与排印分层，照顾减少动效"
+    ],
+    "when_to_use": [
+      "做拖拽、滑动、抽屉、弹层这类手势驱动的网页界面",
+      "想要有物理感的弹簧动效：跟手、带惯性、中途能反向",
+      "做半透明材质与层次，或调玻璃上的文字、字距与行距",
+      "让界面回应「减少动效」「减少透明度」「高对比」这类系统设置"
+    ],
+    "not_for": [
+      "原生 iOS / Android 的动效实现：这里的知识都翻译成了网页做法，不覆盖平台的原生接口",
+      "海报、印刷这类不是界面的东西：它讲的是界面怎么响应、怎么动"
+    ],
+    "how_to_use": {
+      "inputs": [
+        {
+          "name": "界面需求",
+          "desc": "要做什么交互或界面：拖拽、抽屉、弹层、工具栏，越具体越好",
+          "required": true
+        },
+        {
+          "name": "技术栈与限制",
+          "desc": "用什么实现、有没有已在用的弹簧库，以及要照顾哪些系统设置",
+          "required": false
+        }
+      ],
+      "prompts": [
+        "按 Apple 流体界面的原则，做一个能拖拽回弹、中途可以反向的底部面板。",
+        "用这套原则检查我的弹层动画：为什么松手时会像撞墙一样停住？"
+      ],
+      "usage_note": "单独调用、不带任何请求时，它只回一句固定的「我准备好了」（原话见本页「原文引用」第一条）；把需求一起说清楚才会开始干活。"
+    },
+    "deps": "依赖：技能本身不需要安装任何东西；它假定你用网页技术实现（样式表、指针事件、逐帧回调），弹簧可以自己写，也可以选装 Motion 这类弹簧库；做出来的界面要在浏览器里亲手试。",
+    "quality_and_output": {
+      "deliverables": [
+        "能跟手、带惯性、随时可打断的交互动效代码",
+        "按阻尼比与响应两个参数调出来的弹簧，附 Apple 实际使用的几组数值",
+        "半透明材质的层次、玻璃上的文字处理、随字号变化的字距与行距",
+        "对减少动效、减少透明度、高对比三个系统设置的回应"
+      ],
+      "quality_levers": [
+        {
+          "factor": "动效是否从屏幕上的呈现值出发",
+          "impact": "从目标值出发一打断就跳；从呈现值出发并混合速度才没有「撞墙感」"
+        },
+        {
+          "factor": "松手时有没有把速度交给弹簧",
+          "impact": "交了，拖动与动画之间没有接缝；没交，松手那一下会突然变慢或停顿"
+        },
+        {
+          "factor": "弹簧参数选得对不对",
+          "impact": "默认临界阻尼、只在带惯性的手势上加回弹；乱加回弹会显得轻浮"
+        }
+      ]
+    },
+    "quotes": [
+      "I'm ready to help you build fluid, Apple-style interfaces on the web, my knowledge comes from Apple's WWDC design talks, translated for the web.",
+      "The through-line: an interface feels alive when motion starts from the current on-screen value, inherits the user's velocity, projects momentum forward, and can be grabbed and reversed at any instant.",
+      "Every animation must be interruptible and redirectable at any moment.",
+      "Think of animation as a conversation between you and the object, not something prescribed by the interface."
+    ]
+  },
+  "flow": {
+    "topology": "pipeline",
+    "mascot": "cat",
+    "nodes": [
+      {
+        "id": "respond",
+        "label": "先消灭延迟",
+        "kind": "filter",
+        "stage": "input",
+        "order": 0,
+        "lane": 0,
+        "rules_preview": [
+          "按下即反馈",
+          "全程 1:1 更新"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            28,
+            34
+          ],
+          "heading": "1. Response — kill latency"
+        }
+      },
+      {
+        "id": "track",
+        "label": "1:1 跟手",
+        "kind": "filter",
+        "stage": "process",
+        "order": 0,
+        "lane": 1,
+        "rules_preview": [
+          "记住抓取偏移",
+          "记录速度历史"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            44,
+            51
+          ],
+          "heading": "2. Direct manipulation — 1:1 tracking"
+        }
+      },
+      {
+        "id": "interrupt",
+        "label": "随时可打断",
+        "kind": "filter",
+        "stage": "process",
+        "order": 1,
+        "lane": 0,
+        "rules_preview": [
+          "从呈现值出发",
+          "过渡中不锁输入"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            61,
+            68
+          ],
+          "heading": "3. Interruptibility — the single most important principle"
+        }
+      },
+      {
+        "id": "spring",
+        "label": "用弹簧不用定时",
+        "kind": "filter",
+        "stage": "process",
+        "order": 1,
+        "lane": 1,
+        "rules_preview": [
+          "阻尼比定过冲",
+          "有惯性才加回弹"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            73,
+            86
+          ],
+          "heading": "4. Behavior over animation — use springs"
+        }
+      },
+      {
+        "id": "handoff",
+        "label": "速度交接与投影",
+        "kind": "filter",
+        "stage": "process",
+        "order": 2,
+        "lane": 0,
+        "rules_preview": [
+          "松手速度作初速",
+          "按投影落点吸附"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            108,
+            124
+          ],
+          "heading": "5. Velocity handoff — the seam between drag and animation"
+        }
+      },
+      {
+        "id": "space",
+        "label": "路径、边界与手势",
+        "kind": "filter",
+        "stage": "process",
+        "order": 2,
+        "lane": 1,
+        "rules_preview": [
+          "进出同一路径",
+          "橡皮筋边界",
+          "约 10px 才定方向"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            141,
+            146
+          ],
+          "heading": "7. Spatial consistency — symmetric paths, anchored origins"
+        }
+      },
+      {
+        "id": "material",
+        "label": "材质与多模态",
+        "kind": "filter",
+        "stage": "process",
+        "order": 3,
+        "lane": 0,
+        "rules_preview": [
+          "半透明层不抢焦点",
+          "浅色玻璃不叠浅色",
+          "反馈同帧触发"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            177,
+            182
+          ],
+          "heading": "12. Materials & depth — translucency conveys hierarchy"
+        }
+      },
+      {
+        "id": "access",
+        "label": "减少动效与排印",
+        "kind": "filter",
+        "stage": "process",
+        "order": 3,
+        "lane": 1,
+        "rules_preview": [
+          "三个系统信号",
+          "字距随字号变"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            205,
+            211
+          ],
+          "heading": "14. Reduced motion & accessibility"
+        }
+      },
+      {
+        "id": "found",
+        "label": "八条基础与流程",
+        "kind": "gate",
+        "stage": "output",
+        "order": 4,
+        "lane": 0,
+        "rules_preview": [
+          "八条原则当词汇",
+          "用原型试出来"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            245,
+            256
+          ],
+          "heading": "16. Design foundations — the eight principles"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "e1",
+        "from": "respond",
+        "to": "track",
+        "label": "延迟清掉"
+      },
+      {
+        "id": "e2",
+        "from": "track",
+        "to": "interrupt",
+        "label": "跟住手"
+      },
+      {
+        "id": "e3",
+        "from": "interrupt",
+        "to": "spring",
+        "label": "可打断"
+      },
+      {
+        "id": "e4",
+        "from": "spring",
+        "to": "handoff",
+        "label": "用弹簧"
+      },
+      {
+        "id": "e5",
+        "from": "handoff",
+        "to": "space",
+        "label": "交接速度"
+      },
+      {
+        "id": "e6",
+        "from": "space",
+        "to": "material",
+        "label": "路径对上"
+      },
+      {
+        "id": "e7",
+        "from": "material",
+        "to": "access",
+        "label": "分层清楚"
+      },
+      {
+        "id": "e8",
+        "from": "access",
+        "to": "found",
+        "label": "照顾到人"
+      }
+    ],
+    "scenarios": [
+      {
+        "id": "s_sheet",
+        "title": "底部面板：能拖、能弹、能反向",
+        "prompt": "按 Apple 流体界面的做法，做一个可以从底部拖出来的面板：跟手、松手有惯性、拖到头有阻力，中途能抓住反向。",
+        "context_files": [],
+        "outcome": "hit",
+        "action_tag": "出码",
+        "steps": [
+          {
+            "node": "respond",
+            "edge": null,
+            "action": "按下那一刻就给反馈",
+            "detail": "面板边缘的把手在指针按下的瞬间就高亮，不等抬起。"
+          },
+          {
+            "node": "track",
+            "edge": "e1",
+            "action": "1:1 跟手，记住抓取偏移",
+            "detail": "用指针事件加指针捕获，从抓到的位置起算，边拖边记下最近几帧的位置与时间。"
+          },
+          {
+            "node": "interrupt",
+            "edge": "e2",
+            "action": "回弹途中也能抓住",
+            "detail": "面板回弹时被再次抓住：不锁输入，读取屏幕上的呈现值，从那里继续跟手。"
+          },
+          {
+            "node": "spring",
+            "edge": "e3",
+            "action": "用阻尼 0.8、响应 0.3 的弹簧",
+            "detail": "抽屉与面板用的是 Apple 表里的那组数值；因为松手带着惯性，所以允许一点回弹。"
+          },
+          {
+            "node": "handoff",
+            "edge": "e4",
+            "action": "松手速度交给弹簧，按投影吸附",
+            "detail": "把手指的速度作为弹簧初速；用惯性投影算出会停在哪，吸附到最近的档位。"
+          },
+          {
+            "node": "space",
+            "edge": "e5",
+            "action": "越界有阻力，进出同一条路",
+            "detail": "拖过顶或底时用橡皮筋函数给渐进阻力；面板从底部来，也往底部收回。"
+          },
+          {
+            "node": "material",
+            "edge": "e6",
+            "action": "面板是半透明材质",
+            "detail": "面板用背景滤镜加半透明底，后面的内容从下面滚过；面板上的文字提高对比、字距微加。"
+          },
+          {
+            "node": "access",
+            "edge": "e7",
+            "action": "减少动效时直接落位",
+            "detail": "系统开了减少动效，松手后不做弹簧与滑动，改成短暂的淡入直接到档位。"
+          },
+          {
+            "node": "found",
+            "edge": "e8",
+            "action": "用原型试出来",
+            "detail": "做一个能玩的原型亲手拖一遍，放慢逐帧看松手那一下有没有接缝。"
+          }
+        ],
+        "output": {
+          "kind": "ui_preview",
+          "badge": "流体面板",
+          "summary": "跟手、带惯性、可反向的面板",
+          "before_label": "套用前",
+          "after_label": "套用后",
+          "before_title": "没套用这套原则的面板",
+          "before_desc": "按下半秒才高亮，松手停在半路，拖到头突然卡住，回弹途中点不动。",
+          "preview_states": [
+            {
+              "label": "拖动中",
+              "title": "跟手 · 有阻力",
+              "body": "面板粘着手指走，记住抓取点；拖出顶部越远越拖不动。"
+            },
+            {
+              "label": "松手后",
+              "title": "带惯性落位",
+              "body": "以手指的速度继续，按惯性投影落到最近的档位，带一点回弹后停稳。"
+            },
+            {
+              "label": "中途反向",
+              "title": "从呈现值接着走",
+              "body": "回弹途中再抓住，不跳、不撞墙，直接跟着手指往回走。"
+            }
+          ],
+          "highlights": [
+            "按下即反馈",
+            "松手速度不断",
+            "减少动效也有回应"
+          ]
+        }
+      },
+      {
+        "id": "s_modal",
+        "title": "弹层转场：别再先关完再打开",
+        "prompt": "我做的弹层动画很怪：关闭的时候点它没反应，只能等它关完再重新打开；从右边进来的面板却往下消失。按这套原则改一下。",
+        "context_files": [
+          "弹层与侧栏的现有组件代码"
+        ],
+        "outcome": "hit",
+        "action_tag": "改写",
+        "steps": [
+          {
+            "node": "respond",
+            "edge": null,
+            "action": "先查输入路径上的延迟",
+            "detail": "记下弹层上的防抖与过渡等待：正在过渡时交互被禁用，就是一处多余的等待。"
+          },
+          {
+            "node": "track",
+            "edge": "e1",
+            "action": "保留连续的跟踪",
+            "detail": "侧栏的拖动改用指针事件加指针捕获，让位置与速度有历史可查。"
+          },
+          {
+            "node": "interrupt",
+            "edge": "e2",
+            "action": "过渡中不锁输入",
+            "detail": "关闭途中再点或再抓，直接从屏幕上的呈现值往打开走。"
+          },
+          {
+            "node": "spring",
+            "edge": "e3",
+            "action": "弹层用临界阻尼的弹簧",
+            "detail": "菜单与弹层是「刚出现」的东西：阻尼 1.0、不回弹；侧栏松手才带一点惯性。"
+          },
+          {
+            "node": "handoff",
+            "edge": "e4",
+            "action": "侧栏松手按速度落位",
+            "detail": "把松手速度交给弹簧，按惯性投影决定停在开还是关。"
+          },
+          {
+            "node": "space",
+            "edge": "e5",
+            "action": "进来与出去走同一条路",
+            "detail": "从右边进来的面板往右边收回；弹层从触发它的按钮处长出来。"
+          },
+          {
+            "node": "material",
+            "edge": "e6",
+            "action": "弹层下面的页面压暗后推",
+            "detail": "模态弹层配压暗遮罩并把背景往后推；非阻塞的侧栏不加遮罩。"
+          },
+          {
+            "node": "access",
+            "edge": "e7",
+            "action": "三个系统设置各给替代做法",
+            "detail": "减少动效时改成淡入淡出；减少透明度时侧栏变实底；高对比时加边框。"
+          },
+          {
+            "node": "found",
+            "edge": "e8",
+            "action": "放慢逐帧再看一遍",
+            "detail": "改完放慢或逐帧播放，确认松手那一下没有撞墙感。"
+          }
+        ],
+        "output": {
+          "kind": "ui_preview",
+          "badge": "可打断转场",
+          "summary": "可反向、路径对称的弹层与侧栏",
+          "before_label": "改之前",
+          "after_label": "改之后",
+          "before_title": "关完才能再开",
+          "before_desc": "关闭动画播放时点不动，只能等；右侧面板往下消失，来去的路对不上。",
+          "preview_states": [
+            {
+              "label": "反向",
+              "title": "关到一半直接往回开",
+              "body": "从屏幕上的呈现值出发，速度接着走，没有停顿也没有跳变。"
+            },
+            {
+              "label": "路径",
+              "title": "右进右出",
+              "body": "面板从哪来回哪去；弹层从触发按钮处展开。"
+            },
+            {
+              "label": "系统设置",
+              "title": "减少动效时换成淡入",
+              "body": "不做滑动与弹簧，只保留短暂的透明度过渡。"
+            }
+          ],
+          "highlights": [
+            "过渡中可点",
+            "进出同一条路",
+            "松手速度不断"
+          ]
+        }
+      },
+      {
+        "id": "s_native",
+        "title": "用 SwiftUI 做原生 App 的面板",
+        "prompt": "帮我把这个底部面板用 SwiftUI 实现到原生 iPhone App 里，要同样的弹簧手感。",
+        "context_files": [
+          "Xcode 工程"
+        ],
+        "outcome": "miss",
+        "action_tag": "转介",
+        "reject_reason": "这个技能把自己的知识定位为「翻译给网页平台」：样式表、指针事件、逐帧回调，以及 Motion 这类网页弹簧库。用 SwiftUI 做原生实现时，这里的落地手法用不上；它不覆盖平台的原生接口，请直接去看 Apple 的 WWDC 设计讲座原文。",
+        "reject_short": "只讲网页做法，原生接口不覆盖",
+        "steps": [
+          {
+            "node": "respond",
+            "edge": null,
+            "action": "先判断要落在哪个平台",
+            "detail": "需求要的是原生实现，而这套原则的落地手法全部翻译给了网页平台。"
+          },
+          {
+            "node": "respond",
+            "edge": "__reject__",
+            "action": "说明范围并转介",
+            "detail": "原生接口不在它的范围内；Apple 讲座里的原则本身仍然适用，只是这里的代码做法不适用。",
+            "is_reject": true
+          }
+        ],
+        "output": {
+          "kind": "bypass",
+          "badge": "不覆盖",
+          "title": "原生实现不覆盖 · 请看 Apple 讲座原文"
+        }
+      }
+    ]
+  },
+  "catalog": [
+    {
+      "group_id": "start",
+      "group_title": "怎么开始",
+      "short_title": "开始",
+      "items": [
+        {
+          "id": "s1",
+          "code": "S1",
+          "title": "单独调用时只回一句固定的话",
+          "summary": "用户不带任何请求直接运行这个技能时，只回复那一句固定的英文话（意思是：已准备好帮你在网页上做 Apple 风格的流体界面，知识来自 Apple 的 WWDC 设计讲座并翻译给了网页）；否则就直接开始处理请求。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              8,
+              14
+            ],
+            "heading": "Initial Response"
+          }
+        },
+        {
+          "id": "s2",
+          "code": "S2",
+          "title": "知识来自 Apple 的设计讲座",
+          "summary": "主要来自 2018 年的《设计流体界面》（Designing Fluid Interfaces），提炼并翻译到网页平台：样式表、指针事件、逐帧回调，以及 Motion 这类弹簧库。",
+          "level": "advice",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              16,
+              16
+            ]
+          }
+        },
+        {
+          "id": "s3",
+          "code": "S3",
+          "title": "一条主线：动效从当前值出发",
+          "summary": "界面有生命感，是因为动效从屏幕上的当前值出发、继承用户的速度、把动量向前投影，并且随时能被抓住反向。弹簧天然可打断、感知速度，正是实现这一切的工具。",
+          "level": "advice",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              18,
+              18
+            ]
+          }
+        },
+        {
+          "id": "s3b",
+          "code": "S3b",
+          "title": "流体界面像物理世界一样",
+          "summary": "东西即时响应、连续运动、带惯性、在边界有阻力，并且运动中能改向。下面每一条都是为了让界面更接近这一点。",
+          "level": "advice",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              20,
+              24
+            ],
+            "heading": "The Core Idea"
+          }
+        },
+        {
+          "id": "s4",
+          "code": "S4",
+          "title": "设计服务于四类人的需要",
+          "summary": "安全与可预测、理解、成就、喜悦。下面每条规则都服务于其中之一。",
+          "level": "advice",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              26,
+              26
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "motion",
+      "group_title": "动效的核心",
+      "short_title": "动效核心",
+      "items": [
+        {
+          "id": "r1",
+          "code": "R1",
+          "title": "延迟一出现，「直接感」就断崖式下跌",
+          "summary": "响应是其余一切的地基：界面让人觉得「我直接在操作它」，靠的就是没有延迟。",
+          "level": "advice",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              28,
+              30
+            ],
+            "heading": "1. Response — kill latency"
+          }
+        },
+        {
+          "id": "r2",
+          "code": "R2",
+          "title": "按下就反馈，不等抬起",
+          "summary": "按钮被按下的瞬间就高亮；等点击或抬起再给反馈，会显得死气沉沉。",
+          "level": "required",
+          "do_dont": {
+            "dont": "等点击或抬起才高亮",
+            "do": "指针按下那一刻就给反馈"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              32,
+              32
+            ]
+          }
+        },
+        {
+          "id": "r3",
+          "code": "R3",
+          "title": "盯紧每一处延迟",
+          "summary": "审计防抖、人为定时器、过渡等待和约 300 毫秒的点击延迟；输入路径上不必要的东西都是倒退。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              33,
+              33
+            ]
+          }
+        },
+        {
+          "id": "r4",
+          "code": "R4",
+          "title": "反馈绝不只到手势结束才出现",
+          "summary": "反馈要在交互进行中持续给出：拖动、滑块、抽屉全程与指针 1:1 更新，绝不等到手势完成才开始动。",
+          "level": "redline",
+          "do_dont": {
+            "dont": "松手之后才播放反馈动画",
+            "do": "拖动全程跟着指针实时更新"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              34,
+              34
+            ]
+          }
+        },
+        {
+          "id": "r5",
+          "code": "R5",
+          "title": "拖动时元素粘在手指上，并尊重抓取偏移",
+          "summary": "从抓到的那个点起算；一抓就吸附到元素中心，会立刻破功。",
+          "level": "required",
+          "do_dont": {
+            "dont": "一抓住就跳到元素中心",
+            "do": "按抓取点算偏移，从那里跟手"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              44,
+              48
+            ],
+            "heading": "2. Direct manipulation — 1:1 tracking"
+          }
+        },
+        {
+          "id": "r6",
+          "code": "R6",
+          "title": "用指针捕获让跟踪不中断",
+          "summary": "用指针事件并调用指针捕获，指针移出元素边界时也继续跟踪。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              50,
+              50
+            ]
+          }
+        },
+        {
+          "id": "r7",
+          "code": "R7",
+          "title": "记录一小段速度与位置历史",
+          "summary": "记下最近几次指针移动事件的位置与时间，而不只是当前点——松手时要用速度。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              51,
+              51
+            ]
+          }
+        },
+        {
+          "id": "r8",
+          "code": "R8",
+          "title": "可打断是最重要的那一条原则",
+          "summary": "每个动画都要随时可打断、可改向：用户能抓住运动中的元素反向，不必等动画放完；正在关闭的弹层被再次抓住，应该跟着手指走，而不是先关完再打开。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              61,
+              65
+            ],
+            "heading": "3. Interruptibility — the single most important principle"
+          }
+        },
+        {
+          "id": "r9",
+          "code": "R9",
+          "title": "过渡期间绝不锁住输入",
+          "summary": "过渡或动画播放期间，界面照样接收输入。",
+          "level": "redline",
+          "do_dont": {
+            "dont": "动画播放时把交互禁用",
+            "do": "过渡中照样接收输入"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              67,
+              67
+            ]
+          }
+        },
+        {
+          "id": "r10",
+          "code": "R10",
+          "title": "永远从呈现值出发，绝不用目标值",
+          "summary": "打断时读取元素屏幕上实时的变换，从那里开始新动画；从逻辑值或目标值出发会看得见地跳一下。",
+          "level": "redline",
+          "do_dont": {
+            "dont": "从目标值启动新动画",
+            "do": "读屏幕上的呈现值，从它出发"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              68,
+              68
+            ]
+          }
+        },
+        {
+          "id": "r11",
+          "code": "R11",
+          "title": "手势驱动的动效别用样式表过渡与关键帧",
+          "summary": "它们没法中途被抓住并平滑反向；弹簧默认从当前值出发，正是打断需要的。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              69,
+              69
+            ]
+          }
+        },
+        {
+          "id": "r12",
+          "code": "R12",
+          "title": "反向时混合速度，不要硬切",
+          "summary": "直接换一段新动画会造成速度断续，像撞墙；选能在改目标时带着当前速度继续走的弹簧库（iOS 的加法动画在原生就是这么做的）。",
+          "level": "required",
+          "do_dont": {
+            "dont": "反向时直接换成一段新动画",
+            "do": "改目标时把当前速度带过去"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              70,
+              70
+            ]
+          }
+        },
+        {
+          "id": "r13",
+          "code": "R13",
+          "title": "二维运动拆成 X、Y 两个独立弹簧",
+          "summary": "单个弹簧作用在一段二维距离上，X 与 Y 速度不同时会不同步。",
+          "level": "advice",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              71,
+              71
+            ]
+          }
+        },
+        {
+          "id": "r14",
+          "code": "R14",
+          "title": "用户碰得到的东西都用弹簧",
+          "summary": "预设的固定时长动画回应不了新输入；弹簧可以——新输入只是改目标，运动保持连续。动效是你和对象之间的对话，不是界面规定好的表演。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              73,
+              77
+            ],
+            "heading": "4. Behavior over animation — use springs"
+          }
+        },
+        {
+          "id": "r15",
+          "code": "R15",
+          "title": "用阻尼比与响应两个参数思考",
+          "summary": "Apple 故意把质量、刚度、阻尼这组物理量换成两个设计师好用的参数。阻尼比控制过冲：1.0 为临界阻尼，没有回弹、平滑落定；小于 1.0 会过冲并振荡，越小越弹。响应是值到达目标要多快，单位是秒，越小越利落。它不是「时长」——弹簧没有固定时长，落定时间由参数自己涌现。",
+          "level": "advice",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              79,
+              82
+            ]
+          }
+        },
+        {
+          "id": "r16",
+          "code": "R16",
+          "title": "默认从临界阻尼开始，带惯性才加回弹",
+          "summary": "大多数界面动效用阻尼 1.0，优雅且不分散注意。只在手势本身带着惯性时（甩、抛、拖动后松手）才用约 0.8 的阻尼加回弹：刚淡入的菜单过冲感觉不对，被甩出去的卡片过冲才对。",
+          "level": "required",
+          "do_dont": {
+            "dont": "给刚淡入的菜单加回弹",
+            "do": "只给甩、抛、拖动松手加回弹"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              84,
+              86
+            ]
+          }
+        },
+        {
+          "id": "r17",
+          "code": "R17",
+          "title": "Apple 实际使用的三组数值",
+          "summary": "移动或重新定位（如画中画）：阻尼 1.0、响应 0.4；旋转：0.8 与 0.4；抽屉与面板：0.8 与 0.3。",
+          "level": "advice",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              88,
+              94
+            ]
+          }
+        },
+        {
+          "id": "r18",
+          "code": "R18",
+          "title": "对应到 Motion 弹簧库的参数",
+          "summary": "Motion 的 bounce 加 duration 的弹簧接口与 Apple 的阻尼比加响应很接近。稳妥的默认是到处用 bounce 为 0 的弹簧（Motion 的 damping 是物理系数，不是 Apple 的阻尼比）；回弹留给带惯性的物理交互。",
+          "level": "advice",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              96,
+              96
+            ]
+          }
+        },
+        {
+          "id": "r19",
+          "code": "R19",
+          "title": "速度交接：松手后按手指的精确速度继续",
+          "summary": "手势结束时动画必须以手指的精确速度继续，拖动与动画之间才看不到接缝；这是「流体」与「还行」最大的分水岭。把松手速度作为弹簧初速；有的弹簧接口要相对速度，就按剩余距离归一：手势速度除以（目标值减当前值）。例：元素在 50，目标 150（还差 100 像素），手指每秒 50 像素，初速就是 0.5。Motion 直接接收每秒像素的绝对速度，通常原样传入。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              108,
+              118
+            ],
+            "heading": "5. Velocity handoff — the seam between drag and animation"
+          }
+        },
+        {
+          "id": "r20",
+          "code": "R20",
+          "title": "惯性投影：按投影落点吸附，不按松手点",
+          "summary": "不要从松手的位置就近吸附。用速度投影出静止位置——和滚动减速完全一样——再吸附到离投影点最近的目标，甩起来才有「扔出去」的感觉。小输入换来大输出。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              120,
+              126
+            ],
+            "heading": "6. Momentum projection — animate to where the gesture is *going*"
+          }
+        },
+        {
+          "id": "r21",
+          "code": "R21",
+          "title": "用 Apple 的指数衰减投影函数",
+          "summary": "初速除以 1000，乘减速率，再除以（1 减减速率）；当前值加上它就是落点。减速率约 0.998 是普通滚动的手感，0.99 更利落。算出落点后吸附最近的目标，再把速度交接出去。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              128,
+              137
+            ]
+          }
+        },
+        {
+          "id": "r22",
+          "code": "R22",
+          "title": "别用物理教科书里的刹车距离公式",
+          "summary": "速度平方除以两倍减速度那个式子不是 Apple 实际发布的做法，要用上面的指数衰减形式；好的底部面板与轮播（Vaul、Embla）都是这个行为。",
+          "level": "required",
+          "do_dont": {
+            "dont": "用速度平方除以两倍减速度算落点",
+            "do": "用指数衰减的投影函数"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              139,
+              139
+            ]
+          }
+        },
+        {
+          "id": "r23",
+          "code": "R23",
+          "title": "进与出走同一条路径",
+          "summary": "从右边滑进来的面板必须往右边消失；右进下出让人觉得脱节、困惑。东西从哪里消失，就指望它从哪里出现。",
+          "level": "required",
+          "do_dont": {
+            "dont": "右进的面板往下消失",
+            "do": "从哪来回哪去"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              141,
+              145
+            ],
+            "heading": "7. Spatial consistency — symmetric paths, anchored origins"
+          }
+        },
+        {
+          "id": "r24",
+          "code": "R24",
+          "title": "把交互锚定在触发它的元素",
+          "summary": "菜单、气泡、面板应该从触发它的元素长出来——把变换原点设为触发元素，按钮与内容的空间关系一目了然。气泡从触发处缩放，而不是从自己的中心。",
+          "level": "advice",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              146,
+              146
+            ]
+          }
+        },
+        {
+          "id": "r25",
+          "code": "R25",
+          "title": "中间帧要指向结果",
+          "summary": "人会从轨迹预测终态，中间的动作要预告去向——控制中心的模块「朝着你的手指长大」。别只是盲目地插值到终点。",
+          "level": "advice",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              148,
+              150
+            ],
+            "heading": "8. Hint in the direction of the gesture"
+          }
+        },
+        {
+          "id": "r26",
+          "code": "R26",
+          "title": "橡皮筋边界：渐进阻力，不要硬停",
+          "summary": "在边界处越拖越沉，而不是猛地停住。硬停读作「卡死」，连续的阻力读作「有响应，只是没有更多了」。越拖出边界，阻尼越大。",
+          "level": "required",
+          "do_dont": {
+            "dont": "到边界猛地停住",
+            "do": "越界越拖越沉，松手弹回"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              152,
+              154
+            ],
+            "heading": "9. Rubber-banding — soft boundaries"
+          }
+        },
+        {
+          "id": "r27",
+          "code": "R27",
+          "title": "橡皮筋函数",
+          "summary": "越界的量乘以尺寸乘以常数，再除以尺寸加上常数乘以越界量的绝对值——越界越多，元素跟随得越少，真实的东西先减速再停。常数默认 0.55。",
+          "level": "advice",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              156,
+              160
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "detail",
+      "group_title": "手势细节与帧",
+      "short_title": "手势细节",
+      "items": [
+        {
+          "id": "d1",
+          "code": "D1",
+          "title": "点按：按下高亮，抬起提交",
+          "summary": "目标周围留约 10 像素的容差与点击内边距，并允许拖出去取消、再拖回来恢复。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              163,
+              165
+            ],
+            "heading": "10. Gesture design details (the \"feel\" checklist)"
+          }
+        },
+        {
+          "id": "d2",
+          "code": "D2",
+          "title": "拖动与滑动：先过一个小阈值",
+          "summary": "先有约 10 像素的移动，才认定方向，然后 1:1 跟踪。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              166,
+              166
+            ]
+          }
+        },
+        {
+          "id": "d3",
+          "code": "D3",
+          "title": "从一开始就并行识别所有可能的手势",
+          "summary": "意图明确后果断取消落选的。别用只报告最终状态的识别器（只报「向左滑」这类事件的东西）——它们丢掉了做反馈需要的连续跟踪。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              167,
+              167
+            ]
+          }
+        },
+        {
+          "id": "d4",
+          "code": "D4",
+          "title": "把区分手势的等待降到最低",
+          "summary": "双击检测不可避免地会推迟单击；只在确实有双击的地方付这个代价。",
+          "level": "advice",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              168,
+              168
+            ]
+          }
+        },
+        {
+          "id": "d5",
+          "code": "D5",
+          "title": "流畅不只是帧率，还看帧里有什么",
+          "summary": "对很快的运动，一点微妙的动态模糊或拉伸能表达速度，比生硬的锐利拖影更好读。",
+          "level": "advice",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              170,
+              174
+            ],
+            "heading": "11. Frame-level smoothness"
+          }
+        },
+        {
+          "id": "d6",
+          "code": "D6",
+          "title": "动画只改变换与透明度",
+          "summary": "逐帧回调是网页与显示器同步的时钟（Apple 用的是显示链接）。只改变换与透明度这类合成器友好的属性；will-change 这个渲染提示只在量到位移或掉帧之后才加，帧率与渲染性能的细节在同作者的另一个技能里。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              175,
+              175
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "material",
+      "group_title": "材质、反馈与排印",
+      "short_title": "材质排印",
+      "items": [
+        {
+          "id": "m1",
+          "code": "M1",
+          "title": "半透明材质是不抢焦点的功能层",
+          "summary": "网页上用背景滤镜来近似。导航栏、工具栏、面板做成半透明层（模糊加半透明底），内容从下面滚过，而不是占掉一条固定空间的不透明条。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              177,
+              181
+            ],
+            "heading": "12. Materials & depth — translucency conveys hierarchy"
+          }
+        },
+        {
+          "id": "m2",
+          "code": "M2",
+          "title": "材质的重量编码层次",
+          "summary": "更深更重的材质分隔结构性区域（侧栏），更轻的材质把注意引到可交互的元素上（按钮）。",
+          "level": "advice",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              182,
+              182
+            ]
+          }
+        },
+        {
+          "id": "m3",
+          "code": "M3",
+          "title": "绝不把浅色半透明面叠在另一个上",
+          "summary": "可读性会崩溃。",
+          "level": "redline",
+          "do_dont": {
+            "dont": "浅色玻璃上再叠一层浅色玻璃",
+            "do": "浅色材质只放在深色或实底上"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              182,
+              182
+            ]
+          }
+        },
+        {
+          "id": "m4",
+          "code": "M4",
+          "title": "越大的面越要显得厚",
+          "summary": "比小卡片更强的模糊加更深的阴影。可以考虑随环境变化的阴影：压在繁杂文字上更重以便分隔，压在素净背景上更轻。",
+          "level": "advice",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              183,
+              183
+            ]
+          }
+        },
+        {
+          "id": "m5",
+          "code": "M5",
+          "title": "聚焦用压暗，保持流动用分隔",
+          "summary": "模态任务给表面配一层压暗的遮罩，并把背景往后推、往下压。并行的非阻塞面板只用半透明与错位，不加遮罩，流程不断。层叠的面板对每一层父级逐级压暗、往后推。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              184,
+              184
+            ]
+          }
+        },
+        {
+          "id": "m6",
+          "code": "M6",
+          "title": "玻璃上的文字要可读",
+          "summary": "在模糊或半透明表面上别用扁平的灰色文字——用更高对比、略重的字重，字距微加。颜色放在实底那一层，不要放在半透明的前景上。",
+          "level": "required",
+          "do_dont": {
+            "dont": "在毛玻璃上放灰色小字",
+            "do": "提高对比与字重，字距微加"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              185,
+              185
+            ]
+          }
+        },
+        {
+          "id": "m7",
+          "code": "M7",
+          "title": "滚动边缘效果，不要硬分隔线",
+          "summary": "吸顶页头下方不画一条细线，而是在内容与浮层相接处淡出一小段模糊或渐变遮罩——只在浮层确实压住内容的地方。",
+          "level": "advice",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              186,
+              186
+            ]
+          }
+        },
+        {
+          "id": "m8",
+          "code": "M8",
+          "title": "让材质成形，而不是只淡入",
+          "summary": "玻璃或模糊表面进出时一起动模糊半径与缩放，让它像真的材质到了，而不是单纯的透明度变化。",
+          "level": "advice",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              187,
+              187
+            ]
+          }
+        },
+        {
+          "id": "m9",
+          "code": "M9",
+          "title": "多模态反馈三原则：因果、和谐、效用",
+          "summary": "因果：必须看得出是什么引起了反馈，在真正的因果事件上触发（开关翻转、项目吸附归位），并让它的性格与动作的物理感匹配。和谐：视觉、声音、触觉必须在同一帧触发，彼此有延迟会毁掉幻觉，别让样式表过渡落后于声音或触觉。效用：只在值得的地方加（成功、出错、提交、吸附）；过度反馈会让人对一切反馈麻木。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              197,
+              203
+            ],
+            "heading": "13. Multimodal feedback — motion + sound + haptics"
+          }
+        },
+        {
+          "id": "m10",
+          "code": "M10",
+          "title": "减少动效不等于没有反馈",
+          "summary": "它意味着一个更温和、不刺激前庭的等价物。响应三个彼此独立的系统信号，并把它们做进组件。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              205,
+              207
+            ],
+            "heading": "14. Reduced motion & accessibility"
+          }
+        },
+        {
+          "id": "m11",
+          "code": "M11",
+          "title": "三个系统信号各有替代做法",
+          "summary": "减少动效：把滑动、弹簧、视差换成短暂的透明度交叉淡入或静态过渡，去掉弹性与过冲，保留帮助理解的透明度与颜色变化。减少透明度：半透明面变得更实，提高背景不透明度、去掉模糊。高对比：接近实底的背景，加一条明确的对比边框。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              209,
+              211
+            ]
+          }
+        },
+        {
+          "id": "m12",
+          "code": "M12",
+          "title": "还要避开的几样",
+          "summary": "满屏移动的背景；慢速的循环摆动（约 0.2 赫兹，5 秒一个周期）；突然的明暗跳变（深浅主题切换要缓动）。大的移动物体移动时半透明；大块表面在大范围重新定位时先淡出、落定后再淡入。",
+          "level": "advice",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              213,
+              213
+            ]
+          }
+        },
+        {
+          "id": "m13",
+          "code": "M13",
+          "title": "字距随字号变，绝不一个值用到底",
+          "summary": "大号展示文字要负字距（字越大越显得散），小字要略正的字距才好读。固定的字距总有一处是错的。标题收紧，正文接近 0。",
+          "level": "redline",
+          "do_dont": {
+            "dont": "全站一个字距值",
+            "do": "标题收紧，正文接近 0"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              224,
+              228
+            ],
+            "heading": "15. Typography — optical sizing, tracking, leading"
+          }
+        },
+        {
+          "id": "m14",
+          "code": "M14",
+          "title": "行距与字号反向变化",
+          "summary": "大标题紧，正文松。上下伸部很长的文字系统要加行距；信息密集的界面要收紧。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              229,
+              229
+            ]
+          }
+        },
+        {
+          "id": "m15",
+          "code": "M15",
+          "title": "层次由字重、字号、行距一起决定，并尊重用户的文字大小",
+          "summary": "不要只靠字号。用字重强调——增加存在感而不占更多空间。布局要随文字缩放：间距用相对单位，不用固定像素，字大了布局不会坏。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              230,
+              231
+            ]
+          }
+        },
+        {
+          "id": "m16",
+          "code": "M16",
+          "title": "默认用平台的系统字体",
+          "summary": "它已经自带光学尺寸、字距表与可读性调校；有理由才换成自定义字体。",
+          "level": "advice",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              232,
+              232
+            ]
+          }
+        },
+        {
+          "id": "m17",
+          "code": "M17",
+          "title": "示例：展示级标题的排印",
+          "summary": "正文用系统字体、舒适的 1.5 倍行高；展示级标题字号随视口从 2 到 4 倍字号单位，行高 1.05，字距随字号变为负值，光学尺寸自动。",
+          "level": "advice",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              234,
+              242
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "foundation",
+      "group_title": "八条设计基础与流程",
+      "short_title": "设计基础",
+      "items": [
+        {
+          "id": "f0",
+          "code": "F0",
+          "title": "用八条原则的名字来推敲",
+          "summary": "上面的动效与手艺都服务于 Apple 的八条设计原则（来自 WWDC 2026 的《杰出设计的原则》）。把它们当作你推理时用的词汇。",
+          "level": "advice",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              245,
+              247
+            ],
+            "heading": "16. Design foundations — the eight principles"
+          }
+        },
+        {
+          "id": "f1",
+          "code": "F1",
+          "title": "目的",
+          "summary": "有意图地做，决定不做什么。每个功能都在花用户的时间、注意力和信任——只花在值得的地方。",
+          "level": "advice",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              249,
+              249
+            ]
+          }
+        },
+        {
+          "id": "f2",
+          "code": "F2",
+          "title": "能动性",
+          "summary": "让人保持控制：给选择，不逼着走一条路。并以宽容兜底——失误容易撤销；确认对话框只留给真正破坏性、不可逆的操作，少用，用多了人们会习惯性点过去。",
+          "level": "advice",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              250,
+              250
+            ]
+          }
+        },
+        {
+          "id": "f3",
+          "code": "F3",
+          "title": "责任",
+          "summary": "为用户的利益行动。隐私：在对的时机、只问需要的、透明地问。安全：预判误用与伤害，尤其有 AI 参与时（懂过敏原的菜谱应用不能推荐有害食材）；加预览、确认、免责声明；风险大于价值的功能就砍掉。",
+          "level": "advice",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              251,
+              251
+            ]
+          }
+        },
+        {
+          "id": "f4",
+          "code": "F4",
+          "title": "熟悉",
+          "summary": "建立在人们已知的东西上。隐喻既不太具象也不太抽象（垃圾桶代表删除），并尊重它们的物理。保持一致：看起来一样的必须行为一样、位置一样，人们才能预测下一步。只有在能证明更好时才打破熟悉的模式——然后去测试，别假设。",
+          "level": "advice",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              252,
+              252
+            ]
+          }
+        },
+        {
+          "id": "f5",
+          "code": "F5",
+          "title": "灵活",
+          "summary": "为不同的情境、设备和各种能力设计。适应平台（手机是快速的触摸，桌面是精确指针下的深度工作流）与情境。包容地设计：年龄、语言、专业程度、无障碍。没有一种布局适合所有人时，让人自己调整——重排控件、隐藏不用的。",
+          "level": "advice",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              253,
+              253
+            ]
+          }
+        },
+        {
+          "id": "f6",
+          "code": "F6",
+          "title": "简单——不是极简",
+          "summary": "去掉不必要的，让核心目的发亮；把所有东西埋在一处看起来极简，但并不简单。要简洁（平实的语言、不堆术语、更少的步骤）且清楚（用层次——顺序、间距、对比——让最重要的最显眼）。每个元素都挣得它的位置；有时加上下文反而更简单（显示剩余时间的视频进度条）。先给常见路径，高级选项放深一层。",
+          "level": "advice",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              254,
+              254
+            ]
+          }
+        },
+        {
+          "id": "f7",
+          "code": "F7",
+          "title": "匠心",
+          "summary": "对细节不妥协的注重建立信任：漂亮的排印、随深浅适配的颜色、清晰的图标、即时自然的响应式动画。没有什么是随机的——每个间距、时间与对齐值都是你能辩护的选择。抖动的滚动、错位的图标、一旋转就坏的布局读作粗心。匠心需要迭代与长期：随功能与硬件演进设计。",
+          "level": "advice",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              255,
+              255
+            ]
+          }
+        },
+        {
+          "id": "f8",
+          "code": "F8",
+          "title": "喜悦",
+          "summary": "是把前七条做对的结果，不是贴上去的彩带。决定你想让人感到什么（平静、自信、兴奋），并在每个决定里强化它。",
+          "level": "advice",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              256,
+              256
+            ]
+          }
+        },
+        {
+          "id": "f9",
+          "code": "F9",
+          "title": "反馈有四种",
+          "summary": "状态、完成、警告、错误。确认有意义的操作，暴露进行中的状态，出问题前先警告，就地校验（不要等到提交）。",
+          "level": "advice",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              258,
+              260
+            ]
+          }
+        },
+        {
+          "id": "f10",
+          "code": "F10",
+          "title": "绝不把用户困住",
+          "summary": "每个屏幕都应回答：我在哪？我能去哪？那里有什么？我怎么出去？",
+          "level": "redline",
+          "do_dont": {
+            "dont": "做一个没有出口的全屏层",
+            "do": "每个屏幕都给出明确的离开方式"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              261,
+              261
+            ]
+          }
+        },
+        {
+          "id": "f11",
+          "code": "F11",
+          "title": "分组与映射",
+          "summary": "靠近暗示关系。把控件放在它影响的东西旁边，控件的排布要映射它们所改变的东西。需要一个标签来解释某个控件，说明映射很弱。",
+          "level": "advice",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              262,
+              262
+            ]
+          }
+        },
+        {
+          "id": "f12",
+          "code": "F12",
+          "title": "直接、具体的标签胜过安全的泛称",
+          "summary": "按内容给导航项命名（「进度」「资料库」），不用含糊的伞形词（「主页」）。具体性带来可预测性。",
+          "level": "advice",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              263,
+              263
+            ]
+          }
+        },
+        {
+          "id": "f13",
+          "code": "F13",
+          "title": "用可交互的原型来设计",
+          "summary": "一个能玩的演示顶得上一百万张静态设计。你靠做出来、玩它来发现界面；能跑的原型也立下一条具体的标准，防止平庸的最终实现。",
+          "level": "advice",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              265,
+              267
+            ],
+            "heading": "17. Process"
+          }
+        },
+        {
+          "id": "f14",
+          "code": "F14",
+          "title": "交互与视觉一起设计",
+          "summary": "你不该分得出一个在哪里结束、另一个在哪里开始。动效不是画完像素之后再加上的一层。",
+          "level": "advice",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              268,
+              268
+            ]
+          }
+        },
+        {
+          "id": "f15",
+          "code": "F15",
+          "title": "在真实情境里找真人测",
+          "summary": "并用新鲜的眼光审视动效——放慢或逐帧播放，抓出全速下看不见的问题。",
+          "level": "advice",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              269,
+              269
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "quick",
+      "group_title": "速查表",
+      "short_title": "速查",
+      "items": [
+        {
+          "id": "q1",
+          "code": "Q1",
+          "title": "默认界面弹簧与惯性弹簧",
+          "summary": "默认：临界阻尼、无过冲，阻尼 1.0、响应 0.3 到 0.4。惯性或甩动：欠阻尼、轻微回弹，阻尼约 0.8、响应 0.3 到 0.4。",
+          "level": "advice",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              271,
+              276
+            ],
+            "heading": "Quick Reference"
+          }
+        },
+        {
+          "id": "q2",
+          "code": "Q2",
+          "title": "反向还是提交：松手时按投影落点决定",
+          "summary": "吸附到离投影落点最近的点；干净地打断靠从呈现值出发；避免反向撞墙靠改目标时带着速度走。",
+          "level": "advice",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              277,
+              281
+            ]
+          }
+        },
+        {
+          "id": "q3",
+          "code": "Q3",
+          "title": "速查表其余各行",
+          "summary": "1:1 拖动：指针事件加捕获，尊重抓取偏移。反馈：按下即给、贯穿全程。边界：橡皮筋，不硬停。半透明浮层：背景滤镜层，内容从下面滚过。排印：字距随字号变，不固定。减少动效：交叉淡入，不滑动不用弹簧。",
+          "level": "advice",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              282,
+              287
+            ]
+          }
+        },
+        {
+          "id": "q4",
+          "code": "Q4",
+          "title": "前后对比示例与更多文档",
+          "summary": "放在技能作者的网站上（链接在原文末尾），不随技能文件分发。",
+          "level": "advice",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              289,
+              292
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "glossary": [
+    {
+      "term": "弹簧",
+      "plain": "一种物理式的动画：你只给它目标位置，它像被弹簧拉着一样连续地过去，中途改目标也不会断。"
+    },
+    {
+      "term": "阻尼比",
+      "plain": "弹簧的两个参数之一，控制过冲：1.0 刚好不越过目标，越小越过越多、回弹越明显。"
+    },
+    {
+      "term": "临界阻尼",
+      "plain": "阻尼比等于 1.0 的状态：刚好不过冲、不来回振荡，平滑地落到目标。"
+    },
+    {
+      "term": "过冲",
+      "plain": "运动越过目标再折回来的那段幅度，也就是平时说的「回弹」。"
+    },
+    {
+      "term": "可打断",
+      "plain": "动画放到一半也能被新输入接管：抓住它、反向都行，不必等它放完。"
+    },
+    {
+      "term": "呈现值",
+      "plain": "元素此刻在屏幕上实际显示的位置或大小，也就是你眼睛看到的那个值，而不是它要去的终点。"
+    },
+    {
+      "term": "速度交接",
+      "plain": "松手时把手指当时的速度原样交给接手的动画，拖动与动画之间才看不出接缝。"
+    },
+    {
+      "term": "惯性投影",
+      "plain": "按松手时的速度推算元素会滑到哪里停下，再以那个落点为准决定去哪个档位。"
+    },
+    {
+      "term": "橡皮筋边界",
+      "plain": "拖过边界时不硬停，而是越拉越沉、只跟着走一点点，像拉一根橡皮筋。"
+    },
+    {
+      "term": "指针事件",
+      "plain": "浏览器统一描述鼠标、触摸与触控笔输入的一组事件，按下、移动、抬起都能拿到。"
+    },
+    {
+      "term": "减少动效",
+      "plain": "系统里「减少动态效果」这类无障碍设置：开了之后用淡入淡出或静态过渡代替滑动与弹簧。"
+    },
+    {
+      "term": "背景滤镜",
+      "plain": "给一层半透明元素加上它背后内容的模糊与提亮，网页上用它模拟毛玻璃材质。"
+    },
+    {
+      "term": "字距",
+      "plain": "字母或字之间的间距；字号越大越要收紧，小字则略微放松才好读。"
+    },
+    {
+      "term": "行距",
+      "plain": "相邻两行文字之间的距离，与字号反向变化：大标题紧，正文松。"
+    }
+  ],
+  "env_toggles": [],
+  "disclosure": {
+    "live_case_status": "optional_attached",
+    "simulated_capabilities": [],
+    "omitted_interactive_demos": [
+      {
+        "item": "声音与触觉反馈的实际接入",
+        "where_documented": "规则册「材质、反馈与排印」组的多模态反馈三原则"
+      },
+      {
+        "item": "八条设计基础各自展开的例子",
+        "where_documented": "规则册「八条设计基础与流程」组逐条收录"
+      },
+      {
+        "item": "二维运动拆成两个弹簧、中间帧指向结果",
+        "where_documented": "规则册「动效的核心」组"
+      },
+      {
+        "item": "同作者的动画性能技能（帧率与渲染性能的细节）",
+        "where_documented": "另一个技能，不在本页范围内；本页只在规则册「手势细节与帧」组提到它"
+      },
+      {
+        "item": "技能末尾链接的前后对比示例与文档",
+        "where_documented": "作者网站上的技能页，不随技能文件分发，本页未收录"
+      }
+    ],
+    "imported_from": {
+      "source": "design",
+      "skill_id": "emilkowalski-skills-apple-design",
+      "group": "mobile",
+      "note": "本页原文条由目标技能目录的 SKILL.md 渲染而来（用于展示而非行级溯源）；design 的 skills.sh 缓存（抓取于 2026-12-08）未用于原文条。flow/catalog 依据目标目录的文件整理。"
+    }
+  },
+  "audit": {
+    "files": [
+      {
+        "path": "SKILL.md",
+        "role": "entry",
+        "bytes": 22911,
+        "tokens": 5690,
+        "line_count": 292
+      }
+    ]
+  },
+  "related": [
+    {
+      "id": "emilkowalski/skills",
+      "name": "上游仓库 emilkowalski/skills",
+      "href": "https://github.com/emilkowalski/skills",
+      "note": "本页依据它默认分支 2026-12-16 的版本（提交 2f93ed7588）"
+    },
+    {
+      "id": "animation-performance",
+      "name": "动画性能技能（同仓库）",
+      "note": "技能在「帧级流畅」一节指向它：掉帧与渲染提示的细节在那里"
+    },
+    {
+      "id": "emilkowalski/skills@animate",
+      "name": "animate · 网页动效（同作者）",
+      "note": "同一仓库的姐妹技能，讲网页动效的做法与配方"
+    }
+  ],
+  "forks": [],
+  "design_guide": {
+    "lead": "把 Apple 流体界面原则译成网页：弹簧、速度交接、可打断、橡皮筋逐条落地",
+    "how_it_works": [
+      "响应优先：在指针按下（pointer-down）而非抬起时就给出反馈，按钮按下瞬间高亮；审计输入路径上的每一处延迟（人工 debounce、定时器、过渡等待、~300ms 点击延迟）；反馈贯穿交互全程 1:1，而不是手势结束才动。",
+      "直接操纵且可打断：Pointer Events + setPointerCapture 做 1:1 跟踪并尊重抓取偏移（不吸附到元素中心）；任何动画都能随时抓住并反向——永远从屏幕上的当前值出发，反向时混合速度而不是硬切（避免速度断崖）；2D 运动拆成独立的 X/Y 弹簧。",
+      "弹簧与速度交接：手势能碰到的东西都用弹簧（阻尼比控制过冲：默认 1.0 临界阻尼，手势自带动量时才用 ~0.8；response 控制快慢，弹簧没有固定时长）；松手把指针速度作为弹簧初速交接，落点不就近吸附而是按 Apple 投影函数 current + (v/1000)·d/(1−d)（d≈0.998）选最近的吸附点。",
+      "边界与手势细节：边界用渐进阻力的橡皮筋而不是硬停；进出走同一路径、交互锚定触发源；~10px 阈值区分手势意图、从第一帧起并行识别并在意图明确后取消输者；只动 transform/opacity，rAF 是网页的显示同步时钟。",
+      "材质与无障碍：backdrop-filter 半透明浮层让内容从下方滚过，材质重量编码层次（大面板更强 blur 与更深阴影），玻璃上文字提高对比与字重；动效尊重三个系统信号——prefers-reduced-motion（交叉淡入/静态过渡、去过冲）、prefers-reduced-transparency（变实底）、prefers-contrast: more（近实底加边框）；排版按字号定字距与行高，默认用系统字体。"
+    ],
+    "deps": "依赖：无（纯指导型技能；网页实现用 CSS + Pointer Events + requestAnimationFrame 即可，可选用 Motion/Framer Motion 等弹簧库）",
+    "when_to_use": [
+      "界面在 Apple 平台上显得「不像原生」",
+      "需要 macOS / iOS 双端一致"
+    ],
+    "not_for": [
+      "不含交互动效的静态产出（印刷稿、纯图片、无手势的纯品牌视觉页）——技能的全部手段都服务于可触摸、可打断的界面手感",
+      "原生 iOS/Android 平台的动效实现——技能定位是「translated for the web」，面向 CSS、Pointer Events 与 requestAnimationFrame 的网页实现，不覆盖 UIKit/Compose 的原生 API"
+    ],
+    "quotes": [
+      "The through-line: an interface feels alive when motion starts from the current on-screen value, inherits the user's velocity, projects momentum forward, and can be grabbed and reversed at any instant.",
+      "Every animation must be interruptible and redirectable at any moment."
+    ]
+  },
+  "doc": {
+    "title": "apple-design",
+    "description": "Apple's approach to interface design and fluid, physical motion, translated for the web. Use when building or reviewing gesture-driven UI, spring animations, drag/swipe/sheet interactions, momentum and interruptible transitions, translucent materials and depth, typography (optical sizing, tracking, leading), reduced-motion, or the design foundations (feedback, spatial consistency, restraint) behind Apple-style interfaces.",
+    "fetched_at": "",
+    "html": "<h1>Apple Design</h1>\n<h2>Initial Response</h2>\n<p>If the user runs this skill on its own, with no request attached, reply only with:</p>\n<blockquote>\n<p>I&#39;m ready to help you build fluid, Apple-style interfaces on the web, my knowledge comes from Apple&#39;s WWDC design talks, translated for the web.</p>\n</blockquote>\n<p>Otherwise, start on the request.</p>\n<p>How Apple builds interfaces that stop feeling like a computer and start feeling like an extension of you. This knowledge comes from Apple&#39;s WWDC design talks — chiefly <em>Designing Fluid Interfaces</em> (WWDC 2018) — distilled and translated into the web platform (CSS, Pointer Events, <code>requestAnimationFrame</code>, spring libraries like Motion/Framer Motion).</p>\n<p>The through-line: <strong>an interface feels alive when motion starts from the current on-screen value, inherits the user&#39;s velocity, projects momentum forward, and can be grabbed and reversed at any instant.</strong> Springs are the tool that makes all of this natural, because they are inherently interruptible and velocity-aware.</p>\n<h2>The Core Idea</h2>\n<blockquote>\n<p>&quot;When we align the interface to the way we think and move, something magical happens — it stops feeling like a computer and starts feeling like a seamless extension of us.&quot;</p>\n</blockquote>\n<p>An interface is fluid when it behaves like the physical world: things respond instantly, move continuously, carry momentum, resist at boundaries, and can be redirected mid-motion. Everything below is a way to get closer to that.</p>\n<p>Apple frames design as serving four human needs: <strong>safety/predictability, understanding, achievement, and joy.</strong> Every rule here serves one of them.</p>\n<h2>1. Response — kill latency</h2>\n<p>The moment lag appears, the feeling of directness &quot;falls off a cliff.&quot; Response is the foundation everything else is built on.</p>\n<ul>\n<li><strong>Respond on pointer-down, not on release.</strong> Highlight a button the instant it&#39;s pressed. Waiting for <code>click</code>/touch-up to show feedback feels dead.</li>\n<li><strong>Be vigilant about every latency.</strong> Audit debounces, artificial timers, transition waits, and the ~300ms tap delay. Anything on the input path that isn&#39;t essential is a regression.</li>\n<li><strong>Feedback must be continuous <em>during</em> the interaction, not just at the end.</strong> For a drag, slider, or drawer, update the UI 1:1 with the pointer the whole way through — never animate only when the gesture completes.</li>\n</ul>\n<pre><code class=\"language-css\">/* Feedback lives on the press, and it&#39;s instant */\n.button:active {\n  transform: scale(0.97);\n  transition: transform 100ms ease-out;\n}</code></pre>\n<h2>2. Direct manipulation — 1:1 tracking</h2>\n<blockquote>\n<p>&quot;Touch and content should move together.&quot;</p>\n</blockquote>\n<p>When the user drags something, it must stay glued to the finger — and respect the offset from <em>where they grabbed it</em>. Snapping to the element&#39;s center on grab breaks the illusion immediately.</p>\n<ul>\n<li>Use Pointer Events with <code>setPointerCapture</code> so tracking continues even when the pointer leaves the element&#39;s bounds.</li>\n<li>Track a short <strong>velocity/position history</strong> (last few <code>pointermove</code> events), not just the current point — you&#39;ll need velocity at release.</li>\n</ul>\n<pre><code class=\"language-js\">el.addEventListener(&#39;pointerdown&#39;, (e) =&gt; {\n  el.setPointerCapture(e.pointerId);\n  const grabOffset = e.clientY - el.getBoundingClientRect().top; // respect where they grabbed\n  // ...track position + timestamp history for velocity\n});</code></pre>\n<h2>3. Interruptibility — the single most important principle</h2>\n<blockquote>\n<p>&quot;The thought and the gesture happen in parallel.&quot;</p>\n</blockquote>\n<p>Every animation must be interruptible and redirectable at any moment. A user must be able to grab a moving element mid-flight and reverse it without waiting for the animation to finish. A closing modal the user grabs again should follow the finger — not finish closing first, then reopen.</p>\n<ul>\n<li><strong>Never lock out input during a transition.</strong></li>\n<li><strong>Always animate from the <em>presentation</em> (current) value, never the target value.</strong> On interrupt, read the element&#39;s live on-screen transform and start the new animation from there. Starting from the logical/target value causes a visible jump.</li>\n<li><strong>Avoid CSS transitions and <code>@keyframes</code> for anything gesture-driven</strong> — they can&#39;t be smoothly grabbed and reversed mid-flight. Springs animate from the current value by default, which is exactly what interruption needs.</li>\n<li><strong>When a gesture reverses, blend velocity — don&#39;t hard-cut it.</strong> Replacing one animation with another at a reversal creates a velocity discontinuity, a &quot;brick wall.&quot; Spring libraries that carry velocity through a re-target avoid it. (This is what iOS&#39;s <em>additive animations</em> do natively; on the web, choose a spring library that re-targets from the current velocity.)</li>\n<li><strong>Decompose 2D motion into independent X and Y springs.</strong> A single spring on a 2D distance desyncs when X and Y have different velocities.</li>\n</ul>\n<h2>4. Behavior over animation — use springs</h2>\n<blockquote>\n<p>&quot;Think of animation as a conversation between you and the object, not something prescribed by the interface.&quot;</p>\n</blockquote>\n<p>A pre-scripted, fixed-duration animation can&#39;t respond to new input. A spring can — new input just changes the target, and the motion stays continuous. Reach for springs for anything a user can touch.</p>\n<p>Apple deliberately replaced the physics triplet (mass/stiffness/damping) with two designer-friendly parameters. Think in these:</p>\n<ul>\n<li><strong>Damping ratio</strong> — controls overshoot. <code>1.0</code> = critically damped, no bounce, smooth settle. <code>&lt; 1.0</code> = overshoots and oscillates. Lower = bouncier.</li>\n<li><strong>Response</strong> — how quickly the value reaches the target, in seconds. Lower = snappier. <strong>This is not &quot;duration&quot;</strong> — a spring has no fixed duration; its settle time emerges from the parameters.</li>\n</ul>\n<p><strong>Defaults:</strong></p>\n<ul>\n<li>Start most UI at <strong>damping <code>1.0</code></strong> (critically damped) — graceful and non-distracting.</li>\n<li>Add bounce (<strong>damping ~<code>0.8</code></strong>) <strong>only when the gesture itself carried momentum</strong> (a flick, a throw, a drag release). Overshoot on a menu that just faded in feels wrong; overshoot on a card you flicked feels right.</li>\n</ul>\n<p><strong>Concrete values Apple ships:</strong></p>\n<table>\n<thead>\n<tr>\n<th>Interaction</th>\n<th>Damping</th>\n<th>Response</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Move / reposition (e.g. PiP)</td>\n<td><code>1.0</code></td>\n<td><code>0.4</code></td>\n</tr>\n<tr>\n<td>Rotation</td>\n<td><code>0.8</code></td>\n<td><code>0.4</code></td>\n</tr>\n<tr>\n<td>Drawer / sheet</td>\n<td><code>0.8</code></td>\n<td><code>0.3</code></td>\n</tr>\n</tbody>\n</table>\n<p><strong>Web mapping (Motion / Framer Motion):</strong> the <code>bounce</code> + <code>duration</code> spring API maps closely to Apple&#39;s damping + response. A safe house style is <code>bounce: 0</code> springs everywhere by default (Motion&#39;s <code>damping</code> is a physics coefficient, not Apple&#39;s damping ratio); reserve bounce for momentum-driven, physical interactions.</p>\n<pre><code class=\"language-js\">import { animate } from &#39;motion&#39;;\n\n// Critically damped default (no overshoot)\nanimate(el, { y: 0 }, { type: &#39;spring&#39;, bounce: 0, duration: 0.4 });\n\n// Momentum interaction — a little bounce, only because a flick preceded it\nanimate(el, { y: target }, { type: &#39;spring&#39;, bounce: 0.2, duration: 0.4 });</code></pre>\n<h2>5. Velocity handoff — the seam between drag and animation</h2>\n<p>When a gesture ends, the animation must <strong>continue at the finger&#39;s exact velocity</strong>, so there&#39;s no visible seam between dragging and animating. This is the detail that most separates &quot;fluid&quot; from &quot;fine.&quot;</p>\n<p>Pass the pointer&#39;s release velocity as the spring&#39;s initial velocity. Some spring APIs want <strong>relative</strong> velocity — normalize it by the remaining distance to the target:</p>\n<pre><code>relativeVelocity = gestureVelocity / (targetValue − currentValue)</code></pre>\n<p>Example: element at <code>y=50</code>, target <code>y=150</code> (100px to go), finger moving 50px/s → initial spring velocity = <code>50 / 100 = 0.5</code>. Framer Motion / Motion take absolute px/s velocity directly (<code>velocity</code> option), so you usually hand it the raw value.</p>\n<h2>6. Momentum projection — animate to where the gesture is <em>going</em></h2>\n<blockquote>\n<p>&quot;Take a small input and make a big output.&quot;</p>\n</blockquote>\n<p>Don&#39;t snap to the nearest boundary from the <em>release point</em>. Use velocity to <strong>project the resting position</strong> — exactly like scroll deceleration — then snap to the target nearest that projected point. This is what makes a flick feel like it throws the element.</p>\n<p>Apple&#39;s exact projection function (from the <em>Designing Fluid Interfaces</em> sample code):</p>\n<pre><code class=\"language-js\">// decelerationRate ≈ 0.998 for normal scroll feel; 0.99 for snappier\nfunction project(initialVelocity /* px/s */, decelerationRate = 0.998) {\n  return (initialVelocity / 1000) * decelerationRate / (1 - decelerationRate);\n}\n\nconst projectedEndpoint = currentPosition + project(releaseVelocity);\nconst target = nearestSnapPoint(projectedEndpoint);   // choose target from the projection\nanimateSpringTo(target, { velocity: releaseVelocity }); // then hand off velocity (§5)</code></pre>\n<p>Note: the physics-textbook <code>v²/(2·decel)</code> is <em>not</em> what Apple ships — use the exponential-decay form above. This is the standard behavior in good bottom-sheets and carousels (Vaul, Embla).</p>\n<h2>7. Spatial consistency — symmetric paths, anchored origins</h2>\n<blockquote>\n<p>&quot;If something disappears one way, we expect it to emerge from where it came.&quot;</p>\n</blockquote>\n<ul>\n<li><strong>Enter and exit along the same path.</strong> A panel that slides in from the right must dismiss to the right. In-from-right / out-the-bottom feels disconnected and confusing.</li>\n<li><strong>Anchor interactions to their source.</strong> A menu, popover, or sheet should originate from the element that triggered it — set <code>transform-origin</code> to the trigger, so the spatial relationship between button and content is obvious. (This is the same origin-awareness point as popovers scaling from their trigger, not their center.)</li>\n</ul>\n<h2>8. Hint in the direction of the gesture</h2>\n<p>Humans predict a final state from a trajectory. Intermediate motion should telegraph where things are going — Control Center modules &quot;grow up and out toward your finger.&quot; Make the in-between frames point at the outcome, not just interpolate blindly to it.</p>\n<h2>9. Rubber-banding — soft boundaries</h2>\n<p>At an edge, resist progressively instead of stopping hard. A hard stop reads as &quot;frozen&quot;; continuous resistance reads as &quot;responsive, but there&#39;s nothing more here.&quot; Apply damping that increases the further past the boundary the user drags.</p>\n<pre><code class=\"language-js\">// The further past the bound, the less the element follows — real things slow before they stop\nfunction rubberband(overshoot, dimension, constant = 0.55) {\n  return (overshoot * dimension * constant) / (dimension + constant * Math.abs(overshoot));\n}</code></pre>\n<h2>10. Gesture design details (the &quot;feel&quot; checklist)</h2>\n<ul>\n<li><strong>Tap:</strong> highlight on touch-<em>down</em> (instant), commit on touch-<em>up</em>. Add ~10px of hysteresis/hit padding around the target, and allow cancel-by-dragging-away and back.</li>\n<li><strong>Drag/swipe:</strong> require a small movement threshold (hysteresis, ~10px) before committing to a direction, then track 1:1.</li>\n<li><strong>Detect all plausible gestures in parallel from the first move</strong>, then confidently cancel the losers once intent is clear. Avoid recognizers that only report a <em>final</em> state (<code>swipeleft</code>-type events) — they throw away the continuous tracking you need for feedback.</li>\n<li><strong>Minimize disambiguation delays.</strong> Double-tap detection unavoidably delays single taps; only pay that cost where double-tap truly exists.</li>\n</ul>\n<h2>11. Frame-level smoothness</h2>\n<p>Smoothness is about <em>what&#39;s in the frames</em>, not just the frame rate.</p>\n<ul>\n<li>For very fast motion, a subtle <strong>motion blur / stretch</strong> encodes speed and reads better than a hard sharp streak.</li>\n<li><code>requestAnimationFrame</code> is the web&#39;s display-synced clock (Apple uses <code>CADisplayLink</code>). Animate only compositor-friendly properties — <code>transform</code> and <code>opacity</code> — and add <code>will-change</code> only after you measure a shift or dropped frames (see <code>../animation-performance/SKILL.md</code>).</li>\n</ul>\n<h2>12. Materials &amp; depth — translucency conveys hierarchy</h2>\n<p>Apple uses translucent materials as a floating functional layer that brings structure without stealing focus. On the web, approximate with <code>backdrop-filter</code>.</p>\n<ul>\n<li><strong>Build nav/toolbars/sheets as translucent layers</strong> (<code>backdrop-filter: blur()</code> + a semi-transparent background) with content scrolling underneath — not opaque bars that consume a fixed strip.</li>\n<li><strong>Material weight encodes hierarchy:</strong> darker/heavier materials separate structural regions (sidebars); lighter materials draw attention to interactive elements (buttons). <strong>Never stack a light translucent surface on another</strong> — legibility collapses.</li>\n<li><strong>Bigger surfaces should read as thicker:</strong> stronger blur + a deeper shadow than small chips. Consider context-aware shadow — heavier over busy/text content for separation, lighter over plain backgrounds.</li>\n<li><strong>Dim to focus, separate to keep flow.</strong> A modal task pairs the surface with a dimming scrim and pushes the background back/down. A parallel, non-blocking panel uses translucency and offset <em>without</em> a scrim so the flow isn&#39;t broken. For stacked sheets, progressively dim and push back each parent layer.</li>\n<li><strong>Vibrancy keeps text legible over changing backgrounds.</strong> Over blurred/translucent surfaces, don&#39;t use flat gray text — use higher-contrast, slightly heavier weight, and a small letter-spacing bump. Put color on a solid layer, not the translucent foreground.</li>\n<li><strong>Scroll edge effects, not hard dividers.</strong> Instead of a 1px border under a sticky header, fade a small blur/gradient mask where content meets floating chrome — only where floating UI actually overlaps content.</li>\n<li><strong>Materialize, don&#39;t just fade.</strong> For glass/blur surfaces, animate blur radius and scale together on enter/exit, so the surface reads as a real material arriving rather than a plain opacity fade.</li>\n</ul>\n<pre><code class=\"language-css\">.toolbar {\n  background: rgba(255, 255, 255, 0.6);\n  backdrop-filter: blur(20px) saturate(180%);\n  border-top: 1px solid rgba(255, 255, 255, 0.4); /* bright top edge = light catching the material */\n}</code></pre>\n<h2>13. Multimodal feedback — motion + sound + haptics</h2>\n<p>Three rules for combining senses (from <em>Designing Audio-Haptic Experiences</em>):</p>\n<ol>\n<li><strong>Causality</strong> — it must be obvious what caused the feedback. Trigger it on the actual causal event (the toggle flipping, the item snapping home), and match its character to the action&#39;s physicality.</li>\n<li><strong>Harmony</strong> — the visual, the sound, and the haptic must fire on the <strong>same frame</strong>. Latency between them destroys the illusion. Don&#39;t let a CSS transition lag the audio/haptic (Vibration API).</li>\n<li><strong>Utility</strong> — add feedback only where it earns its place. Reserve haptics/sound for meaningful moments (success, error, commit, snap). Over-feedback trains users to ignore all of it.</li>\n</ol>\n<h2>14. Reduced motion &amp; accessibility</h2>\n<p>Reduced motion doesn&#39;t mean <em>no</em> feedback — it means a gentler, non-vestibular equivalent. Respond to three independent signals and bake them into your components:</p>\n<ul>\n<li><strong><code>prefers-reduced-motion: reduce</code></strong> — replace slides/springs/parallax with short opacity <strong>cross-fades or static transitions</strong>. Drop elastic/overshoot. Keep opacity/color changes that aid comprehension.</li>\n<li><strong><code>prefers-reduced-transparency: reduce</code></strong> — make translucent surfaces frostier/solid: raise background opacity, drop the blur.</li>\n<li><strong><code>prefers-contrast: more</code></strong> — near-solid backgrounds with a defined, contrasting border.</li>\n</ul>\n<p>Also: avoid full-viewport moving backgrounds, slow looping oscillations (near 0.2 Hz / one cycle per 5s), and abrupt brightness jumps (ease dark↔light theme changes). Make large moving objects semi-transparent while they travel, and fade big surfaces out during a large reposition and back in once settled.</p>\n<pre><code class=\"language-css\">@media (prefers-reduced-motion: reduce) {\n  .sheet { transition: opacity 200ms ease; transform: none !important; }\n}\n@media (prefers-reduced-transparency: reduce) {\n  .toolbar { background: white; backdrop-filter: none; }\n}</code></pre>\n<h2>15. Typography — optical sizing, tracking, leading</h2>\n<p>Apple designs type to change shape with size; the same discipline applies on the web. (From <em>The Details of UI Typography</em>, WWDC 2020.)</p>\n<ul>\n<li><strong>Tracking (letter-spacing) is size-specific — never one value for all sizes.</strong> Large display text wants <em>negative</em> tracking (letters read too far apart as they grow); small text wants slightly <em>positive</em> tracking for legibility. A fixed <code>letter-spacing</code> is wrong somewhere. Tighten headings, leave body near <code>0</code>.</li>\n<li><strong>Leading (line-height) tracks size inversely.</strong> Tight on large headings, looser on body copy. Increase it for scripts with tall ascenders/descenders; tighten it for dense, information-heavy UI.</li>\n<li><strong>Build hierarchy from weight + size + leading as a set,</strong> not size alone. Emphasize with weight — it adds presence without taking more space.</li>\n<li><strong>Respect the user&#39;s text-size setting</strong> (Dynamic Type). Scale layout <em>with</em> the text — spacing in <code>rem</code>/<code>em</code>, not fixed px — so a larger font doesn&#39;t break the layout.</li>\n<li><strong>Default to the platform&#39;s system font</strong> before a custom face; it already ships optical sizing, tracking tables, and legibility tuning. Override only with a reason.</li>\n</ul>\n<pre><code class=\"language-css\">:root { font: 100%/1.5 system-ui, sans-serif; } /* body: system font, comfortable leading */\n\n.display {\n  font-size: clamp(2rem, 5vw, 4rem);\n  line-height: 1.05;        /* tight leading for large text */\n  letter-spacing: -0.02em;  /* negative tracking as it grows */\n  font-optical-sizing: auto;\n}</code></pre>\n<h2>16. Design foundations — the eight principles</h2>\n<p>The motion and craft above serve Apple&#39;s eight design principles (<em>Principles of Great Design</em>, WWDC 2026). Use these as the names you reason with:</p>\n<ol>\n<li><strong>Purpose.</strong> Make with intention; decide what <em>not</em> to build. Every feature asks for the user&#39;s time, attention, and trust — spend that budget only where it pays off.</li>\n<li><strong>Agency.</strong> Keep people in control: offer choices, don&#39;t force a single path. Back it with forgiveness — easy undo for slips, a confirmation dialog only for genuinely destructive, irreversible actions (use sparingly; overusing it trains people to click through).</li>\n<li><strong>Responsibility.</strong> Act in the user&#39;s interest. Privacy: ask at the right moment, only for what&#39;s needed, transparently. Safety: anticipate misuse and harm — especially with AI (an allergy-aware recipe app must not suggest a harmful ingredient). Add previews, confirmations, disclaimers; cut a feature whose risk outweighs its value.</li>\n<li><strong>Familiarity.</strong> Build on what people already know. Use metaphors that are neither too literal nor too abstract (a trash can means delete), and honor their physics. Be consistent: things that look the same must behave the same and live in the same place (close is always top-left on macOS) so people can predict what happens next. Only break a familiar pattern if you can prove it&#39;s better — then test it, don&#39;t assume.</li>\n<li><strong>Flexibility.</strong> Design for different contexts, devices, and the full range of abilities. Adapt to the platform (iPhone = quick touch; desktop = deep workflows with precise pointer control) and to the situation. Design inclusively (age, language, expertise, accessibility). When no single layout fits everyone, let people personalize — rearrange controls, hide what they don&#39;t use.</li>\n<li><strong>Simplicity — not minimalism.</strong> Strip the unnecessary so the core purpose shines; burying everything in one place looks minimal but isn&#39;t simple. Be concise (plain language, no jargon, fewer steps) and clear (use hierarchy — order, spacing, contrast — so the most important thing is the most obvious). Every element earns its place; sometimes <em>adding</em> context simplifies (a video scrubber that shows time remaining). Show the common path first, advanced options one level deeper.</li>\n<li><strong>Craft.</strong> Uncompromising attention to detail builds trust. Beautiful typography, colors that adapt to light/dark, clear iconography, and responsive animations that give immediate, natural feedback. Nothing is random — every spacing, timing, and alignment value is a deliberate choice you can defend. Jittery scroll, misaligned icons, and layouts that break on rotation read as carelessness. Craft needs iteration and longevity — keep evolving the design as features and hardware change.</li>\n<li><strong>Delight.</strong> The result of getting the other seven right, not confetti tacked on top. Decide the emotion you want people to feel (calm, confident, excited) and reinforce it in every decision.</li>\n</ol>\n<p>Tactical rules that serve these:</p>\n<ul>\n<li><strong>Feedback comes in four kinds:</strong> status, completion, warning, error. Confirm meaningful actions, expose ongoing status, warn before problems, validate inline (not on submit).</li>\n<li><strong>Wayfinding.</strong> Every screen should answer: Where am I? Where can I go? What&#39;s there? How do I get out? Never trap the user.</li>\n<li><strong>Grouping &amp; mapping.</strong> Proximity implies relationship; place a control near what it affects and arrange controls to mirror what they change. If you need a label to explain a control, the mapping is weak.</li>\n<li><strong>Direct, specific labels beat safe generic ones.</strong> Name nav items for their contents (&quot;Progress&quot;, &quot;Library&quot;), not vague umbrellas (&quot;Home&quot;). Specificity creates predictability.</li>\n</ul>\n<h2>17. Process</h2>\n<ul>\n<li><strong>Prototype interactively — an interactive demo is worth &quot;a million static designs.&quot;</strong> You discover the interface by building and playing with it; a working prototype also sets a concrete bar that prevents a mediocre final implementation.</li>\n<li><strong>Design interaction and visuals together.</strong> &quot;You shouldn&#39;t be able to tell where one ends and the other begins.&quot; Motion is not a layer added after the pixels.</li>\n<li><strong>Test with real people in real context</strong>, and review motion with fresh eyes — play it in slow motion / frame-by-frame to catch what&#39;s invisible at full speed.</li>\n</ul>\n<h2>Quick Reference</h2>\n<table>\n<thead>\n<tr>\n<th>Need</th>\n<th>Technique</th>\n<th>Concrete value</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Default UI spring</td>\n<td>Critically damped, no overshoot</td>\n<td><code>damping 1.0</code>, <code>response 0.3–0.4</code></td>\n</tr>\n<tr>\n<td>Momentum / flick spring</td>\n<td>Under-damped, slight bounce</td>\n<td><code>damping ~0.8</code>, <code>response 0.3–0.4</code></td>\n</tr>\n<tr>\n<td>Gesture → spring velocity</td>\n<td>Hand off release velocity</td>\n<td><code>gestureVelocity / (target − current)</code> if normalized</td>\n</tr>\n<tr>\n<td>Flick landing point</td>\n<td>Project momentum</td>\n<td><code>current + (v/1000)·d/(1−d)</code>, <code>d ≈ 0.998</code></td>\n</tr>\n<tr>\n<td>Interrupt cleanly</td>\n<td>Start from presentation (live) value</td>\n<td>read the on-screen transform</td>\n</tr>\n<tr>\n<td>Avoid reversal &quot;brick wall&quot;</td>\n<td>Carry velocity through re-target</td>\n<td>spring that blends velocity</td>\n</tr>\n<tr>\n<td>Decide reverse vs. commit</td>\n<td>Snap to the point nearest the projected endpoint</td>\n<td>at release</td>\n</tr>\n<tr>\n<td>1:1 drag</td>\n<td>Pointer Events + capture</td>\n<td>respect the grab offset</td>\n</tr>\n<tr>\n<td>Feedback</td>\n<td>On pointer-down, continuous</td>\n<td>never only at the end</td>\n</tr>\n<tr>\n<td>Boundary</td>\n<td>Rubber-band, don&#39;t hard-stop</td>\n<td>progressive resistance</td>\n</tr>\n<tr>\n<td>Translucent chrome</td>\n<td><code>backdrop-filter</code> layer</td>\n<td>content scrolls under</td>\n</tr>\n<tr>\n<td>Type tracking</td>\n<td>Size-specific, never fixed</td>\n<td>tighten large text (<code>-0.02em</code>), body near <code>0</code></td>\n</tr>\n<tr>\n<td>Reduced motion</td>\n<td>Cross-fade, not slide/spring</td>\n<td><code>@media (prefers-reduced-motion)</code></td>\n</tr>\n</tbody>\n</table>\n<hr>\n<p>Before/after examples and docs for this skill: https://aiforui.dev/skills/apple-design</p>"
+  }
+}

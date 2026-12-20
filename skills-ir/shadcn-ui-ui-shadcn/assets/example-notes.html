@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>木禾烘焙订单管理页 · 实现说明（执行记录）</title>
+<style>
+  /* ===== shadcn/ui 语义令牌（等价复刻 components.json 默认 base theme 的 CSS 变量层） ===== */
+  :root {
+    --background: #ffffff; --foreground: #0a0a0a;
+    --card: #ffffff; --card-foreground: #0a0a0a;
+    --popover: #ffffff; --popover-foreground: #0a0a0a;
+    --primary: #171717; --primary-foreground: #fafafa;
+    --secondary: #f5f5f5; --secondary-foreground: #171717;
+    --muted: #f5f5f5; --muted-foreground: #737373;
+    --accent: #f5f5f5; --accent-foreground: #171717;
+    --destructive: #ef4444; --destructive-foreground: #fafafa;
+    --border: #e5e5e5; --input: #e5e5e5; --ring: #0a0a0a;
+    --radius: 0.625rem;
+    --chart-1: #2563eb; --chart-2: #16a34a; --chart-3: #f59e0b;
+    --success: #16a34a; --success-bg: #f0fdf4; --success-fg: #166534;
+    --warning: #f59e0b; --warning-bg: #fffbeb; --warning-fg: #92400e;
+    --danger: #ef4444; --danger-bg: #fef2f2; --danger-fg: #991b1b;
+    --info: #2563eb; --info-bg: #eff6ff; --info-fg: #1e40af;
+    --font-sans: -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --font-mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+    --notice-bg: #F3F1EC; --notice-fg: #6B6455;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--background); color: var(--foreground); font-family: var(--font-sans); font-size: 14px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+  .notice { background: var(--notice-bg); color: var(--notice-fg); font-size: 12px; padding: 8px 24px; border-bottom: 1px solid var(--border); }
+
+  /* ===== 布局：Sidebar（左）+ 主区 ===== */
+  .app { display: grid; grid-template-columns: 236px 1fr; min-height: calc(100vh - 34px); }
+  .sidebar { border-right: 1px solid var(--border); background: var(--background); padding: 16px 12px; display: flex; flex-direction: column; gap: 8px; }
+  .brand { display: flex; align-items: center; gap: 10px; padding: 8px 10px 16px; font-weight: 600; font-size: 15px; }
+  .brand .logo { width: 26px; height: 26px; border-radius: 7px; background: var(--primary); color: var(--primary-foreground); display: grid; place-items: center; font-size: 12px; font-weight: 700; }
+  .brand small { display: block; font-weight: 400; color: var(--muted-foreground); font-size: 11px; }
+  .nav-label { font-size: 11px; color: var(--muted-foreground); padding: 10px 10px 4px; letter-spacing: .04em; }
+  .nav-item { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: calc(var(--radius) - 2px); color: var(--muted-foreground); font-size: 13px; cursor: pointer; }
+  .nav-item svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .nav-item:hover { background: var(--accent); color: var(--accent-foreground); }
+  .nav-item[data-active="true"] { background: var(--secondary); color: var(--secondary-foreground); font-weight: 500; }
+  .nav-item .count { margin-left: auto; font-size: 11px; background: var(--muted); color: var(--muted-foreground); padding: 0 6px; border-radius: 999px; line-height: 18px; }
+  .main { padding: 24px 32px 48px; min-width: 0; }
+  .page-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 20px; flex-wrap: wrap; }
+  .page-head h1 { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -0.01em; }
+  .page-head p { margin: 4px 0 0; color: var(--muted-foreground); font-size: 13px; }
+
+  /* ===== 组件：Button（variants: default / outline / ghost；sizes: sm / default / icon） ===== */
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 36px; padding: 0 16px; border-radius: calc(var(--radius) - 2px); font-size: 14px; font-weight: 500; border: 1px solid transparent; cursor: pointer; white-space: nowrap; transition: background-color .15s, color .15s, box-shadow .15s; }
+  .btn:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+  .btn svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .btn[data-variant="default"] { background: var(--primary); color: var(--primary-foreground); }
+  .btn[data-variant="default"]:hover { background: #262626; }
+  .btn[data-variant="outline"] { background: var(--background); border-color: var(--border); color: var(--foreground); }
+  .btn[data-variant="outline"]:hover { background: var(--accent); }
+  .btn[data-variant="ghost"] { background: transparent; color: var(--foreground); }
+  .btn[data-variant="ghost"]:hover { background: var(--accent); }
+  .btn[data-variant="destructive"] { background: var(--destructive); color: var(--destructive-foreground); }
+  .btn[data-size="sm"] { height: 32px; padding: 0 12px; font-size: 13px; }
+  .btn[data-size="icon"] { width: 36px; padding: 0; }
+  .btn[disabled] { opacity: .5; pointer-events: none; }
+
+  /* ===== 组件：Tabs（TabsList + TabsTrigger） ===== */
+  .tabs-list { display: inline-flex; align-items: center; gap: 4px; background: var(--muted); padding: 4px; border-radius: calc(var(--radius) - 2px); }
+  .tabs-trigger { height: 30px; padding: 0 14px; border-radius: calc(var(--radius) - 4px); font-size: 13px; color: var(--muted-foreground); border: 0; background: transparent; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+  .tabs-trigger[data-state="active"] { background: var(--background); color: var(--foreground); box-shadow: 0 1px 2px rgba(0,0,0,.06); font-weight: 500; }
+  .tabs-trigger .cnt { font-size: 11px; color: var(--muted-foreground); }
+
+  /* ===== 组件：Card（CardHeader / CardTitle / CardDescription / CardContent） ===== */
+  .card { background: var(--card); color: var(--card-foreground); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 1px 2px rgba(0,0,0,.04); }
+  .card-header { display: flex; flex-direction: column; gap: 4px; padding: 20px 20px 0; }
+  .card-title { font-size: 15px; font-weight: 600; }
+  .card-description { font-size: 12.5px; color: var(--muted-foreground); }
+  .card-content { padding: 16px 20px 20px; }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 20px; }
+  .stat .kpi { font-size: 26px; font-weight: 600; letter-spacing: -0.02em; margin: 8px 0 2px; }
+  .stat .delta { font-size: 12px; display: inline-flex; align-items: center; gap: 4px; }
+  .stat .delta.up { color: var(--success-fg); }
+  .stat .delta.down { color: var(--danger-fg); }
+
+  /* ===== 组件：Table（TableHeader / TableRow / TableHead / TableCell） ===== */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  thead th { text-align: left; font-weight: 500; color: var(--muted-foreground); font-size: 12px; padding: 10px 12px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  tbody td { padding: 12px; border-bottom: 1px solid var(--border); vertical-align: middle; white-space: nowrap; }
+  tbody tr:last-child td { border-bottom: 0; }
+  tbody tr:hover { background: var(--accent); }
+  .mono { font-family: var(--font-mono); font-size: 12px; }
+  .cust { display: flex; align-items: center; gap: 10px; }
+  .avatar { width: 28px; height: 28px; border-radius: 999px; background: var(--muted); color: var(--muted-foreground); display: grid; place-items: center; font-size: 11px; font-weight: 600; }
+  .cust small { display: block; color: var(--muted-foreground); font-size: 11px; }
+  .right { text-align: right; }
+
+  /* ===== 组件：Badge（variants: default / secondary / outline / destructive；语义色用专用 class） ===== */
+  .badge { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; border-radius: 999px; font-size: 11.5px; font-weight: 500; border: 1px solid transparent; white-space: nowrap; }
+  .badge[data-variant="default"] { background: var(--primary); color: var(--primary-foreground); }
+  .badge[data-variant="secondary"] { background: var(--secondary); color: var(--secondary-foreground); }
+  .badge[data-variant="outline"] { border-color: var(--border); color: var(--foreground); }
+  .badge[data-variant="success"] { background: var(--success-bg); color: var(--success-fg); border-color: #bbf7d0; }
+  .badge[data-variant="warning"] { background: var(--warning-bg); color: var(--warning-fg); border-color: #fde68a; }
+  .badge[data-variant="info"] { background: var(--info-bg); color: var(--info-fg); border-color: #bfdbfe; }
+  .badge[data-variant="destructive"] { background: var(--danger-bg); color: var(--danger-fg); border-color: #fecaca; }
+  .badge .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+
+  /* ===== 组件：Input / Select（过滤条） ===== */
+  .filters { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+  .input { height: 36px; padding: 0 12px; border: 1px solid var(--input); border-radius: calc(var(--radius) - 2px); font-size: 13px; background: var(--background); color: var(--foreground); min-width: 220px; font-family: inherit; }
+  .input::placeholder { color: var(--muted-foreground); }
+  .input:focus-visible, .select:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; border-color: var(--ring); }
+  .select { height: 36px; padding: 0 30px 0 12px; border: 1px solid var(--input); border-radius: calc(var(--radius) - 2px); font-size: 13px; background: var(--background) no-repeat right 10px center / 10px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23737373' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); color: var(--foreground); appearance: none; font-family: inherit; }
+
+  /* ===== 组件：Separator ===== */
+  .separator { height: 1px; background: var(--border); margin: 16px 0; }
+
+  /* ===== 组件：Alert（带 info 语义） ===== */
+  .alert { display: grid; grid-template-columns: 16px 1fr; gap: 10px; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--info-bg); color: var(--info-fg); font-size: 13px; margin-top: 16px; }
+  .alert svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; margin-top: 1px; }
+  .alert strong { font-weight: 600; }
+
+  /* ===== 组件：Empty ===== */
+  .empty { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 40px 20px; color: var(--muted-foreground); font-size: 13px; }
+  .empty .ico { width: 40px; height: 40px; border-radius: 999px; background: var(--muted); display: grid; place-items: center; margin-bottom: 6px; }
+  .empty .ico svg { width: 18px; height: 18px; stroke: var(--muted-foreground); fill: none; stroke-width: 2; }
+
+  /* ===== 说明区（页面外围，不属于"产出"） ===== */
+  .notes { max-width: 1100px; margin: 0 auto; padding: 40px 32px 72px; border-top: 1px solid var(--border); }
+  .notes h2 { font-size: 18px; font-weight: 600; margin: 0 0 8px; }
+  .notes p, .notes li { color: #444; font-size: 13.5px; }
+  .notes code { font-family: var(--font-mono); font-size: 12px; background: #f4f4f4; padding: 1px 5px; border-radius: 4px; }
+  .notes table { font-size: 13px; margin-top: 8px; }
+  .notes th { color: #666; font-weight: 500; }
+  .frame { max-width: 1100px; margin: 24px auto 0; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,.06); }
+  @media (max-width: 860px) {
+    .app { grid-template-columns: 1fr; }
+    .sidebar { flex-direction: row; flex-wrap: wrap; border-right: 0; border-bottom: 1px solid var(--border); padding: 10px 12px; }
+    .brand { padding: 4px 6px; }
+    .nav-label { display: none; }
+    .main { padding: 18px 16px 40px; }
+    .stats { grid-template-columns: repeat(2, 1fr); }
+    .notes { padding: 28px 16px 56px; }
+  }
+</style>
+</head>
+<body>
+<!-- ===== 说明区：对应任务要求的 notes ===== -->
+<section class="notes">
+  <h2>实现说明（为什么这样写、与真实 shadcn 的差异）</h2>
+  <p><b>依据。</b>本页按 <code>shadcn/ui</code> 的 SKILL.md 搭建：先读项目上下文（本案例无真实 <code>components.json</code>，按默认 base theme 令牌假定），再按「Component Selection」表选组件——<b>Sidebar</b>（左侧导航）、<b>Card</b>（KPI 与表格容器）、<b>Tabs</b>（订单状态切换）、<b>Table</b>（订单列表）、<b>Badge</b>（状态标签）、<b>Input / Select</b>（过滤）、<b>Button</b>（操作）、<b>Separator</b>、<b>Alert</b>（超时提醒）。页面结构遵循「Dashboard = Sidebar + Card + Chart + Table」的组合建议，其中 Chart 位以 KPI 卡片代替。</p>
+  <p><b>遵循的关键规则。</b></p>
+  <ul>
+    <li><b>Use semantic colors</b>：所有组件只引用 <code>--background / --foreground / --muted / --muted-foreground / --primary / --border / --destructive</code> 等语义变量，没有一处写死 <code>bg-blue-500</code> 式裸色值；状态色另设 <code>--success / --warning / --info / --danger</code> 语义层。</li>
+    <li><b>Use built-in variants before custom styles</b>：Button 通过 <code>data-variant="default | outline | ghost | destructive"</code> 与 <code>data-size="sm | icon"</code> 表达变体；Badge 同理，而不是给每个按钮单独写样式。</li>
+    <li><b>Use <code>gap-*</code>, not <code>space-y-*</code></b>：所有间距由 flex/grid 的 <code>gap</code> 控制。</li>
+    <li><b>Use <code>Badge</code> instead of custom styled spans；Use <code>Separator</code>；Empty states use <code>Empty</code></b>：状态标签统一是 <code>.badge</code>，分隔线统一是 <code>.separator</code>，空态统一是 <code>.empty</code>（已定义样式，本页数据非空故未展示）。</li>
+    <li><b>Items always inside their Group；TabsTrigger inside TabsList</b>：Tabs 的触发器全部包在 <code>.tabs-list</code> 内，带 <code>role="tablist" / role="tab"</code>。</li>
+    <li><b>Focus states visible</b>：按钮、输入框、下拉均有 <code>:focus-visible</code> 焦点环。</li>
+  </ul>
+  <p><b>与真实 shadcn 的差异（诚实说明）。</b>执行环境不能引用 CDN、不能运行 <code>npx shadcn add</code>，所以没有 Radix/Base 原语与 Tailwind：组件样式是手写的等价 CSS（圆角 <code>0.625rem</code>、36px 按钮高度、<code>hsl</code> 中性色等均按 shadcn 默认主题取值），交互（Tabs 切换、下拉、按钮）为静态展示，未实现 Radix 的键盘导航与焦点陷阱；图标为内联 SVG 手绘，对应 SKILL.md 中「Pass icons as objects」的约束在此只能以 SVG 路径替代。</p>
+  <table>
+    <tr><th>SKILL.md 规则</th><th>本页落地</th></tr>
+    <tr><td><code>className</code> for layout, not styling</td><td>布局类只写 grid/flex/gap；视觉由组件类承担</td></tr>
+    <tr><td>Use <code>size-*</code> when width and height are equal</td><td>图标按钮 <code>.btn[data-size="icon"]</code> 用单一 <code>width/height: 36px</code></td></tr>
+    <tr><td>Use <code>truncate</code> shorthand</td><td>表格单元格以 <code>white-space: nowrap</code> 防止换行，溢出交给 <code>.table-wrap</code> 横向滚动</td></tr>
+    <tr><td><code>Dialog</code>, <code>Sheet</code>, <code>Drawer</code> always need a Title</td><td>本页未使用弹层；「新建订单」按钮为静态展示</td></tr>
+  </table>
+</section>
+</body>
+</html>

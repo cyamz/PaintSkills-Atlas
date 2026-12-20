@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>山与豆 · 按产季发布豆单</title>
+<style>
+
+/* ============ 山与豆 · 麻袋与印刷标记 世界 ============
+   冷纸白地 + 麻棕承载 + 漆蓝行动 + 印泥红印记
+   对比度均以脚本核算（WCAG 2.x 相对亮度法），见执行记录 */
+.snd-scope{
+  --snd-paper:#F4F6F2;      /* 冷纸白地 */
+  --snd-label:#FCFDFB;      /* 标签面 */
+  --snd-ink:#29221A;        /* 墨（14.43:1 on paper） */
+  --snd-ink-2:#5B5144;      /* 次要墨（7.14:1 on paper） */
+  --snd-jute:#C9A96A;       /* 浅麻承载 */
+  --snd-jute-deep:#6E5327;  /* 深麻承载（纸字 6.36:1） */
+  --snd-jute-ink:#F7F1E3;   /* 麻带上的纸字 */
+  --snd-jute-gold:#F2D48A;  /* 深麻上的浅麻金（4.97:1） */
+  --snd-paint:#1D4FB8;      /* 漆蓝行动色（白字 7.34:1） */
+  --snd-paint-ghost:#E3EAF8;/* 漆蓝的淡印 */
+  --snd-mark:#A63A24;       /* 印泥红印记（on paper 5.94:1） */
+  --snd-line:#D9D4C5;       /* 结构线 */
+  --snd-sans:"PingFang SC","Microsoft YaHei","Segoe UI",system-ui,sans-serif;
+  --snd-mono:"Consolas","Courier New",monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--snd-paper);color:var(--snd-ink);font-family:var(--snd-sans);font-size:16px;line-height:1.65}
+::selection{background:var(--snd-paint);color:#fff}
+html{scrollbar-color:var(--snd-jute) var(--snd-paper)}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:var(--snd-paper)}
+::-webkit-scrollbar-thumb{background:var(--snd-jute);border-radius:5px;border:2px solid var(--snd-paper)}
+a{color:var(--snd-paint);text-decoration-thickness:1.5px;text-underline-offset:3px}
+a:hover{color:#173E96}
+:focus-visible{outline:2.5px solid var(--snd-paint);outline-offset:2px;border-radius:2px}
+.snd-wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+.snd-num{font-family:var(--snd-mono);font-variant-numeric:tabular-nums}
+
+/* ---------- 顶部通栏（浅麻细条：到岸标记区） ---------- */
+.snd-strip{background:var(--snd-jute);border-bottom:2px solid #A8874B}
+.snd-strip .snd-wrap{display:flex;align-items:center;gap:18px;min-height:58px;flex-wrap:wrap;padding-top:8px;padding-bottom:8px}
+.snd-brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:19px;letter-spacing:.14em;color:var(--snd-ink);text-decoration:none}
+.snd-brand-mark{width:30px;height:30px;flex:none;background:var(--snd-ink);color:var(--snd-jute-gold);display:grid;place-items:center;font-size:13px;font-weight:800;letter-spacing:.05em;border-radius:4px}
+.snd-batch{font-family:var(--snd-mono);font-size:12.5px;color:var(--snd-ink);background:rgba(252,253,251,.55);border:1px solid #A8874B;border-radius:3px;padding:3px 10px;letter-spacing:.02em}
+.snd-strip nav{margin-left:auto;display:flex;gap:4px;flex-wrap:wrap}
+.snd-strip nav a{color:var(--snd-ink);text-decoration:none;font-size:14.5px;font-weight:600;padding:10px 12px;border-radius:4px}
+.snd-strip nav a:hover{background:rgba(41,34,26,.12);color:var(--snd-ink)}
+.snd-kept{font-size:13px;color:var(--snd-ink);border:1.5px dashed #A8874B;border-radius:3px;padding:6px 10px;background:rgba(252,253,251,.35)}
+.snd-kept b{font-family:var(--snd-mono)}
+
+/* ---------- 首屏： thesis = 豆单即首页 ---------- */
+.snd-hero{padding:46px 0 44px}
+.snd-hero .snd-wrap{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:48px;align-items:start}
+.snd-hero h1{font-size:clamp(30px,4.4vw,50px);line-height:1.18;font-weight:800;letter-spacing:.01em}
+.snd-hero h1 em{font-style:normal;box-shadow:inset 0 -0.34em var(--snd-jute)}
+.snd-hero-sub{margin-top:22px;max-width:36em;color:var(--snd-ink-2);font-size:16.5px}
+.snd-hero-sub b{color:var(--snd-ink)}
+.snd-cta-row{margin-top:30px;display:flex;align-items:center;gap:22px;flex-wrap:wrap}
+.snd-btn{display:inline-flex;align-items:center;gap:9px;min-height:48px;padding:12px 22px;border:none;border-radius:6px;background:var(--snd-paint);color:#fff;font-family:var(--snd-sans);font-size:16px;font-weight:700;letter-spacing:.02em;cursor:pointer;text-decoration:none;position:relative}
+.snd-btn:hover{background:#173E96;color:#fff}
+.snd-btn:active{transform:translateY(1px)}
+.snd-btn svg{flex:none}
+.snd-alt{font-size:15px;font-weight:600}
+.snd-factline{margin-top:26px;font-family:var(--snd-mono);font-size:12.5px;color:var(--snd-ink-2);letter-spacing:.02em}
+.snd-factline b{color:var(--snd-mark);font-weight:700}
+
+/* 首屏右列：本季速览（一块带偏移软阴影的板，只此一处用阴影） */
+.snd-quick{background:var(--snd-label);border-radius:14px;box-shadow:2px 12px 28px rgba(41,34,26,.13);padding:22px 22px 10px;position:relative}
+.snd-quick-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding-bottom:14px;border-bottom:2px solid var(--snd-ink)}
+.snd-quick-head h2{font-size:24px;font-weight:800;letter-spacing:.04em}
+.snd-quick-head span{font-family:var(--snd-mono);font-size:12px;color:var(--snd-ink-2)}
+.snd-quick-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;padding:14px 2px;border-bottom:1px solid var(--snd-line)}
+.snd-quick-row:last-of-type{border-bottom:none}
+.snd-quick-row .snd-q-farm{font-weight:700;font-size:15.5px}
+.snd-quick-row .snd-q-meta{grid-column:1;font-size:13px;color:var(--snd-ink-2)}
+.snd-quick-row .snd-q-price{grid-row:1/3;grid-column:2;align-self:center;text-align:right}
+.snd-quick-row .snd-q-price b{font-size:17px;font-family:var(--snd-mono)}
+.snd-quick-row .snd-q-price i{display:block;font-style:normal;font-size:12px;color:var(--snd-mark);font-family:var(--snd-mono)}
+.snd-quick-foot{padding:12px 2px 8px;font-size:13px}
+.snd-quick-foot a{font-weight:600}
+
+/* ---------- 豆单全账（行式账目，非卡片阵） ---------- */
+.snd-ledger{padding:64px 0 72px;border-top:1px solid var(--snd-line)}
+.snd-ledger-head{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;flex-wrap:wrap;margin-bottom:24px}
+.snd-ledger-head h2{font-size:clamp(24px,3vw,32px);font-weight:800;letter-spacing:.02em;margin-top:18px}
+.snd-ledger-head p{color:var(--snd-ink-2);max-width:38em}
+.snd-ledger-head p b{color:var(--snd-ink)}
+.snd-season{font-family:var(--snd-mono);font-size:13px;color:var(--snd-ink);border:1.5px solid var(--snd-ink);border-radius:3px;padding:6px 12px;letter-spacing:.04em}
+.snd-row{display:grid;grid-template-columns:96px minmax(0,1fr) 176px 132px;gap:18px;align-items:center;background:var(--snd-label);border:1px solid var(--snd-line);border-radius:10px;padding:15px 20px;margin-bottom:12px;position:relative;transition:border-color .18s ease-out,background .18s ease-out}
+.snd-row:hover{border-color:var(--snd-jute-deep);background:#fff}
+.snd-lot{display:inline-block;font-family:var(--snd-mono);font-size:12px;font-weight:700;letter-spacing:.03em;color:var(--snd-ink);background:var(--snd-jute);border-radius:3px;padding:5px 8px}
+.snd-bean-name{font-size:18px;font-weight:800;letter-spacing:.01em}
+.snd-bean-meta{margin-top:6px;font-size:13.5px;color:var(--snd-ink-2)}
+.snd-bean-meta b{color:var(--snd-ink);font-weight:600}
+.snd-roast{font-family:var(--snd-mono);font-size:13px;color:var(--snd-ink-2)}
+.snd-roast b{display:block;font-size:13.5px;color:var(--snd-ink)}
+.snd-left-bar{height:6px;border-radius:3px;background:var(--snd-paper);border:1px solid var(--snd-line);overflow:hidden;margin-top:7px}
+.snd-left-bar i{display:block;height:100%;background:var(--snd-paint)}
+.snd-buy{text-align:right}
+.snd-buy .snd-price{font-family:var(--snd-mono);font-size:19px;font-weight:700}
+.snd-buy .snd-price i{font-style:normal;font-size:12px;color:var(--snd-ink-2)}
+.snd-add{margin-top:9px;min-height:44px;padding:9px 16px;border-radius:5px;border:1.5px solid var(--snd-paint);background:var(--snd-paint-ghost);color:#173E96;font-family:var(--snd-sans);font-size:14px;font-weight:700;cursor:pointer;position:relative;overflow:hidden}
+.snd-add:hover{background:var(--snd-paint);color:#fff}
+.snd-add:disabled{border-color:var(--snd-line);background:var(--snd-paper);color:var(--snd-ink-2);cursor:not-allowed}
+/* 盖章：唯一的授权时刻 */
+@keyframes snd-stamp{0%{transform:scale(1.7) rotate(-9deg);opacity:0}55%{transform:scale(.96) rotate(-6deg);opacity:1}100%{transform:scale(1) rotate(-6deg);opacity:1}}
+.snd-stamped{position:absolute;inset:0;display:grid;place-items:center;background:var(--snd-paint);color:#fff;border-radius:5px;font-size:14px;font-weight:800;letter-spacing:.14em;animation:snd-stamp .38s cubic-bezier(.16,1,.3,1) both}
+/* 售罄：折叠为轮廓行（akari 捐赠的纪律） */
+.snd-row--out{background:transparent;border:1.5px dashed #B9AF97;box-shadow:none}
+.snd-row--out .snd-bean-name,.snd-row--out .snd-price{color:var(--snd-ink-2)}
+.snd-out-stamp{position:absolute;top:14px;right:16px;transform:rotate(-6deg);border:2.5px solid var(--snd-mark);color:var(--snd-mark);font-weight:800;font-size:13px;letter-spacing:.28em;padding:5px 12px 5px 15px;border-radius:4px;background:rgba(166,58,36,.05)}
+.snd-out-note{grid-column:2/4;font-size:13px;color:var(--snd-ink-2)}
+.snd-ledger-note{margin-top:18px;font-size:13px;color:var(--snd-ink-2)}
+.snd-ledger-note b{color:var(--snd-ink)}
+
+/* ---------- 产地故事：深麻整幅（一次破格） ---------- */
+.snd-origin{background:var(--snd-jute-deep);color:var(--snd-jute-ink);padding:76px 0 80px}
+.snd-origin .snd-wrap{display:grid;grid-template-columns:minmax(0,6fr) minmax(0,6fr);gap:56px}
+.snd-origin h2{color:var(--snd-jute-gold);font-size:clamp(24px,3vw,32px);font-weight:800;letter-spacing:.02em;margin-top:26px}
+.snd-origin .snd-o-kicker{font-family:var(--snd-mono);font-size:12.5px;letter-spacing:.18em;color:var(--snd-jute-gold);margin-top:14px}
+.snd-origin p{margin-top:18px;font-size:15.5px;max-width:34em}
+.snd-origin p b{color:#fff}
+.snd-o-facts{margin-top:26px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border-top:1px solid rgba(247,241,227,.35)}
+.snd-o-facts div{padding:16px 14px 4px;border-left:1px solid rgba(247,241,227,.35)}
+.snd-o-facts div:first-child{border-left:none;padding-left:0}
+.snd-o-facts dt{font-family:var(--snd-mono);font-size:12px;color:var(--snd-jute-gold);letter-spacing:.08em}
+.snd-o-facts dd{font-size:14.5px;margin-top:5px}
+.snd-o-map{background:rgba(41,34,26,.18);border:1px solid rgba(247,241,227,.3);border-radius:14px;padding:22px 22px 16px}
+.snd-o-map h3{font-size:15px;font-weight:700;color:var(--snd-jute-gold);letter-spacing:.04em}
+.snd-o-map svg{display:block;width:100%;height:auto;margin-top:10px}
+.snd-o-map p{font-size:12.5px;color:var(--snd-jute-ink);opacity:.92;margin-top:8px}
+
+/* ---------- 订阅：一张订阅总单 ---------- */
+.snd-sub{padding:78px 0 84px}
+.snd-sub-head{margin-bottom:30px}
+.snd-sub-head h2{font-size:clamp(24px,3vw,32px);font-weight:800;letter-spacing:.02em;margin-top:26px}
+.snd-sub-head p{color:var(--snd-ink-2);max-width:40em;margin-top:12px}
+.snd-plan{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 20px;background:var(--snd-label);border:1px solid var(--snd-line);border-radius:12px;padding:8px 24px;margin-bottom:12px;position:relative;transition:border-color .18s ease-out}
+.snd-plan:hover{border-color:var(--snd-jute-deep)}
+.snd-plan--pick{border:2px solid var(--snd-ink)}
+.snd-plan h3{font-size:17px;font-weight:800;padding-top:14px}
+.snd-plan h3 span{font-size:13px;font-weight:600;color:var(--snd-ink-2);margin-left:8px}
+.snd-plan p{grid-column:1;font-size:14px;color:var(--snd-ink-2);padding-bottom:16px}
+.snd-plan p b{color:var(--snd-ink)}
+.snd-plan .snd-p-price{grid-column:2;grid-row:1/3;align-self:center;text-align:right;font-family:var(--snd-mono);font-size:20px;font-weight:700}
+.snd-plan .snd-p-price i{display:block;font-style:normal;font-size:12px;color:var(--snd-ink-2);font-weight:400}
+.snd-plan .snd-p-price button{margin-top:10px;width:100%;min-height:44px;border-radius:5px;border:1.5px solid var(--snd-paint);background:var(--snd-paint);color:#fff;font-family:var(--snd-sans);font-size:14px;font-weight:700;cursor:pointer;position:relative;overflow:hidden}
+.snd-plan .snd-p-price button:hover{background:#173E96}
+.snd-pick-stamp{position:absolute;top:-13px;right:20px;transform:rotate(-4deg);background:var(--snd-mark);color:#fff;font-size:12.5px;font-weight:800;letter-spacing:.16em;padding:6px 14px;border-radius:4px}
+.snd-sub-note{margin-top:14px;font-size:13.5px;color:var(--snd-ink-2)}
+
+/* ---------- 运费：三行费率单 ---------- */
+.snd-ship{padding:0 0 86px}
+.snd-ship-inner{background:var(--snd-jute);border-radius:14px;padding:34px 34px 30px}
+.snd-ship h2{font-size:clamp(22px,2.6vw,28px);font-weight:800;letter-spacing:.02em;margin-top:24px}
+.snd-ship p{margin-top:10px;color:var(--snd-ink);max-width:44em}
+.snd-tariff{margin-top:22px;width:100%;border-collapse:collapse;background:var(--snd-label);border-radius:10px;overflow:hidden;box-shadow:0 0 0 1px var(--snd-line)}
+.snd-tariff th,.snd-tariff td{text-align:left;padding:13px 18px;font-size:14.5px;border-bottom:1px solid var(--snd-line)}
+.snd-tariff tr:last-child td{border-bottom:none}
+.snd-tariff th{background:var(--snd-paper);font-size:12.5px;font-family:var(--snd-mono);letter-spacing:.06em;color:var(--snd-ink-2)}
+.snd-tariff td b{font-family:var(--snd-mono)}
+.snd-ship-line{margin-top:16px;font-size:13px;color:var(--snd-ink)}
+
+/* ---------- 页脚（墨底仓库章） ---------- */
+.snd-foot{background:var(--snd-ink);color:var(--snd-paper);padding:44px 0 40px}
+.snd-foot .snd-wrap{display:flex;gap:28px;flex-wrap:wrap;align-items:flex-start;justify-content:space-between}
+.snd-foot-brand{font-weight:800;font-size:17px;letter-spacing:.14em}
+.snd-foot-brand small{display:block;margin-top:8px;font-weight:400;font-size:12.5px;letter-spacing:.02em;color:var(--snd-paper);opacity:.75}
+.snd-foot-nav{display:flex;gap:18px;flex-wrap:wrap}
+.snd-foot-nav a{color:var(--snd-paper);opacity:.85;font-size:13.5px}
+.snd-foot-nav a:hover{opacity:1;color:#fff}
+.snd-foot-fine{margin-top:26px;padding-top:16px;border-top:1px solid rgba(244,246,242,.22);font-size:12px;opacity:.72;line-height:1.7}
+
+/* ---------- 入场 settles：已在，不闪入 ---------- */
+@keyframes snd-settle{from{opacity:.001;transform:translateY(10px)}to{opacity:1;transform:none}}
+.snd-settle{animation:snd-settle .5s cubic-bezier(.16,1,.3,1) both}
+.snd-settle--2{animation-delay:.07s}.snd-settle--3{animation-delay:.14s}.snd-settle--4{animation-delay:.21s}
+@media (prefers-reduced-motion: reduce){
+  html{scroll-behavior:auto}
+  .snd-settle{animation:none}
+  .snd-stamped{animation:none}
+  *{transition-duration:.01ms !important}
+}
+
+/* ---------- 响应式 ---------- */
+@media (max-width:920px){
+  .snd-hero .snd-wrap{grid-template-columns:minmax(0,1fr)}
+  .snd-row{grid-template-columns:76px minmax(0,1fr) 150px;grid-template-areas:"lot name roast" "lot meta buy"}
+  .snd-row .snd-lot{grid-area:lot;align-self:start}
+  .snd-row .snd-b-name-wrap{grid-area:name}
+  .snd-bean-meta{grid-area:meta}
+  .snd-roast{grid-area:roast;text-align:right}
+  .snd-buy{grid-area:buy;grid-column:2/4;text-align:left;display:flex;align-items:center;justify-content:space-between;gap:14px}
+  .snd-buy .snd-add{margin-top:0}
+  .snd-left-bar{display:none}
+  .snd-row--out .snd-out-stamp{top:auto;bottom:14px}
+  .snd-row--out .snd-out-note{padding-right:96px}
+  .snd-origin .snd-wrap{grid-template-columns:minmax(0,1fr)}
+  .snd-plan .snd-p-price{grid-column:2}
+}
+@media (max-width:640px){
+  body{font-size:15.5px}
+  .snd-strip .snd-wrap{gap:10px}
+  .snd-strip nav{margin-left:0;width:100%;order:3}
+  .snd-hero{padding:44px 0 48px}
+  .snd-row{grid-template-columns:minmax(0,1fr);grid-template-areas:"lot" "name" "meta" "roast" "buy";padding:16px;gap:10px}
+  .snd-roast{text-align:left;display:flex;gap:16px;flex-wrap:wrap}
+  .snd-buy{grid-column:1;flex-wrap:wrap}
+  .snd-buy .snd-add{flex:1;min-width:150px}
+  .snd-o-facts{grid-template-columns:1fr}
+  .snd-o-facts div{border-left:none;border-top:1px solid rgba(247,241,227,.35);padding:14px 0 4px}
+  .snd-o-facts div:first-child{border-top:none}
+  .snd-ship-inner{padding:24px 18px}
+  .snd-tariff th:nth-child(3),.snd-tariff td:nth-child(3){display:none}
+  .snd-plan{grid-template-columns:minmax(0,1fr)}
+  .snd-plan .snd-p-price{grid-column:1;grid-row:auto;text-align:left;display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .snd-plan .snd-p-price button{width:auto;min-width:132px}
+  .snd-out-note{grid-column:1;padding-right:0}
+  .snd-row--out .snd-out-stamp{top:14px;bottom:auto}
+}
+</style>
+</head>
+<body class="snd-scope">
+<header class="snd-strip">
+  <div class="snd-wrap">
+    <a class="snd-brand" href="#top">
+      <span class="snd-brand-mark" aria-hidden="true">山豆</span>
+      <span>山与豆</span>
+    </a>
+    <span class="snd-batch snd-num">第 47 烘 · 出炉 2026/12/05</span>
+    <span class="snd-kept">已标记 <b>0</b> 袋</span>
+    <nav aria-label="页面导航">
+      <a href="#beans">本季豆单</a>
+      <a href="#origin">产地故事</a>
+      <a href="#subscribe">订阅</a>
+      <a href="#shipping">运费</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+  <!-- 首屏：论点是豆单本身 -->
+  <section class="snd-hero" aria-labelledby="hero-h">
+    <div class="snd-wrap">
+      <div>
+        <h1 id="hero-h">这一季，山收成什么，<em>你的杯子就喝什么。</em></h1>
+        <p class="snd-hero-sub">山与豆按<b>产季</b>发布豆单：每一袋都是一座山这一季的收成记录——农场、海拔、处理法、烘焙日期与剩余数量，全部印在袋上，全部公开。喝完这批，就等下一座山。</p>
+        <div class="snd-cta-row">
+          <a class="snd-btn" href="#subscribe">
+            订阅本季豆单
+            <svg width="15" height="15" viewBox="0 0 15 15" fill="none" aria-hidden="true"><path d="M2 7.5h10M8.5 3.5l4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </a>
+          <a class="snd-alt" href="#shipping">先看运费规则</a>
+        </div>
+        <p class="snd-factline snd-num">下一烘 <b>第 48 烘 · 12/12</b> · 本页豆单与价格为示例数据</p>
+      </div>
+
+      <aside class="snd-quick snd-settle" aria-label="本季豆单速览">
+        <div class="snd-quick-head">
+          <h2>本季速览</h2>
+          <span class="snd-num">2026 冬季 · 4 个批次</span>
+        </div>
+        <div class="snd-quick-row snd-settle snd-settle--2">
+          <span class="snd-q-farm">埃塞俄比亚 · 耶加雪菲 科契尔</span>
+          <span class="snd-q-meta">水洗 G1 · 1,950 m · 12/05 烘</span>
+          <span class="snd-q-price"><b>¥88</b><i>余 38 袋</i></span>
+        </div>
+        <div class="snd-quick-row snd-settle snd-settle--3">
+          <span class="snd-q-farm">云南 · 保山 高黎贡山</span>
+          <span class="snd-q-meta">日晒 铁皮卡 · 1,240 m · 12/05 烘</span>
+          <span class="snd-q-price"><b>¥68</b><i>余 12 袋</i></span>
+        </div>
+        <div class="snd-quick-row snd-settle snd-settle--4">
+          <span class="snd-q-farm">哥伦比亚 · 惠兰 瑰夏</span>
+          <span class="snd-q-meta">水洗 · 1,700 m · 11/28 烘</span>
+          <span class="snd-q-price"><b>¥158</b><i>余 6 袋</i></span>
+        </div>
+        <div class="snd-quick-foot">
+          <a href="#beans">看全部豆单与余量 ↓</a>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- 本季豆单：行式账目 -->
+  <section class="snd-ledger" id="beans" aria-labelledby="beans-h">
+    <div class="snd-wrap">
+      <div class="snd-ledger-head">
+        <div>
+          <h2 id="beans-h">本季豆单</h2>
+          <p>按到岸批次记账。<b>余量每日更新</b>，售罄的批次不再补——同一座山，明年同一窗口再见。</p>
+        </div>
+        <span class="snd-season snd-num">产季 2026 WINTER</span>
+      </div>
+
+      <div class="snd-row">
+        <span class="snd-lot">W-07</span>
+        <div class="snd-b-name-wrap">
+          <h3 class="snd-bean-name">埃塞俄比亚 · 耶加雪菲 科契尔处理站</h3>
+          <p class="snd-bean-meta">水洗 G1 · <b>1,950 m</b> · 品种 Heirloom · 评分 88.5（示例）</p>
+        </div>
+        <div class="snd-roast"><b>12/05 · 第 47 烘</b>浅烘 · 余 38 袋<div class="snd-left-bar" role="img" aria-label="剩余量 76%"><i style="width:76%"></i></div></div>
+        <div class="snd-buy">
+          <span class="snd-price">¥88 <i>/ 200g</i></span><br>
+          <button class="snd-add" type="button" data-lot="W-07">标记一袋</button>
+        </div>
+      </div>
+
+      <div class="snd-row">
+        <span class="snd-lot">W-08</span>
+        <div class="snd-b-name-wrap">
+          <h3 class="snd-bean-name">云南 · 保山 高黎贡山 坪河村</h3>
+          <p class="snd-bean-meta">日晒 · <b>1,240 m</b> · 品种 铁皮卡 · 与我们合作第 3 年（示例）</p>
+        </div>
+        <div class="snd-roast"><b>12/05 · 第 47 烘</b>中浅烘 · 余 12 袋<div class="snd-left-bar" role="img" aria-label="剩余量 24%"><i style="width:24%"></i></div></div>
+        <div class="snd-buy">
+          <span class="snd-price">¥68 <i>/ 200g</i></span><br>
+          <button class="snd-add" type="button" data-lot="W-08">标记一袋</button>
+        </div>
+      </div>
+
+      <div class="snd-row">
+        <span class="snd-lot">W-09</span>
+        <div class="snd-b-name-wrap">
+          <h3 class="snd-bean-name">哥伦比亚 · 惠兰 蒙特利尔庄园</h3>
+          <p class="snd-bean-meta">水洗 · <b>1,700 m</b> · 品种 瑰夏 · 竞标批次（示例）</p>
+        </div>
+        <div class="snd-roast"><b>11/28 · 第 44 烘</b>浅烘 · 余 6 袋<div class="snd-left-bar" role="img" aria-label="剩余量 12%"><i style="width:12%"></i></div></div>
+        <div class="snd-buy">
+          <span class="snd-price">¥158 <i>/ 100g</i></span><br>
+          <button class="snd-add" type="button" data-lot="W-09">标记一袋</button>
+        </div>
+      </div>
+
+      <div class="snd-row snd-row--out">
+        <span class="snd-out-stamp">售罄</span>
+        <span class="snd-lot">W-05</span>
+        <div class="snd-b-name-wrap">
+          <h3 class="snd-bean-name">印度尼西亚 · 苏门答腊 林东 曼特宁</h3>
+          <p class="snd-bean-meta">湿剥法 · <b>1,400 m</b> · 11/14 烘 · 60 袋已全部发出</p>
+        </div>
+        <div class="snd-roast"><b>11/14 · 第 42 烘</b>中深烘</div>
+        <div class="snd-out-note">本批已售罄，不再补货。同类替换可看 <a href="#beans">W-07</a>，或等下一批曼特宁到岸（预计 1 月，示例）。</div>
+      </div>
+
+      <p class="snd-ledger-note">豆袋上的信息与账目一致：<b>烘焙日期、批次号、剩余数量</b>都印在标签上；单笔满 ¥199 包邮，不满收 ¥12（<a href="#shipping">费率单</a>）。</p>
+    </div>
+  </section>
+
+  <!-- 产地故事：整幅破格 -->
+  <section class="snd-origin" id="origin" aria-labelledby="origin-h">
+    <div class="snd-wrap">
+      <div>
+        <h2 id="origin-h">高黎贡山，坪河村，第三年。</h2>
+        <p class="snd-o-kicker">产地记录 · FIELD RECORD · 2026-11</p>
+        <p>山与豆的云南批次来自保山高黎贡山西侧的坪河村。村里的铁皮卡长在<b>海拔 1,100–1,400 米</b>的缓坡上，11 月起分五轮手工采收。我们直接向 14 户农户收购鲜果（示例数据），在村头处理站做日晒，晾晒 22–26 天，含水量到 11.5% 才装袋。</p>
+        <p>收成好的年份，同一块地能多出两袋特级——这些袋子上会多盖一枚<b>「坪河优选」</b>的章。谁家 bean 在哪一袋，账目里写得清清楚楚。</p>
+        <dl class="snd-o-facts">
+          <div><dt>采季</dt><dd>11 月 – 次年 1 月，五轮采收</dd></div>
+          <div><dt>处理</dt><dd>村头日晒晒床，22–26 天</dd></div>
+          <div><dt>收购</dt><dd>鲜果价高于行情 15%（示例）</dd></div>
+        </dl>
+      </div>
+      <figure class="snd-o-map">
+        <h3>坪河村 · 地块与海拔带（示意）</h3>
+        <svg viewBox="0 0 460 210" role="img" aria-label="坪河村地块海拔示意：三个地块从 1,100 米升至 1,400 米">
+          <line x1="16" y1="180" x2="444" y2="180" stroke="#F7F1E3" stroke-opacity=".5" stroke-width="1.5"/>
+          <line x1="16" y1="120" x2="444" y2="120" stroke="#F7F1E3" stroke-opacity=".25" stroke-width="1"/>
+          <line x1="16" y1="60" x2="444" y2="60" stroke="#F7F1E3" stroke-opacity=".25" stroke-width="1"/>
+          <text x="16" y="199" fill="#F2D48A" font-size="11" font-family="Consolas,monospace">1,100 m</text>
+          <text x="16" y="139" fill="#F7F1E3" fill-opacity=".6" font-size="11" font-family="Consolas,monospace">1,250 m</text>
+          <text x="16" y="79" fill="#F7F1E3" fill-opacity=".6" font-size="11" font-family="Consolas,monospace">1,400 m</text>
+          <path d="M60 168 C 130 160, 150 150, 208 146" fill="none" stroke="#F2D48A" stroke-width="2.5" stroke-linecap="round"/>
+          <path d="M60 132 C 140 122, 240 118, 320 106" fill="none" stroke="#F2D48A" stroke-width="2.5" stroke-linecap="round"/>
+          <path d="M60 96 C 120 84, 190 66, 262 48" fill="none" stroke="#F2D48A" stroke-width="2.5" stroke-linecap="round"/>
+          <circle cx="208" cy="146" r="4.5" fill="#F4F6F2"/>
+          <circle cx="320" cy="106" r="4.5" fill="#F4F6F2"/>
+          <circle cx="262" cy="48" r="4.5" fill="#F4F6F2"/>
+          <text x="220" y="140" fill="#F4F6F2" font-size="12">晒床 A · 日晒</text>
+          <text x="332" y="102" fill="#F4F6F2" font-size="12">东坡 · 水洗</text>
+          <text x="274" y="44" fill="#F4F6F2" font-size="12">老树区 · 优选</text>
+        </svg>
+        <p>图中地块与海拔为演示数据，到货批次附实测含水量与杯测分数单。</p>
+      </figure>
+    </div>
+  </section>
+
+  <!-- 订阅 -->
+  <section class="snd-sub" id="subscribe" aria-labelledby="sub-h">
+    <div class="snd-wrap">
+      <div class="snd-sub-head">
+        <h2 id="sub-h">订阅，按季。</h2>
+        <p>订阅不是套餐，是<b>按产季走</b>的豆子配额：每季开始时我们按你的档位配好当季批次的烘焙计划，烘焙完 48 小时内发出（示例时效）。</p>
+      </div>
+
+      <div class="snd-plan snd-plan--pick">
+        <span class="snd-pick-stamp">本季多数人的选择</span>
+        <h3>常规档<span>每月 2 袋 × 200g</span></h3>
+        <p>当季<b>不同产地</b>各一袋，隔月换山；<b>免运费</b>，可暂停或跳过某个月。</p>
+        <div class="snd-p-price">¥148<i>/ 月 · 免运费</i><button class="snd-add" type="button" data-lot="订阅·常规">选这一档</button></div>
+      </div>
+
+      <div class="snd-plan">
+        <h3>尝鲜档<span>每月 1 袋 × 200g</span></h3>
+        <p>当季编辑选豆，适合刚建立手冲习惯的人；不满 ¥199 的月份按<a href="#shipping">费率单</a>收运费。</p>
+        <div class="snd-p-price">¥78<i>/ 月</i><button class="snd-add" type="button" data-lot="订阅·尝鲜">选这一档</button></div>
+      </div>
+
+      <div class="snd-plan">
+        <h3>双人档<span>每月 4 袋 × 200g</span></h3>
+        <p>两个口味各两袋，<b>免运费</b>，批号优先（每烘前 20 袋，示例规则）。</p>
+        <div class="snd-p-price">¥278<i>/ 月 · 免运费</i><button class="snd-add" type="button" data-lot="订阅·双人">选这一档</button></div>
+      </div>
+
+      <p class="snd-sub-note">全部档位随时可停；运费规则统一见<a href="#shipping">下方费率单</a>。价格与折扣为示例数据。</p>
+    </div>
+  </section>
+
+  <!-- 运费 -->
+  <section class="snd-ship" id="shipping" aria-labelledby="ship-h">
+    <div class="snd-wrap">
+      <div class="snd-ship-inner">
+        <h2 id="ship-h">运费，一次说清。</h2>
+        <p>不设门槛游戏：下面三行就是全部规则，结算页不再加价。</p>
+        <table class="snd-tariff">
+          <thead><tr><th scope="col">订单金额（示例）</th><th scope="col">运费</th><th scope="col">发货时效</th></tr></thead>
+          <tbody>
+            <tr><td>满 <b>¥199</b></td><td><b>¥0</b> 包邮</td><td>烘焙后 48 小时内发出</td></tr>
+            <tr><td>不满 ¥199</td><td><b>¥12</b></td><td>同上</td></tr>
+            <tr><td>订阅档位</td><td><b>¥0</b>（常规 / 双人）</td><td>每月固定批次日发出</td></tr>
+          </tbody>
+        </table>
+        <p class="snd-ship-line">快递单号在出仓后自动发到你的下单渠道；偏远地区（新疆、西藏，示例）另加 ¥8，结算页会先说明。</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="snd-foot">
+  <div class="snd-wrap">
+    <div class="snd-foot-brand">
+      山与豆 · SHAN YU DOU
+      <small>独立咖啡烘焙 · 按产季发布豆单</small>
+    </div>
+    <nav class="snd-foot-nav" aria-label="页脚导航">
+      <a href="#beans">本季豆单</a>
+      <a href="#origin">产地故事</a>
+      <a href="#subscribe">订阅</a>
+      <a href="#shipping">运费</a>
+    </nav>
+  </div>
+  <div class="snd-wrap">
+    <p class="snd-foot-fine">本页为设计演示：豆单、价格、运费、评分与收购条款均为示例数据，加购/订阅按钮只做本地印章反馈与计数，未接真实电商后端。烘焙记录：第 42–47 烘，2026/11/14 – 12/05。</p>
+  </div>
+</footer>
+<script>
+(function(){
+  var kept=document.querySelector('.snd-kept b');
+  var n=0;
+  document.querySelectorAll('.snd-add').forEach(function(btn){
+    btn.addEventListener('click',function(){
+      if(btn.classList.contains('is-done'))return;
+      var label=btn.textContent;
+      btn.classList.add('is-done');
+      var st=document.createElement('span');
+      st.className='snd-stamped';
+      st.setAttribute('aria-hidden','true');
+      st.textContent=(btn.dataset.lot&&btn.dataset.lot.indexOf('订阅')===0)?'已选定':'已标记';
+      btn.appendChild(st);
+      btn.disabled=true;
+      n+=1;
+      if(kept)kept.textContent=n;
+      setTimeout(function(){
+        st.remove();
+        btn.textContent=(btn.dataset.lot&&btn.dataset.lot.indexOf('订阅')===0)?'已选定':'已标记';
+      },900);
+    });
+  });
+})();
+</script>
+</body>
+</html>

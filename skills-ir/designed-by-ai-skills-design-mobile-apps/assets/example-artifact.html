@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>慢城 · 城市骑行导航 · 三个关键屏幕</title>
+<style>
+  :root{
+    --background:#F6F8F4; --surface:#FFFFFF; --foreground:#1C2A20; --muted:#5C6B60;
+    --primary:#2E7D5B; --primary-soft:#E3F0E9; --warn:#C97F2B; --warn-soft:#F7EBDD;
+    --danger:#B54233; --border:#DCE4DC; --radius:14px; --shape:round;
+    --blue:#3B7EA1; --blue-soft:#E4EEF3; --amber:#D9982E;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html{font:100%/1.6 system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;}
+  body{background:var(--background); color:var(--foreground); font-variant-numeric:tabular-nums;}
+  .wrap{max-width:1100px; margin:0 auto; padding:0 24px 56px;}
+  /* 说明栏 */
+  .origin-bar{background:#E9F0EA; border-bottom:1px solid var(--border); padding:9px 24px; font-size:13px; color:var(--muted);}
+  .origin-bar b{color:var(--foreground); font-weight:600;}
+  /* 头部 */
+  header.page{padding:34px 0 10px;}
+  h1{font-size:27px; letter-spacing:-0.015em; line-height:1.25;}
+  .sub{color:var(--muted); margin-top:8px; max-width:76ch; font-size:14.5px;}
+  .badges{display:flex; flex-wrap:wrap; gap:8px; margin-top:14px;}
+  .badge{font-size:12.5px; padding:4px 10px; border-radius:999px; border:1px solid var(--border); background:var(--surface);}
+  .badge.off{background:#FBEDEA; border-color:#EBC7C0; color:#8C3A2E;}
+  .badge.ok{background:var(--primary-soft); border-color:#C4DCCD; color:#25594380; color:#255943;}
+  /* 区块 */
+  section{margin-top:34px;}
+  h2{font-size:19px; letter-spacing:-0.01em; padding-bottom:8px; border-bottom:2px solid var(--foreground); margin-bottom:16px;}
+  h2 small{font-weight:400; color:var(--muted); font-size:13px; margin-left:10px; letter-spacing:0;}
+  .card{background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:18px 20px;}
+  /* 执行记录 */
+  .steps{display:flex; flex-direction:column; gap:12px;}
+  .step{background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:14px 16px;}
+  .step-head{display:flex; align-items:baseline; gap:10px; flex-wrap:wrap;}
+  .step-no{font-size:12px; color:var(--muted); font-weight:600; white-space:nowrap;}
+  .step-title{font-size:15px; font-weight:600;}
+  .tag{font-size:11.5px; padding:2px 9px; border-radius:999px; white-space:nowrap; font-weight:600;}
+  .tag.unsent{background:#FBEDEA; color:#8C3A2E; border:1px solid #EBC7C0;}
+  .tag.done{background:var(--primary-soft); color:#255943; border:1px solid #C4DCCD;}
+  .step p{font-size:13.5px; color:var(--muted); margin-top:6px;}
+  pre.http{background:#20302A; color:#DCE9DF; font:12px/1.55 ui-monospace,SFMono-Regular,Consolas,"Courier New",monospace; border-radius:10px; padding:12px 14px; margin-top:10px; overflow-x:auto; white-space:pre;}
+  pre.http .c{color:#8FA99A;}
+  .limitline{border-left:3px solid var(--warn); background:var(--warn-soft); padding:10px 14px; font-size:13.5px; border-radius:0 10px 10px 0; margin-top:12px;}
+  /* 手机取景框 */
+  .frames{display:flex; flex-wrap:wrap; gap:22px; justify-content:flex-start;}
+  .shotcol{width:300px;}
+  .shot-label{font-size:12.5px; color:var(--muted); margin-bottom:8px; line-height:1.45;}
+  .shot-label b{color:var(--foreground);}
+  .phone{width:300px; height:620px; background:#101512; border-radius:34px; padding:8px; box-shadow:0 10px 26px rgba(28,42,32,.14);}
+  .screen{width:100%; height:100%; background:var(--background); border-radius:27px; overflow:hidden; display:flex; flex-direction:column; position:relative; font-size:12.5px;}
+  .statusbar{height:24px; display:flex; align-items:center; justify-content:space-between; padding:0 14px; font-size:10px; color:var(--foreground); flex:none;}
+  .statusbar .sig{letter-spacing:1.5px;}
+  .scrollarea{flex:1; overflow-y:auto; display:flex; flex-direction:column; scrollbar-width:none;}
+  .scrollarea::-webkit-scrollbar{display:none;}
+  /* 屏1 导航中 */
+  .map-wrap{position:relative; flex:1; min-height:0;}
+  .map-wrap > svg{position:absolute; inset:0; width:100%; height:100%;}
+  .topbar{position:absolute; top:4px; left:10px; right:10px; display:flex; align-items:center; gap:8px; z-index:3;}
+  .circbtn{width:30px; height:30px; border-radius:50%; background:rgba(255,255,255,.92); border:1px solid var(--border); display:flex; align-items:center; justify-content:center; font-size:14px; flex:none;}
+  .toppill{flex:1; background:rgba(255,255,255,.92); border:1px solid var(--border); border-radius:999px; text-align:center; font-size:12px; font-weight:600; padding:6px 10px;}
+  .turn{position:absolute; left:0; right:0; top:46px; z-index:3; background:var(--primary); color:#fff; display:flex; align-items:center; gap:10px; padding:10px 14px;}
+  .turn .ic{font-size:26px; flex:none;}
+  .turn-t{font-size:15px; font-weight:700; letter-spacing:-0.01em;}
+  .turn-s{font-size:11px; opacity:.85; margin-top:1px;}
+  .eta{background:var(--surface); border-top:1px solid var(--border); padding:10px 14px 8px;}
+  .eta-row{display:flex; align-items:baseline; gap:8px;}
+  .eta-big{font-size:21px; font-weight:700; letter-spacing:-0.02em;}
+  .eta-unit{font-size:11px; color:var(--muted);}
+  .eta-quiet{margin-left:auto; display:flex; align-items:center; gap:5px; font-size:11px; color:var(--primary); font-weight:600; background:var(--primary-soft); padding:3px 8px; border-radius:999px;}
+  .prog{height:4px; background:var(--border); border-radius:2px; margin-top:8px; overflow:hidden;}
+  .prog i{display:block; height:100%; background:var(--primary); border-radius:2px;}
+  .endbar{display:flex; align-items:center; gap:10px; padding:8px 14px 12px;}
+  .endbtn{flex:1; text-align:center; border:1.5px solid #E0C6C1; color:var(--danger); font-weight:600; font-size:13px; padding:9px 0; border-radius:12px; background:#fff;}
+  .voice{font-size:11.5px; color:var(--muted); display:flex; align-items:center; gap:4px;}
+  /* 屏2 路线对比 */
+  .sheet{background:var(--surface); border-radius:16px 16px 0 0; border-top:1px solid var(--border); padding:12px 14px 0; flex:1; min-height:0; display:flex; flex-direction:column;}
+  .sheet h4{font-size:13.5px; letter-spacing:-0.01em;}
+  .sheet .s-sub{font-size:11px; color:var(--muted); margin-top:1px;}
+  .routes{margin-top:10px; display:flex; flex-direction:column; gap:8px;}
+  .rcard{border:1.5px solid var(--border); border-radius:12px; padding:9px 11px; cursor:pointer; background:#fff; text-align:left; font:inherit; color:inherit;}
+  .rcard.sel{border-color:var(--primary); background:var(--primary-soft);}
+  .rc-head{display:flex; align-items:center; gap:7px;}
+  .rc-name{font-weight:700; font-size:13px;}
+  .rc-time{margin-left:auto; font-weight:700; font-size:14px;}
+  .rc-metrics{font-size:11px; color:var(--muted); margin-top:2px;}
+  .qbar{display:flex; align-items:center; gap:6px; margin-top:6px;}
+  .qbar .track{flex:1; height:4px; border-radius:2px; background:var(--border); overflow:hidden;}
+  .qbar .track i{display:block; height:100%; border-radius:2px;}
+  .qbar .qv{font-size:10.5px; font-weight:600; width:64px; text-align:right; color:var(--muted);}
+  .cta{margin:10px 0; background:var(--primary); color:#fff; border:none; border-radius:12px; font-size:13.5px; font-weight:700; padding:11px 0; width:100%; font-family:inherit; cursor:pointer;}
+  .tabbar{flex:none; display:flex; border-top:1px solid var(--border); background:rgba(255,255,255,.94); padding:6px 6px 10px;}
+  .tab{flex:1; text-align:center; font-size:9.5px; color:var(--muted); display:flex; flex-direction:column; align-items:center; gap:2px;}
+  .tab .ic{font-size:19px;}
+  .tab.on{color:var(--primary); font-weight:600;}
+  /* 屏3 骑行记录 */
+  .h1-sm{font-size:19px; font-weight:700; letter-spacing:-0.015em; padding:6px 14px 2px;}
+  .weekcard{margin:8px 14px 0; background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:11px 12px;}
+  .week-top{display:flex; align-items:baseline; gap:6px;}
+  .week-big{font-size:20px; font-weight:700; letter-spacing:-0.02em;}
+  .week-sub{font-size:10.5px; color:var(--muted);}
+  .week-chips{font-size:10.5px; color:var(--muted); margin-top:2px;}
+  .week-chips b{color:var(--foreground); font-weight:600;}
+  .bars{display:flex; align-items:flex-end; gap:6px; height:44px; margin-top:10px;}
+  .bars .col{flex:1; display:flex; flex-direction:column; align-items:center; gap:3px; height:100%; justify-content:flex-end;}
+  .bars .bar{width:100%; border-radius:4px 4px 2px 2px; background:var(--primary-soft);}
+  .bars .bar.hot{background:var(--primary);}
+  .bars .dl{font-size:8.5px; color:var(--muted);}
+  .streak{margin:8px 14px 0; font-size:11px; color:var(--primary); font-weight:600; display:flex; align-items:center; gap:5px;}
+  .ridelist{margin:10px 14px 14px; display:flex; flex-direction:column; gap:8px;}
+  .ride{background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:9px 11px; display:flex; align-items:center; gap:9px;}
+  .ride .ic{font-size:17px; color:var(--primary); flex:none;}
+  .r-date{font-size:10px; color:var(--muted);}
+  .r-name{font-size:12.5px; font-weight:600; margin-top:1px;}
+  .r-stats{margin-left:auto; text-align:right; font-size:10.5px; color:var(--muted); line-height:1.5; white-space:nowrap;}
+  .r-stats b{color:var(--primary); font-weight:600;}
+  /* 通用小图标 */
+  .ic{width:1em; height:1em; display:inline-block; vertical-align:-0.14em; fill:currentColor;}
+  /* 路由树 / 令牌 / 检查 */
+  .grid2{display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:12px;}
+  .signal{background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:13px 16px; font-size:13.5px;}
+  .signal b{display:block; margin-bottom:4px;}
+  .signal .concl{color:var(--primary); font-weight:600; font-size:12.5px; margin-top:5px; display:block;}
+  .tokens{display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:10px;}
+  .token{display:flex; align-items:center; gap:10px; background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:9px 12px; font-size:12.5px;}
+  .token .sw{width:26px; height:26px; border-radius:8px; border:1px solid rgba(0,0,0,.08); flex:none;}
+  .token code{font-size:11px; color:var(--muted); display:block; font-family:ui-monospace,Consolas,monospace;}
+  .token b{font-weight:600;}
+  .check-cols{display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:12px;}
+  .check-cols .card h3{font-size:14.5px; margin-bottom:10px;}
+  .check-cols ul{list-style:none; display:flex; flex-direction:column; gap:8px;}
+  .check-cols li{font-size:13px; padding-left:22px; position:relative; color:var(--foreground);}
+  .check-cols li.yes::before{content:"✓"; position:absolute; left:2px; color:var(--primary); font-weight:700;}
+  .check-cols li.no::before{content:"未执行"; position:absolute; left:0; top:2px; font-size:9px; background:#FBEDEA; color:#8C3A2E; border-radius:4px; padding:1px 4px; font-weight:600;}
+  .check-cols li .d{color:var(--muted); font-size:12px;}
+  footer{margin-top:40px; padding-top:14px; border-top:1px solid var(--border); font-size:12.5px; color:var(--muted); line-height:1.7;}
+  @media (max-width:760px){ .wrap{padding:0 14px 40px;} h1{font-size:23px;} .frames{justify-content:center;} }
+</style>
+
+</head>
+<body>
+<div class="wrap">
+<header class="page">
+  <h1>「慢城」城市骑行导航 · 三个关键屏幕</h1>
+</header>
+
+<section id="screens">
+  <h2>三个屏幕<small>手机竖屏 · 取景框拟真层（状态栏 9:41 为演示用途；真实 App 不自绘状态栏，交给系统与安全区）</small></h2>
+  <div class="frames">
+
+    <!-- 屏 1：导航中 -->
+    <div class="shotcol">
+      <div class="shot-label"><b>① 导航中</b> · 全屏态、无标签栏。骑行距离/剩余为定时器实时更新的演示数据。</div>
+      <div class="phone"><div class="screen">
+        <div class="statusbar"><span>9:41</span><span class="sig">●●●●▪ ▮</span></div>
+        <div class="map-wrap">
+          <svg viewBox="0 0 284 380" preserveAspectRatio="none" aria-hidden="true">
+            <rect width="284" height="380" fill="#EAF0E7"/>
+            <rect x="188" y="18" width="86" height="70" rx="8" fill="#DCEBD4"/>
+            <rect x="18" y="288" width="120" height="60" rx="8" fill="#DCEBD4"/>
+            <path d="M0 96 H284" stroke="#CFCFC2" stroke-width="14"/>
+            <path d="M0 96 H284" stroke="#FFFFFF" stroke-width="11"/>
+            <path d="M70 0 V380" stroke="#FFFFFF" stroke-width="7"/>
+            <path d="M190 0 V380" stroke="#FFFFFF" stroke-width="7"/>
+            <path d="M0 210 H284" stroke="#FFFFFF" stroke-width="7"/>
+            <path d="M0 330 H284" stroke="#CFCFC2" stroke-width="18"/>
+            <path d="M0 330 H284" stroke="#E7E2D2" stroke-width="14"/>
+            <path d="M70 210 V96 H190 V330 H150" fill="none" stroke="#2E7D5B" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+            <circle cx="150" cy="330" r="6" fill="#2E7D5B"/>
+            <circle cx="70" cy="210" r="5" fill="#fff" stroke="#2E7D5B" stroke-width="3"/>
+            <text x="8" y="90" font-size="9" fill="#8B8574">滨江路 · 机动车多</text>
+            <text x="76" y="160" font-size="9" fill="#5C6B60">梧桐巷</text>
+            <text x="196" y="300" font-size="9" fill="#5C6B60">银杏道</text>
+          </svg>
+          <div class="topbar">
+            <div class="circbtn" data-ic="arrow-left"></div>
+            <div class="toppill">安静小路 · 导航中</div>
+            <div class="circbtn" data-ic="speaker-high"></div>
+          </div>
+          <div class="turn">
+            <span class="ic" data-ic="navigation-arrow"></span>
+            <div><div class="turn-t">右转 · 梧桐巷</div><div class="turn-s"><span id="turnDist">200</span> 米后 · 随后直行 1.2 公里</div></div>
+          </div>
+        </div>
+        <div class="eta">
+          <div class="eta-row">
+            <span class="eta-big" id="etaKm">2.4</span><span class="eta-unit">公里剩余</span>
+            <span class="eta-big" id="etaMin">12</span><span class="eta-unit">分钟</span>
+            <span class="eta-quiet"><span class="ic" data-ic="shield-check"></span>安静度 92</span>
+          </div>
+          <div class="prog"><i id="progFill" style="width:59%"></i></div>
+        </div>
+        <div class="endbar">
+          <div class="endbtn">结束导航</div>
+          <div class="voice"><span class="ic" data-ic="speaker-high"></span>语音 开</div>
+        </div>
+      </div></div>
+    </div>
+
+    <!-- 屏 2：路线对比 -->
+    <div class="shotcol">
+      <div class="shot-label"><b>② 路线对比</b> · 地图屏上的贴底浮层。卡片可点选，底部主按钮随所选路线联动。</div>
+      <div class="phone"><div class="screen">
+        <div class="statusbar"><span>9:41</span><span class="sig">●●●●▪ ▮</span></div>
+        <div class="h1-sm">路线对比</div>
+        <div style="font-size:10.5px;color:var(--muted);padding:0 14px;">目的地：西岸创意园 · 按安静度排序</div>
+        <div style="position:relative; height:120px; margin:8px 14px 0; border-radius:12px; overflow:hidden; flex:none;">
+          <svg viewBox="0 0 272 120" preserveAspectRatio="none" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%;">
+            <rect width="272" height="120" fill="#EAF0E7"/>
+            <path d="M0 60 H272" stroke="#CFCFC2" stroke-width="10"/>
+            <path d="M0 60 H272" stroke="#FFFFFF" stroke-width="7"/>
+            <path d="M12 104 C60 96 96 60 128 56 C168 50 208 30 258 18" fill="none" stroke="#D9982E" stroke-width="4" stroke-linecap="round"/>
+            <path d="M12 104 C70 88 130 84 258 40" fill="none" stroke="#3B7EA1" stroke-width="4" stroke-linecap="round"/>
+            <path d="M12 104 C40 70 90 30 140 24 C180 20 226 16 258 12" fill="none" stroke="#2E7D5B" stroke-width="4.5" stroke-linecap="round"/>
+            <circle cx="12" cy="104" r="5" fill="#1C2A20"/>
+            <circle cx="258" cy="14" r="5" fill="#fff" stroke="#1C2A20" stroke-width="2.5"/>
+          </svg>
+        </div>
+        <div class="sheet">
+          <h4>三条路线</h4>
+          <div class="s-sub">安静度＝远离机动车指数（0–100）</div>
+          <div class="routes" id="routes">
+            <button class="rcard sel" data-t="24 分钟" data-n="安静小路">
+              <div class="rc-head"><span class="ic" data-ic="shield-check" style="color:var(--primary)"></span><span class="rc-name">安静小路</span><span class="rc-time">24 分钟</span></div>
+              <div class="rc-metrics">5.8 公里 · 机动车路段仅 6% · 沿河绿道</div>
+              <div class="qbar"><div class="track"><i style="width:92%;background:var(--primary)"></i></div><div class="qv">安静度 92</div></div>
+            </button>
+            <button class="rcard" data-t="19 分钟" data-n="平衡混合">
+              <div class="rc-head"><span class="ic" data-ic="scales" style="color:var(--blue)"></span><span class="rc-name">平衡混合</span><span class="rc-time">19 分钟</span></div>
+              <div class="rc-metrics">5.2 公里 · 机动车路段 24% · 两处缓冲岛</div>
+              <div class="qbar"><div class="track"><i style="width:74%;background:var(--blue)"></i></div><div class="qv">安静度 74</div></div>
+            </button>
+            <button class="rcard" data-t="15 分钟" data-n="最快到达">
+              <div class="rc-head"><span class="ic" data-ic="lightning" style="color:var(--warn)"></span><span class="rc-name">最快到达</span><span class="rc-time">15 分钟</span></div>
+              <div class="rc-metrics">4.9 公里 · 机动车路段 47% · 滨江路并行的 900 米</div>
+              <div class="qbar"><div class="track"><i style="width:41%;background:var(--warn)"></i></div><div class="qv">安静度 41</div></div>
+            </button>
+          </div>
+          <button class="cta" id="ctaGo">开始导航 · 24 分钟（安静小路）</button>
+        </div>
+        <div class="tabbar">
+          <div class="tab on"><span class="ic" data-ic="map-trifold"></span>地图</div>
+          <div class="tab"><span class="ic" data-ic="path"></span>探索</div>
+          <div class="tab"><span class="ic" data-ic="chart-line-up"></span>记录</div>
+          <div class="tab"><span class="ic" data-ic="user-circle"></span>我的</div>
+        </div>
+      </div></div>
+    </div>
+
+    <!-- 屏 3：骑行记录 -->
+    <div class="shotcol">
+      <div class="shot-label"><b>③ 骑行记录</b> · 与②共用同一底部标签栏。列表由数据数组渲染（非写死的静态行）。</div>
+      <div class="phone"><div class="screen">
+        <div class="statusbar"><span>9:41</span><span class="sig">●●●●▪ ▮</span></div>
+        <div class="scrollarea">
+          <div class="h1-sm">骑行记录</div>
+          <div class="weekcard">
+            <div class="week-top"><span class="week-big">42.6 公里</span><span class="week-sub">本周</span></div>
+            <div class="week-chips">4 次骑行 · 骑行 3 小时 06 分 · 平均安静度 <b>88</b></div>
+            <div class="bars" id="bars"></div>
+          </div>
+          <div class="streak"><span class="ic" data-ic="flag-checkered"></span>连续记录 3 周 · 比上周多骑 6.2 公里</div>
+          <div class="ridelist" id="rides"></div>
+        </div>
+        <div class="tabbar">
+          <div class="tab"><span class="ic" data-ic="map-trifold"></span>地图</div>
+          <div class="tab"><span class="ic" data-ic="path"></span>探索</div>
+          <div class="tab on"><span class="ic" data-ic="chart-line-up"></span>记录</div>
+          <div class="tab"><span class="ic" data-ic="user-circle"></span>我的</div>
+        </div>
+      </div></div>
+    </div>
+  </div>
+</section>
+</div>
+
+<script>
+PH={"arrow-left":{w:256,h:256,b:"<path fill=\"currentColor\" d=\"M224 128a8 8 0 0 1-8 8H59.31l58.35 58.34a8 8 0 0 1-11.32 11.32l-72-72a8 8 0 0 1 0-11.32l72-72a8 8 0 0 1 11.32 11.32L59.31 120H216a8 8 0 0 1 8 8\"/>"},"navigation-arrow":{w:256,h:256,b:"<path fill=\"currentColor\" d=\"M237.33 106.21L61.41 41l-.16-.05a16 16 0 0 0-20.35 20.3a1 1 0 0 0 .05.16l65.26 175.92A15.77 15.77 0 0 0 121.28 248h.3a15.77 15.77 0 0 0 15-11.29l.06-.2l21.84-78l78-21.84l.2-.06a16 16 0 0 0 .62-30.38Zm-87.49 38.09a8 8 0 0 0-5.54 5.54l-23 82.16l-.06-.17L56 56l175.82 65.22l.16.06Z\"/>"},"speaker-high":{w:256,h:256,b:"<path fill=\"currentColor\" d=\"M155.51 24.81a8 8 0 0 0-8.42.88L77.25 80H32a16 16 0 0 0-16 16v64a16 16 0 0 0 16 16h45.25l69.84 54.31A8 8 0 0 0 160 224V32a8 8 0 0 0-4.49-7.19M32 96h40v64H32Zm112 111.64l-56-43.55V91.91l56-43.55Zm54-106.08a40 40 0 0 1 0 52.88a8 8 0 0 1-12-10.58a24 24 0 0 0 0-31.72a8 8 0 0 1 12-10.58M248 128a79.9 79.9 0 0 1-20.37 53.34a8 8 0 0 1-11.92-10.67a64 64 0 0 0 0-85.33a8 8 0 1 1 11.92-10.67A79.83 79.83 0 0 1 248 128\"/>"},"shield-check":{w:256,h:256,b:"<path fill=\"currentColor\" d=\"M208 40H48a16 16 0 0 0-16 16v56c0 52.72 25.52 84.67 46.93 102.19c23.06 18.86 46 25.26 47 25.53a8 8 0 0 0 4.2 0c1-.27 23.91-6.67 47-25.53C198.48 196.67 224 164.72 224 112V56a16 16 0 0 0-16-16m0 72c0 37.07-13.66 67.16-40.6 89.42a129.3 129.3 0 0 1-39.4 22.2a128.3 128.3 0 0 1-38.92-21.81C61.82 179.51 48 149.3 48 112V56h160ZM82.34 141.66a8 8 0 0 1 11.32-11.32L112 148.69l50.34-50.35a8 8 0 0 1 11.32 11.32l-56 56a8 8 0 0 1-11.32 0Z\"/>"},"clock":{w:256,h:256,b:"<path fill=\"currentColor\" d=\"M128 24a104 104 0 1 0 104 104A104.11 104.11 0 0 0 128 24m0 192a88 88 0 1 1 88-88a88.1 88.1 0 0 1-88 88m64-88a8 8 0 0 1-8 8h-56a8 8 0 0 1-8-8V72a8 8 0 0 1 16 0v48h48a8 8 0 0 1 8 8\"/>"},"path":{w:256,h:256,b:"<path fill=\"currentColor\" d=\"M200 168a32.06 32.06 0 0 0-31 24H72a32 32 0 0 1 0-64h96a40 40 0 0 0 0-80H72a8 8 0 0 0 0 16h96a24 24 0 0 1 0 48H72a48 48 0 0 0 0 96h97a32 32 0 1 0 31-40m0 48a16 16 0 1 1 16-16a16 16 0 0 1-16 16\"/>"},"scales":{w:256,h:256,b:"<path fill=\"currentColor\" d=\"m239.43 133l-32-80a8 8 0 0 0-9.16-4.84L136 62V40a8 8 0 0 0-16 0v25.58L54.26 80.19A8 8 0 0 0 48.57 85v.06l-32 79.94a7.9 7.9 0 0 0-.57 3c0 23.31 24.54 32 40 32s40-8.69 40-32a7.9 7.9 0 0 0-.57-3L66.92 93.77L120 82v126h-16a8 8 0 0 0 0 16h48a8 8 0 0 0 0-16h-16V78.42l51-11.32l-26.43 65.9a7.9 7.9 0 0 0-.57 3c0 23.31 24.54 32 40 32s40-8.69 40-32a7.9 7.9 0 0 0-.57-3M56 184c-7.53 0-22.76-3.61-23.93-14.64L56 109.54l23.93 59.82C78.76 180.39 63.53 184 56 184m144-32c-7.53 0-22.76-3.61-23.93-14.64L200 77.54l23.93 59.82C222.76 148.39 207.53 152 200 152\"/>"},"map-trifold":{w:256,h:256,b:"<path fill=\"currentColor\" d=\"M228.92 49.69a8 8 0 0 0-6.86-1.45l-61.13 15.28l-61.35-30.68a8 8 0 0 0-5.52-.6l-64 16A8 8 0 0 0 24 56v144a8 8 0 0 0 9.94 7.76l61.13-15.28l61.35 30.68a8.15 8.15 0 0 0 3.58.84a8 8 0 0 0 1.94-.24l64-16A8 8 0 0 0 232 200V56a8 8 0 0 0-3.08-6.31M104 52.94l48 24v126.12l-48-24Zm-64 9.31l48-12v127.5l-48 12Zm176 131.5l-48 12V78.25l48-12Z\"/>"},"person-simple-bike":{w:256,h:256,b:"<path fill=\"currentColor\" d=\"M164 80a28 28 0 1 0-28-28a28 28 0 0 0 28 28m0-40a12 12 0 1 1-12 12a12 12 0 0 1 12-12m36 96a40 40 0 1 0 40 40a40 40 0 0 0-40-40m0 64a24 24 0 1 1 24-24a24 24 0 0 1-24 24M56 136a40 40 0 1 0 40 40a40 40 0 0 0-40-40m0 64a24 24 0 1 1 24-24a24 24 0 0 1-24 24m136-80h-40a8 8 0 0 1-5.66-2.34L120 91.31L99.31 112l34.35 34.34A8 8 0 0 1 136 152v48a8 8 0 0 1-16 0v-44.69l-37.66-37.65a8 8 0 0 1 0-11.32l32-32a8 8 0 0 1 11.32 0L155.31 104H192a8 8 0 0 1 0 16\"/>"},"chart-line-up":{w:256,h:256,b:"<path fill=\"currentColor\" d=\"M232 208a8 8 0 0 1-8 8H32a8 8 0 0 1-8-8V48a8 8 0 0 1 16 0v108.69l50.34-50.35a8 8 0 0 1 11.32 0L128 132.69L180.69 80H160a8 8 0 0 1 0-16h40a8 8 0 0 1 8 8v40a8 8 0 0 1-16 0V91.31l-58.34 58.35a8 8 0 0 1-11.32 0L96 123.31l-56 56V200h184a8 8 0 0 1 8 8\"/>"},"user-circle":{w:256,h:256,b:"<path fill=\"currentColor\" d=\"M128 24a104 104 0 1 0 104 104A104.11 104.11 0 0 0 128 24M74.08 197.5a64 64 0 0 1 107.84 0a87.83 87.83 0 0 1-107.84 0M96 120a32 32 0 1 1 32 32a32 32 0 0 1-32-32m97.76 66.41a79.66 79.66 0 0 0-36.06-28.75a48 48 0 1 0-59.4 0a79.66 79.66 0 0 0-36.06 28.75a88 88 0 1 1 131.52 0\"/>"},"caret-right":{w:256,h:256,b:"<path fill=\"currentColor\" d=\"m181.66 133.66l-80 80a8 8 0 0 1-11.32-11.32L164.69 128L90.34 53.66a8 8 0 0 1 11.32-11.32l80 80a8 8 0 0 1 0 11.32\"/>"},"flag-checkered":{w:256,h:256,b:"<path fill=\"currentColor\" d=\"M227.32 48.75a8 8 0 0 0-8.56 1.25c-28 24.22-51.72 12.48-79.21-1.13C111.07 34.76 78.78 18.79 42.76 50A8 8 0 0 0 40 56v168a8 8 0 0 0 16 0v-44.23c26.79-21.16 49.87-9.75 76.45 3.41c28.49 14.09 60.77 30.06 96.79-1.13a8 8 0 0 0 2.76-6V56a8 8 0 0 0-4.68-7.25M216 71.6v40.65c-14 11.06-27 13.22-40 10.88V79.34a60.05 60.05 0 0 0 40-7.74m-56 3.76v43c-6.66-2.67-13.43-6-20.45-9.48c-8.82-4.37-18-8.91-27.55-12.18v-43c6.66 2.66 13.43 6 20.45 9.48c8.82 4.37 18.01 8.91 27.55 12.18M96 48.91v43.78a60.06 60.06 0 0 0-40 7.75V59.78c14-11.06 27-13.21 40-10.87M86.58 152A60.06 60.06 0 0 0 56 160.43v-40.65c14-11.06 27-13.22 40-10.88v43.8a65.6 65.6 0 0 0-9.42-.7m25.42 4.67v-43c6.66 2.66 13.43 6 20.45 9.48c8.82 4.37 18 8.9 27.55 12.17v43c-6.66-2.67-13.43-6-20.45-9.48c-8.82-4.37-18.01-8.9-27.55-12.17m64 26.45v-43.8a65.6 65.6 0 0 0 9.42.72a60.1 60.1 0 0 0 30.58-8.47v40.68c-14 11.06-27 13.21-40 10.87\"/>"},"x":{w:256,h:256,b:"<path fill=\"currentColor\" d=\"M205.66 194.34a8 8 0 0 1-11.32 11.32L128 139.31l-66.34 66.35a8 8 0 0 1-11.32-11.32L116.69 128L50.34 61.66a8 8 0 0 1 11.32-11.32L128 116.69l66.34-66.35a8 8 0 0 1 11.32 11.32L139.31 128Z\"/>"},"lightning":{w:256,h:256,b:"<path fill=\"currentColor\" d=\"M215.79 118.17a8 8 0 0 0-5-5.66L153.18 90.9l14.66-73.33a8 8 0 0 0-13.69-7l-112 120a8 8 0 0 0 3 13l57.63 21.61l-14.62 73.25a8 8 0 0 0 13.69 7l112-120a8 8 0 0 0 1.94-7.26M109.37 214l10.47-52.38a8 8 0 0 0-5-9.06L62 132.71l84.62-90.66l-10.46 52.38a8 8 0 0 0 5 9.06l52.8 19.8Z\"/>"},"wind":{w:256,h:256,b:"<path fill=\"currentColor\" d=\"M184 184a32 32 0 0 1-32 32c-13.7 0-26.95-8.93-31.5-21.22a8 8 0 0 1 15-5.56C137.74 195.27 145 200 152 200a16 16 0 0 0 0-32H40a8 8 0 0 1 0-16h112a32 32 0 0 1 32 32m-64-80a32 32 0 0 0 0-64c-13.7 0-26.95 8.93-31.5 21.22a8 8 0 0 0 15 5.56C105.74 60.73 113 56 120 56a16 16 0 0 1 0 32H24a8 8 0 0 0 0 16Zm88-32c-13.7 0-26.95 8.93-31.5 21.22a8 8 0 0 0 15 5.56C193.74 92.73 201 88 208 88a16 16 0 0 1 0 32H32a8 8 0 0 0 0 16h176a32 32 0 0 0 0-64\"/>"},"drop":{w:256,h:256,b:"<path fill=\"currentColor\" d=\"M174 47.75a254.2 254.2 0 0 0-41.45-38.3a8 8 0 0 0-9.18 0A254.2 254.2 0 0 0 82 47.75C54.51 79.32 40 112.6 40 144a88 88 0 0 0 176 0c0-31.4-14.51-64.68-42-96.25M128 216a72.08 72.08 0 0 1-72-72c0-57.23 55.47-105 72-118c16.53 13 72 60.75 72 118a72.08 72.08 0 0 1-72 72m55.89-62.66a57.6 57.6 0 0 1-46.56 46.55a9 9 0 0 1-1.33.11a8 8 0 0 1-1.32-15.89c16.57-2.79 30.63-16.85 33.44-33.45a8 8 0 0 1 15.78 2.68Z\"/>"},"timer":{w:256,h:256,b:"<path fill=\"currentColor\" d=\"M128 40a96 96 0 1 0 96 96a96.11 96.11 0 0 0-96-96m0 176a80 80 0 1 1 80-80a80.09 80.09 0 0 1-80 80m45.66-125.66a8 8 0 0 1 0 11.32l-40 40a8 8 0 0 1-11.32-11.32l40-40a8 8 0 0 1 11.32 0M96 16a8 8 0 0 1 8-8h48a8 8 0 0 1 0 16h-48a8 8 0 0 1-8-8\"/>"},"bell-simple":{w:256,h:256,b:"<path fill=\"currentColor\" d=\"M168 224a8 8 0 0 1-8 8H96a8 8 0 1 1 0-16h64a8 8 0 0 1 8 8m53.85-32a15.8 15.8 0 0 1-13.85 8H48a16 16 0 0 1-13.8-24.06C39.75 166.38 48 139.34 48 104a80 80 0 1 1 160 0c0 35.33 8.26 62.38 13.81 71.94a15.89 15.89 0 0 1 .03 16.06ZM208 184c-7.73-13.27-16-43.95-16-80a64 64 0 1 0-128 0c0 36.06-8.28 66.74-16 80Z\"/>"},"moon-stars":{w:256,h:256,b:"<path fill=\"currentColor\" d=\"M240 96a8 8 0 0 1-8 8h-16v16a8 8 0 0 1-16 0v-16h-16a8 8 0 0 1 0-16h16V72a8 8 0 0 1 16 0v16h16a8 8 0 0 1 8 8m-96-40h8v8a8 8 0 0 0 16 0v-8h8a8 8 0 0 0 0-16h-8v-8a8 8 0 0 0-16 0v8h-8a8 8 0 0 0 0 16m72.77 97a8 8 0 0 1 1.43 8A96 96 0 1 1 95.07 37.8a8 8 0 0 1 10.6 9.06a88.07 88.07 0 0 0 103.47 103.47a8 8 0 0 1 7.63 2.67m-19.39 14.88c-1.79.09-3.59.14-5.38.14A104.11 104.11 0 0 1 88 64c0-1.79 0-3.59.14-5.38a80 80 0 1 0 109.24 109.24Z\"/>"},"check":{w:256,h:256,b:"<path fill=\"currentColor\" d=\"m229.66 77.66l-128 128a8 8 0 0 1-11.32 0l-56-56a8 8 0 0 1 11.32-11.32L96 188.69L218.34 66.34a8 8 0 0 1 11.32 11.32\"/>"},"x-circle":{w:256,h:256,b:"<path fill=\"currentColor\" d=\"M165.66 101.66L139.31 128l26.35 26.34a8 8 0 0 1-11.32 11.32L128 139.31l-26.34 26.35a8 8 0 0 1-11.32-11.32L116.69 128l-26.35-26.34a8 8 0 0 1 11.32-11.32L128 116.69l26.34-26.35a8 8 0 0 1 11.32 11.32M232 128A104 104 0 1 1 128 24a104.11 104.11 0 0 1 104 104m-16 0a88 88 0 1 0-88 88a88.1 88.1 0 0 0 88-88\"/>"},"arrows-clockwise":{w:256,h:256,b:"<path fill=\"currentColor\" d=\"M224 48v48a8 8 0 0 1-8 8h-48a8 8 0 0 1 0-16h28.69l-14.63-14.63a79.56 79.56 0 0 0-56.13-23.43h-.45a79.52 79.52 0 0 0-55.89 22.77a8 8 0 0 1-11.18-11.44a96 96 0 0 1 135 .79L208 76.69V48a8 8 0 0 1 16 0m-37.59 135.29a80 80 0 0 1-112.47-.66L59.31 168H88a8 8 0 0 0 0-16H40a8 8 0 0 0-8 8v48a8 8 0 0 0 16 0v-28.69l14.63 14.63A95.43 95.43 0 0 0 130 222.06h.53a95.36 95.36 0 0 0 67.07-27.33a8 8 0 0 0-11.18-11.44Z\"/>"}};
+function icEl(name){ var i=PH[name]; if(!i) return ''; var s=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  s.setAttribute('viewBox','0 0 '+i.w+' '+i.h); s.setAttribute('class','ic'); s.setAttribute('aria-hidden','true'); s.innerHTML=i.b; return s; }
+document.querySelectorAll('[data-ic]').forEach(function(el){ var s=icEl(el.getAttribute('data-ic')); if(s) el.textContent='', el.appendChild(s); });
+
+/* 路线对比：点选联动 */
+var routes=document.querySelectorAll('.rcard'), cta=document.getElementById('ctaGo');
+routes.forEach(function(r){ r.addEventListener('click',function(){
+  routes.forEach(function(x){x.classList.remove('sel');}); r.classList.add('sel');
+  cta.textContent='开始导航 · '+r.getAttribute('data-t')+'（'+r.getAttribute('data-n')+'）';
+});});
+
+/* 骑行记录：数据驱动渲染 */
+var week=[{d:'一',km:8.2},{d:'二',km:0},{d:'三',km:11.4},{d:'四',km:6.8},{d:'五',km:0},{d:'六',km:16.2},{d:'日',km:0}];
+var maxKm=Math.max.apply(null,week.map(function(w){return w.km;}));
+document.getElementById('bars').innerHTML=week.map(function(w){
+  var h=w.km? Math.round(w.km/maxKm*100) : 4;
+  return '<div class="col"><div class="bar'+(w.km>=10?' hot':'')+'" style="height:'+h+'%"></div><div class="dl">'+w.d+'</div></div>';
+}).join('');
+var rides=[
+  {date:'12月6日 周六',name:'沿河绿道 · 通勤',km:16.2,min:64,q:95},
+  {date:'12月4日 周四',name:'梧桐巷环线',km:8.2,min:35,q:92},
+  {date:'12月3日 周三',name:'老城探路',km:11.4,min:52,q:81},
+  {date:'12月1日 周一',name:'滨江避让线',km:6.8,min:35,q:84}
+];
+document.getElementById('rides').innerHTML=rides.map(function(r){
+  var spd=(r.km/(r.min/60)).toFixed(1);
+  return '<div class="ride"><span class="ic" data-ic2="person-simple-bike"></span><div><div class="r-date">'+r.date+'</div><div class="r-name">'+r.name+'</div></div><div class="r-stats">'+r.km+' 公里 · '+r.min+' 分钟<br>安静度 <b>'+r.q+'</b> · 均速 '+spd+'</div></div>';
+}).join('');
+document.querySelectorAll('[data-ic2]').forEach(function(el){ var s=icEl(el.getAttribute('data-ic2')); if(s){el.textContent='';el.appendChild(s);} });
+
+/* 导航中：骑行模拟（演示数据，逐秒更新） */
+var remain=2.4, turn=200, timer=setInterval(function(){
+  if(remain<=0){ clearInterval(timer);
+    document.querySelector('.turn-t').textContent='到达 · 西岸创意园';
+    document.querySelector('.turn-s').textContent='全程 5.8 公里 · 机动车路段 6%';
+    document.getElementById('etaKm').textContent='0.0'; document.getElementById('etaMin').textContent='0';
+    document.getElementById('progFill').style.width='100%'; return; }
+  remain-=0.04; turn=Math.max(0,turn-7);
+  document.getElementById('etaKm').textContent=remain.toFixed(1);
+  document.getElementById('etaMin').textContent=Math.ceil(remain*5);
+  document.getElementById('turnDist').textContent=Math.round(turn);
+  document.getElementById('progFill').style.width=(59+(41*(1-remain/2.4))).toFixed(1)+'%';
+},1200);
+</script>
+</body>
+</html>

@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>真实案例 · figma-use：Figma 稿到代码的工作流记录</title>
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:#F6F4F0; color:#1F1B16;
+    font:15.5px/1.75 -apple-system,"Segoe UI","Microsoft YaHei","PingFang SC","Noto Sans SC",sans-serif; }
+  .notice { background:#EDE7DC; color:#4A4238; font-size:13px; padding:8px 16px; }
+  .notice b { color:#8C6A3F; }
+  .mcp-warn { background:#8F2E24; color:#fff; font-size:14px; font-weight:700;
+    padding:10px 16px; letter-spacing:.02em; }
+  main { max-width:1000px; margin:0 auto; padding:18px 16px 60px; }
+  h1 { font-size:24px; margin:12px 0 6px; }
+  .sub { color:#55514B; margin:0 0 16px; }
+  .step { background:#fff; border:1px solid #E3DDD2; border-radius:12px; padding:16px 18px; margin:0 0 18px; }
+  .st-h { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px; }
+  .tool { font:13px/1 Consolas,"Courier New",monospace; background:#211D18; color:#D9E0C8;
+    padding:6px 10px; border-radius:6px; }
+  .st-t { font-weight:800; font-size:16px; }
+  .ne { font-size:12px; font-weight:800; color:#8F2E24; border:1.5px solid #8F2E24;
+    border-radius:12px; padding:1px 10px; }
+  .ok { font-size:12px; font-weight:800; color:#2C5F2D; border:1.5px solid #2C5F2D;
+    border-radius:12px; padding:1px 10px; }
+  .lbl { font-size:12.5px; color:#8C6A3F; font-weight:700; margin:10px 0 4px; }
+  pre.code { margin:0; background:#211D18; color:#E4E0D5; font:12.5px/1.65 Consolas,"Courier New",monospace;
+    border-radius:8px; padding:12px 14px; overflow:auto; white-space:pre-wrap; }
+  pre.code.fake { background:#3A2A26; color:#F2D8CF; }
+  .rule { margin-top:10px; font-size:13.5px; color:#3E3830; background:#F4F1EA; border-radius:8px; padding:8px 12px; }
+  .rule b { color:#8C6A3F; }
+  .duo { display:grid; grid-template-columns:1fr 1fr; gap:18px; }
+  @media (max-width: 840px) { .duo { grid-template-columns:1fr; } }
+  .card-demo { display:flex; gap:18px; align-items:flex-start; flex-wrap:wrap; }
+  .dishcard-demo { width:240px; background:#fff; border:1px solid #E5E0D8; border-radius:12px;
+    padding:16px; box-shadow:0 2px 8px rgba(31,27,22,.12); font-family:-apple-system,"Segoe UI","Microsoft YaHei","PingFang SC",sans-serif; }
+  .dishcard-demo .media { position:relative; height:96px; border-radius:8px; overflow:hidden;
+    background:repeating-linear-gradient(45deg,#F7EFE3 0 10px,#F1E6D3 10px 20px); margin-bottom:8px; }
+  .dishcard-demo .badge { position:absolute; left:8px; top:8px; background:#F7EFE3; color:#8C6A3F;
+    font-size:12px; font-weight:600; border-radius:4px; padding:2px 8px; }
+  .dishcard-demo .name { font-size:16px; font-weight:600; line-height:24px; color:#1F1B16; letter-spacing:0; }
+  .dishcard-demo .desc { font-size:13px; line-height:20px; color:#6B645C; }
+  .dishcard-demo .price { font-size:18px; font-weight:700; line-height:24px; color:#B23A2E; }
+  table.conv { border-collapse:collapse; width:100%; font-size:13px; background:#fff;
+    border:1px solid #E3DDD2; border-radius:10px; overflow:hidden; }
+  table.conv th, table.conv td { text-align:left; padding:7px 12px; border-bottom:1px solid #EFEAE1; }
+  table.conv th { background:#F4F1EA; font-size:12.5px; color:#55514B; }
+  .sw { display:inline-block; width:14px; height:14px; border-radius:4px; border:1px solid rgba(0,0,0,.15); vertical-align:-2px; margin-right:6px; }
+  code { background:#EFEAE1; border-radius:4px; padding:1px 6px; font:13px/1.6 Consolas,"Courier New",monospace; }
+  ul.maps { margin:6px 0 0; padding-left:18px; font-size:13.5px; color:#3E3830; }
+  ul.maps li { margin:4px 0; }
+</style>
+</head>
+<body>
+<div class="notice">产出依据：<b>figma-use</b> · 需求：记录一次「Figma 稿到代码」的工作流：从一个 Figma 文件里读出一张卡片</div>
+<div class="mcp-warn">执行环境未连接 Figma MCP —— 下方第 0–5 步的工具调用全部「未执行」，所有返回值与节点数据都是按 SKILL.md 构造的虚构示例；第 6 步代码是按虚构示例手写的演示，不是从 Figma 读出的还原。</div>
+<main>
+  <h1>Figma 稿到代码：一次只读工作流的完整记录</h1>
+  <p class="sub">需求：从 Figma 文件里读出一张卡片组件（虚构目标：菜品卡 DishCard）的布局与样式，再用代码实现它，每步写清会发起的 MCP 工具名与参数。figma-use 是每次 <code>use_figma</code> 前的强制前置说明——本页按它的流程与关键规则把「本来会怎么走」逐步写出来。</p>
+  <section class="step"><div class="st-h"><span class="tool">ToolSearch</span><span class="st-t">第 0 步 · 前置加载 figma-use 与工具 schema</span><span class="ne">未执行</span></div><div class="lbl">会发起的调用（参数）</div><pre class="code">ToolSearch(query: "select:use_figma,get_screenshot,get_metadata,create_new_file")</pre><div class="lbl">本来会返回什么（虚构示例，非真实数据）</div><pre class="code fake">// 本页（含 references/gotchas.md、common-patterns.md）就是这次加载的产物；
+// 六个工具的 schema 一次往返全部载入。</pre><div class="rule"><b>规则依据</b> 「If Figma MCP tools appear as deferred tools, batch-load all their schemas in a single ToolSearch call using the select: syntax」＋ description：「you MUST invoke this skill BEFORE every use_figma tool call」。本需求全程只读，不涉及可见设计改动，按 SKILL.md 的例外条款不需要 figma-generate-design。</div></section><section class="step"><div class="st-h"><span class="tool">create_session</span><span class="st-t">第 1 步 · 建会话，拿 sessionId</span><span class="ne">未执行</span></div><div class="lbl">会发起的调用（参数）</div><pre class="code">create_session(
+  fileKey: "a1B2c3D4e5F6g7H8i9J0kK",        // 虚构的文件 key
+  description: "把 DishCard 组件的布局与样式读出来，用于代码实现"
+)</pre><div class="lbl">本来会返回什么（虚构示例，非真实数据）</div><pre class="code fake">{ "sessionId": "sess_7f3a…" }   // 虚构示例
+// 之后每个调用都把这个 sessionId 原样带上（含后续追问与跨文件）</pre><div class="rule"><b>规则依据</b> 「When available, call create_session with fileKey and description before file reads or edits … then pass the returned sessionId unchanged to every call that accepts it」。</div></section><section class="step"><div class="st-h"><span class="tool">get_metadata</span><span class="st-t">第 2 步 · 枚举页面（先看文件里有什么）</span><span class="ne">未执行</span></div><div class="lbl">会发起的调用（参数）</div><pre class="code">get_metadata({ sessionId: "sess_7f3a…" })   // 不带 nodeId：返回文档顶层页面索引</pre><div class="lbl">本来会返回什么（虚构示例，非真实数据）</div><pre class="code fake">[
+  { "guid": "0:1", "name": "组件" },     // 虚构示例：单页文件
+  { "guid": "0:2", "name": "草稿" }
+]</pre><div class="rule"><b>规则依据</b> gotchas.md：「Call get_metadata with no nodeId — it returns the document's top-level pages as {guid, name} entries. This is the cheapest way to discover pages.」＋ SKILL.md 第 9 节「Discover Conventions Before Creating」。跨页时要在下一条消息里并行 fan-out（每页一个 use_figma），不在一个脚本里循环切页。</div></section><section class="step"><div class="st-h"><span class="tool">use_figma</span><span class="st-t">第 3 步 · 找到卡片组件</span><span class="ne">未执行</span></div><div class="lbl">会发起的调用（参数）</div><pre class="code">use_figma({
+  sessionId: "sess_7f3a…",
+  skillNames: "figma-use",          // 经 MCP resource 加载时写成 "resource:figma-use"
+  code: \
+    "const page = await figma.getNodeByIdAsync('0:1');" +
+    "if (page?.type !== 'PAGE') return { pageNotFound: '0:1' };" +
+    "await figma.setCurrentPageAsync(page);" +          // 单页单次切换
+    "return page.findAllWithCriteria({ types: ['COMPONENT','COMPONENT_SET'] })" +
+    "  .map(n =&gt; ({ id: n.id, name: n.name, type: n.type }));"
+})</pre><div class="lbl">本来会返回什么（虚构示例，非真实数据）</div><pre class="code fake">[
+  { "id": "12:345", "name": "DishCard", "type": "COMPONENT" }   // 虚构示例
+]</pre><div class="rule"><b>规则依据</b> 「findAllWithCriteria uses an indexed type lookup — hundreds of times faster than the findAll(n =&gt; n.type === '…') side-effect-in-predicate antipattern」（gotchas.md）；本例单页一次调用即可，多页才按 Page Rules 并行 fan-out。</div></section><section class="step"><div class="st-h"><span class="tool">use_figma</span><span class="st-t">第 4 步 · 读布局与样式（核心一步）</span><span class="ne">未执行</span></div><div class="lbl">会发起的调用（参数）</div><pre class="code">use_figma({
+  sessionId: "sess_7f3a…",
+  skillNames: "figma-use",
+  code: 见下方脚本全文
+})</pre><div class="lbl">code 参数全文（按关键规则写的只读脚本）</div><pre class="code">// 只读脚本：读 DishCard 组件的布局与样式（第 4 步会发起的 code 参数全文）
+const node = await figma.getNodeByIdAsync("12:345");          // 第 3 步返回的组件 ID（字符串字面量）
+if (!node || node.type !== "COMPONENT") {
+  throw new Error("目标 12:345 不存在或不是 COMPONENT");        // 规则 3b：先确认目标再动手
+}
+const texts = node.findAllWithCriteria({ types: ["TEXT"] });   // 索引式类型查找
+const text = texts.map((t) =&gt; ({
+  id: t.id, name: t.name,
+  characters: ("characters" in t) ? t.characters : null,       // 类型窄化（规则 3a）
+  fontName: t.fontName === figma.mixed ? "mixed" : t.fontName, // 混排时不要硬读
+  fontSize: t.fontSize, lineHeight: t.lineHeight, letterSpacing: t.letterSpacing,
+  fills: t.fills,
+}));
+return {                                                       // 规则 15：结构化返回，带 ID
+  component: {
+    id: node.id, name: node.name,
+    layoutMode: node.layoutMode, itemSpacing: node.itemSpacing,
+    paddingLeft: node.paddingLeft, paddingRight: node.paddingRight,
+    paddingTop: node.paddingTop, paddingBottom: node.paddingBottom,
+    primaryAxisSizingMode: node.primaryAxisSizingMode,          // AUTO = HUG，FIXED = 定值
+    counterAxisSizingMode: node.counterAxisSizingMode,
+    width: node.width, height: node.height, cornerRadius: node.cornerRadius,
+    fills: node.fills, strokes: node.strokes, strokeWeight: node.strokeWeight,
+    effects: node.effects,
+  },
+  children: node.children.map((c) =&gt; ({ id: c.id, type: c.type, name: c.name })),
+  texts,
+};</pre><div class="lbl">本来会返回什么（虚构示例，非真实数据）</div><pre class="code fake">// 以下整体为虚构示例（执行环境没有真的发起调用）
+{
+  "component": {
+    "id": "12:345", "name": "DishCard",
+    "layoutMode": "VERTICAL", "itemSpacing": 8,
+    "paddingLeft": 16, "paddingRight": 16, "paddingTop": 16, "paddingBottom": 16,
+    "primaryAxisSizingMode": "AUTO",        // 纵向 HUG
+    "counterAxisSizingMode": "FIXED",       // 宽度定值 240
+    "width": 240, "height": 148, "cornerRadius": 12,
+    "fills": [{ "type": "SOLID", "color": { r: 1, g: 1, b: 1 } }],
+    "strokes": [{ "type": "SOLID", "color": { r: 0.898, g: 0.8784, b: 0.8471 } }],
+    "strokeWeight": 1,
+    "effects": [{ "type": "DROP_SHADOW", "color": { r: 0.1216, g: 0.1059, b: 0.0863, a: 0.12 },
+                  "offset": { x: 0, y: 2 }, "radius": 8, "visible": true }]
+  },
+  "children": [
+    { "id": "12:346", "type": "FRAME", "name": "图与角标" },
+    { "id": "12:352", "type": "TEXT",  "name": "菜名" },
+    { "id": "12:353", "type": "TEXT",  "name": "一句话说明" },
+    { "id": "12:354", "type": "TEXT",  "name": "价格" }
+  ],
+  "texts": [
+    { "id": "12:352", "characters": "红烧牛腩饭", "fontName": { "family": "Inter", "style": "Semi Bold" },
+      "fontSize": 16, "lineHeight": { "unit": "PIXELS", "value": 24 },
+      "letterSpacing": { "unit": "PIXELS", "value": 0 },
+      "fills": [{ "type": "SOLID", "color": { r: 0.1216, g: 0.1059, b: 0.0863 } }] },
+    { "id": "12:353", "characters": "人气 Top1 · 微辣", "fontName": { "family": "Inter", "style": "Regular" },
+      "fontSize": 13, "lineHeight": { "unit": "PIXELS", "value": 20 },
+      "letterSpacing": { "unit": "PIXELS", "value": 0 },
+      "fills": [{ "type": "SOLID", "color": { r: 0.4196, g: 0.3922, b: 0.3608 } }] },
+    { "id": "12:354", "characters": "¥26", "fontName": { "family": "Inter", "style": "Bold" },
+      "fontSize": 18, "lineHeight": { "unit": "PIXELS", "value": 24 },
+      "letterSpacing": { "unit": "PIXELS", "value": 0 },
+      "fills": [{ "type": "SOLID", "color": { r: 0.698, g: 0.2275, b: 0.1804 } }] }
+  ]
+}
+// 估算这段 JSON 序列化约 2.6 KiB，远在 100 KiB 预算内，无需拆分（SKILL.md 第 1 节：measure the serialized return）。</pre><div class="rule"><b>规则依据</b> 关键规则的落实：类型窄化（「characters」in t / fontName === figma.mixed，规则 3a）；返回结构化数据并带全部节点 ID（规则 15）； getNodeByIdAsync 的结果先判空再动手（规则 3b）；只读不写，所以不需要文字的 loadFontAsync 配方——那是改动文本才需要的（规则 8）。</div></section><section class="step"><div class="st-h"><span class="tool">get_metadata + get_screenshot</span><span class="st-t">第 5 步 · 结构与视觉双核对</span><span class="ne">未执行</span></div><div class="lbl">会发起的调用（参数）</div><pre class="code">get_metadata({ sessionId: "sess_7f3a…", nodeId: "12:345" })
+get_screenshot({ sessionId: "sess_7f3a…", nodeId: "12:345" })   // 默认最长边 ≤1024px</pre><div class="lbl">本来会返回什么（虚构示例，非真实数据）</div><pre class="code fake">// get_metadata：层级树与计数（虚构）——核对 4 个子节点、无裁切文本
+// get_screenshot：一张 PNG 参考图。因未连接 Figma MCP，这里拿不到任何真实图像，
+// 页面上也不会假装展示「Figma 截图」。</pre><div class="rule"><b>规则依据</b> 「Call get_metadata for structural correctness … and get_screenshot for visual correctness」（第 7 节）；「Normally take one screenshot after composition and one after a visual fix. The most recent passing screenshot is the final check」（规则 5）。</div></section><section class="step"><div class="st-h"><span class="tool">手写 HTML/CSS</span><span class="st-t">第 6 步 · 用代码实现（这一步真实完成）</span><span class="ok">真实完成</span></div><div class="rule"><b>规则依据</b> 第 4 步返回值是虚构的，所以下面的实现是按虚构示例手写的演示，不是「从 Figma 读出来的真实还原」。映射关系按 Plugin API 语义逐项转换（见换算与映射表）。</div></section>
+  <h1 style="font-size:20px">数值换算与映射表（脚本计算）</h1>
+  <div class="duo">
+    <div>
+      <div class="lbl">Figma 0–1 颜色 ↔ 十六进制（由脚本换算，不是手抄）</div>
+      <table class="conv"><tr><th>hex</th><th>Plugin API 0–1</th></tr><tr><td><span class="sw" style="background:#FFFFFF"></span><code>#FFFFFF</code></td><td><code>{ r: 1, g: 1, b: 1 }</code></td></tr><tr><td><span class="sw" style="background:#1F1B16"></span><code>#1F1B16</code></td><td><code>{ r: 0.1216, g: 0.1059, b: 0.0863 }</code></td></tr><tr><td><span class="sw" style="background:#E5E0D8"></span><code>#E5E0D8</code></td><td><code>{ r: 0.898, g: 0.8784, b: 0.8471 }</code></td></tr><tr><td><span class="sw" style="background:#6B645C"></span><code>#6B645C</code></td><td><code>{ r: 0.4196, g: 0.3922, b: 0.3608 }</code></td></tr><tr><td><span class="sw" style="background:#B23A2E"></span><code>#B23A2E</code></td><td><code>{ r: 0.698, g: 0.2275, b: 0.1804 }</code></td></tr><tr><td><span class="sw" style="background:#F7EFE3"></span><code>#F7EFE3</code></td><td><code>{ r: 0.9686, g: 0.9373, b: 0.8902 }</code></td></tr><tr><td><span class="sw" style="background:#8C6A3F"></span><code>#8C6A3F</code></td><td><code>{ r: 0.549, g: 0.4157, b: 0.2471 }</code></td></tr></table>
+    </div>
+    <div>
+      <div class="lbl">Plugin API → CSS 映射</div>
+      <ul class="maps">
+        <li><code>layoutMode: "VERTICAL"</code> → <code>display:flex; flex-direction:column</code></li>
+        <li><code>itemSpacing: 8</code> → <code>gap: 8px</code></li>
+        <li><code>paddingLeft/Right/Top/Bottom: 16</code> → <code>padding: 16px</code></li>
+        <li><code>counterAxisSizingMode: FIXED</code> + width 240 → <code>width: 240px</code>；<code>primaryAxisSizingMode: "AUTO"</code>（HUG）→ 高度由内容撑开</li>
+        <li><code>cornerRadius: 12</code> → <code>border-radius: 12px</code></li>
+        <li><code>lineHeight {unit:"PIXELS", value:24}</code> → <code>line-height:24px</code>；<code>{unit:"PERCENT"}</code> 才按百分比</li>
+        <li><code>DROP_SHADOW {offset:{x:0,y:2}, radius:8, color.a:0.12}</code> → <code>box-shadow:0 2px 8px rgba(31,27,22,.12)</code></li>
+        <li><code>strokes</code> + <code>strokeWeight:1</code> → <code>border:1px solid …</code></li>
+      </ul>
+    </div>
+  </div>
+  <h1 style="font-size:20px">第 6 步的产出：按虚构数据手写的卡片（真实渲染）</h1>
+  <div class="step">
+    <div class="card-demo">
+      <div class="dishcard-demo">
+        <div class="media"><span class="badge">人气 Top1</span></div>
+        <div class="name">红烧牛腩饭</div>
+        <div class="desc">人气 Top1 · 微辣</div>
+        <div class="price">¥26</div>
+      </div>
+      <pre class="code" style="flex:1; min-width:260px">&lt;div class="dishcard"&gt;
+  &lt;div class="media"&gt;&lt;span class="badge"&gt;人气 Top1&lt;/span&gt;&lt;/div&gt;
+  &lt;div class="name"&gt;红烧牛腩饭&lt;/div&gt;
+  &lt;div class="desc"&gt;人气 Top1 · 微辣&lt;/div&gt;
+  &lt;div class="price"&gt;¥26&lt;/div&gt;
+&lt;/div&gt;
+
+/* 数值全部来自第 4 步的虚构示例：
+   width 240 + padding 16 + gap 8 + radius 12 + stroke #E5E0D8
+   name 16/24 SemiBold #1F1B16 · desc 13/20 #6B645C · price 18 Bold #B23A2E
+   shadow 0 2 8 rgba(31,27,22,.12) —— 换算表见上 */</pre>
+    </div>
+    <div class="rule"><b>诚实说明</b> 这张卡片的每个数值确实「落进了代码」，但它们的来源是第 4 步的虚构 JSON，不是真实的 Figma 文件；上面左侧渲染就是这段真实代码的实时效果。若连接了 Figma MCP，第 4、5 步会返回真实节点数据与参考截图，替换掉这里的示例值。</div>
+  </div>
+</main>
+</body>
+</html>

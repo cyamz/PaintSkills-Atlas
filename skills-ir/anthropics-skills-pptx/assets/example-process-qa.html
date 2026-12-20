@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>pptx 案例 · 质检与两轮修复记录</title>
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #F6F4F0; color: #1F1B16;
+    font: 16px/1.75 -apple-system, "Segoe UI", "Microsoft YaHei", "PingFang SC", "Noto Sans SC", sans-serif; }
+  .notice { background: #EDE7DC; color: #4A4238; font-size: 13px; padding: 8px 16px; }
+  .notice b { color: #8C6A3F; }
+  main { max-width: 1100px; margin: 0 auto; padding: 20px 16px 56px; }
+  h1 { font-size: 26px; margin: 14px 0 6px; }
+  .sub { color: #55514B; margin: 0 0 8px; }
+  .dl { font-size: 14px; color: #4A4238; margin: 0 0 18px; }
+  .dl a { color: #8C6A3F; }
+  figure.slide { margin: 0 0 28px; }
+  figure.slide img { display: block; width: 100%; height: auto; border-radius: 8px;
+    box-shadow: 0 1px 4px rgba(31,27,22,.14); border: 1px solid #E3DDD2; }
+  figcaption { padding: 12px 4px 0; }
+  figcaption h3 { font-size: 17px; margin: 0 0 8px; }
+  .note { display: flex; gap: 10px; padding: 5px 0; font-size: 14px; }
+  .note dt { flex: 0 0 3.2em; font-weight: 700; color: #8C6A3F; }
+  .note dd { margin: 0; color: #3E3830; }
+  h2 { font-size: 20px; margin: 34px 0 10px; }
+  ol.fixes { padding-left: 20px; margin: 0; }
+  ol.fixes li { margin: 8px 0; font-size: 14px; color: #3E3830; }
+  .qa { background: #fff; border: 1px solid #E3DDD2; border-radius: 10px; padding: 14px 18px; font-size: 14px; }
+  .qa p { margin: 6px 0; }
+  code { background: #EFEAE1; border-radius: 4px; padding: 1px 6px; font: 13px/1.6 Consolas, "Courier New", monospace; }
+  @media (max-width: 640px) { .note { flex-direction: column; gap: 2px; } h1 { font-size: 22px; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>质检与两轮修复记录</h1>
+  <p class="sub">这是案例的执行记录，不是成品本身：记录三道质检的真实结果，以及逐页看渲染图之后修掉的问题。</p>
+  <h2>SKILL.md 规定的三道 QA 与真实结果</h2>
+  <div class="qa">
+    <p><b>内容 QA</b>（slide_text.py）：逐页提取标题、正文、备注核对顺序与错漏；按技能给的 grep 查占位残留（lorem / TODO / [insert…），命中 0 条。</p>
+    <p><b>文件 QA</b>（office/validate.py）：对 OOXML 做 XSD、关系、内容类型与图表检查——<code>All validations PASSED!</code>（schema 文件随技能脚本一并取得）。</p>
+    <p><b>视觉 QA</b>：LibreOffice 转 PDF → pdftoppm 出 150dpi JPEG → 六页逐页看图。首轮渲染确实如 SKILL.md 预料「usually has a few real issues」，找到并修掉的问题：</p>
+    <ol class="fixes"><li><b>占位符整页失效</b>：pptxgenjs v4 把 defineSlideMaster 的 placeholders 数组静默忽略（SKILL.md 早就警告过：A misspelt placeholder or masterName fails silently——位置丢失后文字全堆在 0,0），把占位符改写进 objects 的 { placeholder: … } 后重建，四段文字回到正确位置。</li><li><b>母题被画成直角矩形</b>：objects 里只支持 rect/line/text/image/chart，椭圆与圆角矩形写 shape 无效；改为逐页 addShape 绘制母题（版式只留页脚与页码，符合 layout 是「页框」的定位）。</li><li><b>第 3 页网格压页脚 + 断词</b>：首版 4 列网格第三行卡片盖住页脚，第 11 组标题「原型」被折成「原 / 型」两行（视觉 QA 清单里的 word broken across two lines）；改为 3 列 × 4 行后标题一行放下、页脚无遮挡。</li><li><b>第 4 页图表与断词</b>：条形图类目默认倒序（核心在最底），加 catAxisOrientation: maxMin 让核心 / 推荐 / 长尾自上而下；「SKILL.md 原文要点」里「原文」跨行断开，缩短文案后一行放下。</li><li><b>中文主题字体</b>：pptxgenjs 的 theme 只写 latin 字体，PowerPoint 里中文会回退到默认东亚字体；生成后后处理 theme1.xml 与 chart1.xml，把 &lt;a:ea&gt; 写成 Microsoft YaHei（SKILL.md 允许为库未暴露的能力后处理 OOXML）。</li></ol>
+  </div>
+</main>
+</body>
+</html>

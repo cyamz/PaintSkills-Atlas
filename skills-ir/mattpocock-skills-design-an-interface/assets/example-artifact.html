@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>「周一见 · 本周回顾」界面定义过程 · Design an Interface 案例</title>
+<style>
+  :root{
+    --sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Segoe UI",Roboto,sans-serif;
+    --mono:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;
+    --serif:Georgia,"Times New Roman",serif;
+    --paper:#f4f2ec;--card:#fffdf9;--ink:#1c1b18;--muted:#6e685d;--line:#e4ded1;--line2:#d6cfbf;
+    --accent:#b6461e;--accent-soft:#f7e8df;--green:#0f6b5c;--green-soft:#e6f0ec;--amber:#fff3df;--amber-line:#ecc98a;
+    --app-bg:#fbfaf6;--app-side:#f1efe8;--app-line:#e6e3d9;--app-ink:#1f2a28;--app-muted:#6b7472;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.75;-webkit-font-smoothing:antialiased}
+  a{color:inherit}
+  .wrap{max-width:1100px;margin:0 auto;padding:0 28px}
+
+  /* 页头 */
+  .hero{padding:54px 0 30px;border-bottom:1px solid var(--line)}
+  .kicker{font-family:var(--mono);font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin:0 0 14px}
+  h1{font-size:40px;line-height:1.2;letter-spacing:-.01em;margin:0 0 16px;font-weight:700}
+  .lede{font-size:16px;color:var(--muted);margin:0;max-width:760px}
+  .lede b{color:var(--ink);font-weight:600}
+
+  /* 流程导航 */
+  .flow{display:flex;flex-wrap:wrap;gap:8px 22px;padding:16px 0 0;margin:0;list-style:none;font-size:13px;color:var(--muted)}
+  .flow li{display:flex;align-items:center;gap:8px}
+  .flow span{font-family:var(--serif);font-size:15px;color:var(--ink);font-style:italic}
+  .flow li::after{content:"→";color:var(--line2);margin-left:14px}
+  .flow li:last-child::after{content:""}
+
+  /* 章节 */
+  section.step{padding:44px 0 10px;border-bottom:1px solid var(--line)}
+  section.step:last-of-type{border-bottom:0}
+  .sec-head{display:grid;grid-template-columns:84px 1fr;gap:18px;align-items:start;margin-bottom:22px}
+  .sec-num{font-family:var(--serif);font-size:44px;line-height:1;color:var(--accent);font-style:italic}
+  .sec-head h2{font-size:24px;margin:0 0 4px;line-height:1.3}
+  .sec-head p{margin:0;color:var(--muted);font-size:14px}
+  h3{font-size:16px;margin:26px 0 10px}
+  .small{font-size:13px;color:var(--muted)}
+  .mono{font-family:var(--mono)}
+
+  /* 需求五问 */
+  .qa{display:grid;grid-template-columns:1fr 1fr;gap:12px 28px;margin:0}
+  .qa div{border-top:1px solid var(--line);padding:12px 0 6px}
+  .qa dt{font-size:12px;color:var(--accent);font-family:var(--mono);letter-spacing:.04em;margin-bottom:4px}
+  .qa dd{margin:0;font-size:14px}
+  .qa dd b{font-weight:600}
+
+  /* 边界块 */
+  .boundary{display:grid;grid-template-columns:1fr 1.4fr;gap:0;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-top:18px}
+  .boundary>div{padding:22px 24px}
+  .boundary .do{border-right:1px solid var(--line);background:var(--green-soft)}
+  .boundary h4{margin:0 0 10px;font-size:14px;letter-spacing:.04em}
+  .boundary .do h4{color:var(--green)}
+  .boundary .dont h4{color:var(--accent)}
+  .boundary ul{margin:0;padding:0;list-style:none}
+  .boundary li{display:grid;grid-template-columns:20px 1fr;gap:8px;padding:7px 0;border-top:1px dashed rgba(0,0,0,.08);font-size:14px}
+  .boundary li:first-child{border-top:0}
+  .boundary li i{font-style:normal;color:var(--green);font-weight:700}
+  .boundary .dont li i{color:var(--accent)}
+  .boundary li em{font-style:normal;color:var(--muted);font-size:12.5px;display:block}
+  .boundary li em b{color:#4d4840;font-weight:600}
+
+  /* 隐藏 / 暴露 */
+  .hide-expose{display:grid;grid-template-columns:1.5fr 1fr;gap:14px;margin-top:14px}
+  .he{border-radius:14px;padding:20px 22px}
+  .he.hide{background:#1e1d1a;color:#e9e5dc}
+  .he.hide h4{color:#c9c3b6}
+  .he.hide li{border-color:rgba(255,255,255,.1)}
+  .he.hide li b{color:#fff}
+  .he.expose{background:var(--card);border:1px solid var(--line)}
+  .he h4{margin:0 0 10px;font-size:13px;letter-spacing:.06em;font-family:var(--mono)}
+  .he ul{margin:0;padding:0;list-style:none}
+  .he li{padding:6px 0;border-top:1px dashed rgba(0,0,0,.1);font-size:13.5px}
+  .he li:first-child{border-top:0}
+  .he li b{font-weight:600}
+  .ops{display:flex;flex-direction:column;gap:8px;margin-top:4px}
+  .op{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:13.5px}
+  .op code{font-family:var(--mono);font-size:12.5px;background:var(--paper);padding:2px 7px;border-radius:6px}
+  .op em{font-style:normal;color:var(--muted);font-size:12px;margin-left:auto}
+
+  /* 方案卡 */
+  .design{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:26px 28px;margin:0 0 22px}
+  .design-head{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:6px}
+  .letter{width:38px;height:38px;border-radius:50%;background:var(--ink);color:#fff;font-family:var(--serif);font-style:italic;font-size:20px;display:flex;align-items:center;justify-content:center;flex:none}
+  .design-head h3{margin:0;font-size:20px}
+  .design-head h3 span{color:var(--muted);font-weight:400;font-size:15px;margin-left:8px}
+  .tag{font-family:var(--mono);font-size:11.5px;color:var(--accent);background:var(--accent-soft);border-radius:999px;padding:3px 10px;letter-spacing:.02em}
+  .tag.gray{color:var(--muted);background:var(--paper)}
+  .concept{margin:6px 0 18px;color:#3a362f;font-size:15px}
+  .design-grid{display:grid;grid-template-columns:1fr 400px;gap:26px;align-items:start}
+  .design h5{font-size:11.5px;letter-spacing:.08em;color:var(--muted);font-family:var(--mono);margin:16px 0 6px;text-transform:uppercase}
+  .design h5:first-child{margin-top:0}
+  pre{font-family:var(--mono);font-size:12.5px;line-height:1.65;background:#f6f3ec;border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:0;white-space:pre;overflow-x:auto;color:#2a2722}
+  pre .c{color:#8a8375}
+  pre .k{color:var(--green);font-weight:600}
+  .usage{list-style:none;margin:0;padding:0;font-size:13.5px}
+  .usage li{display:grid;grid-template-columns:46px 1fr;gap:10px;padding:5px 0;border-top:1px dashed var(--line)}
+  .usage li:first-child{border-top:0}
+  .usage time{font-family:var(--mono);color:var(--accent);font-size:12px;padding-top:2px}
+  .prose{font-size:14px;margin:0}
+  .prose b{font-weight:600}
+  .prose .minus{color:var(--accent)}
+  .prose .plus{color:var(--green)}
+
+  /* 线框 */
+  .wf{background:#f7f5ef;border:1px dashed var(--line2);border-radius:12px;padding:14px;position:relative;min-height:300px}
+  .wf-label{position:absolute;top:-9px;left:14px;background:#f7f5ef;padding:0 8px;font-family:var(--mono);font-size:11px;color:var(--muted);letter-spacing:.06em}
+  .wf-box{background:#fff;border:1px solid #dcd6c8;border-radius:8px}
+  .wf-line{height:8px;border-radius:4px;background:#e6e1d4}
+  .wf-line.s{height:6px}
+  .wf-line.w60{width:60%}.wf-line.w40{width:40%}.wf-line.w80{width:80%}
+  .wf-btn{height:30px;border-radius:7px;background:#d8d2c3}
+  .wf-btn.dark{background:#3b3833}
+  .wf-chip{display:inline-block;height:18px;border-radius:9px;background:#ece7db;border:1px solid #dcd6c8;width:64px}
+  .wf .hdr{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+  .wf .dot{width:8px;height:8px;border-radius:50%;background:#d8d2c3}
+  /* A */
+  .wf-a .card{padding:16px}
+  .wf-a .card .t{font-family:var(--mono);font-size:11px;color:#6e685d;margin-bottom:10px}
+  .wf-a .rows{display:grid;gap:7px;margin:10px 0 14px}
+  /* B */
+  .wf-b .toolbar{display:flex;gap:6px;padding:8px;border:1px solid #dcd6c8;border-radius:8px 8px 0 0;background:#fbfaf6}
+  .wf-b .body{display:grid;grid-template-columns:1fr 86px;gap:8px;margin-top:8px}
+  .wf-b .blocks{display:grid;gap:6px}
+  .wf-b .blk{display:grid;grid-template-columns:12px 1fr;gap:8px;padding:8px}
+  .wf-b .grip{color:#b8b1a1;font-size:10px;line-height:1;letter-spacing:1px}
+  .wf-b .insp{border:1px solid #dcd6c8;border-radius:8px;background:#fff;padding:8px;display:grid;gap:6px;align-content:start}
+  /* C */
+  .wf-c .prog{display:flex;justify-content:space-between;font-family:var(--mono);font-size:11px;color:#6e685d;margin-bottom:8px}
+  .wf-c .gap{border:1px solid var(--amber-line);background:var(--amber);border-radius:8px;padding:10px;margin-bottom:8px}
+  .wf-c .gap .ttl{font-size:12px;font-weight:600;color:#7a4a12;margin-bottom:6px}
+  .wf-c .chips{display:flex;gap:6px;margin:8px 0}
+  .wf-c .chips span{font-size:10.5px;border:1px solid #d9b47c;border-radius:10px;padding:2px 8px;background:#fff;color:#7a4a12}
+  .wf-c .inp{height:28px;border:1px dashed #d9b47c;border-radius:6px;background:#fff}
+  .wf-c .foot{display:flex;justify-content:space-between;align-items:center;margin-top:10px}
+  /* D */
+  .wf-d .mail{padding:12px 14px;font-size:11.5px;color:#4d4840}
+  .wf-d .mail .meta{display:grid;grid-template-columns:52px 1fr;gap:3px 8px;border-bottom:1px solid #e6e1d4;padding-bottom:8px;margin-bottom:8px;font-family:var(--mono);font-size:10.5px}
+  .wf-d .mail .meta b{font-weight:500;color:#8a8375}
+  .wf-d .p{margin:5px 0}
+  .wf-d .reply{border-top:1px dashed #dcd6c8;margin-top:8px;padding-top:8px}
+  .wf-d .box{height:44px;border:1px solid #dcd6c8;border-radius:6px;background:#fff;margin:6px 0}
+
+  /* 比较 */
+  .compare{max-width:820px}
+  .crit{display:grid;grid-template-columns:150px 1fr;gap:16px;padding:14px 0;border-top:1px solid var(--line)}
+  .crit:first-child{border-top:0;padding-top:4px}
+  .crit dt{font-weight:600;font-size:14px}
+  .crit dd{margin:0;font-size:14.5px}
+  .diverge{margin-top:18px;border-left:3px solid var(--accent);padding:12px 18px;background:var(--card);border-radius:0 10px 10px 0}
+  .diverge b{color:var(--accent)}
+
+  /* 合成 */
+  .synth{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:6px}
+  .syn{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px}
+  .syn h4{margin:0 0 8px;font-size:14px}
+  .syn ul{margin:0;padding-left:18px;font-size:13.5px}
+  .syn li{margin:4px 0}
+  .syn .from{font-family:var(--mono);font-size:11px;color:var(--accent);margin-right:6px}
+  .syn.rej h4{color:var(--accent)}
+
+  /* 最终样稿 */
+  .browser{border:1px solid #cfc8b8;border-radius:14px;overflow:hidden;background:#fff;box-shadow:0 18px 40px -28px rgba(40,35,25,.35)}
+  .browser .bar{display:flex;align-items:center;gap:10px;padding:10px 14px;background:#efece3;border-bottom:1px solid #dcd6c8}
+  .browser .bar i{width:10px;height:10px;border-radius:50%;background:#d3ccbd;display:inline-block}
+  .browser .url{font-family:var(--mono);font-size:11.5px;color:#6e685d;background:#fff;border:1px solid #dcd6c8;border-radius:6px;padding:2px 10px;margin-left:8px}
+  .app{display:grid;grid-template-columns:200px 1fr;background:var(--app-bg);color:var(--app-ink);min-height:560px;font-size:13px;line-height:1.55}
+  .app .side{background:var(--app-side);border-right:1px solid var(--app-line);padding:18px 14px;display:flex;flex-direction:column;gap:4px}
+  .brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px;letter-spacing:.02em;margin-bottom:18px}
+  .brand .mark{width:22px;height:22px;border-radius:7px;background:var(--green);color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-family:var(--serif);font-style:italic}
+  .app .side a{display:block;padding:7px 10px;border-radius:8px;color:var(--app-muted);text-decoration:none;font-size:13px}
+  .app .side a.on{background:#fff;color:var(--app-ink);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+  .app .side .me{margin-top:auto;display:flex;align-items:center;gap:8px;padding-top:12px;border-top:1px solid var(--app-line);color:var(--app-muted);font-size:12px}
+  .avatar{width:26px;height:26px;border-radius:50%;background:#d9e6e1;color:var(--green);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px}
+  .app .main{padding:18px 26px 0;display:flex;flex-direction:column;min-width:0}
+  .app .top{display:flex;align-items:center;gap:12px;padding-bottom:12px;border-bottom:1px solid var(--app-line)}
+  .app .top h4{margin:0;font-size:16px}
+  .app .top .meta{color:var(--app-muted);font-size:12px;font-family:var(--mono)}
+  .pill{font-size:11.5px;border-radius:999px;padding:2px 9px;background:var(--amber);color:#7a4a12;border:1px solid var(--amber-line);white-space:nowrap}
+  .app .top .esc{margin-left:auto;font-size:12px;color:var(--green);text-decoration:none;white-space:nowrap}
+  .letterbody{padding:16px 0 6px}
+  .letterbody .hi{font-size:15px;font-weight:600;margin-bottom:4px}
+  .letterbody .intro{margin:0 0 12px;color:#3a4442}
+  .sec{margin:10px 0 4px;font-family:var(--mono);font-size:11px;letter-spacing:.08em;color:var(--app-muted);text-transform:uppercase}
+  .item{display:grid;grid-template-columns:10px 1fr auto;gap:10px;align-items:start;padding:7px 0;border-top:1px solid #ecebe4}
+  .item .st{width:8px;height:8px;border-radius:50%;background:#8fb8ad;margin-top:7px}
+  .item .st.run{background:#e0a94a}
+  .item .src{font-family:var(--mono);font-size:10.5px;color:var(--app-muted);background:#f1efe8;border-radius:5px;padding:1px 7px;white-space:nowrap}
+  .gap{border:1px solid var(--amber-line);background:#fff9ee;border-radius:10px;padding:12px 14px;margin:8px 0}
+  .gap .gt{display:flex;align-items:center;gap:8px;font-weight:600;font-size:13px;color:#7a4a12;margin-bottom:6px}
+  .gap .gt i{font-style:normal;font-family:var(--mono);font-size:10.5px;background:#f5dfb9;border-radius:4px;padding:1px 6px}
+  .gap .chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+  .gap .chips span{font-size:11.5px;border:1px solid #d9b47c;border-radius:999px;padding:2px 9px;background:#fff;color:#7a4a12}
+  .gap .ph{color:#9a917f;font-size:12.5px;border:1px dashed #d9b47c;border-radius:7px;padding:7px 10px;background:#fff}
+  .app .foot{position:sticky;bottom:0;margin:14px -26px 0;padding:12px 26px;background:#fff;border-top:1px solid var(--app-line);display:flex;align-items:center;gap:10px}
+  .app .foot .hint{font-size:12px;color:var(--app-muted)}
+  .btn{display:inline-flex;align-items:center;justify-content:center;border-radius:9px;padding:9px 16px;font-size:13px;font-weight:600;border:1px solid transparent;text-decoration:none}
+  .btn.pri{background:var(--green);color:#fff}
+  .btn.sec{background:#fff;border-color:var(--app-line);color:var(--app-ink)}
+  .app .foot .btn.sec{margin-left:auto}
+  .state-note{font-size:12px;color:var(--muted);margin:10px 0 0;display:flex;align-items:center;gap:8px}
+  .state-note .mini{font-size:11px;border:1px solid var(--line);border-radius:6px;padding:2px 8px;background:#fff;white-space:nowrap}
+
+  /* 手机样稿 */
+  .final-grid{display:grid;grid-template-columns:400px 1fr;gap:26px;align-items:start;margin-top:18px}
+  .phone{width:390px;border:9px solid #1b1a17;border-radius:40px;background:var(--app-bg);overflow:hidden;box-shadow:0 20px 40px -30px rgba(0,0,0,.5);position:relative}
+  .phone .screen{height:780px;display:flex;flex-direction:column;overflow:hidden;font-size:12.5px;line-height:1.5;color:var(--app-ink)}
+  .phone .pstatus{display:flex;justify-content:space-between;padding:10px 18px 4px;font-family:var(--mono);font-size:10.5px;color:var(--app-muted)}
+  .phone .ptop{display:flex;align-items:center;justify-content:space-between;padding:8px 18px 10px;border-bottom:1px solid var(--app-line)}
+  .phone .ptop b{font-size:15px}
+  .phone .pbody{padding:14px 18px 0;flex:1;overflow:hidden}
+  .phone .pbody .intro{margin:0 0 10px;color:#3a4442}
+  .phone .item{font-size:12px}
+  .phone .more{font-size:11.5px;color:var(--green);padding:4px 0 8px}
+  .phone .gap{padding:10px 12px}
+  .phone .pfoot{padding:10px 18px 16px;background:#fff;border-top:1px solid var(--app-line)}
+  .phone .pfoot .btn{width:100%}
+  .phone .pfoot .hint{text-align:center;font-size:11px;color:var(--app-muted);margin-top:6px}
+  .why{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px 24px}
+  .why h4{margin:0 0 10px;font-size:15px}
+  .why ol{margin:0;padding-left:20px;font-size:14px}
+  .why li{margin:8px 0}
+  .why li b{font-weight:600}
+  .why .from{font-family:var(--mono);font-size:11px;color:var(--accent);margin-right:6px}
+
+  @media (max-width:900px){
+    h1{font-size:30px}
+    .wrap{padding:0 18px}
+      .sec-head{grid-template-columns:54px 1fr}
+    .sec-num{font-size:34px}
+    .qa{grid-template-columns:1fr}
+    .boundary{grid-template-columns:1fr}
+    .boundary .do{border-right:0;border-bottom:1px solid var(--line)}
+    .hide-expose,.synth,.final-grid{grid-template-columns:1fr}
+    .design-grid{grid-template-columns:1fr}
+    .wf{min-height:0}
+    .crit{grid-template-columns:1fr;gap:4px}
+    .app{grid-template-columns:1fr;min-height:0}
+    .app .side{display:none}
+    .phone{width:100%;max-width:390px;margin:0 auto}
+  }
+</style>
+
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <p class="kicker">案例 · Design It Twice · 产品「周一见」</p>
+    <h1>先决定「本周回顾」不做什么，再决定它长什么样</h1>
+    <p class="lede">团队周报工具「周一见」的「本周回顾」页。技能 <b>Design an Interface</b> 的做法是：先把问题、调用者、操作、约束、隐藏与暴露问清楚，再让多个子代理给出<b>截然不同</b>的接口方案，比较之后合成一个。本页完整呈现这条链路，最后给出合成后的界面。</p>
+    <ul class="flow">
+      <li><span>01</span>收集需求</li>
+      <li><span>02</span>四个方案</li>
+      <li><span>03</span>逐个呈现</li>
+      <li><span>04</span>比较</li>
+      <li><span>05</span>合成</li>
+      <li><span>06</span>最终界面</li>
+    </ul>
+  </div>
+</header>
+
+<main class="wrap">
+
+<!-- 01 -->
+<section class="step" id="s1">
+  <div class="sec-head">
+    <div class="sec-num">01</div>
+    <div>
+      <h2>收集需求：这个页面为谁解决什么</h2>
+      <p>技能要求设计前回答五个问题：「What does this module need to do? Who will use it?」</p>
+    </div>
+  </div>
+  <dl class="qa">
+    <div><dt>解决什么问题</dt><dd>成员周一早晨要把上周在任务板、代码库、日历里的零散记录整理成一份周报。现有编辑器从空白开始写，团队内平均耗时 <b>18 分钟</b>，<b>37%</b> 的人拖到周三才交（设定数据）。本页目标是把这件事压到 <b>3 分钟</b>。</dd></div>
+    <div><dt>谁是调用者</dt><dd><b>直接：</b>周报填写者（成员本人）。<b>间接：</b>团队负责人只读回执，不在本页操作。<b>上游：</b>周报编辑器（共用草稿）、任务板 / 代码库 / 日历（只读）、提醒机器人（周一 9:00 触发打开）。<b>下游：</b>团队 IM 频道（接收周报卡片）。</dd></div>
+    <div><dt>关键操作</dt><dd>打开本周回顾（默认本周）；看到哪里还缺；补缺口；确认并发送；必要时整篇改写则去编辑器。</dd></div>
+    <div><dt>约束</dt><dd>使用高峰周一 9:00–9:30；<b>62%</b> 的打开来自手机（设定）；与编辑器共用同一份草稿数据；不新增数据源；团队规模 10–50 人；端到端测试要能以「成员 + 周次」打开并断言缺口数。</dd></div>
+    <div><dt>隐藏什么 / 暴露什么</dt><dd>把汇总、判定、建议、排版、提醒、送达全部藏进页面内部；只暴露 <b>3 个动作</b>。下面两张清单是这个界面的边界。</dd></div>
+    <div><dt>技能原话</dt><dd class="small" style="font-style:italic">"What should be hidden inside vs exposed?" — 第五问决定了界面的深度，也是「不做什么」的来源。</dd></div>
+  </dl>
+
+  <div class="boundary">
+    <div class="do">
+      <h4>这个页面做（三件事）</h4>
+      <ul>
+        <li><i>✓</i><span>把成员上周在任务板、代码库、日历里的记录，汇成<b>一页能读的回顾</b>。</span></li>
+        <li><i>✓</i><span>让成员在 3 分钟内<b>补齐缺口、确认</b>，发到团队频道。</span></li>
+        <li><i>✓</i><span>发送后给出回执：发到了哪个频道、<b>谁会收到</b>。</span></li>
+      </ul>
+    </div>
+    <div class="dont">
+      <h4>这个页面不做（以及去哪里做）</h4>
+      <ul>
+        <li><i>✕</i><span>不做任务管理：不新建、不分配、不改状态，只读任务板的结果。<em>→ 去任务板</em></span></li>
+        <li><i>✕</i><span>不做长文编辑：缺口处最多写 200 字，整篇改写不在这里。<em>→ 去周报编辑器</em></span></li>
+        <li><i>✕</i><span>不做数据看板：不统计工时、不生成图表、不排名。<em>→ 去负责人的「团队月报」</em></span></li>
+        <li><i>✕</i><span>不做评论、@ 与已读回执：页面只负责送达，不承载讨论。<em>→ 去团队 IM</em></span></li>
+        <li><i>✕</i><span>不做跨周趋势与绩效对比：一周只看一周。<em>→ 去「月度回顾」</em></span></li>
+        <li><i>✕</i><span>不做模板配置：不改字段、不改提醒节奏。<em>→ 去管理后台</em></span></li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="hide-expose">
+    <div class="he hide">
+      <h4>藏在页面内部（用户看不见）</h4>
+      <ul>
+        <li><b>汇总与去重</b>：从任务板、代码库、日历、上周的「下周计划」拉取上周记录，合并重复项。</li>
+        <li><b>缺口识别</b>：本周计划为空、需要的支持为空、有日历记录但没有一句话总结。</li>
+        <li><b>建议生成</b>：从任务板带入未完成项，从上周计划沿用未完成项。</li>
+        <li><b>模板映射与排版</b>：字段到段落结构的映射，IM 卡片与邮件两种排版。</li>
+        <li><b>提醒节奏</b>：周一 9:00 首次提醒，17:00 未交再提醒一次，不重复打扰。</li>
+        <li><b>敏感信息过滤</b>：薪资、客户合同号等字段不出现在回顾里。</li>
+      </ul>
+    </div>
+    <div class="he expose">
+      <h4>暴露给用户（全部操作）</h4>
+      <div class="ops">
+        <div class="op"><code>补缺口</code><em>只在缺口处可写</em></div>
+        <div class="op"><code>确认发送</code><em>终态动作</em></div>
+        <div class="op"><code>去编辑器</code><em>逃生口，不在本页编辑</em></div>
+      </div>
+      <p class="small" style="margin:10px 0 0">这 3 个动作是下面所有方案共同遵守的边界；方案的分歧只在于「缺口」要不要让用户看见，以及终态是「确认」还是「回复」。</p>
+    </div>
+  </div>
+</section>
+
+<!-- 02+03 -->
+<section class="step" id="s2">
+  <div class="sec-head">
+    <div class="sec-num">02</div>
+    <div>
+      <h2>生成方案：四个子代理，四条约束，必须截然不同</h2>
+      <p>技能要求同时派出 3 个以上子代理，每个带一条不同约束：最少方法数、最大灵活性、最常见场景、借鉴某范式。每个方案固定输出四件事：接口签名、用法示例、隐藏了什么、取舍。</p>
+    </div>
+  </div>
+
+  <article class="design" id="dA">
+    <div class="design-head">
+      <div class="letter">A</div>
+      <h3>「一键确认」<span>页面只问一个问题：这周就这样发出去吗？</span></h3>
+      <span class="tag">子代理 1 · 最少操作（1–3 个动作）</span>
+    </div>
+    <p class="concept">汇总全自动完成，缺口用默认句「本周无」补齐。用户打开就看到一页排好的回顾，底部只有一个按钮。</p>
+    <div class="design-grid">
+      <div>
+        <h5>接口签名</h5>
+<pre><span class="k">本周回顾</span>.打开(成员, 周次 = 本周)          <span class="c">→ 回顾</span>
+<span class="k">回顾</span>.确认发送(频道 = 团队默认频道)     <span class="c">→ 送达回执</span>
+<span class="c">// 共 2 个动作；缺口、建议、排版全部不暴露</span></pre>
+        <h5>用法示例</h5>
+        <ul class="usage">
+          <li><time>09:12</time><span>打开「周一见」，看到一页已排好的回顾（9 条记录）。</span></li>
+          <li><time>09:13</time><span>滑到底，点「确认并发送」。</span></li>
+          <li><time>09:13</time><span>看到回执「已发送到 #产品研发-周报 · 8 人可读」。</span></li>
+        </ul>
+        <h5>隐藏了什么</h5>
+        <p class="prose">汇总、缺口判定、默认句、排版、送达——全部。缺口本身也不出现，被「本周无」替代。</p>
+        <h5>取舍</h5>
+        <p class="prose"><span class="plus">＋</span> 两个动作，零学习成本，手机上单手可完成；<b>深模块</b>：2 个动作后面藏着 7 类内部逻辑。<br><span class="minus">－</span> 有缺口的人不知道自己确认了什么，「本周无」会把真实缺口掩盖成「没问题」；灵活性为零，想加一句话只能去编辑器。</p>
+      </div>
+      <div class="wf wf-a"><span class="wf-label">线框 · 方案 A</span>
+        <div class="wf-box card">
+          <div class="t">本周回顾 · 11-30 → 12-06 · 第 49 周</div>
+          <div class="wf-line w80"></div>
+          <div class="wf-line w60"></div>
+          <div class="rows">
+            <div class="wf-line s w80"></div>
+            <div class="wf-line s w60"></div>
+            <div class="wf-line s w40"></div>
+          </div>
+          <div class="wf-line s w80" style="margin-bottom:6px"></div>
+          <div class="wf-line s w60"></div>
+          <div class="wf-btn dark" style="margin-top:16px"></div>
+          <div class="wf-line s w40" style="margin:8px auto 0"></div>
+        </div>
+      </div>
+    </div>
+  </article>
+
+  <article class="design" id="dB">
+    <div class="design-head">
+      <div class="letter">B</div>
+      <h3>「回顾画布」<span>周报是一张可拼装的画布</span></h3>
+      <span class="tag">子代理 2 · 最大灵活性（支持多种用例）</span>
+    </div>
+    <p class="concept">成员自己决定有哪些区块、什么顺序、哪些字段，可以导出 PDF 给老板，也可以同时发到 IM 和邮件。</p>
+    <div class="design-grid">
+      <div>
+        <h5>接口签名</h5>
+<pre><span class="k">本周回顾</span>.打开(周次, 成员?, 视图 = 画布)
+<span class="k">回顾</span>.添加区块(类型: 完成 | 进行中 | 数据 | 风险 | 计划 | 自定义)
+<span class="k">回顾</span>.调整顺序(区块, 位置)
+<span class="k">回顾</span>.编辑字段(字段, 值)
+<span class="k">回顾</span>.保存草稿() / 导出(Markdown | PDF | 图片)
+<span class="k">回顾</span>.发送(渠道[])              <span class="c">// 共 8 个动作</span></pre>
+        <h5>用法示例</h5>
+        <ul class="usage">
+          <li><time>09:12</time><span>打开画布，默认已有 4 个区块。</span></li>
+          <li><time>09:14</time><span>拖入「数据」区块，手填崩溃率 1.2% → 0.7%。</span></li>
+          <li><time>09:20</time><span>导出 PDF 发给部门负责人，再把画布发到 IM 和邮件。</span></li>
+        </ul>
+        <h5>隐藏了什么</h5>
+        <p class="prose">只藏数据拉取。区块结构、顺序、字段、导出格式全部暴露给用户。</p>
+        <h5>取舍</h5>
+        <p class="prose"><span class="plus">＋</span> 什么用例都能拼；一切可见，不会「不知道自己发了什么」。<br><span class="minus">－</span> 8 个操作，把本该自动的汇总与排版推回给用户；<b>浅模块</b>：接口大、内部薄；周一早晨 3 分钟用不完这么多自由。</p>
+      </div>
+      <div class="wf wf-b"><span class="wf-label">线框 · 方案 B</span>
+        <div class="wf-box" style="padding:0;overflow:hidden">
+          <div class="toolbar">
+            <span class="wf-chip" style="width:52px"></span><span class="wf-chip" style="width:72px"></span><span class="wf-chip" style="width:60px"></span><span class="wf-chip" style="width:48px"></span>
+          </div>
+          <div style="padding:8px">
+            <div class="body">
+              <div class="blocks">
+                <div class="wf-box blk"><span class="grip">⠿</span><div><div class="wf-line s w40"></div><div class="wf-line s w80" style="margin-top:6px"></div></div></div>
+                <div class="wf-box blk"><span class="grip">⠿</span><div><div class="wf-line s w60"></div><div class="wf-line s w80" style="margin-top:6px"></div><div class="wf-line s w60" style="margin-top:5px"></div></div></div>
+                <div class="wf-box blk" style="border-style:dashed"><span class="grip">＋</span><div class="wf-line s w40" style="margin-top:4px"></div></div>
+              </div>
+              <div class="insp">
+                <div class="wf-line s w80"></div><div class="wf-line s w60"></div><div class="wf-line s w80"></div><div class="wf-line s w60"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </article>
+
+  <article class="design" id="dC">
+    <div class="design-head">
+      <div class="letter">C</div>
+      <h3>「缺口清单」<span>只为最常见的周一早晨而设计</span></h3>
+      <span class="tag">子代理 3 · 为最常见场景优化</span>
+    </div>
+    <p class="concept">最常见的场景是：周一 9:00，上周已经写了 70%，只想知道还差什么。页面不展示全文，只展示缺口清单和每条缺口的建议，补完即可发送。</p>
+    <div class="design-grid">
+      <div>
+        <h5>接口签名</h5>
+<pre><span class="k">本周回顾</span>.恢复(成员, 周次 = 本周)     <span class="c">→ 缺口清单</span>
+<span class="k">缺口</span>.采用建议(来源: 任务板 | 上周计划 | 日历)
+<span class="k">缺口</span>.填写(文本 ≤ 200 字)
+<span class="k">本周回顾</span>.发送()                   <span class="c">→ 送达回执</span>
+<span class="c">// 共 3 个动作；「缺口」是一等公民</span></pre>
+        <h5>用法示例</h5>
+        <ul class="usage">
+          <li><time>09:12</time><span>打开，顶部显示「还差 2 处：本周计划、需要的支持」。</span></li>
+          <li><time>09:13</time><span>点建议「从任务板带入 3 条」，改掉其中 1 条。</span></li>
+          <li><time>09:14</time><span>在「需要的支持」写一句「需要设计给到货提醒的文案」，点发送。</span></li>
+        </ul>
+        <h5>隐藏了什么</h5>
+        <p class="prose">汇总、缺口识别规则、建议生成、排版。暴露「缺口」这个中间产物，但不让用户碰汇总本身。</p>
+        <h5>取舍</h5>
+        <p class="prose"><span class="plus">＋</span> 直接对准主场景，3 分钟可完成；缺口显性化，不会误以为「没问题」。<br><span class="minus">－</span> 「缺口」是新概念，需要一句解释；对上周写得很全的人仍要经过清单（可退化为方案 A 的单按钮）；想改全文的人要离开本页。</p>
+      </div>
+      <div class="wf wf-c"><span class="wf-label">线框 · 方案 C</span>
+        <div class="prog"><span>还差 2 处</span><span>已完成 4 / 6</span></div>
+        <div class="gap">
+          <div class="ttl">缺口 1 · 本周计划</div>
+          <div class="wf-line s w80"></div>
+          <div class="chips"><span>从任务板带入 3 条</span><span>沿用上周计划</span></div>
+          <div class="inp"></div>
+        </div>
+        <div class="gap">
+          <div class="ttl">缺口 2 · 需要的支持</div>
+          <div class="wf-line s w60"></div>
+          <div class="inp" style="margin-top:8px"></div>
+        </div>
+        <div class="foot">
+          <div class="wf-line s w40"></div>
+          <div class="wf-btn dark" style="width:110px"></div>
+        </div>
+      </div>
+    </div>
+  </article>
+
+  <article class="design" id="dD">
+    <div class="design-head">
+      <div class="letter">D</div>
+      <h3>「一封待回复的信」<span>借鉴邮件客户端的「回复」范式</span></h3>
+      <span class="tag">子代理 4 · 借鉴特定范式</span>
+    </div>
+    <p class="concept">把周报当作系统替成员写好、寄给团队的一封信。成员是回复者：读信，在末尾补一段，点「发送回复」。</p>
+    <div class="design-grid">
+      <div>
+        <h5>接口签名</h5>
+<pre><span class="k">周报信件</span>.阅读(成员, 周次)            <span class="c">→ 信件</span>
+<span class="k">信件</span>.回复补充(正文)              <span class="c">// 只能追加一段，不能改上文</span>
+<span class="k">信件</span>.发送到(频道)
+<span class="c">// 共 3 个动作</span></pre>
+        <h5>用法示例</h5>
+        <ul class="usage">
+          <li><time>09:12</time><span>读信：发件人「周一见 · 系统汇总」，收件人「#产品研发-周报」。</span></li>
+          <li><time>09:13</time><span>在「我想补充」处写两句。</span></li>
+          <li><time>09:14</time><span>点「发送回复」，信连同补充一起发到频道。</span></li>
+        </ul>
+        <h5>隐藏了什么</h5>
+        <p class="prose">汇总、排版、收件人。只暴露「信」的阅读面和一个回复框。</p>
+        <h5>取舍</h5>
+        <p class="prose"><span class="plus">＋</span> 阅读感强，没有「填表」的心理负担；一个输入框，手机上最轻。<br><span class="minus">－</span> 「回复」与「确认发送」有歧义：回复是改还是发？自由文本会跑题，破坏结构化字段；想改上文只能去编辑器。</p>
+      </div>
+      <div class="wf wf-d"><span class="wf-label">线框 · 方案 D</span>
+        <div class="wf-box mail">
+          <div class="meta"><b>发件人</b><span>周一见 · 系统汇总</span><b>收件人</b><span>#产品研发-周报</span><b>主题</b><span>周一见 · 11-30 → 12-06</span></div>
+          <div class="p">晓雨，上周你的记录已经汇好了。</div>
+          <div class="wf-line s w80"></div>
+          <div class="wf-line s w60" style="margin-top:5px"></div>
+          <div class="p" style="margin-top:8px;font-weight:600">我想补充：</div>
+          <div class="reply">
+            <div class="box"></div>
+            <div class="wf-btn dark" style="width:92px;margin-left:auto"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </article>
+</section>
+
+<!-- 04 -->
+<section class="step" id="s3">
+  <div class="sec-head">
+    <div class="sec-num">04</div>
+    <div>
+      <h2>比较：用散文谈取舍，不列打分表</h2>
+      <p>技能明确要求「Discuss trade-offs in prose, not tables」，并点出分歧最大处。</p>
+    </div>
+  </div>
+  <dl class="compare">
+    <div class="crit"><dt>接口简洁性</dt><dd>A 只有 2 个动作，C 和 D 各 3 个，B 有 8 个。A 与 D 的参数最少——成员和周次都有默认值，打开即是本周；B 把「编辑字段」「调整顺序」这类参数直接摊给用户，每个动作都要求用户先做结构决策。</dd></div>
+    <div class="crit"><dt>通用还是专用</dt><dd>B 最通用：任何周报结构都能拼出来，代价是把结构决策交给每一个人，团队 8 个人会拼出 8 种周报。A 最专用，只服务「发出去」这一件事。C 专用在「补缺口」，但缺口类型可以扩展（计划、支持、风险、有日历无总结）。D 专用在「追加一段」，不过「信」这个隐喻几乎人人都会。</dd></div>
+    <div class="crit"><dt>实现效率</dt><dd>A 与 C 的汇总、缺口识别可以在打开之前批量预计算，页面只读结果，运行时几乎不做重活。B 的自由排序要持久化区块结构、实现拖拽和撤销，内部并不因为「灵活」而更省。D 的信件排版是固定模板，成本最低，但追加的正文要做一次安全过滤。</dd></div>
+    <div class="crit"><dt>深度</dt><dd>A 与 C 是深模块：两三个动作背后藏着汇总、判定、建议、送达。B 是浅模块：接口大、内部薄，复杂度泄漏到用户面前，页面只是把数据结构画了出来。D 介于两者之间：接口小，但藏的东西也只是排版。</dd></div>
+    <div class="crit"><dt>易正确使用，还是易误用</dt><dd>A 最容易用，也最容易误用——不看就确认，「本周无」会把真实缺口盖住。B 最不容易误用（一切可见），却最容易用错（忘了加「下周计划」区块）。C 把误用变成显性的「未补」：没补就不能发，想跳过必须明确点「本周无」。D 易用，但回复文本可能跑题，把结构化字段写成一段散文。</dd></div>
+  </dl>
+  <div class="diverge"><b>分歧最大处：</b>「缺口」要不要成为用户看得见的东西。A 把它藏成默认句，B 让用户自己拼，C 把它升为一等公民，D 用「信」绕开了它。其次是终态动词——A 和 C 是「确认发送」，带审阅的意味；B 是「发送」，是工具的意味；D 是「回复」，是对话的意味。动词决定了用户在最后一刻的心理状态。</div>
+</section>
+
+<!-- 05 -->
+<section class="step" id="s4">
+  <div class="sec-head">
+    <div class="sec-num">05</div>
+    <div>
+      <h2>合成：以 C 为底，吸收 A、D、B 的各一处</h2>
+      <p>技能问两个问题：「Which design best fits your primary use case?」「Any elements from other designs worth incorporating?」</p>
+    </div>
+  </div>
+  <p style="margin:0 0 12px"><b>主用例</b>是周一 9:00、手机、上周已写 70%、3 分钟内发出去——方案 C 的「缺口清单」最贴合。它把误用变成显性的「未补」，又不像 B 那样要求用户先做结构决策。在此基础上吸收三处：</p>
+  <div class="synth">
+    <div class="syn">
+      <h4>吸收</h4>
+      <ul>
+        <li><span class="from">来自 A</span>缺口清零后，底栏只剩一个「确认并发送」按钮；无缺口时 C 退化为 A。</li>
+        <li><span class="from">来自 D</span>回顾正文读起来像一封写给团队的信：有称呼、有段落、有落款，让「发送」有对象感；缺口处仍用结构化输入，不用自由回复。</li>
+        <li><span class="from">来自 B</span>保留「自定义区块」，但降级为「高级」入口，只在缺口清零后露出，不进首屏。</li>
+      </ul>
+    </div>
+    <div class="syn rej">
+      <h4>拒绝</h4>
+      <ul>
+        <li>B 的 8 个操作进入首屏：浅模块，把汇总工作推回给用户。</li>
+        <li>D 的自由文本回复：会破坏「本周计划」「需要的支持」的结构化字段。</li>
+        <li>A 的「本周无」默认句：掩盖真实缺口。</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3 style="margin-top:26px">合成后的接口签名</h3>
+<pre style="max-width:860px"><span class="c">// 暴露给用户的全部操作</span>
+<span class="k">本周回顾</span>.打开(成员, 周次 = 本周)              <span class="c">→ 回顾视图</span>
+<span class="k">回顾视图</span>.补缺口(缺口, 文本 ≤ 200 字)         <span class="c">→ 回顾视图</span>
+<span class="k">回顾视图</span>.确认发送(频道 = 团队默认频道)     <span class="c">→ 送达回执</span>
+<span class="k">回顾视图</span>.去编辑器()                         <span class="c">→ 跳转（逃生口，不在本页编辑）</span>
+
+<span class="c">// 藏在页面内部：汇总与去重 · 缺口识别 · 建议生成 · 排版 · 提醒节奏 · 敏感信息过滤 · 送达渠道适配</span></pre>
+</section>
+
+<!-- 06 -->
+<section class="step" id="s5">
+  <div class="sec-head">
+    <div class="sec-num">06</div>
+    <div>
+      <h2>最终界面：合成结果</h2>
+      <p>技能在方案阶段要求「Don't implement」。下面这张高保真样稿是第 5 步合成后的结果，用来表达「长什么样」，不是可运行的实现。</p>
+    </div>
+  </div>
+
+  <div class="browser">
+    <div class="bar"><i></i><i></i><i></i><span class="url">zhouyijian.app/review/2026-W49</span></div>
+    <div class="app">
+      <div class="side">
+        <div class="brand"><span class="mark">一</span>周一见</div>
+        <a class="on" href="#">本周回顾</a>
+        <a href="#">我的周报</a>
+        <a href="#">团队周报</a>
+        <a href="#">回顾模板</a>
+        <div class="me"><span class="avatar">林</span>林晓雨 · 前端</div>
+      </div>
+      <div class="main">
+        <div class="top">
+          <h4>本周回顾</h4>
+          <span class="meta">11-30 → 12-06 · 第 49 周 · 周一 09:12</span>
+          <span class="pill">草稿 · 还差 2 处</span>
+          <a class="esc" href="#">去编辑器改全文 ↗</a>
+        </div>
+        <div class="letterbody">
+          <div class="hi">晓雨，</div>
+          <p class="intro">上周的记录已经从任务板、代码库和日历里汇好了。发出去之前，有 <b>2 处</b>需要你补一句。</p>
+
+          <div class="sec">本周完成 · 4</div>
+          <div class="item"><span class="st"></span><span>工单列表虚拟滚动上线，滚动帧率从 58 提到 59</span><span class="src">任务板</span></div>
+          <div class="item"><span class="st"></span><span>合并 6 个 MR，评审 4 个</span><span class="src">代码库</span></div>
+          <div class="item"><span class="st"></span><span>周三 华运达 客户走访：对方最在意「到货提醒」的准确性</span><span class="src">日历</span></div>
+          <div class="item"><span class="st"></span><span>周报模板「问题—进展—计划」试用一周</span><span class="src">任务板</span></div>
+
+          <div class="sec">进行中 · 2</div>
+          <div class="item"><span class="st run"></span><span>导出中心重构，排期到 12-11</span><span class="src">任务板</span></div>
+          <div class="item"><span class="st run"></span><span>客户端崩溃率治理，等待安卓包灰度</span><span class="src">任务板</span></div>
+
+          <div class="gap">
+            <div class="gt"><i>缺口 1</i>本周计划</div>
+            <div class="chips"><span>从任务板带入 3 条未完成</span><span>沿用上周计划</span></div>
+            <div class="ph">这周准备做什么？一行一条。</div>
+          </div>
+          <div class="gap">
+            <div class="gt"><i>缺口 2</i>需要的支持</div>
+            <div class="ph">需要谁配合什么？没有就写「无」。</div>
+          </div>
+        </div>
+        <div class="foot">
+          <span class="hint">还差 2 处 · 预计 2 分钟</span>
+          <a class="btn sec" href="#">保存并稍后提醒</a>
+          <a class="btn pri" href="#">确认并发送到 #产品研发-周报</a>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p class="state-note"><span class="mini">状态</span>缺口清零后，底栏只剩「确认并发送」一个主按钮（来自方案 A）；「自定义区块」收进右上角「…」的「高级」菜单，只在缺口清零后出现（来自方案 B）。</p>
+
+  <div class="final-grid">
+    <div class="phone">
+      <div class="screen">
+        <div class="pstatus"><span>9:12</span><span>周一见</span><span>▮▮▮ 5G</span></div>
+        <div class="ptop"><b>本周回顾</b><span class="pill">还差 2 处</span></div>
+        <div class="pbody">
+          <p class="intro">晓雨，上周的记录已经汇好了。发出去之前，有 <b>2 处</b>需要你补一句。</p>
+          <div class="sec">本周完成 · 4</div>
+          <div class="item"><span class="st"></span><span>工单列表虚拟滚动上线</span><span class="src">任务板</span></div>
+          <div class="item"><span class="st"></span><span>合并 6 个 MR，评审 4 个</span><span class="src">代码库</span></div>
+          <div class="more">还有 2 条已完成 · 2 条进行中 ▾</div>
+          <div class="gap">
+            <div class="gt"><i>缺口 1</i>本周计划</div>
+            <div class="chips"><span>带入 3 条</span><span>沿用上周</span></div>
+            <div class="ph">这周准备做什么？</div>
+          </div>
+          <div class="gap">
+            <div class="gt"><i>缺口 2</i>需要的支持</div>
+            <div class="ph">需要谁配合什么？</div>
+          </div>
+        </div>
+        <div class="pfoot">
+          <a class="btn pri" href="#">确认并发送</a>
+          <div class="hint">发到 #产品研发-周报 · 8 人可读</div>
+        </div>
+      </div>
+    </div>
+    <div class="why">
+      <h4>为什么是这个形状</h4>
+      <ol>
+        <li><span class="from">边界</span><b>3 个动作，6 个不做。</b>页面里没有任何创建任务、评论、统计的入口，这些都在「不做什么」清单里被明确排除。</li>
+        <li><span class="from">来自 C</span><b>缺口是一等公民。</b>顶栏与底栏都报「还差 2 处」，未补不能发，想跳过必须明确写「无」。</li>
+        <li><span class="from">来自 D</span><b>正文像一封信。</b>「晓雨，上周的记录已经汇好了」——先读后补，降低「填表」感。</li>
+        <li><span class="from">来自 A</span><b>终态只有一个按钮。</b>「确认并发送到 #产品研发-周报」把去向写在按钮上，回执随之出现。</li>
+        <li><span class="from">来自 B</span><b>灵活性降级。</b>自定义区块收进「高级」，不进首屏，避免 8 个操作的浅模块。</li>
+        <li><span class="from">约束</span><b>手机优先。</b>390px 宽下缺口卡片、建议 chips 和发送按钮都在首屏内；桌面端多出侧栏与「去编辑器」逃生口。</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+</main>
+</body>
+</html>

@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>木禾烘焙 · 后台订单管理页</title>
+<style>
+  /* ===== shadcn/ui 语义令牌（等价复刻 components.json 默认 base theme 的 CSS 变量层） ===== */
+  :root {
+    --background: #ffffff; --foreground: #0a0a0a;
+    --card: #ffffff; --card-foreground: #0a0a0a;
+    --popover: #ffffff; --popover-foreground: #0a0a0a;
+    --primary: #171717; --primary-foreground: #fafafa;
+    --secondary: #f5f5f5; --secondary-foreground: #171717;
+    --muted: #f5f5f5; --muted-foreground: #737373;
+    --accent: #f5f5f5; --accent-foreground: #171717;
+    --destructive: #ef4444; --destructive-foreground: #fafafa;
+    --border: #e5e5e5; --input: #e5e5e5; --ring: #0a0a0a;
+    --radius: 0.625rem;
+    --chart-1: #2563eb; --chart-2: #16a34a; --chart-3: #f59e0b;
+    --success: #16a34a; --success-bg: #f0fdf4; --success-fg: #166534;
+    --warning: #f59e0b; --warning-bg: #fffbeb; --warning-fg: #92400e;
+    --danger: #ef4444; --danger-bg: #fef2f2; --danger-fg: #991b1b;
+    --info: #2563eb; --info-bg: #eff6ff; --info-fg: #1e40af;
+    --font-sans: -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --font-mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+    --notice-bg: #F3F1EC; --notice-fg: #6B6455;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--background); color: var(--foreground); font-family: var(--font-sans); font-size: 14px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+  .notice { background: var(--notice-bg); color: var(--notice-fg); font-size: 12px; padding: 8px 24px; border-bottom: 1px solid var(--border); }
+
+  /* ===== 布局：Sidebar（左）+ 主区 ===== */
+  .app { display: grid; grid-template-columns: 236px 1fr; min-height: calc(100vh - 34px); }
+  .sidebar { border-right: 1px solid var(--border); background: var(--background); padding: 16px 12px; display: flex; flex-direction: column; gap: 8px; }
+  .brand { display: flex; align-items: center; gap: 10px; padding: 8px 10px 16px; font-weight: 600; font-size: 15px; }
+  .brand .logo { width: 26px; height: 26px; border-radius: 7px; background: var(--primary); color: var(--primary-foreground); display: grid; place-items: center; font-size: 12px; font-weight: 700; }
+  .brand small { display: block; font-weight: 400; color: var(--muted-foreground); font-size: 11px; }
+  .nav-label { font-size: 11px; color: var(--muted-foreground); padding: 10px 10px 4px; letter-spacing: .04em; }
+  .nav-item { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: calc(var(--radius) - 2px); color: var(--muted-foreground); font-size: 13px; cursor: pointer; }
+  .nav-item svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .nav-item:hover { background: var(--accent); color: var(--accent-foreground); }
+  .nav-item[data-active="true"] { background: var(--secondary); color: var(--secondary-foreground); font-weight: 500; }
+  .nav-item .count { margin-left: auto; font-size: 11px; background: var(--muted); color: var(--muted-foreground); padding: 0 6px; border-radius: 999px; line-height: 18px; }
+  .main { padding: 24px 32px 48px; min-width: 0; }
+  .page-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 20px; flex-wrap: wrap; }
+  .page-head h1 { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -0.01em; }
+  .page-head p { margin: 4px 0 0; color: var(--muted-foreground); font-size: 13px; }
+
+  /* ===== 组件：Button（variants: default / outline / ghost；sizes: sm / default / icon） ===== */
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 36px; padding: 0 16px; border-radius: calc(var(--radius) - 2px); font-size: 14px; font-weight: 500; border: 1px solid transparent; cursor: pointer; white-space: nowrap; transition: background-color .15s, color .15s, box-shadow .15s; }
+  .btn:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+  .btn svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .btn[data-variant="default"] { background: var(--primary); color: var(--primary-foreground); }
+  .btn[data-variant="default"]:hover { background: #262626; }
+  .btn[data-variant="outline"] { background: var(--background); border-color: var(--border); color: var(--foreground); }
+  .btn[data-variant="outline"]:hover { background: var(--accent); }
+  .btn[data-variant="ghost"] { background: transparent; color: var(--foreground); }
+  .btn[data-variant="ghost"]:hover { background: var(--accent); }
+  .btn[data-variant="destructive"] { background: var(--destructive); color: var(--destructive-foreground); }
+  .btn[data-size="sm"] { height: 32px; padding: 0 12px; font-size: 13px; }
+  .btn[data-size="icon"] { width: 36px; padding: 0; }
+  .btn[disabled] { opacity: .5; pointer-events: none; }
+
+  /* ===== 组件：Tabs（TabsList + TabsTrigger） ===== */
+  .tabs-list { display: inline-flex; align-items: center; gap: 4px; background: var(--muted); padding: 4px; border-radius: calc(var(--radius) - 2px); }
+  .tabs-trigger { height: 30px; padding: 0 14px; border-radius: calc(var(--radius) - 4px); font-size: 13px; color: var(--muted-foreground); border: 0; background: transparent; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+  .tabs-trigger[data-state="active"] { background: var(--background); color: var(--foreground); box-shadow: 0 1px 2px rgba(0,0,0,.06); font-weight: 500; }
+  .tabs-trigger .cnt { font-size: 11px; color: var(--muted-foreground); }
+
+  /* ===== 组件：Card（CardHeader / CardTitle / CardDescription / CardContent） ===== */
+  .card { background: var(--card); color: var(--card-foreground); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 1px 2px rgba(0,0,0,.04); }
+  .card-header { display: flex; flex-direction: column; gap: 4px; padding: 20px 20px 0; }
+  .card-title { font-size: 15px; font-weight: 600; }
+  .card-description { font-size: 12.5px; color: var(--muted-foreground); }
+  .card-content { padding: 16px 20px 20px; }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 20px; }
+  .stat .kpi { font-size: 26px; font-weight: 600; letter-spacing: -0.02em; margin: 8px 0 2px; }
+  .stat .delta { font-size: 12px; display: inline-flex; align-items: center; gap: 4px; }
+  .stat .delta.up { color: var(--success-fg); }
+  .stat .delta.down { color: var(--danger-fg); }
+
+  /* ===== 组件：Table（TableHeader / TableRow / TableHead / TableCell） ===== */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  thead th { text-align: left; font-weight: 500; color: var(--muted-foreground); font-size: 12px; padding: 10px 12px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  tbody td { padding: 12px; border-bottom: 1px solid var(--border); vertical-align: middle; white-space: nowrap; }
+  tbody tr:last-child td { border-bottom: 0; }
+  tbody tr:hover { background: var(--accent); }
+  .mono { font-family: var(--font-mono); font-size: 12px; }
+  .cust { display: flex; align-items: center; gap: 10px; }
+  .avatar { width: 28px; height: 28px; border-radius: 999px; background: var(--muted); color: var(--muted-foreground); display: grid; place-items: center; font-size: 11px; font-weight: 600; }
+  .cust small { display: block; color: var(--muted-foreground); font-size: 11px; }
+  .right { text-align: right; }
+
+  /* ===== 组件：Badge（variants: default / secondary / outline / destructive；语义色用专用 class） ===== */
+  .badge { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; border-radius: 999px; font-size: 11.5px; font-weight: 500; border: 1px solid transparent; white-space: nowrap; }
+  .badge[data-variant="default"] { background: var(--primary); color: var(--primary-foreground); }
+  .badge[data-variant="secondary"] { background: var(--secondary); color: var(--secondary-foreground); }
+  .badge[data-variant="outline"] { border-color: var(--border); color: var(--foreground); }
+  .badge[data-variant="success"] { background: var(--success-bg); color: var(--success-fg); border-color: #bbf7d0; }
+  .badge[data-variant="warning"] { background: var(--warning-bg); color: var(--warning-fg); border-color: #fde68a; }
+  .badge[data-variant="info"] { background: var(--info-bg); color: var(--info-fg); border-color: #bfdbfe; }
+  .badge[data-variant="destructive"] { background: var(--danger-bg); color: var(--danger-fg); border-color: #fecaca; }
+  .badge .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+
+  /* ===== 组件：Input / Select（过滤条） ===== */
+  .filters { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+  .input { height: 36px; padding: 0 12px; border: 1px solid var(--input); border-radius: calc(var(--radius) - 2px); font-size: 13px; background: var(--background); color: var(--foreground); min-width: 220px; font-family: inherit; }
+  .input::placeholder { color: var(--muted-foreground); }
+  .input:focus-visible, .select:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; border-color: var(--ring); }
+  .select { height: 36px; padding: 0 30px 0 12px; border: 1px solid var(--input); border-radius: calc(var(--radius) - 2px); font-size: 13px; background: var(--background) no-repeat right 10px center / 10px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23737373' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); color: var(--foreground); appearance: none; font-family: inherit; }
+
+  /* ===== 组件：Separator ===== */
+  .separator { height: 1px; background: var(--border); margin: 16px 0; }
+
+  /* ===== 组件：Alert（带 info 语义） ===== */
+  .alert { display: grid; grid-template-columns: 16px 1fr; gap: 10px; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--info-bg); color: var(--info-fg); font-size: 13px; margin-top: 16px; }
+  .alert svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; margin-top: 1px; }
+  .alert strong { font-weight: 600; }
+
+  /* ===== 组件：Empty ===== */
+  .empty { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 40px 20px; color: var(--muted-foreground); font-size: 13px; }
+  .empty .ico { width: 40px; height: 40px; border-radius: 999px; background: var(--muted); display: grid; place-items: center; margin-bottom: 6px; }
+  .empty .ico svg { width: 18px; height: 18px; stroke: var(--muted-foreground); fill: none; stroke-width: 2; }
+
+  /* ===== 说明区（页面外围，不属于"产出"） ===== */
+  .notes { max-width: 1100px; margin: 0 auto; padding: 40px 32px 72px; border-top: 1px solid var(--border); }
+  .notes h2 { font-size: 18px; font-weight: 600; margin: 0 0 8px; }
+  .notes p, .notes li { color: #444; font-size: 13.5px; }
+  .notes code { font-family: var(--font-mono); font-size: 12px; background: #f4f4f4; padding: 1px 5px; border-radius: 4px; }
+  .notes table { font-size: 13px; margin-top: 8px; }
+  .notes th { color: #666; font-weight: 500; }
+  .frame { max-width: 1100px; margin: 24px auto 0; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,.06); }
+  @media (max-width: 860px) {
+    .app { grid-template-columns: 1fr; }
+    .sidebar { flex-direction: row; flex-wrap: wrap; border-right: 0; border-bottom: 1px solid var(--border); padding: 10px 12px; }
+    .brand { padding: 4px 6px; }
+    .nav-label { display: none; }
+    .main { padding: 18px 16px 40px; }
+    .stats { grid-template-columns: repeat(2, 1fr); }
+    .notes { padding: 28px 16px 56px; }
+  }
+</style>
+
+</head>
+<body>
+
+<div class="frame">
+<div class="app">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="brand"><div class="logo">木</div><div>木禾烘焙<small>后台 · 华东仓</small></div></div>
+    <div class="nav-label">运营</div>
+    <div class="nav-item" data-active="true"><svg viewBox="0 0 24 24"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>订单<span class="count">128</span></div>
+    <div class="nav-item"><svg viewBox="0 0 24 24"><path d="M11 2a1 1 0 0 0-1 1v3H4a2 2 0 0 0-2 2v4a2 2 0 0 0 2 2h1v3l3-3h5a1 1 0 0 0 1-1v-2h1l3 3v-3h1a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-6V3a1 1 0 0 0-1-1z"/></svg>消息</div>
+    <div class="nav-item"><svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>报表</div>
+    <div class="nav-label">商品</div>
+    <div class="nav-item"><svg viewBox="0 0 24 24"><path d="M12 2 2 7l10 5 10-5-10-5Z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></svg>商品库</div>
+    <div class="nav-item"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 12h6"/></svg>库存</div>
+    <div class="nav-label">设置</div>
+    <div class="nav-item"><svg viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>店铺设置</div>
+  </aside>
+
+  <!-- 主区 -->
+  <main class="main">
+    <div class="page-head">
+      <div><h1>订单管理</h1><p>今天 12 月 8 日 · 共 128 笔，其中 9 笔需要处理</p></div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn" data-variant="outline" data-size="sm"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>导出 CSV</button>
+        <button class="btn" data-variant="default" data-size="sm"><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></svg>新建订单</button>
+      </div>
+    </div>
+
+    <!-- KPI 卡片组：Card 组合 -->
+    <div class="stats">
+      <div class="card"><div class="card-header"><div class="card-description">今日成交额</div><div class="kpi">¥ 18,642</div><span class="delta up">▲ 12.4% 较昨日</span></div></div>
+      <div class="card"><div class="card-header"><div class="card-description">待发货</div><div class="kpi">9</div><span class="delta down">最早已等 3 小时</span></div></div>
+      <div class="card"><div class="card-header"><div class="card-description">退款申请</div><div class="kpi">2</div><span class="delta down">需在 24h 内处理</span></div></div>
+      <div class="card"><div class="card-header"><div class="card-description">平均拣货时长</div><div class="kpi">14 分</div><span class="delta up">▼ 2 分 较上周</span></div></div>
+    </div>
+
+    <!-- Tabs -->
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px;">
+      <div class="tabs-list" role="tablist">
+        <button class="tabs-trigger" data-state="active" role="tab">全部 <span class="cnt">128</span></button>
+        <button class="tabs-trigger" role="tab">待发货 <span class="cnt">9</span></button>
+        <button class="tabs-trigger" role="tab">已发货 <span class="cnt">104</span></button>
+        <button class="tabs-trigger" role="tab">退款/售后 <span class="cnt">2</span></button>
+      </div>
+      <div class="filters" style="margin:0;">
+        <input class="input" type="search" placeholder="搜索订单号、收货人、手机号" aria-label="搜索订单">
+        <select class="select" aria-label="配送方式"><option>全部配送</option><option>同城闪送</option><option>顺丰冷链</option><option>到店自取</option></select>
+      </div>
+    </div>
+
+    <!-- Table -->
+    <div class="card">
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>订单号</th><th>顾客</th><th>商品</th><th>金额</th><th>配送</th><th>状态</th><th class="right">下单时间</th><th></th></tr></thead>
+          <tbody>
+            <tr>
+              <td class="mono">#MH-20261208-0141</td>
+              <td><div class="cust"><div class="avatar">陈</div><div>陈以宁<small>138****6021</small></div></div></td>
+              <td>法式乡村 ×2 · 海盐可颂 ×4</td>
+              <td>¥ 96.00</td>
+              <td>同城闪送</td>
+              <td><span class="badge" data-variant="warning"><span class="dot"></span>待发货</span></td>
+              <td class="right">09:12</td>
+              <td class="right"><button class="btn" data-variant="ghost" data-size="sm">处理</button></td>
+            </tr>
+            <tr>
+              <td class="mono">#MH-20261208-0139</td>
+              <td><div class="cust"><div class="avatar">周</div><div>周牧<small>159****8830</small></div></div></td>
+              <td>圣诞限定树桩蛋糕 ×1</td>
+              <td>¥ 268.00</td>
+              <td>顺丰冷链</td>
+              <td><span class="badge" data-variant="success"><span class="dot"></span>已发货</span></td>
+              <td class="right">08:47</td>
+              <td class="right"><button class="btn" data-variant="ghost" data-size="sm">查看</button></td>
+            </tr>
+            <tr>
+              <td class="mono">#MH-20261208-0136</td>
+              <td><div class="cust"><div class="avatar">林</div><div>林知夏<small>186****3345</small></div></div></td>
+              <td>全麦贝果 ×6 · 奶油芝士酱 ×1</td>
+              <td>¥ 78.00</td>
+              <td>到店自取</td>
+              <td><span class="badge" data-variant="destructive"><span class="dot"></span>退款中</span></td>
+              <td class="right">08:20</td>
+              <td class="right"><button class="btn" data-variant="outline" data-size="sm">审核</button></td>
+            </tr>
+            <tr>
+              <td class="mono">#MH-20261208-0131</td>
+              <td><div class="cust"><div class="avatar">企</div><div>青柠设计（企业）<small>对接人：宋嘉</small></div></div></td>
+              <td>下午茶套餐 ×20 · 咖啡券 ×20</td>
+              <td>¥ 1,280.00</td>
+              <td>同城闪送</td>
+              <td><span class="badge" data-variant="info"><span class="dot"></span>已拣货</span></td>
+              <td class="right">07:58</td>
+              <td class="right"><button class="btn" data-variant="ghost" data-size="sm">处理</button></td>
+            </tr>
+            <tr>
+              <td class="mono">#MH-20261208-0127</td>
+              <td><div class="cust"><div class="avatar">黄</div><div>黄予安<small>137****1192</small></div></div></td>
+              <td>可露丽 ×3</td>
+              <td>¥ 45.00</td>
+              <td>到店自取</td>
+              <td><span class="badge" data-variant="secondary">已完成</span></td>
+              <td class="right">07:30</td>
+              <td class="right"><button class="btn" data-variant="ghost" data-size="sm">查看</button></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="separator"></div>
+      <div class="card-content" style="display:flex;justify-content:space-between;align-items:center;font-size:12.5px;color:var(--muted-foreground);">
+        <span>显示 1–5 / 128 条</span>
+        <span style="display:flex;gap:6px;"><button class="btn" data-variant="outline" data-size="sm" disabled>上一页</button><button class="btn" data-variant="outline" data-size="sm">下一页</button></span>
+      </div>
+    </div>
+
+    <!-- Alert -->
+    <div class="alert" role="alert">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+      <div><strong>2 笔订单将在 2 小时后超出承诺配送时间。</strong>订单 #0141、#0131 为同城闪送，建议优先安排骑手；处理完成后系统会自动通知顾客。</div>
+    </div>
+
+    <!-- Empty 状态示例：放在说明区，避免干扰主表格 -->
+  </main>
+</div>
+</div>
+
+</body>
+</html>

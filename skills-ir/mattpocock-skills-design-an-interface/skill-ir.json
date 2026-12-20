@@ -1,0 +1,745 @@
+{
+  "schema_version": "1.1",
+  "theme_default": "blueprint",
+  "meta": {
+    "id": "mattpocock-skills-design-an-interface",
+    "name": "接口双设计",
+    "tagline": "按《软件设计哲学》的 Design It Twice：并行多方案设计模块接口，对比之后再合成",
+    "archetype": "facilitator",
+    "secondary_archetypes": [],
+    "token_budget": {
+      "entry": 842,
+      "full": 842
+    },
+    "permissions": [
+      "read_fs"
+    ],
+    "tags": [
+      "接口设计",
+      "方法",
+      "边界"
+    ],
+    "summary": "接口设计方法论：先问清需求，再让多个子代理并行给出截然不同的接口方案，对比之后合成。",
+    "install": "npx skills add mattpocock/skills@design-an-interface -a pi --copy -y",
+    "url": "https://skills.sh/mattpocock/skills/design-an-interface",
+    "gh": "https://github.com/mattpocock/skills",
+    "owner": "mattpocock/skills",
+    "group": "web",
+    "tier": "core",
+    "installs": 209000,
+    "installs_text": "209K",
+    "labels": [],
+    "source": "02-web.json",
+    "snapshot_date": "2026-04-28",
+    "repo_url": "https://github.com/mattpocock/skills",
+    "design_id": "mattpocock-skills-design-an-interface",
+    "category": "web"
+  },
+  "verdict": {
+    "rigor": {
+      "tier": "structured_rules",
+      "label": "结构化硬标准 · 五步流程",
+      "evidence": "95 行写死五步流程、子代理提示词模板与四项输出格式、五维评估标准与 4 条反模式禁令；无脚本、无自动检查。"
+    },
+    "token_cost": {
+      "tier": "light",
+      "label": "轻 · 全量约 840",
+      "note": "单文件技能：入口与全量相同，842 tokens 一次读入。"
+    },
+    "setup": {
+      "tier": "zero_dep",
+      "label": "纯提示词 · 零依赖",
+      "requires": [
+        "运行环境的 AI 需支持并行子代理（原文指定 Task 工具）；没有该机制就无法按原文并行出方案"
+      ]
+    },
+    "highlight": "强制三份以上截然不同的方案再对比，专治第一个想法定终身",
+    "caveat": "上游已移除本技能（2026-08）：安装命令可能装不到，页面讲移除前末版",
+    "read_only": true
+  },
+  "overview": {
+    "what_it_does": [
+      {
+        "title": "先问清需求",
+        "body": "用五个问题把模块的使命、调用方、关键操作、约束与隐藏边界问全。"
+      },
+      {
+        "title": "并行出多方案",
+        "body": "同时派 3 个以上子代理，各发一条不同的约束，逼出截然不同的接口设计。"
+      },
+      {
+        "title": "逐个摆出来比",
+        "body": "每份设计讲全签名、用例、隐藏了什么；再按五个维度用散文对比，点出分歧最大处。"
+      },
+      {
+        "title": "合成定稿",
+        "body": "选最贴主用例的方案做底，吸收其他方案的长处；全程只定形状，不动实现。"
+      }
+    ],
+    "when_to_use": [
+      "设计新模块的 API 之前，想先看几种截然不同的形状",
+      "团队对接口形状有分歧，需要一次结构化的对比",
+      "用户点名「design it twice」，想避免第一想法定终身"
+    ],
+    "how_to_use": {
+      "inputs": [
+        {
+          "name": "模块描述",
+          "desc": "这个模块解决什么问题、给谁用；说不清它会先反问",
+          "required": true
+        },
+        {
+          "name": "已知约束",
+          "desc": "性能、兼容性、既有模式等硬边界，有的话一并给出",
+          "required": false
+        }
+      ],
+      "prompts": [
+        "用 design it twice 给我们的限流器模块设计接口，至少三个方向",
+        "对这个分页模块做多方案接口对比，最后合成一版"
+      ],
+      "usage_note": "产出是设计对比与结论，不是代码；宿主需支持并行子代理，否则按原文流程跑不起来。"
+    },
+    "quality_and_output": {
+      "deliverables": [
+        "三份以上截然不同的接口设计：签名、用例、隐藏复杂度、取舍四件套",
+        "一篇五维散文对比，点出分歧最大处",
+        "一份合成的设计：以最贴主用例的方案为底，吸收其他方案里值得借鉴的元素"
+      ],
+      "quality_levers": [
+        {
+          "factor": "子代理约束是否各不相同",
+          "impact": "约束雷同则设计雷同，对比直接失去价值"
+        },
+        {
+          "factor": "是否逐个展示",
+          "impact": "顺序消化才能公平比较，一起甩出来只会记混"
+        },
+        {
+          "factor": "是否抵住实现冲动",
+          "impact": "一旦开始写代码，接口对比就停摆"
+        }
+      ]
+    },
+    "lead": "先问清调用者与约束，再让多个子代理给出截然不同的接口方案，比较后合成",
+    "how_it_works": [
+      "先收集需求：模块解决什么问题、谁是调用者、关键操作、约束、什么该藏在内部什么该暴露。",
+      "用 Task 工具同时派出 3 个以上子代理，每个带一条不同约束（最少方法数 / 最大灵活性 / 最常见场景 / 借鉴某范式），要求方案必须截然不同。",
+      "每个方案固定输出四件事：接口签名、用法示例、内部隐藏了什么、取舍。",
+      "按顺序逐个呈现方案，再用散文按接口简洁性、通用 vs 专用、实现效率、深度、易用 vs 易误用比较，点出分歧最大处。",
+      "最后合成：问哪个方案最贴合主用例、其他方案有哪些元素值得吸收；全程不实现、不按实现成本评价。"
+    ],
+    "deps": "依赖：Task 工具（并行子代理）；无脚本、无外部 API 或 MCP。",
+    "not_for": [
+      "接口规范已经确定、只需要落地的模块",
+      "视觉层面的 UI 设计（配色、排版）——它针对的是模块接口的形状，不是画面",
+      "想要一个还能安装的现行技能：上游已于 2026-08-05 把它从仓库移除（连同另外五个未用技能），页面的安装命令可能装不到它"
+    ],
+    "quotes": [
+      "Based on \"Design It Twice\" from \"A Philosophy of Software Design\": your first idea is unlikely to be the best. Generate multiple radically different designs, then compare.",
+      "Don't let sub-agents produce similar designs - enforce radical difference"
+    ]
+  },
+  "flow": {
+    "topology": "pipeline",
+    "mascot": "cat",
+    "nodes": [
+      {
+        "id": "gather",
+        "label": "问清五个问题",
+        "sublabel": "人来答，答完才派活",
+        "kind": "human",
+        "stage": "input",
+        "order": 0,
+        "lane": 0,
+        "rules_preview": [
+          "使命与调用方",
+          "藏什么露什么"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            12,
+            23
+          ],
+          "heading": "1. Gather Requirements"
+        }
+      },
+      {
+        "id": "spawn",
+        "label": "并行派子代理",
+        "sublabel": "3 份以上截然不同的方案",
+        "kind": "llm",
+        "stage": "process",
+        "order": 1,
+        "lane": 0,
+        "rules_preview": [
+          "约束各不相同",
+          "同模板不同限制"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            24,
+            47
+          ],
+          "heading": "2. Generate Designs (Parallel Sub-Agents)"
+        }
+      },
+      {
+        "id": "present",
+        "label": "逐个展示设计",
+        "sublabel": "顺序消化再比较",
+        "kind": "llm",
+        "stage": "process",
+        "order": 2,
+        "lane": 0,
+        "rules_preview": [
+          "签名+用例+隐藏"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            48,
+            57
+          ],
+          "heading": "3. Present Designs"
+        }
+      },
+      {
+        "id": "compare",
+        "label": "五维散文对比",
+        "sublabel": "点出分歧最大处",
+        "kind": "llm",
+        "stage": "process",
+        "order": 3,
+        "lane": 0,
+        "rules_preview": [
+          "不用表格",
+          "深浅模块分清"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            58,
+            69
+          ],
+          "heading": "4. Compare Designs"
+        }
+      },
+      {
+        "id": "synthesize",
+        "label": "合成定稿",
+        "sublabel": "常取多家之长",
+        "kind": "human",
+        "stage": "output",
+        "order": 4,
+        "lane": 0,
+        "rules_preview": [
+          "选主用例",
+          "吸收他版"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            70,
+            76
+          ],
+          "heading": "5. Synthesize"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "e1",
+        "from": "gather",
+        "to": "spawn",
+        "label": "需求齐了"
+      },
+      {
+        "id": "e2",
+        "from": "spawn",
+        "to": "present",
+        "label": "方案回收"
+      },
+      {
+        "id": "e3",
+        "from": "present",
+        "to": "compare",
+        "label": "展示完毕"
+      },
+      {
+        "id": "e4",
+        "from": "compare",
+        "to": "synthesize",
+        "label": "分歧摆完"
+      }
+    ],
+    "scenarios": [
+      {
+        "id": "s_cache",
+        "title": "给缓存模块设计接口",
+        "prompt": "用 design it twice 给我们的缓存模块设计接口：要支持过期时间与批量取。",
+        "context_files": [
+          "缓存模块需求.md"
+        ],
+        "outcome": "hit",
+        "action_tag": "双设计",
+        "steps": [
+          {
+            "node": "gather",
+            "edge": null,
+            "action": "问清五件事",
+            "detail": "模块使命、调用方（业务与测试）、关键操作、性能约束、什么藏什么露，逐项确认。"
+          },
+          {
+            "node": "spawn",
+            "edge": "e1",
+            "action": "四个分身同时开工",
+            "detail": "同一份模板、四条各不相同的约束：压到最少方法、放到最大灵活、优化最常见路径、借鉴现成缓存库的范式。"
+          },
+          {
+            "node": "present",
+            "edge": "e2",
+            "action": "逐个展示四份设计",
+            "detail": "每份给签名、调用示例、藏起来的复杂度与取舍，顺序看完再比。"
+          },
+          {
+            "node": "compare",
+            "edge": "e3",
+            "action": "五维散文对比",
+            "detail": "极简版与灵活版分歧最大：批量接口要不要进公开签名，散文摆事实。"
+          },
+          {
+            "node": "synthesize",
+            "edge": "e4",
+            "action": "合成定稿",
+            "detail": "问用户哪份最贴主用例、哪些元素值得吸收；按回答以极简版为底，吸收灵活版的过期回调参数。"
+          }
+        ],
+        "output": {
+          "kind": "ui_preview",
+          "badge": "多方案对比",
+          "summary": "四份截然不同的设计加五维对比",
+          "before_title": "单方案直出的默认做法",
+          "before_desc": "想到一个接口就开写：签名越堆越多，想换形状时调用方已经铺开，改不动了。",
+          "preview_states": [
+            {
+              "label": "四份设计",
+              "title": "同一模块四种形状",
+              "body": "最少方法版把接口压到 1–3 个方法；最大灵活版保留扩展点；最常见路径版围绕高频调用优化；范式借鉴版套现成库的形状。各带签名、用例与隐藏清单。"
+            },
+            {
+              "label": "对比结论",
+              "title": "散文讲分歧",
+              "body": "按接口简洁性、通用 vs 专用、实现效率、深浅模块、易用 vs 易误用五维成文对比，明确指出分歧最大的一处。"
+            }
+          ],
+          "highlights": [
+            "约束各不相同的多份设计",
+            "五维散文对比",
+            "结论可合成"
+          ]
+        }
+      },
+      {
+        "id": "s_page",
+        "title": "给分页模块设计接口",
+        "prompt": "给我们的分页模块做接口的多方案对比：列表页翻页和滚动加载都要支持，最后合成一版。",
+        "context_files": [
+          "分页模块需求.md"
+        ],
+        "outcome": "hit",
+        "action_tag": "双设计",
+        "steps": [
+          {
+            "node": "gather",
+            "edge": null,
+            "action": "问清五件事",
+            "detail": "先问清：分页模块解决什么问题、谁来调用、关键操作有哪些、有什么约束、什么该藏什么该露。"
+          },
+          {
+            "node": "spawn",
+            "edge": "e1",
+            "action": "三个分身同时开工",
+            "detail": "同一份模板、三条各不相同的约束：压到最少方法、放到最大灵活、优化最常见路径。"
+          },
+          {
+            "node": "present",
+            "edge": "e2",
+            "action": "逐个展示三份设计",
+            "detail": "每份讲全签名、调用示例、藏起来的复杂度与取舍；看完一份再看下一份。"
+          },
+          {
+            "node": "compare",
+            "edge": "e3",
+            "action": "五维散文对比",
+            "detail": "用散文按接口简洁性、通用 vs 专用、实现效率、深度、易用 vs 易误用比较，点出分歧最大的一处。"
+          },
+          {
+            "node": "synthesize",
+            "edge": "e4",
+            "action": "问定主用例再合成",
+            "detail": "问用户哪份最贴主用例、其他方案有哪些元素值得吸收，按回答把长处合成一版。"
+          }
+        ],
+        "output": {
+          "kind": "ui_preview",
+          "badge": "多方案对比",
+          "summary": "分页模块三份方案加五维对比",
+          "before_title": "不等对比就缝合",
+          "before_desc": "方案还没逐个消化就往一起拼：没人说清各自的长处，合出来的接口只是把方法堆在一块。",
+          "preview_states": [
+            {
+              "label": "三份设计",
+              "title": "同一模块三种形状",
+              "body": "最少方法版把接口压到 1–3 个方法；最大灵活版保留扩展点；最常见路径版围绕高频调用优化。各带签名、用例、隐藏清单与取舍。"
+            },
+            {
+              "label": "合成两问",
+              "title": "先问主用例，再吸收长处",
+              "body": "问哪份设计最贴合主用例、其他设计有哪些元素值得吸收；最佳设计常是多个方案长处的合成。"
+            }
+          ],
+          "highlights": [
+            "约束各不相同的多份设计",
+            "五维散文对比",
+            "合成前先问两件事"
+          ]
+        }
+      },
+      {
+        "id": "s_implement",
+        "title": "选完方案直接要代码",
+        "prompt": "就选 1 号方案，直接帮我把实现代码写了吧。",
+        "context_files": [],
+        "outcome": "miss",
+        "action_tag": "婉拒",
+        "reject_reason": "这份技能只管接口形状：反模式一节明确写着「不许动手实现」——产出是签名、用例与对比结论，不是实现代码。设计定稿后，写代码请交给普通开发流程或编码任务。",
+        "reject_short": "只定形状 · 不写实现",
+        "steps": [
+          {
+            "node": "gather",
+            "edge": null,
+            "action": "认任务：要的是实现代码",
+            "detail": "用户开口就要把选中的方案写成代码；这份技能的五步里没有实现这一步。"
+          },
+          {
+            "node": "gather",
+            "edge": "__reject__",
+            "action": "婉拒并划界",
+            "detail": "按反模式第三条不动实现：接口形状的交付物到此为止。",
+            "is_reject": true
+          }
+        ],
+        "output": {
+          "kind": "bypass",
+          "badge": "超出射程",
+          "title": "婉拒 · 接口功课不产代码"
+        }
+      }
+    ]
+  },
+  "catalog": [
+    {
+      "group_id": "workflow",
+      "group_title": "五步流程 · 设计两遍怎么做",
+      "short_title": "五步流程",
+      "items": [
+        {
+          "id": "r1",
+          "code": "R1",
+          "title": "先问清五件事",
+          "summary": "设计前收集：模块解决什么问题、调用方有谁（其他模块、外部用户、测试）、关键操作、约束（性能/兼容/既有模式）、什么藏在内部什么暴露；并主动开口问用户。",
+          "level": "required",
+          "do_dont": {
+            "dont": "拿到模块名就开派方案",
+            "do": "五个问题逐项问清再动笔"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              12,
+              23
+            ],
+            "heading": "1. Gather Requirements",
+            "quote": "What does this module need to do? Who will use it?"
+          }
+        },
+        {
+          "id": "r2",
+          "code": "R2",
+          "title": "至少三份方案且必须截然不同",
+          "summary": "用 Task 工具同时派 3 个以上子代理：同一份模板、每家发一条不同约束——最少方法（1–3 个）、最大灵活、最常见路径、借鉴某范式；产出四件套：签名、用例、隐藏了什么、取舍。",
+          "level": "required",
+          "do_dont": {
+            "dont": "四个方案只换方法名",
+            "do": "每家发一条不同的约束"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              24,
+              47
+            ],
+            "heading": "2. Generate Designs (Parallel Sub-Agents)",
+            "quote": "Each must produce a **radically different** approach."
+          }
+        },
+        {
+          "id": "r3",
+          "code": "R3",
+          "title": "每份设计三项讲全",
+          "summary": "展示时讲清接口签名（类型/方法/参数）、用法示例（调用方实际怎么用）、隐藏了什么复杂度；逐个顺序展示，让用户消化完一份再看下一份。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              48,
+              57
+            ],
+            "heading": "3. Present Designs"
+          }
+        },
+        {
+          "id": "r4",
+          "code": "R4",
+          "title": "五维对比用散文不用表格",
+          "summary": "全部展示完后按接口简洁性、通用 vs 专用、实现效率、深度（小接口藏大复杂度）、易正确用 vs 易误用五个维度对比；用散文写，点出分歧最大处。",
+          "level": "required",
+          "do_dont": {
+            "dont": "甩一张五列打分表",
+            "do": "散文摆事实，点出最大分歧"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              58,
+              69
+            ],
+            "heading": "4. Compare Designs"
+          }
+        },
+        {
+          "id": "r5",
+          "code": "R5",
+          "title": "合成常常优于单选",
+          "summary": "问用户哪份最贴主用例、其他方案有哪些元素值得吸收；最佳设计常是多家之长的合成。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              70,
+              76
+            ],
+            "heading": "5. Synthesize"
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "criteria",
+      "group_title": "评估标准 · 来自《软件设计哲学》",
+      "short_title": "评估标准",
+      "items": [
+        {
+          "id": "r6",
+          "code": "R6",
+          "title": "四条标准与一对警示",
+          "summary": "接口简洁：方法少、参数简单才易学易用；通用：能应对未来用例，但警惕过度泛化；实现效率：接口形状别逼出别扭的内部实现；深度：小接口藏大复杂度是深模块（好），大接口薄实现是浅模块（避免）。",
+          "level": "advice",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              77,
+              88
+            ],
+            "heading": "Evaluation Criteria"
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "antipatterns",
+      "group_title": "反模式 · 四条红线",
+      "short_title": "反模式红线",
+      "items": [
+        {
+          "id": "r7",
+          "code": "R7",
+          "title": "不许让方案雷同",
+          "summary": "子代理交上相似设计就等于白跑：必须强制每份设计截然不同。",
+          "level": "redline",
+          "do_dont": {
+            "dont": "四份设计只换了方法名",
+            "do": "同一模板，每个代理发不同约束"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              91,
+              91
+            ],
+            "quote": "Don't let sub-agents produce similar designs - enforce radical difference"
+          }
+        },
+        {
+          "id": "r8",
+          "code": "R8",
+          "title": "不许跳过对比",
+          "summary": "价值就在反差里；把对比一跳过，「设计两遍」就退化成「设计一遍」。",
+          "level": "redline",
+          "do_dont": {
+            "dont": "看完第一份就拍板",
+            "do": "全部展示完再逐维对比"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              92,
+              92
+            ],
+            "quote": "Don't skip comparison - the value is in contrast"
+          }
+        },
+        {
+          "id": "r9",
+          "code": "R9",
+          "title": "不许动手实现",
+          "summary": "这是纯接口形状的功课：产出设计与对比，不产出实现代码。",
+          "level": "redline",
+          "do_dont": {
+            "dont": "顺手把选中的方案写了",
+            "do": "止步于签名、用例与取舍"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              93,
+              93
+            ],
+            "quote": "Don't implement - this is purely about interface shape"
+          }
+        },
+        {
+          "id": "r10",
+          "code": "R10",
+          "title": "不许按实现难度评判",
+          "summary": "评估看接口形状给调用方的体验，不看哪个实现起来省事。",
+          "level": "redline",
+          "do_dont": {
+            "dont": "因为好实现就选它",
+            "do": "按五维标准评接口形状"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              94,
+              94
+            ],
+            "quote": "Don't evaluate based on implementation effort"
+          }
+        }
+      ]
+    }
+  ],
+  "glossary": [
+    {
+      "term": "子代理",
+      "plain": "主 AI 派出去分头干活的独立 AI 分身，各拿各的任务书同时开工。"
+    },
+    {
+      "term": "Task 工具",
+      "plain": "宿主 AI 派生子代理用的内置机制；原文指定用它同时拉起多个分身。"
+    },
+    {
+      "term": "接口签名",
+      "plain": "一个模块对外暴露的类型、方法名与参数清单，调用方只看得到这些。"
+    },
+    {
+      "term": "深模块",
+      "plain": "接口很小、内部干大事的模块；《软件设计哲学》推崇的设计目标。"
+    },
+    {
+      "term": "浅模块",
+      "plain": "接口一大堆、里面没多少货的模块；书里建议避免。"
+    },
+    {
+      "term": "Design It Twice",
+      "plain": "《软件设计哲学》里的方法：第一个想法未必最好，多出几份截然不同的设计再比较。"
+    },
+    {
+      "term": "反模式",
+      "plain": "看似合理实则踩坑的做法；文末列出四条，命中即跑偏。"
+    },
+    {
+      "term": "API",
+      "plain": "模块对外提供的一组调用入口，别的代码只通过它来使用这个模块。"
+    },
+    {
+      "term": "范式",
+      "plain": "一类现成的做法或套路，比如某个库或某种设计思路的形状；可以拿来当方案的出发点。"
+    }
+  ],
+  "env_toggles": [],
+  "disclosure": {
+    "live_case_status": "optional_attached",
+    "simulated_capabilities": [],
+    "omitted_interactive_demos": [],
+    "imported_from": {
+      "source": "design",
+      "skill_id": "mattpocock-skills-design-an-interface",
+      "group": "web",
+      "note": "本页原文条由目标技能目录的 SKILL.md 渲染而来（用于展示而非行级溯源）；design 的 skills.sh 缓存（抓取于 2026-12-08）未用于原文条。flow/catalog 依据目标目录的文件整理。"
+    }
+  },
+  "audit": {
+    "files": [
+      {
+        "path": "SKILL.md",
+        "role": "entry",
+        "bytes": 3366,
+        "line_count": 95,
+        "tokens": 842
+      }
+    ]
+  },
+  "related": [
+    {
+      "id": "mattpocock/skills",
+      "name": "mattpocock/skills 上游仓库",
+      "note": "上游已于 2026-08-05 移除本技能（commit c66bdee「remove six unused skills and the personal bucket」，提交信息大意为「移除六个未使用的技能和个人分组」）；本页讲的是移除前最后一个版本 383b6a06d5（2026-04-28），页面的安装命令可能装不到它。",
+      "href": "https://github.com/mattpocock/skills"
+    }
+  ],
+  "forks": [],
+  "design_guide": {
+    "lead": "先问清调用者与约束，再让多个子代理给出截然不同的接口方案，比较后合成",
+    "how_it_works": [
+      "先收集需求：模块解决什么问题、谁是调用者、关键操作、约束、什么该藏在内部什么该暴露。",
+      "用 Task 工具同时派出 3 个以上子代理，每个带一条不同约束（最少方法数 / 最大灵活性 / 最常见场景 / 借鉴某范式），要求方案必须截然不同。",
+      "每个方案固定输出四件事：接口签名、用法示例、内部隐藏了什么、取舍。",
+      "按顺序逐个呈现方案，再用散文按接口简洁性、通用 vs 专用、实现效率、深度、易用 vs 易误用比较，点出分歧最大处。",
+      "最后合成：问哪个方案最贴合主用例、其他方案有哪些元素值得吸收；全程不实现、不按实现成本评价。"
+    ],
+    "deps": "依赖：Task 工具（并行子代理）；无脚本、无外部 API、无特定字体或 MCP。",
+    "when_to_use": [
+      "需求模糊，需要先理清界面职责",
+      "功能越加越多，想砍回核心"
+    ],
+    "not_for": [
+      "接口规范已经确定、只需要落地的模块",
+      "视觉层面的 UI 设计（配色、排版）——它针对的是模块接口的形状，不是画面"
+    ],
+    "quotes": [
+      "Based on \"Design It Twice\" from \"A Philosophy of Software Design\": your first idea is unlikely to be the best. Generate multiple radically different designs, then compare.",
+      "Don't let sub-agents produce similar designs - enforce radical difference"
+    ]
+  },
+  "doc": {
+    "title": "design-an-interface",
+    "description": "Generate multiple radically different interface designs for a module using parallel sub-agents. Use when user wants to design an API, explore interface options, compare module shapes, or mentions \"design it twice\".",
+    "fetched_at": "",
+    "html": "<h1>Design an Interface</h1>\n<p>Based on &quot;Design It Twice&quot; from &quot;A Philosophy of Software Design&quot;: your first idea is unlikely to be the best. Generate multiple radically different designs, then compare.</p>\n<h2>Workflow</h2>\n<h3>1. Gather Requirements</h3>\n<p>Before designing, understand:</p>\n<ul>\n<li>[ ] What problem does this module solve?</li>\n<li>[ ] Who are the callers? (other modules, external users, tests)</li>\n<li>[ ] What are the key operations?</li>\n<li>[ ] Any constraints? (performance, compatibility, existing patterns)</li>\n<li>[ ] What should be hidden inside vs exposed?</li>\n</ul>\n<p>Ask: &quot;What does this module need to do? Who will use it?&quot;</p>\n<h3>2. Generate Designs (Parallel Sub-Agents)</h3>\n<p>Spawn 3+ sub-agents simultaneously using Task tool. Each must produce a <strong>radically different</strong> approach.</p>\n<pre><code>Prompt template for each sub-agent:\n\nDesign an interface for: [module description]\n\nRequirements: [gathered requirements]\n\nConstraints for this design: [assign a different constraint to each agent]\n- Agent 1: &quot;Minimize method count - aim for 1-3 methods max&quot;\n- Agent 2: &quot;Maximize flexibility - support many use cases&quot;\n- Agent 3: &quot;Optimize for the most common case&quot;\n- Agent 4: &quot;Take inspiration from [specific paradigm/library]&quot;\n\nOutput format:\n1. Interface signature (types/methods)\n2. Usage example (how caller uses it)\n3. What this design hides internally\n4. Trade-offs of this approach</code></pre>\n<h3>3. Present Designs</h3>\n<p>Show each design with:</p>\n<ol>\n<li><strong>Interface signature</strong> - types, methods, params</li>\n<li><strong>Usage examples</strong> - how callers actually use it in practice</li>\n<li><strong>What it hides</strong> - complexity kept internal</li>\n</ol>\n<p>Present designs sequentially so user can absorb each approach before comparison.</p>\n<h3>4. Compare Designs</h3>\n<p>After showing all designs, compare them on:</p>\n<ul>\n<li><strong>Interface simplicity</strong>: fewer methods, simpler params</li>\n<li><strong>General-purpose vs specialized</strong>: flexibility vs focus</li>\n<li><strong>Implementation efficiency</strong>: does shape allow efficient internals?</li>\n<li><strong>Depth</strong>: small interface hiding significant complexity (good) vs large interface with thin implementation (bad)</li>\n<li><strong>Ease of correct use</strong> vs <strong>ease of misuse</strong></li>\n</ul>\n<p>Discuss trade-offs in prose, not tables. Highlight where designs diverge most.</p>\n<h3>5. Synthesize</h3>\n<p>Often the best design combines insights from multiple options. Ask:</p>\n<ul>\n<li>&quot;Which design best fits your primary use case?&quot;</li>\n<li>&quot;Any elements from other designs worth incorporating?&quot;</li>\n</ul>\n<h2>Evaluation Criteria</h2>\n<p>From &quot;A Philosophy of Software Design&quot;:</p>\n<p><strong>Interface simplicity</strong>: Fewer methods, simpler params = easier to learn and use correctly.</p>\n<p><strong>General-purpose</strong>: Can handle future use cases without changes. But beware over-generalization.</p>\n<p><strong>Implementation efficiency</strong>: Does interface shape allow efficient implementation? Or force awkward internals?</p>\n<p><strong>Depth</strong>: Small interface hiding significant complexity = deep module (good). Large interface with thin implementation = shallow module (avoid).</p>\n<h2>Anti-Patterns</h2>\n<ul>\n<li>Don&#39;t let sub-agents produce similar designs - enforce radical difference</li>\n<li>Don&#39;t skip comparison - the value is in contrast</li>\n<li>Don&#39;t implement - this is purely about interface shape</li>\n<li>Don&#39;t evaluate based on implementation effort</li>\n</ul>"
+  }
+}

@@ -1,0 +1,2041 @@
+{
+  "schema_version": "1.1",
+  "theme_default": "paper",
+  "meta": {
+    "id": "pbakaus-impeccable-critique",
+    "name": "impeccable 评审",
+    "tagline": "impeccable 技能里的设计评审命令：两份互不见面的评估、0–4 打分、按 P0–P3 排优先级",
+    "archetype": "audit_critique",
+    "secondary_archetypes": [
+      "facilitator",
+      "tool_bridge"
+    ],
+    "category": "critique",
+    "token_budget": {
+      "entry": 5100,
+      "full": 10077
+    },
+    "permissions": [
+      "read_fs",
+      "exec_browser"
+    ],
+    "tags": [
+      "批评",
+      "评审",
+      "impeccable"
+    ],
+    "summary": "用一套明确的审美标准批评界面，指出问题并给出改法。",
+    "install": "先安装 impeccable 技能本体，再以 /impeccable critique 命令调用（旧的独立安装命令可能装不到）",
+    "url": "https://skills.sh/pbakaus/impeccable/critique",
+    "gh": "https://github.com/pbakaus/impeccable",
+    "owner": "pbakaus/impeccable",
+    "group": "critique",
+    "tier": "core",
+    "installs": 82600,
+    "installs_text": "83K",
+    "labels": [],
+    "source": "10-critique.json",
+    "snapshot_date": "2026-12-16",
+    "repo_url": "https://github.com/pbakaus/impeccable",
+    "design_id": "pbakaus-impeccable-critique"
+  },
+  "verdict": {
+    "rigor": {
+      "tier": "script_checked",
+      "label": "含自动检查脚本 · 78 条规则",
+      "evidence": "检测脚本对源码做确定性扫描，报告必须写明扫了什么；十条可用性启发式各打 0–4 分、认知负荷 8 项清单、P0–P3 分级都是硬标准；两份评估必须互相隔离；规则清单共 78 条，其中红线 3 条。检测、存档与本地服务三个脚本随 impeccable 技能本体提供，本目录不含脚本。"
+    },
+    "token_cost": {
+      "tier": "heavy",
+      "label": "全量约 10.1k tokens",
+      "note": "入口约 5.1k tokens；连同评分参考文档，全量约 10.1k tokens。"
+    },
+    "setup": {
+      "tier": "script_or_browser",
+      "label": "需本地脚本与浏览器",
+      "requires": [
+        "安装 impeccable 技能本体（检测、存档、本地服务三个脚本随它提供）",
+        "一个可读的评审对象：页面或组件的源码路径，或一个能打开的网址",
+        "有浏览器自动化时要开新标签页检查页面，并为叠层启动本地服务",
+        "有子代理工具时两份评估必须交给两个子代理；没有则顺序执行并在报告头标降级",
+        "收尾的提问需要一个能发选项并等待回答的提问工具"
+      ]
+    },
+    "highlight": "两份互不见面的评估，合成一份带分数的评审报告",
+    "caveat": "已并入 impeccable，旧安装命令可能装不到；只诊断不改界面",
+    "read_only": true
+  },
+  "overview": {
+    "lead": "它是 impeccable 技能里的设计评审命令：像设计总监一样给你的界面挑毛病——两份互不见面的评估（一份靠判断、一份靠检测脚本），合成一份带 0–4 打分、按 P0–P3 排好优先级的报告，最后问你想先改什么。",
+    "what_it_does": [
+      {
+        "title": "两份互不见面的评估",
+        "body": "评估 A 像设计总监一样看源码和页面，评估 B 用检测脚本和浏览器取证；先完成的那份不许影响另一份。"
+      },
+      {
+        "title": "量化打分",
+        "body": "十条可用性启发式各打 0–4 分，加上认知负荷 8 项清单，合成一个总分和评级带。"
+      },
+      {
+        "title": "可执行的发现",
+        "body": "每个缺陷单独成一条发现，标 P0–P3、位置、问题和改法；优先问题 3–5 条并附建议命令。"
+      },
+      {
+        "title": "存档与提问",
+        "body": "报告存成快照供后续命令继承，给出一行分数趋势，再问你 2–4 个带选项的问题。"
+      }
+    ],
+    "how_it_works": [
+      "锁定评审对象（只读）：解析成文件路径或网址，确认存档别名，读忽略清单",
+      "两份隔离评估（只读）：设计评审与检测器取证互不见面；原生平台只做前者",
+      "合成报告并先在聊天里交付：健康分、设计特异性判定、优先问题、人物红线、全部发现",
+      "存档（唯一写盘的地方）：在评审目录里新建一份快照，读最近 5 次的趋势",
+      "向你提问并等回答：2–4 个带选项的问题",
+      "按你的回答给出推荐命令——真正的修改由那些命令去做"
+    ],
+    "when_to_use": [
+      "想让人从用户体验角度评审一个页面、组件或原生界面",
+      "想知道有哪些问题、先改哪几个、改完用什么命令",
+      "想跟踪分数变化：每次评审都会存快照并给出趋势"
+    ],
+    "not_for": [
+      "想让它直接把界面改好——它只诊断，修改交给推荐清单里的其他命令",
+      "没有成形界面可评的东西：纯后端、流程、抽象策略",
+      "原生界面上的确定性检测——检测器只读网页标记，原生平台只做设计评审"
+    ],
+    "how_to_use": {
+      "inputs": [
+        {
+          "name": "评审对象",
+          "desc": "一个页面、组件或文件的源码路径，或一个能打开的网址",
+          "required": true
+        },
+        {
+          "name": "产品文档",
+          "desc": "有「用户」一节的话，会多派 1–2 个项目专属人物",
+          "required": false
+        },
+        {
+          "name": "忽略清单",
+          "desc": "评审目录里的忽略文件：列在里面的发现会被悄悄丢弃",
+          "required": false
+        }
+      ],
+      "prompts": [
+        "用 /impeccable critique 评审一下我们的定价页 src/pages/pricing.tsx。",
+        "帮我看下这个 SwiftUI 设置页的设计哪里有问题。"
+      ],
+      "usage_note": "本命令已并入 impeccable 技能、作为它的一个命令提供：先安装 impeccable，再以命令形式调用；站点上的旧安装命令可能已经装不到。它只读你的项目文件，只在评审目录里新建快照。"
+    },
+    "deps": "依赖：impeccable 技能本体（检测、存档与本地服务三个脚本随它提供）；能打开的页面在有浏览器自动化时要配合检查；有子代理工具时两份评估必须交给两个子代理，没有则顺序执行并在报告头标注降级；无外部接口、无 MCP。",
+    "quality_and_output": {
+      "deliverables": [
+        "聊天里的一份完整评审报告：健康分表、设计特异性判定、优先问题、人物红线、全部发现",
+        "评审目录里的一份快照（给后续的润色命令继承优先问题）和一行分数趋势",
+        "2–4 个带选项的提问，以及按你的回答排好序的推荐命令"
+      ],
+      "quality_levers": [
+        {
+          "factor": "两份评估是否真的隔离",
+          "impact": "设计判断先于检测器结果成型，才不会被机器发现带偏；有子代理却内联跑，报告头会被标成降级。"
+        },
+        {
+          "factor": "打分是否诚实",
+          "impact": "4 分代表真正出色，多数真实界面落在 20–32 分；虚高的分数让趋势失去意义。"
+        },
+        {
+          "factor": "发现是否逐条拆开",
+          "impact": "每个缺陷单独成条、带位置和改法，下一次评审才能逐条核对是否修好。"
+        }
+      ]
+    },
+    "quotes": [
+      "The chat response is the primary deliverable; the persisted snapshot is its archive.",
+      "Assessment A must complete before detector findings enter synthesis so deterministic findings never anchor design judgment.",
+      "Be direct, specific, and honest: name exact elements, state user impact, give concrete fixes (never \"consider exploring\"), prioritize ruthlessly, and never soften criticism."
+    ]
+  },
+  "flow": {
+    "topology": "pipeline",
+    "mascot": "cat",
+    "nodes": [
+      {
+        "id": "target",
+        "label": "锁定评审对象",
+        "kind": "gate",
+        "stage": "input",
+        "order": 0,
+        "lane": 0,
+        "rules_preview": [
+          "优先源码路径",
+          "确认存档别名",
+          "读忽略清单"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            20,
+            29
+          ],
+          "heading": "Setup"
+        }
+      },
+      {
+        "id": "review",
+        "label": "设计评审",
+        "sublabel": "评估 A · 靠判断",
+        "kind": "llm",
+        "stage": "process",
+        "order": 1,
+        "lane": 0,
+        "rules_preview": [
+          "设计特异性先判",
+          "十条启发式 0–4 分",
+          "每个缺陷一条发现"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            45,
+            60
+          ],
+          "heading": "Assessment A: Design Review"
+        }
+      },
+      {
+        "id": "detect",
+        "label": "检测器取证",
+        "sublabel": "评估 B · 靠脚本",
+        "kind": "script",
+        "stage": "process",
+        "order": 1,
+        "lane": 1,
+        "rules_preview": [
+          "命令行扫描源码",
+          "浏览器里看页面",
+          "写明扫了什么"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            61,
+            81
+          ],
+          "heading": "Assessment B: Detector and Browser Evidence"
+        }
+      },
+      {
+        "id": "synth",
+        "label": "合成评审报告",
+        "kind": "llm",
+        "stage": "process",
+        "order": 2,
+        "lane": 0,
+        "rules_preview": [
+          "交织而不是拼接",
+          "健康分与评级带",
+          "优先问题 3–5 条"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            82,
+            150
+          ],
+          "heading": "Generate Combined Critique Report"
+        }
+      },
+      {
+        "id": "deliver",
+        "label": "聊天里先交付",
+        "kind": "llm",
+        "stage": "output",
+        "order": 2,
+        "lane": 1,
+        "rules_preview": [
+          "完整报告贴出来",
+          "只给摘要算失败"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            151,
+            154
+          ],
+          "heading": "Deliver the Report"
+        }
+      },
+      {
+        "id": "persist",
+        "label": "存快照读趋势",
+        "kind": "script",
+        "stage": "output",
+        "order": 3,
+        "lane": 0,
+        "rules_preview": [
+          "对照上次，不改分数",
+          "快照留给润色命令",
+          "一行最近 5 次趋势"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            159,
+            179
+          ],
+          "heading": "Persist the Snapshot"
+        }
+      },
+      {
+        "id": "ask",
+        "label": "向你提问",
+        "kind": "human",
+        "stage": "output",
+        "order": 3,
+        "lane": 1,
+        "rules_preview": [
+          "2–4 个带选项的问题",
+          "问题放最后"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            180,
+            185
+          ],
+          "heading": "Ask the User"
+        }
+      },
+      {
+        "id": "actions",
+        "label": "给出推荐命令",
+        "kind": "llm",
+        "stage": "output",
+        "order": 4,
+        "lane": 0,
+        "rules_preview": [
+          "按你的回答排序",
+          "有修复就以润色收尾"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            186,
+            195
+          ],
+          "heading": "Recommended Actions"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "e_tr",
+        "from": "target",
+        "to": "review",
+        "label": "委托评估"
+      },
+      {
+        "id": "e_rd",
+        "from": "review",
+        "to": "detect",
+        "label": "两份互不见面"
+      },
+      {
+        "id": "e_rs",
+        "from": "review",
+        "to": "synth",
+        "label": "不跑检测器时"
+      },
+      {
+        "id": "e_ds",
+        "from": "detect",
+        "to": "synth",
+        "label": "两份都完成"
+      },
+      {
+        "id": "e_sd",
+        "from": "synth",
+        "to": "deliver",
+        "label": "报告成型"
+      },
+      {
+        "id": "e_dp",
+        "from": "deliver",
+        "to": "persist",
+        "label": "交付后存档"
+      },
+      {
+        "id": "e_pa",
+        "from": "persist",
+        "to": "ask",
+        "label": "趋势之后"
+      },
+      {
+        "id": "e_aa",
+        "from": "ask",
+        "to": "actions",
+        "label": "按你的回答"
+      }
+    ],
+    "scenarios": [
+      {
+        "id": "s_pricing",
+        "title": "评审一张定价页",
+        "prompt": "用设计评审的眼光看看我们的定价页，问题按优先级列出来。",
+        "context_files": [
+          "src/pages/pricing.tsx",
+          "src/styles/pricing.css"
+        ],
+        "outcome": "hit",
+        "action_tag": "评审",
+        "steps": [
+          {
+            "node": "target",
+            "edge": null,
+            "action": "锁定评审对象",
+            "detail": "解析成具体的源码路径（路径比开发服务器的端口稳定），确认它在评审目录里的存档别名；有忽略清单就先读。"
+          },
+          {
+            "node": "review",
+            "edge": "e_tr",
+            "action": "评估 A：设计评审",
+            "detail": "像设计总监一样读源码、看页面：先判设计特异性，再看整体设计，查认知负荷与情绪旅程，给十条启发式各打 0–4 分，替 2–3 个人物走一遍主操作；每个缺陷单独成一条发现。",
+            "env_variant": {
+              "subagent:true": "交给一个子代理单独做，全程看不到检测器的任何输出。像设计总监一样读源码、看页面，给十条启发式打分，每个缺陷单独成一条发现。",
+              "subagent:false": "没有子代理工具，只能顺序做：先读评分参考，把设计评审做完并落盘，之后才去跑检测器；报告头要标降级。"
+            }
+          },
+          {
+            "node": "detect",
+            "edge": "e_rd",
+            "action": "评估 B：检测器与浏览器取证",
+            "detail": "命令行扫描标记文件（退出码 2 表示有发现），再开新标签页注入检测脚本读页面里的发现；写明扫了哪些文件和视口。",
+            "env_variant": {
+              "subagent:true": "另一个子代理同时在做，与评估 A 互不见面：命令行扫描标记文件（退出码 2 表示有发现），开新标签页注入检测脚本读页面里的发现，写明扫了哪些文件和视口。",
+              "subagent:false": "评估 A 已经做完并落盘，现在才跑评估 B：命令行扫描标记文件（退出码 2 表示有发现），开新标签页注入检测脚本读页面里的发现，写明扫了哪些文件和视口。"
+            }
+          },
+          {
+            "node": "synth",
+            "edge": "e_ds",
+            "action": "合成一份评审报告",
+            "detail": "交织而不是拼接：写清两边哪里一致、哪些只有检测器抓到、哪些是误报；给出健康分表与评级带、设计特异性判定、优先问题 3–5 条、人物红线、全部发现和运行备注。",
+            "env_variant": {
+              "subagent:true": "报告头写明双代理方法和两个子代理的编号；交织而不是拼接：两边一致的、只有检测器抓到的、误报的各写清楚，再给健康分、优先问题、人物红线和全部发现。",
+              "subagent:false": "报告第一行是降级横幅（单上下文、没有子代理工具）；之后同样交织两份评估，给出健康分、优先问题、人物红线和全部发现。"
+            }
+          },
+          {
+            "node": "deliver",
+            "edge": "e_sd",
+            "action": "先在聊天里交付完整报告",
+            "detail": "完整报告先贴在聊天里（只给摘要和链接算失败），然后才做存档。"
+          },
+          {
+            "node": "persist",
+            "edge": "e_dp",
+            "action": "存快照、读趋势",
+            "detail": "把报告和元数据写进评审目录，删掉临时文件；第一次评审这个对象，就写「首次运行，暂无趋势」。只有上次留有快照时才逐条核对旧发现修没修好，且绝不因此改这次的分数。"
+          },
+          {
+            "node": "ask",
+            "edge": "e_pa",
+            "action": "向你提 2–4 个带选项的问题",
+            "detail": "问题都来自具体发现：先改哪几类、设计意图、改多少、有没有不能碰的地方；用提问工具发出去并等回答。"
+          },
+          {
+            "node": "actions",
+            "edge": "e_aa",
+            "action": "按你的回答给出推荐命令",
+            "detail": "按优先级列出后续命令，逐条对应优先问题；有修复建议时以润色命令收尾，并提醒改完重跑评审看分数。"
+          }
+        ],
+        "output": {
+          "kind": "report",
+          "badge": "评审报告",
+          "summary": "带分数的评审报告与推荐命令",
+          "items": [
+            {
+              "level": "总分",
+              "title": "健康分表与评级带",
+              "detail": "十条启发式各 0–4 分，总分按适用上限折算；多数真实界面落在 20–32 分（满分 40）。"
+            },
+            {
+              "level": "P0–P3",
+              "title": "优先问题 3–5 条",
+              "detail": "每条写清是什么、为什么重要、怎么改、建议用哪个命令。"
+            },
+            {
+              "level": "发现",
+              "title": "每个缺陷单独一条",
+              "detail": "带编号、严重度、所属启发式、位置、问题与改法，不封顶不打包。"
+            },
+            {
+              "level": "人物",
+              "title": "人物红线",
+              "detail": "替 2–3 个人物走一遍主操作，点名让他们卡住的具体元素。"
+            },
+            {
+              "level": "提问",
+              "title": "2–4 个带选项的问题",
+              "detail": "等你回答后再给推荐命令。"
+            }
+          ],
+          "env_notes": [
+            {
+              "when": {
+                "browser": false
+              },
+              "tag": "没有浏览器 · 只做了命令行扫描"
+            },
+            {
+              "when": {
+                "subagent": false
+              },
+              "tag": "降级运行 · 单上下文"
+            }
+          ]
+        }
+      },
+      {
+        "id": "s_native",
+        "title": "评审一个原生设置页",
+        "prompt": "帮我看下这个 SwiftUI 设置页的设计哪里有问题。",
+        "context_files": [
+          "SettingsView.swift"
+        ],
+        "outcome": "hit",
+        "action_tag": "原生评审",
+        "steps": [
+          {
+            "node": "target",
+            "edge": null,
+            "action": "锁定评审对象",
+            "detail": "识别为原生平台：检测器和浏览器叠层只读网页标记，所以这次只做设计评审，也不对原生源码跑检测器。"
+          },
+          {
+            "node": "review",
+            "edge": "e_tr",
+            "action": "评估 A：设计评审（单独做）",
+            "detail": "在本上下文里直接读评分参考做评审；这是完整的原生方法，不需要子代理，也不带降级横幅。"
+          },
+          {
+            "node": "synth",
+            "edge": "e_rs",
+            "action": "合成报告",
+            "detail": "健康分表照常；确定性扫描一栏写「不适用（原生平台）」。报告头写明：仅设计评审。"
+          },
+          {
+            "node": "deliver",
+            "edge": "e_sd",
+            "action": "先在聊天里交付完整报告",
+            "detail": "完整报告贴在聊天里，然后才存档。"
+          },
+          {
+            "node": "persist",
+            "edge": "e_dp",
+            "action": "存快照、读趋势",
+            "detail": "写进评审目录；有旧快照就对照，没有就写首次运行。"
+          },
+          {
+            "node": "ask",
+            "edge": "e_pa",
+            "action": "向你提 2–4 个带选项的问题",
+            "detail": "优先问题少于 3 条时可以跳过，但要留一行写明跳过的原因。"
+          },
+          {
+            "node": "actions",
+            "edge": "e_aa",
+            "action": "按你的回答给出推荐命令",
+            "detail": "按优先级列出后续命令，有修复建议时以润色命令收尾。"
+          }
+        ],
+        "output": {
+          "kind": "report",
+          "badge": "原生评审",
+          "summary": "原生界面只做设计评审",
+          "items": [
+            {
+              "level": "方法",
+              "title": "报告头：仅设计评审",
+              "detail": "检测器不适用（原生平台），不带降级横幅。"
+            },
+            {
+              "level": "总分",
+              "title": "健康分表照常",
+              "detail": "十条启发式各打 0–4 分，不适用项可标 n/a 并重新折算上限。"
+            },
+            {
+              "level": "P0–P3",
+              "title": "优先问题与改法",
+              "detail": "每条带位置、问题、改法与建议命令。"
+            },
+            {
+              "level": "存档",
+              "title": "快照与趋势",
+              "detail": "存进评审目录，下一轮可以对照。"
+            }
+          ]
+        }
+      },
+      {
+        "id": "s_fix",
+        "title": "直接把首页改好看",
+        "prompt": "别评论了，直接把这个首页改好看。",
+        "context_files": [
+          "src/pages/home.tsx"
+        ],
+        "outcome": "miss",
+        "action_tag": "只诊断",
+        "reject_reason": "评审命令只诊断不修复：它读你的界面、给出带分数的报告和一份推荐命令清单，自己不改任何项目文件。要让界面变好，请用报告里推荐的那些 impeccable 命令，或直接让 AI 按报告修改。",
+        "reject_short": "只诊断不修复，修改交给推荐命令",
+        "steps": [
+          {
+            "node": "target",
+            "edge": null,
+            "action": "先看请求要什么",
+            "detail": "这是要动手改界面。评审命令只读：它给评分、优先级和建议命令，不改项目文件。"
+          },
+          {
+            "node": "target",
+            "edge": "__reject__",
+            "action": "评审命令不接修改",
+            "detail": "修改交给评审报告最后列出的其他命令（比如润色命令）来做。",
+            "is_reject": true
+          }
+        ],
+        "output": {
+          "kind": "bypass",
+          "badge": "只诊断",
+          "title": "只诊断不修复 · 修改交给推荐命令"
+        }
+      },
+      {
+        "id": "s_backend",
+        "title": "评审后端接口设计",
+        "prompt": "帮我评审一下这个订单服务的接口设计。",
+        "context_files": [
+          "api/orders.md"
+        ],
+        "outcome": "miss",
+        "action_tag": "不触发",
+        "reject_reason": "设计评审命令需要成形的界面：读源码里的标记、看页面、替人物走主操作。纯后端的接口设计没有这些，不在它的范围内。",
+        "reject_short": "没有成形界面可评，不触发",
+        "steps": [
+          {
+            "node": "target",
+            "edge": null,
+            "action": "先看有没有可评的界面",
+            "detail": "订单服务的接口设计没有页面、没有标记代码，也没有可走一遍的主操作。"
+          },
+          {
+            "node": "target",
+            "edge": "__reject__",
+            "action": "评审命令不接",
+            "detail": "它评的是设计：视觉层级、信息架构、认知负荷与可用性；接口设计请用代码评审类的方法。",
+            "is_reject": true
+          }
+        ],
+        "output": {
+          "kind": "bypass",
+          "badge": "不触发",
+          "title": "没有成形界面 · 不在设计评审范围内"
+        }
+      }
+    ]
+  },
+  "catalog": [
+    {
+      "group_id": "invariants",
+      "group_title": "硬性约束",
+      "short_title": "约束",
+      "items": [
+        {
+          "id": "r_i1",
+          "code": "R1",
+          "title": "两份评估都必须做；原生平台只做设计评审",
+          "summary": "设计评审（评估 A）与检测器取证（评估 B）缺一不可；原生平台只跑评估 A。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              10,
+              12
+            ],
+            "heading": "Hard Invariants"
+          }
+        },
+        {
+          "id": "r_i2",
+          "code": "R2",
+          "title": "有子代理工具时，两份评估必须是两个隔离的子代理",
+          "summary": "只要环境暴露了子代理工具，评估 A 与评估 B 就必须交给两个互相隔离的子代理；有工具却在同一个上下文里顺序跑，属于降级运行，是被禁止的（除非根本没有子代理工具，或需要授权的环境里用户拒绝了）。",
+          "level": "redline",
+          "do_dont": {
+            "dont": "有子代理却自己一口气顺序做",
+            "do": "派两个互不见面的子代理，各自做一份"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              13,
+              13
+            ]
+          }
+        },
+        {
+          "id": "r_i3",
+          "code": "R3",
+          "title": "降级运行必须在报告第一行声明",
+          "summary": "任何降级运行的报告，第一行必须是「降级：单上下文（原因）」的横幅；悄悄降级的评审就是失败的评审。",
+          "level": "redline",
+          "do_dont": {
+            "dont": "没有子代理却照常出报告，只字不提",
+            "do": "第一行写明降级与原因"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              14,
+              14
+            ]
+          }
+        },
+        {
+          "id": "r_i4",
+          "code": "R4",
+          "title": "设计评审先完成，检测器的发现才进合成",
+          "summary": "为了让确定性的发现永远不带偏设计判断。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              15,
+              15
+            ]
+          }
+        },
+        {
+          "id": "r_i5",
+          "code": "R5",
+          "title": "跳过检测器即判失败",
+          "summary": "除非是原生平台，或检测器缺失，或在真实尝试之后崩溃。",
+          "level": "redline",
+          "do_dont": {
+            "dont": "嫌麻烦不跑检测器，直接写报告",
+            "do": "对网页目标一定跑检测器，并记录扫描范围"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              16,
+              16
+            ]
+          }
+        },
+        {
+          "id": "r_i6",
+          "code": "R6",
+          "title": "能打开的目标，有浏览器就要看；临时服务必须收尾",
+          "summary": "只为评审启动的本地服务必须后台运行、记下停止方法，并在报告前停掉（除非用户要留）。注入没有成功、检测器没有在页面里跑过，就绝不能声称有可视化叠层。",
+          "level": "required",
+          "do_dont": {
+            "dont": "注入失败了还说「叠层已画在页面上」",
+            "do": "如实报告注入失败的替代信号"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              17,
+              17
+            ]
+          }
+        },
+        {
+          "id": "r_i7",
+          "code": "R7",
+          "title": "报告先整体写完，提问放最后",
+          "summary": "提问之后不能再有文字（结构化问题之后的文字要等用户回答才会发出）；既没有针对性问题、也没有一行「跳过提问：原因」的运行不算完整。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              18,
+              18
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "setup",
+      "group_title": "准备",
+      "short_title": "准备",
+      "items": [
+        {
+          "id": "r_s1",
+          "code": "R8",
+          "title": "把目标解析成具体的文件路径或网址",
+          "summary": "同一个界面既有源码路径又有开发服务器地址时，优先用源码路径：路径稳定，端口会漂。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              20,
+              22
+            ],
+            "heading": "Setup"
+          }
+        },
+        {
+          "id": "r_s2",
+          "code": "R9",
+          "title": "用存档命令确认别名，不手写",
+          "summary": "把解析后的目标交给存档命令换一个别名，后续命令都用它；命令退出码非零就跳过这次的持久化和趋势，评审照常做。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              23,
+              27
+            ]
+          }
+        },
+        {
+          "id": "r_s3",
+          "code": "R10",
+          "title": "读忽略清单，匹配的发现悄悄丢掉",
+          "summary": "评审目录里的忽略文件是评审和打分唯一会读的「上次运行」输入。",
+          "level": "advice",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              28,
+              28
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "orchestration",
+      "group_title": "评估编排",
+      "short_title": "编排",
+      "items": [
+        {
+          "id": "r_o1",
+          "code": "R11",
+          "title": "原生平台：只跑评估 A，不算降级",
+          "summary": "检测器和浏览器叠层只读网页标记；原生平台在本上下文里单独做设计评审，跳过子代理闸门，也不对原生源码跑检测器——它的空输出会被误读成「干净」。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              30,
+              32
+            ],
+            "heading": "Assessment Orchestration"
+          }
+        },
+        {
+          "id": "r_o2",
+          "code": "R12",
+          "title": "两份评估互不见面，合成前不向用户透露发现",
+          "summary": "评估 A 与评估 B 委派给两个看不到对方输出的子代理。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              34,
+              34
+            ]
+          }
+        },
+        {
+          "id": "r_o3",
+          "code": "R13",
+          "title": "有子代理就并行派发；桌面应用改为轮换",
+          "summary": "默认同时派出两个子代理；桌面应用（见评估 B）为了让两个代理不同时操作一个窗口，改为先派窗口状态、做 A、恢复窗口，再做 B——仍是隔离的子代理，不算降级。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              36,
+              38
+            ]
+          }
+        },
+        {
+          "id": "r_o4",
+          "code": "R14",
+          "title": "没有子代理工具才顺序回退",
+          "summary": "只有没有子代理工具（或用户拒绝）时，才读评分参考、做完评估 A、再跑评估 B、合成，并在报告头写降级横幅；报告头永远声明用的是哪种方法。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              39,
+              39
+            ]
+          }
+        },
+        {
+          "id": "r_o5",
+          "code": "R15",
+          "title": "只读或被委派的运行：不派代理、不写仓库、不提问",
+          "summary": "在子代理、持续集成或无头环境里：原生平台照旧；否则内联做评估 A 并以降级横幅开头，评估 B 只用命令行扫描加指定视口的网址扫描，不启动本地服务和叠层，跳过存档（写进运行备注），以「跳过提问：被委派的运行」收尾。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              41,
+              41
+            ]
+          }
+        },
+        {
+          "id": "r_o6",
+          "code": "R16",
+          "title": "有浏览器自动化时，每份评估各开新标签页",
+          "summary": "不复用已有标签页（桌面应用除外）。",
+          "level": "advice",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              43,
+              43
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "assess_a",
+      "group_title": "评估 A：设计评审",
+      "short_title": "设计评审",
+      "items": [
+        {
+          "id": "r_a1",
+          "code": "R17",
+          "title": "读源码、看页面；应用跑不起来就看基准截图",
+          "summary": "有浏览器自动化就亲眼看实时页面；跑不起来但仓库里有提交的视觉回归基准或截图夹具时，看它们，并核对它们的目标与新鲜度是否对得上当前的令牌、样式、组件和资源。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              45,
+              47
+            ],
+            "heading": "Assessment A: Design Review"
+          }
+        },
+        {
+          "id": "r_a2",
+          "code": "R18",
+          "title": "先判设计特异性",
+          "summary": "构图、交互和视觉语言是不是扎根在这个产品里，还是换个不相干的产品也能原样照用；这一步要在看到检测器输出之前完成。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              50,
+              50
+            ]
+          }
+        },
+        {
+          "id": "r_a3",
+          "code": "R19",
+          "title": "整体设计十二个方面",
+          "summary": "层级、信息架构、情绪契合、可发现性、构图、排版、颜色、无障碍、各种状态、文案和边界情况。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              51,
+              51
+            ]
+          }
+        },
+        {
+          "id": "r_a4",
+          "code": "R20",
+          "title": "认知负荷：报失败项与选项过多的决策点",
+          "summary": "对照评分参考里的认知负荷评估，报告清单里失败的项目，以及可见选项超过四个的决策点。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              52,
+              52
+            ]
+          }
+        },
+        {
+          "id": "r_a5",
+          "code": "R21",
+          "title": "情绪旅程",
+          "summary": "看峰终定律、情绪低谷，以及高风险时刻有没有安抚。",
+          "level": "advice",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              53,
+              53
+            ]
+          }
+        },
+        {
+          "id": "r_a6",
+          "code": "R22",
+          "title": "十条启发式各打 0–4 分，不适用的标 n/a",
+          "summary": "对照评分参考里的启发式评分指南；模式适用规则允许的条目可以标「不适用」，而不是硬打一个分。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              54,
+              54
+            ]
+          }
+        },
+        {
+          "id": "r_a7",
+          "code": "R23",
+          "title": "替人物走一遍主操作",
+          "summary": "按评分参考里的人物表选人，产品文档里有「用户」一节时再加 1–2 个项目专属人物，每个人物都走一遍主操作。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              55,
+              55
+            ]
+          }
+        },
+        {
+          "id": "r_a8",
+          "code": "R24",
+          "title": "子代理做评估 A 时把评分参考的路径传给它",
+          "summary": "这样主上下文不用加载评分参考；内联做或原生目标时自己直接读。",
+          "level": "advice",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              57,
+              57
+            ]
+          }
+        },
+        {
+          "id": "r_a9",
+          "code": "R25",
+          "title": "每个缺陷单独成一条发现，不封顶不打包",
+          "summary": "编号 F1、F2……各带 P0–P3 严重度、所属启发式、位置、问题与改法，这样下一次运行能逐条核对。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              59,
+              59
+            ]
+          }
+        },
+        {
+          "id": "r_a10",
+          "code": "R26",
+          "title": "不满 4 分的启发式，指出修哪些发现能涨下一分",
+          "summary": "比如写成「F3、F7 修好后到 3 分」，P0 与 P1 排在前面；返回设计特异性判定、带下一分的启发式得分、认知负荷、情绪旅程、2–3 条优点、全部发现、人物红线和发人深省的问题。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              59,
+              59
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "assess_b",
+      "group_title": "评估 B：检测器与浏览器取证",
+      "short_title": "检测器",
+      "items": [
+        {
+          "id": "r_b1",
+          "code": "R27",
+          "title": "网页目标必须做评估 B，并与评估 A 隔离到两份都完成为止",
+          "summary": "评估 B 在网页目标上是强制的；在两份评估都结束之前，它不能与评估 A 见面。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              61,
+              63
+            ],
+            "heading": "Assessment B: Detector and Browser Evidence"
+          }
+        },
+        {
+          "id": "r_b2",
+          "code": "R28",
+          "title": "命令行扫描：传标记文件，报告扫了什么",
+          "summary": "目标传标记文件或目录（绝不传纯样式文件）；网址跳过命令行扫描改用浏览器可视化；可扫描文件超过 500 个时缩小范围或询问。退出码 0 表示没有发现、2 表示有发现；永远写明扫了哪些文件、网址和视口，而不是把空扫描说成「干净」——检测器不判断版式。检测器缺失或加载失败时，报告确定性扫描不可用，继续浏览器与人工评审。",
+          "level": "checked",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              65,
+              69
+            ]
+          }
+        },
+        {
+          "id": "r_b3",
+          "code": "R29",
+          "title": "浏览器可视化：开新标签页，先试探能否注入",
+          "summary": "能打开的目标在有浏览器自动化时必须做：开新标签页并导航，优先用浏览器自带的截图工具；再通过改页面标题和追加一个脚本标签来试探能否改动页面，只读的执行接口不算数。不能改动就跳过本地服务与注入，报告替代信号。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              71,
+              73
+            ]
+          }
+        },
+        {
+          "id": "r_b4",
+          "code": "R30",
+          "title": "能注入就起本地服务、注入检测脚本、读控制台",
+          "summary": "后台启动本地服务并尽可能把浏览器呈现给人、标上「人工」标签、滚到顶部、注入检测脚本、等 2–3 秒、读取控制台里的检测消息，然后停掉服务并保留注入——只读的评审绝不改项目的入口页面。",
+          "level": "required",
+          "do_dont": {
+            "dont": "为了画叠层去改项目的入口页面",
+            "do": "停服务时保留注入，不动项目文件"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              74,
+              74
+            ]
+          }
+        },
+        {
+          "id": "r_b5",
+          "code": "R31",
+          "title": "注入被拦时如实报告",
+          "summary": "控制台没有检测消息、或只有「检测核心不可用」时看未过滤的日志：是内容安全策略拦截了脚本或字节码，就报告「叠层被安全策略拦截」，建议去掉那个响应头来访问（不要自己代理或改写响应头），并跳过其余页面；否则把看到的错误当替代信号报告。多视图目标挑 3–5 个代表页面注入。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              75,
+              76
+            ]
+          }
+        },
+        {
+          "id": "r_b6",
+          "code": "R32",
+          "title": "桌面应用：用调试端口扫描，两份评估轮换",
+          "summary": "电子类应用用只绑定本机的调试端口启动并准备好数据，窗口可见以便像素对比能跑；用调试端口扫描并截图，不叠层；A、B 轮流做并在各自之后恢复窗口状态。Tauri 在 macOS 与 Linux 上没有调试端口：只做设计评审和源码扫描，并写进运行备注。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              78,
+              78
+            ]
+          }
+        },
+        {
+          "id": "r_b7",
+          "code": "R33",
+          "title": "交回命令行发现、浏览器发现、误报与失败步骤",
+          "summary": "跳过或失败的浏览器步骤要带具体原因；主上下文直接复用评估 B 里能用的命令行发现，不重跑检测。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              80,
+              80
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "report",
+      "group_title": "合成评审报告",
+      "short_title": "报告",
+      "items": [
+        {
+          "id": "r_r1",
+          "code": "R34",
+          "title": "合成，不是拼接",
+          "summary": "把两份评估交织成一份设计总监式的评审，点出两边一致的、只有检测器抓到的、检测器误报的；完整报告贴在聊天里，而不是给摘要加链接。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              82,
+              84
+            ],
+            "heading": "Generate Combined Critique Report"
+          }
+        },
+        {
+          "id": "r_r2",
+          "code": "R35",
+          "title": "报告第一行声明方法",
+          "summary": "三种之一：双代理（写明两个子代理的编号）、降级（降级横幅加原因）、原生（仅设计评审，检测器不适用）。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              86,
+              91
+            ]
+          }
+        },
+        {
+          "id": "r_r3",
+          "code": "R36",
+          "title": "健康分：适用上限是 4 乘以计分项数",
+          "summary": "绝不在部分计分时印「/40」；诚实打分，4 分代表真正出色，多数真实界面落在 20–32 分。说服与体验类界面上，第 7、10 条或确实不适用的启发式可以标「不适用」并附一行理由，总分与评级带重新归一（例如 24/32），并把适用上限与不适用项记进快照。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              93,
+              111
+            ],
+            "heading": "Design Health Score"
+          }
+        },
+        {
+          "id": "r_r4",
+          "code": "R37",
+          "title": "设计特异性判定从这里开始",
+          "summary": "先回答这份作品是为这个产品而做，还是同类产品互换也看不出；分三块写：语言模型评估（连贯性、结构雷同、同类互换的选择、错失的产品性格）、确定性扫描（数量、位置、新抓到的问题、误报；原生平台写「不适用」）、可视化叠层（注入成功就说明在「人工」标签页可见并概述控制台输出，失败就说没有可靠叠层并给替代信号）。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              112,
+              117
+            ],
+            "heading": "Design Specificity Verdict"
+          }
+        },
+        {
+          "id": "r_r5",
+          "code": "R38",
+          "title": "总体印象与做得好的地方",
+          "summary": "一段直觉式的小结：什么有效、什么失败、最大的机会是哪一个；再点名 2–3 个具体的优点并说明为什么有效。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              119,
+              124
+            ]
+          }
+        },
+        {
+          "id": "r_r6",
+          "code": "R39",
+          "title": "优先问题 3–5 条",
+          "summary": "按影响排序，各标 P0–P3：是什么、为什么重要、怎么改、建议命令（从 impeccable 的后续命令里选）。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              125,
+              131
+            ],
+            "heading": "Priority Issues"
+          }
+        },
+        {
+          "id": "r_r7",
+          "code": "R40",
+          "title": "人物红线、小观察、值得考虑的问题",
+          "summary": "替每个人物走主操作，点名让他们失败的具体元素和交互，而不是泛泛的人物特质；小问题简短记一笔；再提几个可能打开思路的尖锐问题。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              132,
+              142
+            ]
+          }
+        },
+        {
+          "id": "r_r8",
+          "code": "R41",
+          "title": "全部发现逐条列出，运行备注只出现在聊天里",
+          "summary": "聊天里给总数（没存快照时给完整表格），每条一行：编号、严重度、启发式、位置、问题、改法。运行备注紧凑地报告每个跳过或失败的步骤与替代方案，以及最终的存档和趋势状态，不写进快照正文。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              143,
+              150
+            ]
+          }
+        },
+        {
+          "id": "r_r9",
+          "code": "R42",
+          "title": "直接、具体、诚实",
+          "summary": "点名确切的元素，说清对用户的影响，给具体的改法（绝不写「可以考虑探索」），毫不留情地排优先级，绝不软化批评。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              149,
+              149
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "closing",
+      "group_title": "交付、存档与收尾",
+      "short_title": "收尾",
+      "items": [
+        {
+          "id": "r_c1",
+          "code": "R43",
+          "title": "先在聊天里交付完整报告，再做任何持久化",
+          "summary": "直接写进文件而不在聊天里交付，命令就算失败。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              151,
+              153
+            ],
+            "heading": "Deliver the Report"
+          }
+        },
+        {
+          "id": "r_c2",
+          "code": "R44",
+          "title": "对照上次：只在有旧快照时，且绝不改这次的分数",
+          "summary": "打开同一对象最新的一份快照（标注已关闭的除外），把它的每条旧发现对照当前代码或本次观察，标成已修、部分修、仍未修或未核对。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              155,
+              157
+            ],
+            "heading": "Since Last Run"
+          }
+        },
+        {
+          "id": "r_c3",
+          "code": "R45",
+          "title": "存快照：给润色命令继承优先问题",
+          "summary": "别名确认失败就跳过并存一句说明。步骤：把交付的报告（到提问之前，不含运行备注）写进临时文件；元数据写进第二个临时文件后运行写入命令——标题用看到的页面标题或第一个大标题，省略不适用的启发式，适用上限按实际计分项算，各级数量从全部发现里数；无论成败都删掉两个临时文件。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              159,
+              170
+            ],
+            "heading": "Persist the Snapshot"
+          }
+        },
+        {
+          "id": "r_c4",
+          "code": "R46",
+          "title": "读趋势：一行人能读的话",
+          "summary": "读取最近 5 次运行，在提问之前追加一行，比如「最近 5 次：24 → 28 → 32 → 29 → 32（满分 40）」；各次上限不同就逐个印分母并说明启发式集合不同；第一次评审就写「首次运行，暂无趋势」。持久化出错永远不阻断收尾。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              171,
+              178
+            ]
+          }
+        },
+        {
+          "id": "r_c5",
+          "code": "R47",
+          "title": "向用户提 2–4 个带选项的问题，并等回答",
+          "summary": "问题要落在具体发现上，每个 2–3 个选项；用提问工具发出并等回答。覆盖优先方向、设计意图（出现过调性不符时）、范围（前 3 条、只改危急、全部）以及受影响区域多时的禁区。绝不问泛泛的受众问题，也不以纯开放式提示收尾。只有优先问题少于 3 条、或只读与被委派的运行才可跳过，并留一行「跳过提问：原因」。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              180,
+              184
+            ],
+            "heading": "Ask the User"
+          }
+        },
+        {
+          "id": "r_c6",
+          "code": "R48",
+          "title": "按回答给出排好序的推荐命令",
+          "summary": "从 impeccable 的后续命令里按用户的优先级、范围和禁区挑，逐条对应优先问题并带上关注点，零问题的命令不列；推荐了修复就以润色命令收尾。最后固定两句：可以让我一次一条、全部一起或按你喜欢的顺序运行；改完重跑评审看分数提升。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              186,
+              192
+            ],
+            "heading": "Recommended Actions"
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "bands",
+      "group_title": "评级带与严重度",
+      "short_title": "评级",
+      "items": [
+        {
+          "id": "r_g1",
+          "code": "R49",
+          "title": "五档评级带",
+          "summary": "满分 40 时：36–40 优秀（只需小修，可以上线）；28–35 良好（补弱项，底子扎实）；20–27 可接受（要明显改进用户才满意）；12–19 差（核心体验有问题，要大改）；0–11 危急（需要重做）。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              196,
+              208
+            ],
+            "heading": "Reference Material"
+          }
+        },
+        {
+          "id": "r_g2",
+          "code": "R50",
+          "title": "有不适用项时按百分比读档",
+          "summary": "比如 24/32 是 75%，落在「良好」。",
+          "level": "advice",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              210,
+              210
+            ]
+          }
+        },
+        {
+          "id": "r_g3",
+          "code": "R51",
+          "title": "问题严重度 P0–P3",
+          "summary": "P0 阻断：任务完全做不了，立刻修；P1 重大：造成明显困难或困惑，发布前修；P2 轻微：有绕行办法的烦恼，下一轮修；P3 打磨：修了更好，不修也没实际影响。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              212,
+              218
+            ],
+            "heading": "Issue Severity (P0–P3)"
+          }
+        },
+        {
+          "id": "r_g4",
+          "code": "R52",
+          "title": "经验法则：用户会为此找客服的，至少 P1",
+          "summary": "拿不准严重度时用它判：一个用户会因为这个问题去找客服，它就不会低于 P1。",
+          "level": "advice",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              219,
+              219
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "cognitive",
+      "group_title": "评分参考：认知负荷",
+      "short_title": "认知负荷",
+      "items": [
+        {
+          "id": "r_k1",
+          "code": "R53",
+          "title": "三种认知负荷",
+          "summary": "内在负荷是任务本身的复杂度，只能拆步骤、给模板和默认值、分组来结构化；外在负荷是糟糕设计多出来的脑力，要毫不留情地消除（常见来源：要心算的导航、逼人猜的标签、抢注意力的杂乱、让人学不会的不一致、多余步骤）；相关负荷是学习用的脑力，是好事，靠渐进披露、一致的模式、确认性反馈和边做边学的引导来支持。",
+          "level": "advice",
+          "source_ref": {
+            "file": "reference/critique-rubric.md",
+            "lines": [
+              5,
+              39
+            ],
+            "heading": "Cognitive Load Assessment"
+          }
+        },
+        {
+          "id": "r_k2",
+          "code": "R54",
+          "title": "认知负荷 8 项清单",
+          "summary": "单一焦点、可分组（每组不超过 4 项）、相关项在视觉上成组、视觉层级清楚、一次一件事、选择最少（任一决策点可见选项不超过 4 个）、不需要记住上一屏的信息、渐进披露。",
+          "level": "checked",
+          "source_ref": {
+            "file": "reference/critique-rubric.md",
+            "lines": [
+              43,
+              54
+            ]
+          }
+        },
+        {
+          "id": "r_k3",
+          "code": "R55",
+          "title": "按失败项数定档",
+          "summary": "0–1 项失败是低负荷（好）；2–3 项中等（尽快处理）；4 项以上高负荷（必须修）。",
+          "level": "required",
+          "source_ref": {
+            "file": "reference/critique-rubric.md",
+            "lines": [
+              56,
+              56
+            ]
+          }
+        },
+        {
+          "id": "r_k4",
+          "code": "R56",
+          "title": "工作记忆规则：一个决策点不超过 4 项",
+          "summary": "4 项以内可管；5–7 项接近极限，考虑分组或渐进披露；8 项以上超载，用户会跳过、点错或放弃。",
+          "level": "required",
+          "source_ref": {
+            "file": "reference/critique-rubric.md",
+            "lines": [
+              60,
+              67
+            ]
+          }
+        },
+        {
+          "id": "r_k5",
+          "code": "R57",
+          "title": "工作记忆规则的落点",
+          "summary": "动作按钮：1 个主按钮、1–2 个次按钮，其余收进菜单；导航顶层不超过 5 项；长文一条阅读路径，相关链接集中放在结尾；文档侧栏每层可见的同级选择不超过 4 个；作品集与图库索引一屏只做一个决定。",
+          "level": "advice",
+          "source_ref": {
+            "file": "reference/critique-rubric.md",
+            "lines": [
+              69,
+              74
+            ]
+          }
+        },
+        {
+          "id": "r_k6",
+          "code": "R58",
+          "title": "四种常见违规：选项墙、记忆桥、隐形导航、术语墙",
+          "summary": "一次摆出 10 个以上没有层级的选项（分组、标出推荐、渐进披露）；要记住第 1 步的信息才能做第 3 步（保持上下文可见或在需要处重复）；要自己在脑中画地图（始终显示当前位置）；术语逼人翻译（用大白话，避不开就就地解释）。",
+          "level": "advice",
+          "source_ref": {
+            "file": "reference/critique-rubric.md",
+            "lines": [
+              78,
+              94
+            ],
+            "heading": "Common Cognitive Load Violations"
+          }
+        },
+        {
+          "id": "r_k7",
+          "code": "R59",
+          "title": "四种常见违规：噪声地板、不一致、多任务、切换上下文",
+          "summary": "所有元素同样重（一个主元素、2–3 个次元素、其余压暗）；相似动作各处不同（同类动作用同类界面）；要同时读、判断、导航（排好步骤，一次一件）；为一个决定来回跳屏（把信息放到一起）。",
+          "level": "advice",
+          "source_ref": {
+            "file": "reference/critique-rubric.md",
+            "lines": [
+              96,
+              110
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "heuristics",
+      "group_title": "评分参考：十条启发式",
+      "short_title": "启发式",
+      "items": [
+        {
+          "id": "r_h0",
+          "code": "R60",
+          "title": "每条启发式 0–4 分，诚实打分",
+          "summary": "4 分代表真正出色，不是「够好了」。",
+          "level": "required",
+          "source_ref": {
+            "file": "reference/critique-rubric.md",
+            "lines": [
+              112,
+              116
+            ],
+            "heading": "Heuristics Scoring Guide"
+          }
+        },
+        {
+          "id": "r_h1",
+          "code": "R61",
+          "title": "系统状态可见性",
+          "summary": "用及时、合适的反馈让用户知道正在发生什么：加载指示、动作确认、进度、当前位置、表单校验。0 分是毫无反馈，4 分是每个动作都有确认、进度始终可见。",
+          "level": "required",
+          "source_ref": {
+            "file": "reference/critique-rubric.md",
+            "lines": [
+              118,
+              136
+            ]
+          }
+        },
+        {
+          "id": "r_h2",
+          "code": "R62",
+          "title": "系统与现实世界匹配",
+          "summary": "说用户的语言，遵循现实惯例，信息按自然合理的顺序出现：熟悉的术语、合理的顺序、认得出的图标与隐喻、自然的阅读流。0 分是满口技术术语，4 分是全程流利地说用户的语言。",
+          "level": "required",
+          "source_ref": {
+            "file": "reference/critique-rubric.md",
+            "lines": [
+              138,
+              156
+            ]
+          }
+        },
+        {
+          "id": "r_h3",
+          "code": "R63",
+          "title": "用户控制与自由",
+          "summary": "从不想要的状态有明确的「紧急出口」：撤销重做、取消按钮、回到安全处、清除筛选与选择、退出长流程。0 分是被困住只能刷新，4 分是随处可撤销、取消、返回、退出。",
+          "level": "required",
+          "source_ref": {
+            "file": "reference/critique-rubric.md",
+            "lines": [
+              158,
+              176
+            ]
+          }
+        },
+        {
+          "id": "r_h4",
+          "code": "R64",
+          "title": "一致性与标准",
+          "summary": "别让用户猜测不同的词、情形或动作是不是一个意思：术语一致、同样的动作处处同样结果、遵循平台惯例、视觉与交互模式一致。0 分像几个产品拼起来，4 分是内聚、可预测的系统。",
+          "level": "required",
+          "source_ref": {
+            "file": "reference/critique-rubric.md",
+            "lines": [
+              178,
+              196
+            ]
+          }
+        },
+        {
+          "id": "r_h5",
+          "code": "R65",
+          "title": "防错",
+          "summary": "比好的错误提示更好的是不出错：破坏性操作前确认、限制无效输入、聪明的默认值、防误解的标签、自动保存与草稿恢复。0 分是毫无护栏，4 分是靠聪明的约束几乎不可能出错。",
+          "level": "required",
+          "source_ref": {
+            "file": "reference/critique-rubric.md",
+            "lines": [
+              198,
+              216
+            ]
+          }
+        },
+        {
+          "id": "r_h6",
+          "code": "R66",
+          "title": "识别而不是回忆",
+          "summary": "让对象、动作和选项可见或容易找回：选项不藏在隐藏菜单里、就地提示、最近项与历史、自动补全、图标带文字标签。0 分是靠硬记路径和命令，4 分是一切可发现、从不用记。",
+          "level": "required",
+          "source_ref": {
+            "file": "reference/critique-rubric.md",
+            "lines": [
+              218,
+              236
+            ]
+          }
+        },
+        {
+          "id": "r_h7",
+          "code": "R67",
+          "title": "灵活与高效",
+          "summary": "给熟手的加速器不该让新手困惑：快捷键、可定制、最近项与收藏、批量操作。0 分是只有一条死路，4 分是多路径、有高级功能、可定制。",
+          "level": "advice",
+          "source_ref": {
+            "file": "reference/critique-rubric.md",
+            "lines": [
+              238,
+              256
+            ]
+          }
+        },
+        {
+          "id": "r_h8",
+          "code": "R68",
+          "title": "审美与极简",
+          "summary": "每个元素都要有用途：每一步只显示必要信息、清晰的视觉层级、有目的的颜色与强调、没有抢注意力的装饰。0 分是所有东西等权重地抢注意力，4 分是每个元素都配得上它的像素。",
+          "level": "advice",
+          "source_ref": {
+            "file": "reference/critique-rubric.md",
+            "lines": [
+              258,
+              276
+            ]
+          }
+        },
+        {
+          "id": "r_h9",
+          "code": "R69",
+          "title": "帮助用户识别、诊断、恢复错误",
+          "summary": "错误信息用大白话、准确指出问题、建设性地给出办法，并显示在问题附近、不清空表单。0 分是晦涩的代码或干脆没有，4 分是准确指出问题、给出修法、保住用户的工作。",
+          "level": "required",
+          "source_ref": {
+            "file": "reference/critique-rubric.md",
+            "lines": [
+              278,
+              296
+            ]
+          }
+        },
+        {
+          "id": "r_h10",
+          "code": "R70",
+          "title": "帮助与文档",
+          "summary": "即使不用文档也能用，帮助也要好找、围绕任务、简短：可搜索的帮助、就地提示、按任务组织、不离开当前上下文。0 分是哪里都没有帮助，4 分是恰好在需要的时刻给出恰当的信息。",
+          "level": "advice",
+          "source_ref": {
+            "file": "reference/critique-rubric.md",
+            "lines": [
+              298,
+              316
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "personas",
+      "group_title": "评分参考：人物测试",
+      "short_title": "人物",
+      "items": [
+        {
+          "id": "r_p0",
+          "code": "R71",
+          "title": "五个固定人物，选 2–3 个最相关的",
+          "summary": "每个人物暴露不同的失败模式；替每个人物走一遍主操作，报告具体的红旗而不是泛泛的担忧。",
+          "level": "required",
+          "source_ref": {
+            "file": "reference/critique-rubric.md",
+            "lines": [
+              318,
+              322
+            ],
+            "heading": "Persona-Based Design Testing"
+          }
+        },
+        {
+          "id": "r_p1",
+          "code": "R72",
+          "title": "没耐心的高手",
+          "summary": "同类产品的专家，跳过所有引导，找快捷键、批量操作。红旗：强制教程、主操作没有键盘路径、不能跳过的慢动画、该批量却只能一条条来、低风险动作也要反复确认。",
+          "level": "advice",
+          "source_ref": {
+            "file": "reference/critique-rubric.md",
+            "lines": [
+              326,
+              350
+            ]
+          }
+        },
+        {
+          "id": "r_p2",
+          "code": "R73",
+          "title": "困惑的新手",
+          "summary": "没用过这类产品，每个标签都按字面理解。红旗：只有图标没有文字的导航、不解释的术语、看不到的帮助入口、做完一个动作后下一步不明、没有成功确认。",
+          "level": "advice",
+          "source_ref": {
+            "file": "reference/critique-rubric.md",
+            "lines": [
+              354,
+              378
+            ]
+          }
+        },
+        {
+          "id": "r_p3",
+          "code": "R74",
+          "title": "依赖无障碍的用户",
+          "summary": "用读屏软件和纯键盘。红旗：只能点不能键盘操作、焦点指示缺失或看不见、只靠颜色传达含义、没有标签的表单与按钮、限时且不能延长、打乱读屏流程的自定义组件；对比度至少 4.5:1。",
+          "level": "advice",
+          "source_ref": {
+            "file": "reference/critique-rubric.md",
+            "lines": [
+              381,
+              406
+            ]
+          }
+        },
+        {
+          "id": "r_p4",
+          "code": "R75",
+          "title": "刻意的压力测试者",
+          "summary": "专挑边界：空状态、长字符串、特殊字符、中途刷新、多标签页。红旗：看着能用却悄悄出错的功能、暴露技术细节或把界面留在坏状态的错误处理、没有指引的空状态、刷新就丢数据。",
+          "level": "advice",
+          "source_ref": {
+            "file": "reference/critique-rubric.md",
+            "lines": [
+              409,
+              433
+            ]
+          }
+        },
+        {
+          "id": "r_p5",
+          "code": "R76",
+          "title": "分心的手机用户",
+          "summary": "单手用手机、常被打断、可能在慢网。红旗：重要动作放在屏幕顶部、切换后进度丢失、该用选择却要大段输入、每页都加载大资源、点按目标小于 44×44 磅或彼此太近。",
+          "level": "advice",
+          "source_ref": {
+            "file": "reference/critique-rubric.md",
+            "lines": [
+              436,
+              459
+            ]
+          }
+        },
+        {
+          "id": "r_p6",
+          "code": "R77",
+          "title": "按界面类型选人物",
+          "summary": "落地页与营销页选新手、压力测试者、手机用户；后台与仪表盘选高手、无障碍用户；电商与结账选手机用户、压力测试者、新手；引导流程选新手、手机用户；数据与分析选高手、无障碍用户；表单与向导选新手、无障碍用户、手机用户。",
+          "level": "required",
+          "source_ref": {
+            "file": "reference/critique-rubric.md",
+            "lines": [
+              463,
+              474
+            ],
+            "heading": "Selecting Personas"
+          }
+        },
+        {
+          "id": "r_p7",
+          "code": "R78",
+          "title": "项目专属人物只在产品文档描述了真实用户时才造",
+          "summary": "产品文档有「用户」一节时，从中再派 1–2 个固定人物没覆盖到的主要用户类型，按「角色、画像、行为、红旗」的模板写；没有上下文就用五个固定人物，不要编造受众细节。",
+          "level": "advice",
+          "source_ref": {
+            "file": "reference/critique-rubric.md",
+            "lines": [
+              478,
+              496
+            ],
+            "heading": "Project-Specific Personas"
+          }
+        }
+      ]
+    }
+  ],
+  "glossary": [
+    {
+      "term": "启发式",
+      "plain": "尼尔森总结的十条可用性经验法则（比如「让用户随时看得到系统状态」），每条按 0 到 4 分打分。"
+    },
+    {
+      "term": "认知负荷",
+      "plain": "用界面时需要花的脑力；分三类：任务本身的、糟糕设计多出来的、学习用的，第二类要尽力消除。"
+    },
+    {
+      "term": "人物",
+      "plain": "虚构的典型用户（比如没耐心的高手、困惑的新手），评审时替他们走一遍主操作，看哪里会卡住。"
+    },
+    {
+      "term": "检测器",
+      "plain": "impeccable 自带的检查脚本，自动扫源码里的反模式；退出码 2 表示有发现。"
+    },
+    {
+      "term": "降级运行",
+      "plain": "本该交给两个互不见面的子代理的评估，因为没有子代理工具而由同一个上下文顺序做完；报告第一行必须声明。"
+    },
+    {
+      "term": "子代理",
+      "plain": "主对话另外派出的独立助手，各自有自己的上下文，互相看不到对方的结果。"
+    },
+    {
+      "term": "快照",
+      "plain": "评审报告在评审目录里的存档，带着分数与发现，供后续命令继承并用来对比。"
+    },
+    {
+      "term": "趋势",
+      "plain": "同一对象最近 5 次评审的总分连成的一行，用来看分数是涨是跌。"
+    },
+    {
+      "term": "评级带",
+      "plain": "总分对应的档位：优秀、良好、可接受、差、危急。"
+    },
+    {
+      "term": "设计特异性",
+      "plain": "这份设计是不是只为这个产品而做，还是换个产品也能原样使用。"
+    },
+    {
+      "term": "可视化叠层",
+      "plain": "注入页面的一层标注，把检测器的发现直接画在界面上给人看。"
+    },
+    {
+      "term": "工作记忆",
+      "plain": "人同一时刻能记住的东西，大约不超过 4 项；选项一多就该分组或分步。"
+    },
+    {
+      "term": "渐进披露",
+      "plain": "先只显示现在需要的，其余等用户需要时再展开。"
+    },
+    {
+      "term": "峰终定律",
+      "plain": "人对一段体验的记忆主要取决于最高峰和结束时的感受。"
+    }
+  ],
+  "env_toggles": [
+    {
+      "id": "subagent",
+      "label": "有子代理工具",
+      "default": true,
+      "hint": "有就把两份评估交给两个互不见面的子代理；没有才顺序做，并在报告头标降级。"
+    },
+    {
+      "id": "browser",
+      "label": "有浏览器自动化",
+      "default": true,
+      "hint": "有就要开新标签页看页面、注入叠层；没有就只跑命令行扫描。"
+    }
+  ],
+  "disclosure": {
+    "live_case_status": "optional_attached",
+    "simulated_capabilities": [
+      {
+        "item": "子代理工具开关",
+        "note": "只改变「设计评审」「合成评审报告」两步的文字（并行子代理还是顺序内联）；页面没有派出子代理。"
+      },
+      {
+        "item": "浏览器自动化开关",
+        "note": "只改变「检测器取证」一步的文字；页面没有打开浏览器，也没有运行检测器。"
+      }
+    ],
+    "omitted_interactive_demos": [
+      {
+        "item": "桌面应用（电子类框架等）的轮换评估与调试端口扫描",
+        "where_documented": "规则册 · 评估 B：检测器与浏览器取证"
+      },
+      {
+        "item": "只读或被委派的运行（子代理、持续集成、无头环境）",
+        "where_documented": "规则册 · 评估编排"
+      },
+      {
+        "item": "对照上次快照的逐条核对",
+        "where_documented": "规则册 · 交付、存档与收尾"
+      },
+      {
+        "item": "十条启发式的逐条评分标准",
+        "where_documented": "规则册 · 评分参考：十条启发式"
+      }
+    ],
+    "imported_from": {
+      "source": "design",
+      "skill_id": "pbakaus-impeccable-critique",
+      "group": "critique",
+      "note": "本页原文条由目标技能目录的 SKILL.md 渲染而来（用于展示而非行级溯源）；design 的 skills.sh 缓存（抓取于 2026-12-08）未用于原文条。flow/catalog 依据目标目录的文件整理。"
+    }
+  },
+  "audit": {
+    "files": [
+      {
+        "path": "reference/critique-rubric.md",
+        "role": "reference",
+        "bytes": 19937,
+        "tokens": 4977,
+        "line_count": 497
+      },
+      {
+        "path": "SKILL.md",
+        "role": "entry",
+        "bytes": 20434,
+        "tokens": 5100,
+        "line_count": 220
+      }
+    ]
+  },
+  "related": [
+    {
+      "id": "pbakaus-impeccable-impeccable",
+      "name": "impeccable 技能",
+      "note": "本命令已并入 impeccable 技能、作为它的一个命令提供：skills.sh 上的旧页面与站点上的旧安装命令可能已经装不到，正确用法是安装 impeccable 后以 /impeccable critique 命令形式调用。",
+      "href": "https://github.com/pbakaus/impeccable"
+    },
+    "pbakaus/impeccable",
+    {
+      "id": "pbakaus-impeccable-polish",
+      "name": "润色命令 polish",
+      "note": "评审快照里的问题由它继承并动手修改；评审命令自己不改界面。"
+    },
+    {
+      "id": "pbakaus-impeccable-typeset",
+      "name": "排版命令 typeset",
+      "note": "评审报告的建议命令之一。"
+    },
+    {
+      "id": "pbakaus-impeccable-colorize",
+      "name": "配色命令 colorize",
+      "note": "评审报告的建议命令之一。"
+    }
+  ],
+  "forks": [],
+  "design_guide": {
+    "lead": "按手册做两个互不见面的评估，再跑真检测器，合成带 0–4 打分的批评报告",
+    "how_it_works": [
+      "Step 1 准备：先调用 /impeccable 拿设计原则、反模式与上下文收集协议；还没有设计上下文就必须先跑 teach，并弄清这个界面要完成什么。",
+      "Step 2：发起两个互不知道对方输出的评估——Assessment A 是 LLM 设计评审（AI slop 判定、视觉层级到微文案的整体评审、认知负荷 8 项清单、情绪旅程、Nielsen 10 项 0–4 打分），Assessment B 跑 npx impeccable 确定性检测器抓 25 类模式。",
+      "Step 2 的隔离手段：优先把两个评估委托给独立 sub-agent；没有 sub-agent 就顺序执行、先把发现写进内部笔记；浏览器可用时各自开新标签页，用 [LLM] / [Human] 标题前缀区分。",
+      "Step 3 合成：不拼接、要交织——写清两边哪里一致、检测器抓到了 LLM 漏掉的什么、哪些是误报；结构为健康分表（10 项 0–4 + 评级带）、反模式判定、总体印象、做得好的 2–3 条、优先问题 3–5 条（P0–P3 + What/Why/Fix/建议命令）、人物红线、小观察、开放问题。",
+      "Step 4–5 收尾：按实际发现问 2–4 个带选项的问题（优先方向、设计意图、范围），再按用户选择给出排序的推荐命令清单，收尾固定 /polish，并建议改完重跑 /critique 看分数变化。"
+    ],
+    "deps": "依赖：检测器是 npm 包 impeccable（案例实跑 4.13.2，`npx impeccable detect --json <文件或目录>`，exit 2=有发现，首次运行可能下载自包含二进制）；Step 1 前置 /impeccable（设计原则与 DON'T 反模式清单）与设计上下文（没有就先跑 teach）；评分参考文件 heuristics-scoring / personas / cognitive-load（仓库现行版已合并为 skill/reference/critique-rubric.md，评级带与 P0–P3 定义在 critique.md）；sub-agent 用于两评估互相独立、没有可降级为顺序执行；浏览器自动化只服务叠层可视化与活页检查，CLI 扫描本地文件时非必需。",
+    "when_to_use": [
+      "自己看不出问题在哪",
+      "需要第二意见"
+    ],
+    "not_for": [
+      "只诊断不修复：产出是评分、优先级与建议命令，真正的界面修改要交给 /quieter、/layout、/clarify 等 impeccable 命令或人来执行",
+      "没有成形界面可评的需求（纯后端、流程、抽象策略）不适用；也不能当回归测试用——启发式打分依赖评审者判断，换上下文分数会浮动"
+    ],
+    "quotes": [
+      "Launch two independent assessments. Neither must see the other's output to avoid bias.",
+      "Be honest with scores. A 4 means genuinely excellent. Most real interfaces score 20-32."
+    ]
+  },
+  "doc": {
+    "title": "critique",
+    "description": "Evaluate design from a UX perspective, assessing visual hierarchy, information architecture, emotional resonance, cognitive load, and overall quality with quantitative scoring, persona-based testing, automated anti-pattern detection, and actionable feedback. Use when the user asks to review, critique, evaluate, or give feedback on a design or component.",
+    "fetched_at": "",
+    "html": "<h3>Purpose</h3>\n<p>Resolve one stable target, run two independent assessments, synthesize a design critique, persist a snapshot, and ask the user what to improve next. The chat response is the primary deliverable; the persisted snapshot is its archive.</p>\n<h3>Hard Invariants</h3>\n<ul>\n<li>Both Assessment A (design review) and Assessment B (detector and browser evidence) are required. Native platforms run A alone (see Assessment Orchestration).</li>\n<li>Whenever a sub-agent tool is exposed, Assessment A and Assessment B MUST run as two isolated sub-agents. Running inline when a sub-agent tool exists is a degraded run and is forbidden unless no sub-agent tool exists (or the user declined on harnesses that require permission).</li>\n<li>Any degraded run MUST open its report with <code>⚠️ DEGRADED: single-context (&lt;reason&gt;)</code> on the first line. A silent degraded critique is a failed critique.</li>\n<li>Assessment A must complete before detector findings enter synthesis so deterministic findings never anchor design judgment.</li>\n<li>Skipping <code>impeccable detect</code> fails the critique unless the platform is native or the detector is missing or crashes after a real attempt.</li>\n<li>Viewable targets require browser inspection when available. Any local server started only for critique must run in the background, record its stop method, and be stopped before reporting unless the user asks to keep it. Never claim a visible overlay exists unless script injection succeeded and the detector ran in the page.</li>\n<li>Write the entire report first and place the closing questions last, with nothing after them, because prose emitted after a structured question is withheld until the user answers. A run that ends with neither targeted questions nor a literal <code>Questions skipped: &lt;reason&gt;</code> line is incomplete.</li>\n</ul>\n<h3>Setup</h3>\n<ol>\n<li><strong>Resolve the target</strong> to a concrete file path or URL, preferring a source path over a dev-server URL when both refer to the same surface because paths stay stable while ports drift.</li>\n<li><strong>Confirm the target slugs cleanly</strong>: <code>bash &quot;&lt;skill-base-dir&gt;/scripts/impeccable&quot; critique-storage slug &#39;&lt;resolved-path-or-url&gt;&#39; </code> Pass the resolved target directly to later commands and never hand-write a slug; if this exits non-zero, skip persistence and trend for this run and continue the critique.</li>\n<li><strong>Read <code>.impeccable/critique/ignore.md</code></strong> if present and silently drop matching findings. It is the only prior-run input the review and its scores consume.</li>\n</ol>\n<h3>Assessment Orchestration</h3>\n<p><strong>Native platforms</strong> (<code>ios</code> / <code>android</code> / <code>adaptive</code>): Assessment B does not apply because <code>impeccable detect</code> and the browser overlay read only web markup. Run Assessment A alone in this context and skip both sub-agent gates below, the Codex permission question included; this is the complete native method and carries no degraded banner. Do not run <code>impeccable detect</code> on native source because its empty output reads as clean.</p>\n<p>Delegate Assessment A and Assessment B to separate sub-agents that never see each other&#39;s output, and withhold findings from the user until synthesis.</p>\n<p>Sub-agent gate (all harnesses):</p>\n<ul>\n<li>Unless overridden below, spawn A and B as two isolated parallel sub-agents whenever a sub-agent tool is exposed.</li>\n<li>Desktop apps (see <strong>Desktop apps</strong> under Assessment B) run sequentially instead of in parallel so both agents do not drive one window at once: seed the window, run A until it restores the window, then run B. Because both remain isolated sub-agents, this is not degraded.</li>\n<li>If and only if no sub-agent tool is exposed (or the user declined), fall back sequentially: read critique-rubric.md (reference/critique-rubric.md), finish Assessment A, then run Assessment B, synthesize, and emit the degraded banner. Always declare the method in the report header.</li>\n</ul>\n<p><strong>Read-only or delegated run:</strong> Where the run cannot spawn agents, write to the repo, or ask the user (subagent, CI, or headless), keep the native path above if native; otherwise read critique-rubric.md (reference/critique-rubric.md), run Assessment A inline led by <code>⚠️ DEGRADED: single-context (delegated read-only run)</code>, run Assessment B via <code>detect --json</code> on source plus <code>detect --json &lt;url&gt; --viewport &lt;WxH&gt;</code> at target viewports (390x844 for phone) without live-server or overlay, skip snapshot persistence (noted in Run Notes), and close with <code>Questions skipped: delegated run</code>.</p>\n<p>When browser automation is available, each assessment opens its own fresh tab rather than reusing an existing tab (except desktop apps).</p>\n<h3>Assessment A: Design Review</h3>\n<p>Read relevant source files and visually inspect the live page when browser automation is available; think like a design director. When the app cannot run and committed visual-regression goldens or screenshot fixtures exist, inspect them and verify their target and freshness against current tokens, CSS, components, or assets.</p>\n<p>Evaluate:</p>\n<ul>\n<li><strong>Design specificity:</strong> Is the composition, interaction, and visual language grounded in this product, or could an unrelated product use it unchanged? Judge this before seeing detector output.</li>\n<li><strong>Holistic design:</strong> Hierarchy, information architecture, emotional fit, discoverability, composition, typography, color, accessibility, states, copy, and edge cases.</li>\n<li><strong>Cognitive load:</strong> Consult the Cognitive Load Assessment in critique-rubric.md (reference/critique-rubric.md) and report checklist failures and decision points with more than four visible options.</li>\n<li><strong>Emotional journey:</strong> Peak-end rule, emotional valleys, and reassurance at high-stakes moments.</li>\n<li><strong>Nielsen heuristics:</strong> Consult the Heuristics Scoring Guide in critique-rubric.md (reference/critique-rubric.md) and score all ten heuristics from 0 to 4, marking any heuristic the mode-applicability rule allows as <code>n/a</code> rather than forcing a score.</li>\n<li><strong>Persona red flags:</strong> Select personas using the table in critique-rubric.md (reference/critique-rubric.md), plus 1 to 2 project-specific personas from PRODUCT.md&#39;s <code>## Users</code> when present, and walk each through the primary action.</li>\n</ul>\n<p>Pass the path to critique-rubric.md (reference/critique-rubric.md) when Assessment A runs in a sub-agent so the parent skips loading it; read it directly when A runs inline or on native targets.</p>\n<p>Report every defect as its own finding (<code>F1</code>, <code>F2</code>, and so on) with P0-P3 severity, heuristic, location, what is wrong, and the fix, without capping or bundling so the next run can verify each one. For every heuristic below 4, name the findings whose fixes earn its next point (<code>F3, F7 -&gt; 3</code>), P0 and P1 first. Return the design-specificity verdict, heuristic scores with next points, cognitive load, emotional journey, 2 to 3 strengths, every finding, persona red flags, and provocative questions.</p>\n<h3>Assessment B: Detector and Browser Evidence</h3>\n<p>On web targets, Assessment B is mandatory and must remain isolated from Assessment A until both finish.</p>\n<p>CLI scan:</p>\n<pre><code class=\"language-bash\">&quot;&lt;skill-base-dir&gt;/scripts/impeccable&quot; detect --json &#39;[target]&#39;</code></pre>\n<p>Pass markup files or directories as <code>[target]</code> (never CSS-only files); skip the CLI scan for URLs and use browser visualization; narrow scope or ask on trees with 500+ scannable files. Exit 0 means no findings and exit 2 means findings; always report what was scanned (files, URLs, and viewports) rather than calling an empty scan clean, because the detector does not judge layout. If the detector is missing or fails to load, report the deterministic scan unavailable and continue with browser and manual review.</p>\n<p>Browser visualization is required for viewable targets when browser automation is available (prefer a localhost URL over <code>file://</code> unless the browser supports <code>file://</code>):</p>\n<ol>\n<li>Open a fresh tab and navigate, preferring native browser screenshot tools before custom Playwright or Puppeteer scripts.</li>\n<li>Preflight mutable injection by setting <code>document.title</code> and appending a <code>&lt;script&gt;</code> tag; read-only evaluate APIs do not count. If mutation is unavailable, skip the live server and injection and report the fallback signal.</li>\n<li>If mutation works, start <code>&quot;&lt;skill-base-dir&gt;/scripts/impeccable&quot; live-server --background</code>, present the browser if supported, label <code>[Human]</code>, scroll to the top, inject <code>http://localhost:PORT/detect.js</code>, wait 2 to 3 seconds, read <code>impeccable</code> console messages, then run <code>&quot;&lt;skill-base-dir&gt;/scripts/impeccable&quot; live-server stop --keep-inject</code> (using <code>--keep-inject</code> so a read-only critique never edits the project&#39;s entry HTML).</li>\n<li>If no <code>[impeccable]</code> line appears, or only <code>detector core unavailable</code> appears, inspect unfiltered console logs: on a CSP violation for <code>detect.js</code> or WebAssembly, report <code>overlay blocked by CSP</code>, suggest serving without that header without proxying or stripping headers yourself, and skip remaining pages; otherwise report the observed error as the fallback signal.</li>\n<li>On multi-view targets, inject across 3 to 5 representative pages.</li>\n</ol>\n<p><strong>Desktop apps</strong> (Electron, NW.js, CEF, WebView2): launch with a local-only DevTools port (<code>--remote-debugging-port=9222</code>, or <code>WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9222</code> on WebView2, bound to 127.0.0.1 with test data), seed the state with the window visible on screen so pixel contrast reads run, scan with <code>&quot;&lt;skill-base-dir&gt;/scripts/impeccable&quot; detect --cdp 9222 --target &#39;&lt;URL or title fragment&gt;&#39; --json</code>, and capture screenshots via CDP (<code>Page.captureScreenshot</code>) without a live-server overlay. Run A then B in turns and restore the window state after each. Tauri on macOS (WKWebView) and Linux (WebKitGTK) expose no CDP: run Assessment A and the source scan only and note so in Run Notes.</p>\n<p>Return CLI findings and counts, browser console findings, false positives, and skipped or failed browser steps with concrete reasons. Reuse usable CLI findings from Assessment B instead of rerunning <code>impeccable detect</code> in the parent.</p>\n<h3>Generate Combined Critique Report</h3>\n<p>Synthesize both assessments into one cohesive design-director critique rather than concatenating them, calling out agreement, issues only the detector caught, and detector false positives. Present the full structured report in chat rather than a summary and link.</p>\n<h4>Report header provenance</h4>\n<p>Declare the method on the first line:</p>\n<ul>\n<li>Dual-agent: <code>Method: dual-agent (A: &lt;agent-id&gt; · B: &lt;agent-id&gt;)</code></li>\n<li>Degraded: <code>⚠️ DEGRADED: single-context (&lt;reason&gt;)</code></li>\n<li>Native: <code>Method: design review only (detector not applicable, native platform)</code></li>\n</ul>\n<h4>Design Health Score</h4>\n<blockquote>\n<p><em>Use Assessment A&#39;s scores and the rating bands under Scoring the report (#scoring-the-report).</em></p>\n</blockquote>\n<table>\n<thead>\n<tr>\n<th>#</th>\n<th>Heuristic</th>\n<th>Score</th>\n<th>Key Issue</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>1</td>\n<td>Visibility of System Status</td>\n<td>?</td>\n<td>[specific finding and next point, or &quot;n/a&quot; if solid]</td>\n</tr>\n<tr>\n<td>2</td>\n<td>Match System / Real World</td>\n<td>?</td>\n</tr>\n<tr>\n<td>3</td>\n<td>User Control and Freedom</td>\n<td>?</td>\n</tr>\n<tr>\n<td>4</td>\n<td>Consistency and Standards</td>\n<td>?</td>\n</tr>\n<tr>\n<td>5</td>\n<td>Error Prevention</td>\n<td>?</td>\n</tr>\n<tr>\n<td>6</td>\n<td>Recognition Rather Than Recall</td>\n<td>?</td>\n</tr>\n<tr>\n<td>7</td>\n<td>Flexibility and Efficiency</td>\n<td>?</td>\n</tr>\n<tr>\n<td>8</td>\n<td>Aesthetic and Minimalist Design</td>\n<td>?</td>\n</tr>\n<tr>\n<td>9</td>\n<td>Error Recovery</td>\n<td>?</td>\n</tr>\n<tr>\n<td>10</td>\n<td>Help and Documentation</td>\n<td>?</td>\n</tr>\n<tr>\n<td><strong>Total</strong></td>\n<td></td>\n<td><strong>??/[applicable max]</strong></td>\n<td><strong>[Rating band]</strong></td>\n</tr>\n</tbody>\n</table>\n<p>The applicable maximum is 4 times the number of scored heuristics (never print <code>/40</code> over a partial set). Score honestly: a 4 means genuinely excellent, and most real interfaces land between 20 and 32 out of 40. On Persuade and Experience surfaces, heuristics 7, 10, or any genuinely inapplicable heuristic may be marked <code>n/a</code> with a one-line reason, renormalizing the total and rating band (for example <strong>24/32</strong>) and recording both <code>max_score</code> and <code>na_heuristics</code> in the snapshot.</p>\n<h4>Design Specificity Verdict</h4>\n<p><strong>Start here.</strong> State whether the work feels authored for this product or category-interchangeable.</p>\n<ul>\n<li><strong>LLM assessment:</strong> Unanchored evaluation of coherence, structural sameness, category-interchangeable choices, and missed product character.</li>\n<li><strong>Deterministic scan:</strong> Summarize detector counts, file locations, newly caught issues, and false positives. On native platforms, write <code>not applicable (native platform)</code> instead.</li>\n<li><strong>Visual overlays:</strong> If injection succeeded, note that overlays are visible in the <strong>[Human]</strong> tab and summarize console output; if injection failed, say no reliable overlay is available and give the fallback signal.</li>\n</ul>\n<h4>Overall Impression</h4>\n<p>A brief gut reaction covering what works, what fails, and the single biggest opportunity.</p>\n<h4>What&#39;s Working</h4>\n<p>Highlight 2 to 3 specific strengths and why they work.</p>\n<h4>Priority Issues</h4>\n<p>List the 3 to 5 highest-impact problems ordered by importance, tagged with <strong>P0-P3 severity</strong>:</p>\n<ul>\n<li><strong>[F? · P?] What:</strong> Name the problem clearly.</li>\n<li><strong>Why it matters:</strong> How it hurts users or product goals.</li>\n<li><strong>Fix:</strong> Concrete fix.</li>\n<li><strong>Suggested command:</strong> From /impeccable adapt, /impeccable animate, /impeccable audit, /impeccable bolder, /impeccable clarify, /impeccable colorize, /impeccable critique, /impeccable delight, /impeccable distill, /impeccable document, /impeccable harden, /impeccable layout, /impeccable onboard, /impeccable optimize, /impeccable overdrive, /impeccable polish, /impeccable quieter, /impeccable shape, /impeccable typeset.</li>\n</ul>\n<h4>Persona Red Flags</h4>\n<blockquote>\n<p><em>Use Assessment A&#39;s selected personas from critique-rubric.md (reference/critique-rubric.md) plus 1 to 2 project personas from PRODUCT.md <code>## Users</code> and <code>## Brand Commitments</code> when PRODUCT.md has a <code>## Users</code> section.</em></p>\n</blockquote>\n<p>Walk each persona through the primary action and name the exact elements and interactions that fail them rather than generic persona traits.</p>\n<h4>Minor Observations</h4>\n<p>Brief notes on smaller issues worth fixing.</p>\n<h4>Questions to Consider</h4>\n<p>Provocative questions that could unlock stronger solutions.</p>\n<h4>All Findings</h4>\n<p>Give the total count in chat (or the full table when no snapshot is saved). List every surviving finding one per row: <code>| ID | P | H | Where | What | Fix |</code>.</p>\n<h4>Run Notes</h4>\n<p>Final chat only (exclude from persisted snapshot body so stale persistence status is never archived). Compactly report each skipped or failed step with the observed reason and fallback used, plus final snapshot write and trend status.</p>\n<p>Be direct, specific, and honest: name exact elements, state user impact, give concrete fixes (never &quot;consider exploring&quot;), prioritize ruthlessly, and never soften criticism.</p>\n<h3>Deliver the Report</h3>\n<p>Deliver the complete report in chat before running any persistence steps, because composing straight into a file without delivering in chat fails the command. Continue after persistence with the trend line and closing questions.</p>\n<h3>Since Last Run</h3>\n<p>Only when an earlier run left a snapshot: open the newest <code>.impeccable/critique/*.md</code> whose frontmatter <code>target_identity</code> matches this target, unless it says <code>closed: true</code>. Open it only after delivering the report, and <strong>never</strong> alter this report&#39;s scores or findings. Check each row of its <code>All Findings</code> table (or Priority Issues on older snapshots) against current code or what this run&#39;s assessments observed, marking each earlier ID <code>fixed</code>, <code>partly fixed</code>, <code>still open</code>, or <code>unchecked</code>.</p>\n<h3>Persist the Snapshot</h3>\n<p>Save the report to <code>.impeccable/critique/</code> so <code>/impeccable polish</code> can inherit its priority issues. Skip if Setup&#39;s slug was null and state: <code>&quot;Not saved: critique one page, component or file to keep its history.&quot;</code></p>\n<ol>\n<li>Write the full delivered report (including Since Last Run and full All Findings, stopping before Ask the User and excluding Run Notes) to a temp file.</li>\n<li>Write the metadata JSON below to a second temp file with your file tool (with shell only, use a quoted heredoc; never put page text in a shell command), then run the write command: <code>{&quot;target&quot;:&quot;&lt;user phrasing&gt;&quot;,&quot;title&quot;:&quot;&lt;page title, or empty&gt;&quot;,&quot;url&quot;:&quot;&lt;http(s) URL you viewed, or empty&gt;&quot;,&quot;pr&quot;:&quot;&lt;PR number checked out, or empty&gt;&quot;,&quot;heuristics&quot;:[{&quot;n&quot;:&lt;1-10&gt;,&quot;score&quot;:&lt;0-4&gt;}],&quot;total_score&quot;:&lt;n&gt;,&quot;max_score&quot;:&lt;n&gt;,&quot;na_heuristics&quot;:&quot;&lt;comma-separated numbers, or empty&gt;&quot;,&quot;p0_count&quot;:&lt;n&gt;,&quot;p1_count&quot;:&lt;n&gt;,&quot;p2_count&quot;:&lt;n&gt;,&quot;p3_count&quot;:&lt;n&gt;} &quot;&lt;skill-base-dir&gt;/scripts/impeccable&quot; critique-storage write &#39;&lt;resolved target&gt;&#39; &lt;body-file&gt; --meta &lt;meta-file&gt;</code> Use the observed <code>&lt;title&gt;</code> or first h1 for <code>title</code>, omit N/A heuristics, set <code>max_score</code> to the applicable maximum, and count <code>p*_count</code> from All Findings. For local files the helper records an exact content fingerprint so polish detects edits. Leave the saved file open on disk (polish closes it). Echo any <code>Saved to Impeccable: &lt;link&gt;</code>, <code>Not saved to Impeccable: &lt;reason&gt;</code>, or the Pro history line (including detect&#39;s <code>savedTo</code>) word for word; <code>REPORTS OFF:</code> skips trend reading.</li>\n<li>Delete both temp files regardless of outcome (report <code>temp-file cleanup failed: &lt;reason&gt;</code> if deletion fails, without blocking).</li>\n<li><strong>Read the trend</strong> for context: <code>bash &quot;&lt;skill-base-dir&gt;/scripts/impeccable&quot; critique-storage trend &#39;&lt;resolved target&gt;&#39; 5 </code> Append one human-readable line before the questions (never dump helper JSON): &gt; <strong>Trend for <code>&lt;slug&gt;</code> (last 5 runs): 24 → 28 → 32 → 29 → 32 (out of 40)</strong> &gt; Wrote <code>.impeccable/critique/&lt;filename&gt;</code>. When entries have different <code>max_score</code> values (missing counts as 40), print each denominator (<code>24/32 → 30/40</code>) and note the heuristic sets differed. On the first run, say <code>&quot;First run for this target, no trend yet.&quot;</code> Persistence errors never block closing the run.</li>\n</ol>\n<h3>Ask the User</h3>\n<p>In the same message after the delivered report and trend line, ask 2 to 4 concrete, finding-grounded questions with 2 to 3 options each. Ask with the AskUserQuestion tool and wait for the answer before continuing. Cover priority direction (top issue categories), design intent (if a tonal mismatch appeared), scope (top 3, critical only, or all issues), and optional off-limits constraints if many areas are affected. Never ask generic audience questions or end with only open-ended prompts.</p>\n<p>Skipping is permitted only when the report has <strong>fewer than 3 Priority Issues</strong> or on a read-only or delegated run. Emit either the targeted questions or the literal line <code>Questions skipped: &lt;reason&gt;</code> naming the count or delegated run.</p>\n<h3>Recommended Actions</h3>\n<p>After receiving answers, list prioritized commands from /impeccable adapt, /impeccable animate, /impeccable audit, /impeccable bolder, /impeccable clarify, /impeccable colorize, /impeccable critique, /impeccable delight, /impeccable distill, /impeccable document, /impeccable harden, /impeccable layout, /impeccable onboard, /impeccable optimize, /impeccable overdrive, /impeccable polish, /impeccable quieter, /impeccable shape, /impeccable typeset matching the user&#39;s priorities, scope, and off-limits constraints, mapping each Priority Issue with specific focus context, skipping zero-issue commands, and ending with <code>/impeccable polish</code> if any fixes were recommended. Close with:</p>\n<blockquote>\n<p>You can ask me to run these one at a time, all at once, or in any order you prefer.</p>\n<p>Re-run <code>/impeccable critique</code> after fixes to see your score improve.</p>\n</blockquote>\n<hr>\n<h2>Reference Material</h2>\n<p>Assessment A scores against critique-rubric.md (reference/critique-rubric.md).</p>\n<h3>Scoring the report</h3>\n<table>\n<thead>\n<tr>\n<th>Score Range (of 40)</th>\n<th>Percentage</th>\n<th>Rating</th>\n<th>What It Means</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>36–40</td>\n<td>90%+</td>\n<td>Excellent</td>\n<td>Minor polish only; ship it</td>\n</tr>\n<tr>\n<td>28–35</td>\n<td>70%+</td>\n<td>Good</td>\n<td>Address weak areas, solid foundation</td>\n</tr>\n<tr>\n<td>20–27</td>\n<td>50%+</td>\n<td>Acceptable</td>\n<td>Significant improvements needed before users are happy</td>\n</tr>\n<tr>\n<td>12–19</td>\n<td>30%+</td>\n<td>Poor</td>\n<td>Major UX overhaul required; core experience broken</td>\n</tr>\n<tr>\n<td>0–11</td>\n<td>&lt;30%</td>\n<td>Critical</td>\n<td>Redesign needed; unusable in current state</td>\n</tr>\n</tbody>\n</table>\n<p>When heuristics were scored <code>n/a</code>, read the band from the percentage (for example 24/32 is 75%, which is Good).</p>\n<h4>Issue Severity (P0–P3)</h4>\n<ul>\n<li><strong>P0 (Blocking):</strong> Prevents task completion entirely; fix immediately.</li>\n<li><strong>P1 (Major):</strong> Causes significant difficulty or confusion; fix before release.</li>\n<li><strong>P2 (Minor):</strong> Annoyance with a workaround; fix in the next pass.</li>\n<li><strong>P3 (Polish):</strong> Nice to fix with no real user impact; fix if time permits.</li>\n</ul>\n<p>Rule of thumb: if a user would contact support about it, it is at least P1.</p>"
+  }
+}

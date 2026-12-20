@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>慢城案例 · 执行记录</title>
+<style>
+  :root{
+    --background:#F6F8F4; --surface:#FFFFFF; --foreground:#1C2A20; --muted:#5C6B60;
+    --primary:#2E7D5B; --primary-soft:#E3F0E9; --warn:#C97F2B; --warn-soft:#F7EBDD;
+    --danger:#B54233; --border:#DCE4DC; --radius:14px; --shape:round;
+    --blue:#3B7EA1; --blue-soft:#E4EEF3; --amber:#D9982E;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html{font:100%/1.6 system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;}
+  body{background:var(--background); color:var(--foreground); font-variant-numeric:tabular-nums;}
+  .wrap{max-width:1100px; margin:0 auto; padding:0 24px 56px;}
+  /* 说明栏 */
+  .origin-bar{background:#E9F0EA; border-bottom:1px solid var(--border); padding:9px 24px; font-size:13px; color:var(--muted);}
+  .origin-bar b{color:var(--foreground); font-weight:600;}
+  /* 头部 */
+  header.page{padding:34px 0 10px;}
+  h1{font-size:27px; letter-spacing:-0.015em; line-height:1.25;}
+  .sub{color:var(--muted); margin-top:8px; max-width:76ch; font-size:14.5px;}
+  .badges{display:flex; flex-wrap:wrap; gap:8px; margin-top:14px;}
+  .badge{font-size:12.5px; padding:4px 10px; border-radius:999px; border:1px solid var(--border); background:var(--surface);}
+  .badge.off{background:#FBEDEA; border-color:#EBC7C0; color:#8C3A2E;}
+  .badge.ok{background:var(--primary-soft); border-color:#C4DCCD; color:#25594380; color:#255943;}
+  /* 区块 */
+  section{margin-top:34px;}
+  h2{font-size:19px; letter-spacing:-0.01em; padding-bottom:8px; border-bottom:2px solid var(--foreground); margin-bottom:16px;}
+  h2 small{font-weight:400; color:var(--muted); font-size:13px; margin-left:10px; letter-spacing:0;}
+  .card{background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:18px 20px;}
+  /* 执行记录 */
+  .steps{display:flex; flex-direction:column; gap:12px;}
+  .step{background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:14px 16px;}
+  .step-head{display:flex; align-items:baseline; gap:10px; flex-wrap:wrap;}
+  .step-no{font-size:12px; color:var(--muted); font-weight:600; white-space:nowrap;}
+  .step-title{font-size:15px; font-weight:600;}
+  .tag{font-size:11.5px; padding:2px 9px; border-radius:999px; white-space:nowrap; font-weight:600;}
+  .tag.unsent{background:#FBEDEA; color:#8C3A2E; border:1px solid #EBC7C0;}
+  .tag.done{background:var(--primary-soft); color:#255943; border:1px solid #C4DCCD;}
+  .step p{font-size:13.5px; color:var(--muted); margin-top:6px;}
+  pre.http{background:#20302A; color:#DCE9DF; font:12px/1.55 ui-monospace,SFMono-Regular,Consolas,"Courier New",monospace; border-radius:10px; padding:12px 14px; margin-top:10px; overflow-x:auto; white-space:pre;}
+  pre.http .c{color:#8FA99A;}
+  .limitline{border-left:3px solid var(--warn); background:var(--warn-soft); padding:10px 14px; font-size:13.5px; border-radius:0 10px 10px 0; margin-top:12px;}
+  /* 手机取景框 */
+  .frames{display:flex; flex-wrap:wrap; gap:22px; justify-content:flex-start;}
+  .shotcol{width:300px;}
+  .shot-label{font-size:12.5px; color:var(--muted); margin-bottom:8px; line-height:1.45;}
+  .shot-label b{color:var(--foreground);}
+  .phone{width:300px; height:620px; background:#101512; border-radius:34px; padding:8px; box-shadow:0 10px 26px rgba(28,42,32,.14);}
+  .screen{width:100%; height:100%; background:var(--background); border-radius:27px; overflow:hidden; display:flex; flex-direction:column; position:relative; font-size:12.5px;}
+  .statusbar{height:24px; display:flex; align-items:center; justify-content:space-between; padding:0 14px; font-size:10px; color:var(--foreground); flex:none;}
+  .statusbar .sig{letter-spacing:1.5px;}
+  .scrollarea{flex:1; overflow-y:auto; display:flex; flex-direction:column; scrollbar-width:none;}
+  .scrollarea::-webkit-scrollbar{display:none;}
+  /* 屏1 导航中 */
+  .map-wrap{position:relative; flex:1; min-height:0;}
+  .map-wrap > svg{position:absolute; inset:0; width:100%; height:100%;}
+  .topbar{position:absolute; top:4px; left:10px; right:10px; display:flex; align-items:center; gap:8px; z-index:3;}
+  .circbtn{width:30px; height:30px; border-radius:50%; background:rgba(255,255,255,.92); border:1px solid var(--border); display:flex; align-items:center; justify-content:center; font-size:14px; flex:none;}
+  .toppill{flex:1; background:rgba(255,255,255,.92); border:1px solid var(--border); border-radius:999px; text-align:center; font-size:12px; font-weight:600; padding:6px 10px;}
+  .turn{position:absolute; left:0; right:0; top:46px; z-index:3; background:var(--primary); color:#fff; display:flex; align-items:center; gap:10px; padding:10px 14px;}
+  .turn .ic{font-size:26px; flex:none;}
+  .turn-t{font-size:15px; font-weight:700; letter-spacing:-0.01em;}
+  .turn-s{font-size:11px; opacity:.85; margin-top:1px;}
+  .eta{background:var(--surface); border-top:1px solid var(--border); padding:10px 14px 8px;}
+  .eta-row{display:flex; align-items:baseline; gap:8px;}
+  .eta-big{font-size:21px; font-weight:700; letter-spacing:-0.02em;}
+  .eta-unit{font-size:11px; color:var(--muted);}
+  .eta-quiet{margin-left:auto; display:flex; align-items:center; gap:5px; font-size:11px; color:var(--primary); font-weight:600; background:var(--primary-soft); padding:3px 8px; border-radius:999px;}
+  .prog{height:4px; background:var(--border); border-radius:2px; margin-top:8px; overflow:hidden;}
+  .prog i{display:block; height:100%; background:var(--primary); border-radius:2px;}
+  .endbar{display:flex; align-items:center; gap:10px; padding:8px 14px 12px;}
+  .endbtn{flex:1; text-align:center; border:1.5px solid #E0C6C1; color:var(--danger); font-weight:600; font-size:13px; padding:9px 0; border-radius:12px; background:#fff;}
+  .voice{font-size:11.5px; color:var(--muted); display:flex; align-items:center; gap:4px;}
+  /* 屏2 路线对比 */
+  .sheet{background:var(--surface); border-radius:16px 16px 0 0; border-top:1px solid var(--border); padding:12px 14px 0; flex:1; min-height:0; display:flex; flex-direction:column;}
+  .sheet h4{font-size:13.5px; letter-spacing:-0.01em;}
+  .sheet .s-sub{font-size:11px; color:var(--muted); margin-top:1px;}
+  .routes{margin-top:10px; display:flex; flex-direction:column; gap:8px;}
+  .rcard{border:1.5px solid var(--border); border-radius:12px; padding:9px 11px; cursor:pointer; background:#fff; text-align:left; font:inherit; color:inherit;}
+  .rcard.sel{border-color:var(--primary); background:var(--primary-soft);}
+  .rc-head{display:flex; align-items:center; gap:7px;}
+  .rc-name{font-weight:700; font-size:13px;}
+  .rc-time{margin-left:auto; font-weight:700; font-size:14px;}
+  .rc-metrics{font-size:11px; color:var(--muted); margin-top:2px;}
+  .qbar{display:flex; align-items:center; gap:6px; margin-top:6px;}
+  .qbar .track{flex:1; height:4px; border-radius:2px; background:var(--border); overflow:hidden;}
+  .qbar .track i{display:block; height:100%; border-radius:2px;}
+  .qbar .qv{font-size:10.5px; font-weight:600; width:64px; text-align:right; color:var(--muted);}
+  .cta{margin:10px 0; background:var(--primary); color:#fff; border:none; border-radius:12px; font-size:13.5px; font-weight:700; padding:11px 0; width:100%; font-family:inherit; cursor:pointer;}
+  .tabbar{flex:none; display:flex; border-top:1px solid var(--border); background:rgba(255,255,255,.94); padding:6px 6px 10px;}
+  .tab{flex:1; text-align:center; font-size:9.5px; color:var(--muted); display:flex; flex-direction:column; align-items:center; gap:2px;}
+  .tab .ic{font-size:19px;}
+  .tab.on{color:var(--primary); font-weight:600;}
+  /* 屏3 骑行记录 */
+  .h1-sm{font-size:19px; font-weight:700; letter-spacing:-0.015em; padding:6px 14px 2px;}
+  .weekcard{margin:8px 14px 0; background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:11px 12px;}
+  .week-top{display:flex; align-items:baseline; gap:6px;}
+  .week-big{font-size:20px; font-weight:700; letter-spacing:-0.02em;}
+  .week-sub{font-size:10.5px; color:var(--muted);}
+  .week-chips{font-size:10.5px; color:var(--muted); margin-top:2px;}
+  .week-chips b{color:var(--foreground); font-weight:600;}
+  .bars{display:flex; align-items:flex-end; gap:6px; height:44px; margin-top:10px;}
+  .bars .col{flex:1; display:flex; flex-direction:column; align-items:center; gap:3px; height:100%; justify-content:flex-end;}
+  .bars .bar{width:100%; border-radius:4px 4px 2px 2px; background:var(--primary-soft);}
+  .bars .bar.hot{background:var(--primary);}
+  .bars .dl{font-size:8.5px; color:var(--muted);}
+  .streak{margin:8px 14px 0; font-size:11px; color:var(--primary); font-weight:600; display:flex; align-items:center; gap:5px;}
+  .ridelist{margin:10px 14px 14px; display:flex; flex-direction:column; gap:8px;}
+  .ride{background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:9px 11px; display:flex; align-items:center; gap:9px;}
+  .ride .ic{font-size:17px; color:var(--primary); flex:none;}
+  .r-date{font-size:10px; color:var(--muted);}
+  .r-name{font-size:12.5px; font-weight:600; margin-top:1px;}
+  .r-stats{margin-left:auto; text-align:right; font-size:10.5px; color:var(--muted); line-height:1.5; white-space:nowrap;}
+  .r-stats b{color:var(--primary); font-weight:600;}
+  /* 通用小图标 */
+  .ic{width:1em; height:1em; display:inline-block; vertical-align:-0.14em; fill:currentColor;}
+  /* 路由树 / 令牌 / 检查 */
+  .grid2{display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:12px;}
+  .signal{background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:13px 16px; font-size:13.5px;}
+  .signal b{display:block; margin-bottom:4px;}
+  .signal .concl{color:var(--primary); font-weight:600; font-size:12.5px; margin-top:5px; display:block;}
+  .tokens{display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:10px;}
+  .token{display:flex; align-items:center; gap:10px; background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:9px 12px; font-size:12.5px;}
+  .token .sw{width:26px; height:26px; border-radius:8px; border:1px solid rgba(0,0,0,.08); flex:none;}
+  .token code{font-size:11px; color:var(--muted); display:block; font-family:ui-monospace,Consolas,monospace;}
+  .token b{font-weight:600;}
+  .check-cols{display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:12px;}
+  .check-cols .card h3{font-size:14.5px; margin-bottom:10px;}
+  .check-cols ul{list-style:none; display:flex; flex-direction:column; gap:8px;}
+  .check-cols li{font-size:13px; padding-left:22px; position:relative; color:var(--foreground);}
+  .check-cols li.yes::before{content:"✓"; position:absolute; left:2px; color:var(--primary); font-weight:700;}
+  .check-cols li.no::before{content:"未执行"; position:absolute; left:0; top:2px; font-size:9px; background:#FBEDEA; color:#8C3A2E; border-radius:4px; padding:1px 4px; font-weight:600;}
+  .check-cols li .d{color:var(--muted); font-size:12px;}
+  footer{margin-top:40px; padding-top:14px; border-top:1px solid var(--border); font-size:12.5px; color:var(--muted); line-height:1.7;}
+  @media (max-width:760px){ .wrap{padding:0 14px 40px;} h1{font-size:23px;} .frames{justify-content:center;} }
+</style>
+
+</head>
+<body>
+<div class="wrap">
+<header class="page">
+  <h1>执行记录 ·「慢城」三个屏幕是怎么来的</h1>
+  <p class="sub"><b>需求原文：</b>给城市骑行导航 App「慢城」做关键页面：使用者是不想跟机动车抢路的城市骑行者，需要「导航中」「路线对比」「骑行记录」三个屏幕，手机竖屏。</p>
+  <p class="sub"><b>案例作者的开场说明（design 站原文）：</b>把 <b>designed-by-ai/skills@design-mobile-apps</b> 当作操作手册，对上面这条需求真实执行后的产出：先读 SKILL.md，按它的流程走到需要 SLEEK_API_KEY 的那一步——环境里没有 Key，Sleek 的生成与渲染全部<b>未发送</b>；技能里不依赖 API 的「实现规范」部分（implementing.md）照做，三屏界面由案例按该规范手工实现。</p>
+  <div class="badges">
+    <span class="badge off">Sleek REST API：未调用（无 SLEEK_API_KEY，设备授权无用户可完成）</span>
+    <span class="badge ok">implementing.md 实现规范：已照做</span>
+    <span class="badge ok">图标：Iconify ph: 前缀，取自官方 @iconify-json/ph@1.2.2 数据包内联</span>
+  </div>
+</header>
+
+<section id="steps">
+  <h2>执行记录<small>按 SKILL.md → designing.md 的流程，走到哪一步、停在哪一步</small></h2>
+  <div class="steps">
+
+    <div class="step">
+      <div class="step-head"><span class="step-no">步骤 0</span><span class="step-title">读取技能文档</span><span class="tag done">已执行</span></div>
+      <p>SKILL.md 要求进入设计方向前「Read designing.md first」，实现前「read implementing.md」。已从仓库 designed-by-ai/skills@main 取得 SKILL.md、designing.md、implementing.md、endpoints.md 四份全文并读完。</p>
+    </div>
+
+    <div class="step">
+      <div class="step-head"><span class="step-no">步骤 1</span><span class="step-title">前置检查 SLEEK_API_KEY → 设备授权</span><span class="tag unsent">未发送</span></div>
+      <p>环境里没有 SLEEK_API_KEY。SKILL.md 规定此时「use the device flow so the user never handles the raw key」：先发 device/start，把 verificationUrl 和 userCode 展示给用户确认，再按 interval 轮询 device/poll，approved 后一次性拿到 key。执行环境没有用户可以完成授权确认，流程按 SKILL.md 的前置条件在此停止，下面这个请求没有发出去：</p>
+      <pre class="http"><span class="c">POST https://sleek.design/api/v1/device/start   （无需鉴权）</span>
+Content-Type: application/json
+
+{ "source": "design-atlas-case" }
+
+<span class="c">// 预期 201 响应 data：{ deviceCode, userCode, verificationUrl, expiresIn: 900, interval: 5 }
+// 之后的轮询（同样未发送）：
+// POST https://sleek.design/api/v1/device/poll  body: { "deviceCode": "..." }</span></pre>
+    </div>
+
+    <div class="step">
+      <div class="step-head"><span class="step-no">步骤 2</span><span class="step-title">创建项目</span><span class="tag unsent">未发送</span></div>
+      <p>designing.md 第 1 步：默认把设计变体留在同一个项目里（项目数受套餐限制）。本来要发的请求：</p>
+      <pre class="http"><span class="c">POST https://sleek.design/api/v1/projects</span>
+Authorization: Bearer $SLEEK_API_KEY
+Content-Type: application/json
+
+{ "name": "慢城 · 城市骑行导航" }</pre>
+    </div>
+
+    <div class="step">
+      <div class="step-head"><span class="step-no">步骤 3</span><span class="step-title">发送设计消息（含自拟风格方向）</span><span class="tag unsent">未发送</span></div>
+      <p>designing.md 第 2 步：把完整意图作为单条消息发送（「Send the full intent as a single message in the user's own terms」）；用户给了可落地的素材时，要先自拟一段完整的风格方向（mood 2–3 个形容词、色彩策略逻辑、字体感受、布局哲学、组件风格、图像风格、1–2 个辨识细节），随消息一并发送；header 里先选定幂等键以便安全重试。下面是按这些规则写好、但<b>没有发出</b>的请求体全文：</p>
+      <pre class="http"><span class="c">POST https://sleek.design/api/v1/projects/:projectId/chat/messages?wait=false</span>
+Authorization: Bearer $SLEEK_API_KEY
+Content-Type: application/json
+idempotency-key: mancheng-initial-01
+
+{
+  "message": {
+    "text": "给城市骑行导航 App「慢城」设计三个关键屏幕（手机竖屏）：「导航中」「路线对比」「骑行记录」。使用者是不想跟机动车抢路的城市骑行者，通勤与休闲骑兼顾。风格方向：安静、清爽、可信赖。色彩策略：整体用清晨城市般的纸感浅底承载信息，一条饱和苔藓绿只给当前路线、进行中状态和主按钮，机动车密集或警示处用暖琥珀，不用渐变，深色只留给文字与地图底。字体感受：无衬线系统字体为主，距离与时间等数字用等宽数字放大加粗，标题不加装饰。布局哲学：一屏一个任务，地图占主体，信息以贴底浮层出现，拇指区留给主操作，导航中为全屏态、不带标签栏。组件风格：14px 圆角卡片、细边框、不用重阴影，标签栏为白色细上边框。图像与插画：不画插画，地图即图像；图标统一用 Phosphor 线性图标。两个辨识细节：一是「安静度」——0–100 的远离机动车指数，以绿色刻度条出现在每条路线和每次骑行记录上；二是转向提示做成整宽绿底横幅：导航箭头 + 街道名 + 剩余距离。"
+  },
+  "source": "design-atlas-case"
+}
+
+<span class="c">// 预期 202：data = { runId, status:"queued", statusUrl } —— runId/statusUrl 落盘保存</span></pre>
+    </div>
+
+    <div class="step">
+      <div class="step-head"><span class="step-no">步骤 4</span><span class="step-title">轮询运行状态</span><span class="tag unsent">未发送</span></div>
+      <p>designing.md：2 秒起步轮询 statusUrl，10 秒后退到 5 秒，最长 10 分钟，到 completed / failed 才算终态；同一项目同时只允许一个 run（409 CONFLICT）。因为步骤 3 未发送，没有 runId 可轮询。</p>
+      <pre class="http"><span class="c">GET https://sleek.design/api/v1/projects/:projectId/chat/runs/:runId   （每 2s → 5s，上限 10 分钟）</span>
+Authorization: Bearer $SLEEK_API_KEY</pre>
+    </div>
+
+    <div class="step">
+      <div class="step-head"><span class="step-no">步骤 5</span><span class="step-title">截图给用户看（user shot + review shot）</span><span class="tag unsent">未发送</span></div>
+      <p>SKILL.md 与 designing.md 第 3 步：每个新建屏幕都要让用户看到一张 user shot（默认取景、手机形）；自查要用 review shot（fullHeight: true，一屏一请求），两类请求相互独立、并行发出。没有生成结果，全部未发送：</p>
+      <pre class="http"><span class="c">// user shot：每屏一张 + 全项目一张</span>
+POST https://sleek.design/api/v1/screenshots
+{ "projectId": "&lt;id&gt;", "componentIds": ["&lt;导航中&gt;","&lt;路线对比&gt;","&lt;骑行记录&gt;"], "format": "png", "scale": 2 }
+
+<span class="c">// review shot：fullHeight: true，一屏一请求（并行）</span>
+{ "projectId": "&lt;id&gt;", "componentIds": ["&lt;导航中&gt;"],   "fullHeight": true }
+{ "projectId": "&lt;id&gt;", "componentIds": ["&lt;路线对比&gt;"], "fullHeight": true }
+{ "projectId": "&lt;id&gt;", "componentIds": ["&lt;骑行记录&gt;"], "fullHeight": true }</pre>
+    </div>
+
+    <div class="step">
+      <div class="step-head"><span class="step-no">步骤 6</span><span class="step-title">取组件 HTML 作为实现规范</span><span class="tag unsent">未发送</span></div>
+      <p>implementing.md：用户要代码时「always fetch the component HTML code and build from it」，用 curl -o 落盘再解析。无生成结果，未发送：</p>
+      <pre class="http"><span class="c">curl -o nav-screen.json https://sleek.design/api/v1/projects/&lt;id&gt;/components/&lt;componentId&gt;</span>
+Authorization: Bearer $SLEEK_API_KEY</pre>
+    </div>
+
+    <div class="step">
+      <div class="step-head"><span class="step-no">步骤 7</span><span class="step-title">按 implementing.md 实现规范手工产出三屏</span><span class="tag done">已执行</span></div>
+      <p>这一步不依赖 API，照做：设计令牌集中在 <code>:root</code> 一处、图标用 Iconify 精确名称（ph: 前缀，从官方 @iconify-json/ph 数据包内联 SVG）、标签栏归属 navigator（本页原型按独立文档形态每屏画出）、内容数据驱动、mockup 的内容只是占位要换成真实状态。三屏界面见「成品」。</p>
+    </div>
+  </div>
+
+  <div class="limitline"><b>边界说明：</b>三屏界面由案例按 implementing.md 的实现规范手写，<b>不是 Sleek 的生成结果</b>；步骤 1–6 的 Sleek 请求全部未发送。若 Sleek 真实执行，屏幕的视觉方向、布局与截图应由 Sleek 产出后再按同一套规范实现。</div>
+</section>
+
+<section id="routetree">
+  <h2>路由树推断<small>implementing.md：「Infer the route tree first」——先读整组屏幕再实现</small></h2>
+  <div class="grid2">
+    <div class="signal"><b>同一底部标签栏 → Tab 兄弟</b>「地图」「记录」两屏出现完全相同的四个标签（地图/探索/记录/我的），说明它们在同一 navigator 下共享一个标签栏。<span class="concl">→ Tab 兄弟；真实实现里标签栏由 navigator 画一次，屏幕只渲染自己的内容。</span></div>
+    <div class="signal"><b>贴底浮层 → screen-local 组件</b>「路线对比」是地图屏内的底部浮层，属于当前交互，不进入导航历史。<span class="concl">→ 地图屏内的底部 sheet 组件，而不是一个路由。</span></div>
+    <div class="signal"><b>全屏无标签栏 + 明确进出 → 模态路由</b>「导航中」铺满全屏、没有标签栏，从「开始导航」进入、以「结束导航」退出，属于导航历史里的一段。<span class="concl">→ 模态（modal）路由，承载导航会话状态。</span></div>
+    <div class="signal"><b>本页原型的偏差</b>本页三屏是三个独立文档形态的原型，各自都画了标签栏——这正是 Sleek mockup 的形态。<span class="concl">→ 真实工程里标签栏归属 navigator，逐屏删除。</span></div>
+  </div>
+</section>
+
+<section id="tokens">
+  <h2>设计令牌<small>implementing.md：一个项目内联一份主题，移植时收进单一令牌模块，各屏只从这里读值</small></h2>
+  <div class="tokens">
+    <div class="token"><span class="sw" style="background:#F6F8F4"></span><div><b>--background</b><code>#F6F8F4 纸感浅底</code></div></div>
+    <div class="token"><span class="sw" style="background:#2E7D5B"></span><div><b>--primary</b><code>#2E7D5B 苔藓绿（主路线/主按钮）</code></div></div>
+    <div class="token"><span class="sw" style="background:#C97F2B"></span><div><b>--warn</b><code>#C97F2B 机动车警示琥珀</code></div></div>
+    <div class="token"><span class="sw" style="background:#1C2A20"></span><div><b>--foreground</b><code>#1C2A20 深绿黑文字</code></div></div>
+    <div class="token"><span class="sw" style="background:#3B7EA1"></span><div><b>--blue</b><code>#3B7EA1 平衡路线</code></div></div>
+    <div class="token"><span class="sw" style="background:#DCE4DC"></span><div><b>--border</b><code>#DCE4DC 细边框 · --radius 14px · --shape round</code></div></div>
+  </div>
+  <p style="font-size:12.5px;color:var(--muted);margin-top:10px;">字体：系统无衬线栈；距离、时间、安静度等数字启用 tabular-nums（等宽数字）。页面 CSS 除本节定义外不出现裸色值，全部经 var() 引用——对应「Colors, radii and fonts come from the one token module」的检查口径。</p>
+</section>
+
+<section id="dod">
+  <h2>完成度检查<small>implementing.md「Definition of done」中适用于本案例的条目逐条核对</small></h2>
+  <div class="check-cols">
+    <div class="card">
+      <h3>已在 HTML 原型内真实核验</h3>
+      <ul>
+        <li class="yes">路由树已推断（见上节），每个信号都落在具体屏幕上。</li>
+        <li class="yes">颜色、圆角、字体全部来自上方令牌模块；图标为 Iconify 精确名称（ph: 前缀 23 枚），SVG 从官方 @iconify-json/ph 数据包内联，未替换图标集。</li>
+        <li class="yes">「Build the feature, not the mockup」：路线对比的选择状态真实可交互（点卡片联动主按钮）；骑行记录列表与周柱图由数据数组渲染；导航中的剩余距离/进度由定时器逐秒更新。</li>
+        <li class="yes">三屏底部内容都落在安全区内边距内；本组屏幕无文本输入，键盘规避条目不适用。</li>
+        <li class="yes">数字（5.8 公里、24 分钟、安静度 92 等）与文案为案例虚构的演示数据，无后端契约可违反。</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>未执行 / 不适用（需要 Sleek 生成或原生构建）</h3>
+      <ul>
+        <li class="no">Sleek 设计生成、user shot / review shot 截图——无 SLEEK_API_KEY，设备授权无人可批准，步骤 1–6 请求未发送。</li>
+        <li class="no">与 review shot 逐屏比对视觉目标——没有生成截图可比。</li>
+        <li class="no">React Native/Expo 构建：flexDirection 逐个补显式方向、所有字符串入 &lt;Text&gt;、SafeAreaProvider 与 edges 配置、阴影在 Android 的 elevation 验证——未构建原生应用，本页仅为 HTML 原型。</li>
+        <li class="no">KeyboardAvoidingView 的键盘实测——三屏无输入框，且无原生目标。</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<footer>
+  案例执行环境说明：本页为单文件离线页面，无外部资源；图标数据来自 npm 包 @iconify-json/ph@1.2.2（技能规定的 Iconify API 不可用时的替代来源）。「慢城」App、路线数据与骑行记录均为案例虚构内容。
+</footer>
+</div>
+</body>
+</html>

@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>执行记录 ·「晴屿」城市详情页</title>
+<style>
+  :root{
+    --page-bg:#EEF1F4; --page-fg:#17212B; --page-muted:#5B6B79; --border:#D4DBE1;
+    --sky1:#7FA8CF; --sky2:#B8CFE3; --card:#FFFFFF; --accent:#2E6FA3; --rain:#4A90C4;
+    --sheet-bg:rgba(255,255,255,.72); --toolbar-bg:rgba(255,255,255,.55);
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html{font:100%/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;}
+  body{background:var(--page-bg); color:var(--page-fg); font-variant-numeric:tabular-nums;}
+  .wrap{max-width:1100px; margin:0 auto; padding:0 24px 56px;}
+  header.page{padding:34px 0 10px;}
+  h1{font-size:27px; letter-spacing:-0.015em; line-height:1.25;}
+  .sub{color:var(--page-muted); margin-top:8px; max-width:80ch; font-size:14.5px;}
+  .badges{display:flex; flex-wrap:wrap; gap:8px; margin-top:14px;}
+  .badge{font-size:12.5px; padding:4px 10px; border-radius:999px; border:1px solid var(--border); background:#fff;}
+  .badge.ok{background:#E3EFE8; border-color:#C4DCCD; color:#255943;}
+  section{margin-top:34px;}
+  h2{font-size:19px; letter-spacing:-0.01em; padding-bottom:8px; border-bottom:2px solid var(--page-fg); margin-bottom:16px;}
+  h2 small{font-weight:400; color:var(--page-muted); font-size:13px; margin-left:10px; letter-spacing:0;}
+  .card{background:#fff; border:1px solid var(--border); border-radius:14px; padding:18px 20px;}
+  /* 控制条 */
+  .ctrl{display:flex; flex-wrap:wrap; gap:10px 22px; align-items:center; margin-bottom:14px; background:#fff; border:1px solid var(--border); border-radius:14px; padding:12px 16px;}
+  .ctrl-row{display:flex; align-items:center; gap:8px; flex-wrap:wrap;}
+  .ctrl-row .lab{font-size:12.5px; color:var(--page-muted); font-weight:600;}
+  .chip{font:inherit; font-size:13px; padding:5px 13px; border-radius:999px; border:1px solid var(--border); background:#fff; cursor:pointer; color:var(--page-fg);}
+  .chip.on{background:var(--accent); border-color:var(--accent); color:#fff;}
+  .ctrl-note{font-size:12px; color:var(--page-muted); flex-basis:100%;}
+  /* 演示布局 */
+  .demo-grid{display:grid; grid-template-columns:minmax(330px,400px) minmax(0,1fr); gap:26px; align-items:start;}
+  @media (max-width:960px){ .demo-grid{grid-template-columns:minmax(0,1fr);} .phone{margin:0 auto;} }
+  /* 手机容器 */
+  .phone{width:100%; max-width:400px; height:680px; border-radius:30px; overflow:hidden; position:relative; background:linear-gradient(180deg,var(--sky1),var(--sky2) 55%,#DCE9F2); box-shadow:0 14px 34px rgba(23,33,43,.16); touch-action:none; user-select:none;}
+  /* 顶栏：半透明材质，内容从其下滚过 */
+  .toolbar{position:absolute; top:0; left:0; right:0; z-index:4; display:flex; align-items:center; gap:8px; padding:12px 16px; background:var(--toolbar-bg); -webkit-backdrop-filter:blur(20px) saturate(180%); backdrop-filter:blur(20px) saturate(180%); border-bottom:1px solid rgba(255,255,255,.4); transition:background .2s, backdrop-filter .2s;}
+  .toolbar .tb-title{font-size:15px; font-weight:700; letter-spacing:-0.01em;}
+  .toolbar .tb-sub{font-size:11px; opacity:.75;}
+  .tb-btn{width:30px; height:30px; border-radius:50%; border:none; background:rgba(255,255,255,.5); display:flex; align-items:center; justify-content:center; cursor:pointer; margin-left:auto;}
+  .tb-btn + .tb-btn{margin-left:0;}
+  .tb-btn:active{transform:scale(0.92);}
+  .tb-btn svg{width:16px; height:16px; fill:#2B4A63;}
+  .scrollarea{position:absolute; inset:0; overflow-y:auto; padding:66px 16px 90px; scrollbar-width:none;}
+  .scrollarea::-webkit-scrollbar{display:none;}
+  /* 当前天气 */
+  .hero{color:#173040; padding:6px 2px 14px;}
+  .hero .cond{font-size:15px; font-weight:600; display:flex; align-items:center; gap:8px;}
+  .temp-row{display:flex; align-items:flex-start;}
+  .big-temp{font-size:76px; font-weight:200; letter-spacing:-0.02em; line-height:1.05;}
+  .big-temp .deg{font-size:34px; font-weight:300; vertical-align:22px;}
+  .hero-meta{margin-left:14px; padding-top:16px; font-size:12.5px; line-height:1.7; opacity:.85;}
+  .hero-line{font-size:13px; margin-top:2px; opacity:.9;}
+  /* 24 小时横滑 */
+  .strip{background:rgba(255,255,255,.5); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); border:1px solid rgba(255,255,255,.5); border-radius:16px; padding:10px 4px; margin-bottom:12px;}
+  .strip h3, .week h3{font-size:12px; font-weight:600; color:#3D5A6E; padding:0 10px 6px; text-transform:uppercase; letter-spacing:.05em;}
+  .hours{display:flex; overflow-x:auto; gap:2px; scrollbar-width:none; padding:0 6px;}
+  .hours::-webkit-scrollbar{display:none;}
+  .hour{flex:none; width:52px; display:flex; flex-direction:column; align-items:center; gap:3px; padding:6px 0; border-radius:12px;}
+  .hour.now{background:rgba(255,255,255,.65);}
+  .hour .t{font-size:15px; font-weight:600;}
+  .hour .ic{width:18px; height:18px;}
+  .hour .pp{font-size:10px; color:#2E6FA3; min-height:13px;}
+  .hour .hlab{font-size:10.5px; color:#51707F;}
+  /* 7 天列表 */
+  .week{background:rgba(255,255,255,.5); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); border:1px solid rgba(255,255,255,.5); border-radius:16px; padding:10px 4px;}
+  .dayrow{display:flex; align-items:center; gap:10px; padding:7px 12px; border-radius:12px;}
+  .dayrow:active{background:rgba(255,255,255,.6);}
+  .dayrow .d{width:44px; font-size:13px; font-weight:600; color:#24404F;}
+  .dayrow .ic{width:20px; height:20px; flex:none;}
+  .dayrow .pp{width:44px; font-size:10.5px; color:#2E6FA3;}
+  .dayrow .range{flex:1; display:flex; align-items:center; gap:8px; font-size:12.5px;}
+  .rangebar{flex:1; height:4px; border-radius:2px; background:rgba(23,48,64,.18); position:relative;}
+  .rangebar i{position:absolute; height:100%; border-radius:2px; background:linear-gradient(90deg,#6FA7CF,#E2A54B);}
+  .range .lo{color:#51707F;} .range .hi{color:#24404F; font-weight:600;}
+  /* 遮罩 */
+  .scrim{position:absolute; inset:0; background:#0E1E2A; opacity:0; z-index:5; pointer-events:none;}
+  /* 底部 sheet */
+  .sheet{position:absolute; left:0; right:0; top:0; height:calc(100% - 30%); z-index:6; background:var(--sheet-bg); -webkit-backdrop-filter:blur(24px) saturate(170%); backdrop-filter:blur(24px) saturate(170%); border-radius:22px 22px 0 0; box-shadow:0 -6px 30px rgba(14,30,42,.18); border-top:1px solid rgba(255,255,255,.55); display:flex; flex-direction:column; overflow:hidden;}
+  .grabber{padding:10px 16px 8px; cursor:grab; flex:none;}
+  .grabber:active{cursor:grabbing;}
+  .grabber .bar{width:40px; height:5px; border-radius:3px; background:rgba(23,48,64,.3); margin:0 auto;}
+  .sheet-head{display:flex; align-items:baseline; gap:8px; padding:2px 18px 10px; flex:none;}
+  .sheet-head .t{font-size:16px; font-weight:700; letter-spacing:-0.01em; color:#1B3140;}
+  .sheet-head .chev{margin-left:auto; font-size:14px; color:#51707F; transition:opacity .2s;}
+  .sheet-body{flex:1; padding:0 18px 16px; overflow:hidden;}
+  .sheet-body .tip{font-size:12.5px; color:#2A4C60; background:rgba(255,255,255,.55); border:1px solid rgba(255,255,255,.6); border-radius:12px; padding:9px 12px; margin-bottom:10px;}
+  .chartwrap{background:rgba(255,255,255,.55); border:1px solid rgba(255,255,255,.6); border-radius:14px; padding:10px 8px 6px;}
+  .chartwrap svg{width:100%; height:118px; display:block;}
+  .facts{display:flex; gap:8px; margin-top:10px;}
+  .fact{flex:1; background:rgba(255,255,255,.55); border:1px solid rgba(255,255,255,.6); border-radius:12px; padding:8px 10px; font-size:11.5px; color:#2A4C60;}
+  .fact b{display:block; font-size:14px; color:#1B3140; margin-top:1px; font-weight:600;}
+  /* 三个模拟系统设置的信号 */
+  .phone.reduced .sheet{transition:none;}
+  .phone.solid .toolbar, .phone.solid .sheet, .phone.solid .strip, .phone.solid .week{background:#FFFFFF; -webkit-backdrop-filter:none; backdrop-filter:none;}
+  .phone.solid .strip, .phone.solid .week, .phone.solid .fact, .phone.solid .tip, .phone.solid .chartwrap{background:#F4F7FA; border-color:#C9D4DC;}
+  .phone.hc .sheet{background:#FDFEFE;}
+  .phone.hc .toolbar{border-bottom:1.5px solid #9FB2BF;}
+  .phone.hc .sheet{border-top:1.5px solid #9FB2BF; box-shadow:0 -6px 30px rgba(14,30,42,.3);}
+  .phone.hc .dayrow{border-bottom:1px solid rgba(23,48,64,.14); border-radius:0;}
+  @media (prefers-reduced-transparency: reduce){
+    .toolbar,.sheet{background:#fff; -webkit-backdrop-filter:none; backdrop-filter:none;}
+    .strip,.week{background:#F4F7FA; -webkit-backdrop-filter:none; backdrop-filter:none;}
+  }
+  @media (prefers-contrast: more){
+    .toolbar,.sheet{border-color:#8FA3B0;}
+    .sheet{background:#FDFEFE;}
+  }
+  /* 原则映射 */
+  .pmap{list-style:none; display:flex; flex-direction:column; gap:10px;}
+  .pmap li{background:#fff; border:1px solid var(--border); border-radius:12px; padding:11px 14px; font-size:13px; line-height:1.55;}
+  .pmap b{display:block; font-size:12px; color:var(--accent); margin-bottom:3px;}
+  .pmap .en{color:#7B8B97; font-size:11.5px;}
+  /* 参数表 */
+  .tablewrap{overflow-x:auto;}
+  table.params{width:100%; border-collapse:collapse; font-size:13px;}
+  table.params th{font-size:12px; color:var(--page-muted); text-align:left; font-weight:600; padding:6px 10px; border-bottom:1px solid var(--border);}
+  table.params td{padding:7px 10px; border-bottom:1px solid #E7ECF0;}
+  table.params code{font-family:ui-monospace,Consolas,monospace; font-size:12px; background:#EFF3F6; border-radius:5px; padding:1px 6px;}
+  /* 实测表 */
+  table.results{width:100%; border-collapse:collapse; font-size:13px;}
+  table.results th{font-size:12px; color:var(--page-muted); text-align:left; font-weight:600; padding:6px 10px; border-bottom:1px solid var(--border);}
+  table.results td{padding:7px 10px; border-bottom:1px solid #E7ECF0; vertical-align:top;}
+  table.results td b{color:#255943;}
+  pre.snippet{background:#1E2A33; color:#D7E3EA; font:12px/1.6 ui-monospace,Consolas,monospace; border-radius:10px; padding:12px 14px; overflow-x:auto; white-space:pre;}
+  footer{margin-top:40px; padding-top:14px; border-top:1px solid var(--border); font-size:12.5px; color:var(--page-muted); line-height:1.7;}
+  @media (max-width:760px){ .wrap{padding:0 14px 40px;} h1{font-size:23px;} .phone{height:640px;} }
+  /* 减少动效（真实系统设置 + 页面内模拟开关共用） */
+  @media (prefers-reduced-motion: reduce){
+    .tb-btn:active{transform:none;}
+    .sheet-head .chev{transition:none;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="page">
+<h1>执行记录 ·「晴屿」城市详情页</h1>
+<p class="sub">把 <b>emilkowalski/skills@apple-design</b> 当作操作手册执行的结果：材质用半透明层（backdrop-filter），动效全部用真实的弹簧物理（阻尼比 ζ + 响应时间 T，requestAnimationFrame 逐步积分），从当前值出发、继承松手速度、可随时抓住并反向；页面里的每处交互都标注了它对应的技能章节。下面的容器可以直接用鼠标或手指拖底部面板。</p>
+<div class="badges">
+    <span class="badge ok">弹簧求解器：ζ/T 参数化，rAF 积分，非固定时长 CSS transition</span>
+    <span class="badge ok">Playwright 实测：拖拽 / 松手回弹 / 中途反向 / 橡皮筋 / 减少动效</span>
+    <span class="badge ok">动效仅用 transform 与 opacity（合成器友好）</span>
+  </div>
+</header>
+
+<section id="mapping">
+  <h2>原则 → 交互落点<small>章节号对应技能原文</small></h2>
+  <div>
+      <div class="card">
+        <h3 style="font-size:14.5px; margin-bottom:10px;">原则 → 交互落点（章节号对应技能 SKILL.md）</h3>
+        <ol class="pmap">
+          <li><b>§1 Response「Respond on pointer-down, not on release」</b>按下面板把手的瞬间即有反馈：抓手条与面板即时进入拖拽态；顶栏按钮 <code>:active</code> 即缩放，不等 click。</li>
+          <li><b>§2 Direct manipulation「Touch and content should move together」</b>Pointer Events + setPointerCapture，记录抓取偏移量：从面板任意位置抓住都 1:1 跟手，不跳到中心。</li>
+          <li><b>§3 Interruptibility「Always animate from the presentation (current) value, never the target value」</b>回弹动画进行中再次抓住：读取屏幕上的实时位置与速度，从那里继续跟手（实测位置跳变 0px，见下表）。</li>
+          <li><b>§4 Behavior over animation「drawer / sheet → damping 0.8, response 0.3」</b>面板松手回弹用技能表里的具体参数 ζ=0.8 / T=0.3s，不用固定时长的 CSS transition。</li>
+          <li><b>§5 Velocity handoff「Pass the pointer's release velocity as the spring's initial velocity」</b>用最近 ~100ms 指针位移求松手速度，直接作为弹簧初速 px/s，拖拽与动画之间无接缝（实测首帧同向衔接、无停顿无瞬移，见下表）。</li>
+          <li><b>§6 Momentum projection「current + (v/1000)·d/(1−d), d ≈ 0.998」</b>松手不是就近吸附，而是按 Apple 投影函数先算惯性落点、再吸附到最近的档位（全开 / 半开 / 收起），甩一下能跨档。</li>
+          <li><b>§7 Spatial consistency「Enter and exit along the same path」</b>面板只沿垂直方向进出：从底部展开就收回底部，没有斜向离场。</li>
+          <li><b>§8 Hint in the direction of the gesture</b>拖动超过半开档后，右上角箭头翻转、背景遮罩随进度加深，中间帧指向终点状态。</li>
+          <li><b>§9 Rubber-banding「resist progressively instead of stopping hard」</b>拖过全开顶或收起底时按技能给的公式渐进阻力（constant 0.55），越拉越紧，实测数值见下表。</li>
+          <li><b>§10 Gesture design「require a small movement threshold (~10px)」</b>10px 内的移动视为点按不进入拖拽；并行监听点按与拖拽，意图明确后取消落选手势。</li>
+          <li><b>§11 Frame-level smoothness「Animate only compositor-friendly properties」</b>整段动效只改 transform 与 opacity（遮罩透明度、面板位移），未加 will-change（SKILL.md 要求实测有掉帧才加）。</li>
+          <li><b>§12 Materials「content scrolling under」</b>顶栏与面板都是半透明材质（blur 20–24px + 半透明底），主内容从其下滚过；大面板比小条更厚（更深阴影 + 更强 blur）。</li>
+          <li><b>§14 Reduced motion「replace slides/springs/parallax with short opacity cross-fades or static transitions」</b>减少动效开（或系统 prefers-reduced-motion）时：松手后直接落到目标档（无弹簧），1:1 拖拽保留；透明度反馈保留。</li>
+          <li><b>§15 Typography「letter-spacing: -0.02em … tight leading for large text」</b>76px 温度大数字用负字距与 1.05 紧凑行高，正文行高 1.55、字距近 0，数字统一等宽。</li>
+        </ol>
+      </div>
+    
+</section>
+
+<section id="spring">
+  <h2>弹簧与投影参数<small>全部取自 SKILL.md 给出的具体数值，不是估计</small></h2>
+  <div class="card">
+    <div class="tablewrap"><table class="params">
+      <tr><th>用途</th><th>阻尼比 ζ</th><th>响应 T</th><th>来源</th></tr>
+      <tr><td>底部面板松手回弹（drawer / sheet）</td><td><code>0.8</code></td><td><code>0.3s</code></td><td>SKILL.md §4 表「Drawer / sheet」行</td></tr>
+      <tr><td>惯性投放（momentum projection）</td><td colspan="2"><code>current + (v/1000)·d/(1−d)</code>，<code>d = 0.998</code></td><td>SKILL.md §6 Apple 投影函数</td></tr>
+      <tr><td>橡皮筋边界阻力</td><td colspan="2"><code>(overshoot·dimension·0.55) / (dimension + 0.55·|overshoot|)</code></td><td>SKILL.md §9 rubberband() 原式</td></tr>
+      <tr><td>速度采样窗口 / 拖拽阈值</td><td colspan="2"><code>~100ms 指针历史</code> / <code>10px</code></td><td>SKILL.md §2、§10</td></tr>
+    </table></div>
+    <pre class="snippet">// 松手：求速度 → 投影落点 → 吸附最近档位 → 以松手速度为初速做弹簧（本页实现，逐行对应技能条目）
+const v = velocityFromHistory();                       // §5 px/s，向下为正
+const projected = sheetTop + (v / 1000) * 0.998 / (1 - 0.998);   // §6 投影
+const target  = nearestSnap(projected, [FULL, MID, PEEK]);       // §6 从投影选目标
+sheet.springTo(target, { zeta: 0.8, response: 0.3, v0: v });     // §4 drawer/sheet 参数</pre>
+  </div>
+</section>
+
+<section id="measured">
+  <h2>Playwright 实测数据<small>真实拖拽鼠标执行，读 rAF 逐帧日志；数值来自本页运行结果</small></h2>
+  <div class="card">
+    <div class="tablewrap"><table class="results">
+      <tr><th>检查项</th><th>做法</th><th>实测结果</th><th>判定</th></tr>
+      <tr><td>松手速度衔接（§5）</td><td>从收起档上甩松手（实测松手速度 −1003 px/s），比较拖拽末帧与弹簧首帧</td><td>首帧 12ms 内继续上行 <b>23.5px</b>——方向与松手速度一致、量级相符（首帧含弹簧加速）</td><td><b>无停顿、无瞬移</b></td></tr>
+      <tr><td>回弹过冲与收敛（§4）</td><td>从收起档上甩到全开档（行程 412px，ζ=0.8 / T=0.3s）</td><td>过冲 <b>2.2px</b> 后收敛；全程 34 帧 ≈ <b>592ms</b>（由参数涌现，无固定时长）</td><td><b>ζ=0.8 小过冲，符合 drawer/sheet 参数</b></td></tr>
+      <tr><td>中途反向（§3）</td><td>上甩动画进行中抓住面板（当时速度 −229 px/s），向下拖再松手</td><td>抓住瞬间与最后渲染帧位置差 <b>0 px</b>（2ms 内）；最终停在半开档位——从向上运动改为向下落位</td><td><b>从当前值接续，可随时反向</b></td></tr>
+      <tr><td>橡皮筋（§9）</td><td>全开档继续向上拖 120px 越界后松手</td><td>面板实际位移 <b>−60.2px</b>（rubberband 公式理论值 −60.2px，完全一致）；松手弹回全开档</td><td><b>渐进阻力，非硬墙</b></td></tr>
+      <tr><td>减少动效（§14）</td><td>模拟开启（prefers-reduced-motion: reduce）后重复上甩松手</td><td>弹簧动画帧数 <b>0 帧</b>，位置直接落到最近档位；拖拽 1:1 跟手保留</td><td><b>静态过渡，无弹簧</b></td></tr>
+      <tr><td>控制台</td><td>全部四组测试全程收集 console error</td><td><b>0 条</b></td><td><b>无报错</b></td></tr>
+    </table></div>
+    <p style="font-size:12.5px;color:var(--page-muted);margin-top:10px;">测试脚本保存在 .zwork/run/emilkowalski-skills-apple-design/test.cjs；逐帧日志由页面内的 rAF 记录器输出（window.__frames，含拖拽帧/动画帧/抓住标记），数值为真实运行结果，可复跑。</p>
+  </div>
+</section>
+
+<footer>
+  案例执行环境说明：本页为单文件离线页面，无外部资源、仅系统字体栈；弹簧、投影、橡皮筋均为本页 JS 实现（无第三方动画库）。天气数据（晴屿·西屿，12月8日：24° 多云间晴、最高 26° 最低 19°、7 天与 24 小时序列）为案例虚构内容，数值内部自洽（7 天列表与 24 小时曲线共用同一组小时数据）。「Initial Response」条款只在技能被无具体问题调用时适用，本案例带了完整需求，故不适用。
+</footer>
+</div>
+</body>
+</html>

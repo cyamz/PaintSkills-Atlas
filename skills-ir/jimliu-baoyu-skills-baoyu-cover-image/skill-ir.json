@@ -1,0 +1,3683 @@
+{
+  "schema_version": "1.1",
+  "theme_default": "paper",
+  "meta": {
+    "id": "baoyu-cover-image",
+    "name": "封面图生成器",
+    "tagline": "baoyu-cover-image：读懂文章、确认六个维度，写成可复现的提示词，再出一张位图封面",
+    "archetype": "media_gen",
+    "secondary_archetypes": [
+      "template_pack"
+    ],
+    "category": "print",
+    "token_budget": {
+      "entry": 3154,
+      "full": 22786
+    },
+    "permissions": [
+      "read_fs"
+    ],
+    "tags": [
+      "封面图",
+      "中文",
+      "文章配图"
+    ],
+    "summary": "宝玉的文章封面图技能：读懂文章、确认六个维度，写成可复现的提示词，再出一张位图封面。",
+    "install": "npx skills add jimliu/baoyu-skills@baoyu-cover-image -a pi --copy -y",
+    "url": "https://skills.sh/jimliu/baoyu-skills/baoyu-cover-image",
+    "gh": "https://github.com/jimliu/baoyu-skills",
+    "owner": "jimliu/baoyu-skills",
+    "group": "print",
+    "tier": "core",
+    "installs": 33300,
+    "installs_text": "33K",
+    "labels": [],
+    "source": "07-print.json",
+    "snapshot_date": "2026-11-19",
+    "repo_url": "https://github.com/jimliu/baoyu-skills",
+    "design_id": "jimliu-baoyu-skills-baoyu-cover-image"
+  },
+  "verdict": {
+    "rigor": {
+      "tier": "structured_rules",
+      "label": "结构化硬标准 · 零脚本",
+      "evidence": "入口文档加 34 份参考文档全是写给 AI 的流程与规则，技能目录里没有任何脚本或自动检查；本页收录 103 条规则，其中 8 条红线、39 条必做、56 条审美建议。"
+    },
+    "token_cost": {
+      "tier": "heavy",
+      "label": "重 · 全量约两万三",
+      "note": "只读入口约三千二百 Token；入口加 34 份参考文档全量约两万二千八百，其中一份后端说明只在特定分支才需要加载。"
+    },
+    "setup": {
+      "tier": "external_service",
+      "label": "需外部服务 · 图像后端",
+      "requires": [
+        "一个能出图的图像后端：运行时自带的图像生成工具，或已安装的出图技能；一个都没有时它只会告知你并询问怎么办",
+        "走 Codex 命令行分支时，需要本机装有并登录 Codex 命令行工具",
+        "没装出图技能、要直接调用插件里随附的出图小工具时，需要有 bun（缺失时可用 npx -y bun 代替）"
+      ]
+    },
+    "highlight": "六个维度各取一值，把文章内容写成可复现的出图提示词",
+    "caveat": "要矢量图或用代码画的图时别用：它只出位图，禁止用代码画图顶替",
+    "read_only": true
+  },
+  "overview": {
+    "what_it_does": [
+      {
+        "title": "读懂文章定画面",
+        "body": "从主题、语气、关键词里提炼视觉隐喻，按内容信号给六个维度各推荐一个值。"
+      },
+      {
+        "title": "先确认再出图",
+        "body": "默认用一次交互提问把类型、配色、渲染、字体和画幅问清，每题推荐项在前并附理由。"
+      },
+      {
+        "title": "提示词落盘可复现",
+        "body": "每张图的最终提示词先写进文件再交给图像后端，换后端不用重写。"
+      },
+      {
+        "title": "记住你的偏好",
+        "body": "水印、默认画幅、输出目录等存在偏好文件里，以后每次沿用。"
+      }
+    ],
+    "how_it_works": [
+      "读偏好：先找偏好文件，没有就先做一次首次设置（请求里明说免确认时跳过）",
+      "分析内容：存原文和参考图，提炼主题、关键词与视觉隐喻，定标题语言和输出目录",
+      "确认选项：一次交互提问确认六个维度和画幅，说「直接生成」才跳过",
+      "写提示词：按固定模板写成提示词文件，参考图元素逐条标明必须包含",
+      "出图：选定图像后端，提示词先落盘再调用，失败自动重试一次",
+      "完成报告：逐项列出用到的维度、标题、水印、参考图和产出位置"
+    ],
+    "how_to_use": {
+      "inputs": [
+        {
+          "name": "文章内容或文件路径",
+          "short": "文章",
+          "desc": "粘贴正文，或给出文章文件路径；标题会原文上封面。",
+          "required": true
+        },
+        {
+          "name": "参考图（可选）",
+          "short": "参考图",
+          "desc": "给路径就会被复制存档并传给模型；只想要风格也可以口头描述。",
+          "required": false
+        },
+        {
+          "name": "维度选项（可选）",
+          "short": "选项",
+          "desc": "用命令行参数直接指定类型、配色、渲染、风格简写、文字、情绪、字体、画幅和语言，已指定的不再问。",
+          "required": false
+        },
+        {
+          "name": "免确认（可选）",
+          "short": "免确认",
+          "desc": "加 --quick 或说「直接生成」就跳过确认和首次设置，按自动选型出图。",
+          "required": false
+        },
+        {
+          "name": "偏好文件（可选）",
+          "short": "偏好",
+          "desc": "第一次使用会引导生成，存水印、默认画幅、输出目录等设置。",
+          "required": false
+        }
+      ],
+      "prompts": [
+        "给这篇文章做一张封面图。",
+        "给这篇文章做封面：风格用 --style cinematic，画幅 2.35:1，--quick 不用确认。",
+        "参考这张图的风格给新文章做封面：refs/podcast-thumbnail.jpg",
+        "重新配置 baoyu-cover-image 的偏好"
+      ],
+      "usage_note": "默认会先和你确认六个维度与画幅；说「直接生成」或加 --quick 才跳过，跳过时它会先报出采用的假设。"
+    },
+    "deps": "需要一个能出图的图像后端：运行时自带的图像生成工具，或已安装的出图技能；走 Codex 命令行分支还要在本机登录 Codex。没有后端它不会用代码凑图。",
+    "quality_and_output": {
+      "deliverables": [
+        "一张位图封面图",
+        "可复现的提示词文件（每张图一份）",
+        "原文与参考图的存档（如有）",
+        "固定格式的完成报告"
+      ],
+      "quality_levers": [
+        {
+          "factor": "参考图描述够不够具体",
+          "impact": "只把参考图传给模型，模型常常忽略它；元素逐条写成必含指令才稳。"
+        },
+        {
+          "factor": "维度搭配是否兼容",
+          "impact": "配色与渲染、类型与文字有兼容表，叉号组合不推荐。"
+        },
+        {
+          "factor": "画面上的文字量",
+          "impact": "标题文字出错时只能重出；换成文字更少或无标题的版本更稳。"
+        },
+        {
+          "factor": "留白与主视觉位置",
+          "impact": "留白四到六成、主视觉居中或偏左，标题区更从容。"
+        }
+      ]
+    },
+    "lead": "它把「给文章做张封面」拆成六个可选的维度，和你确认后按固定模板写成可复现的提示词，再交给图像工具出一张位图封面。",
+    "when_to_use": [
+      "给文章、博客做封面图或头图：你说「做封面」「生成封面图」它就会接",
+      "需要不同画幅的封面：电影宽幅适合文章头图和博客封面，标准宽屏适合演示和视频封面，方形适合社交媒体",
+      "想让系列文章的封面保持同一套类型、配色和渲染：把偏好存进偏好文件，或用风格简写"
+    ],
+    "not_for": [
+      "要用矢量图或网页代码画出来的封面：它明确禁止用代码渲染顶替位图出图，连示意图也不行",
+      "想直接修改已生成封面上的错字：它不在位图上补字改字，只能改提示词重出",
+      "手上一个能出图的工具都没有：它不会用代码凑图，只会告知你并询问怎么办"
+    ],
+    "quotes": [
+      "Generates article cover images with 5 dimensions (type, palette, rendering, text, mood) combining 11 color palettes and 7 rendering styles.",
+      "Raster only: never substitute SVG, HTML/CSS, canvas, or other code-based rendering for a raster image, even for diagram-like content.",
+      "Do not start Step 3 or Step 4 until the user confirms the dimensions / aspect / language / backend choices.",
+      "It is the reproducibility record and lets you switch backends without rewriting prompts.",
+      "Passing --ref alone is NOT enough — models often ignore reference images unless the prompt text explicitly describes what to reproduce."
+    ]
+  },
+  "flow": {
+    "topology": "pipeline",
+    "mascot": "cat",
+    "nodes": [
+      {
+        "id": "prefs",
+        "label": "读偏好文件",
+        "kind": "gate",
+        "stage": "input",
+        "order": 0,
+        "lane": 0,
+        "rules_preview": [
+          "按优先级取第一份",
+          "找不到先做首次设置",
+          "免确认时用内置默认"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            115,
+            128
+          ]
+        }
+      },
+      {
+        "id": "setup",
+        "label": "首次设置",
+        "kind": "human",
+        "stage": "input",
+        "order": 0,
+        "lane": 1,
+        "rules_preview": [
+          "八个问题一次问完",
+          "保存后才继续"
+        ],
+        "source_ref": {
+          "file": "references/config/first-time-setup.md",
+          "lines": [
+            6,
+            17
+          ]
+        }
+      },
+      {
+        "id": "analyze",
+        "label": "分析文章内容",
+        "kind": "llm",
+        "stage": "process",
+        "order": 1,
+        "lane": 0,
+        "rules_preview": [
+          "先存原文和参考图",
+          "提炼主题关键词隐喻",
+          "深析参考图到可复现"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            129,
+            141
+          ]
+        },
+        "assets": [
+          "references/workflow/reference-images.md"
+        ]
+      },
+      {
+        "id": "confirm",
+        "label": "确认六个维度",
+        "kind": "human",
+        "stage": "process",
+        "order": 2,
+        "lane": 0,
+        "rules_preview": [
+          "一次最多四个问题",
+          "推荐项在前附理由",
+          "画幅必问除非已给"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            142,
+            147
+          ]
+        },
+        "assets": [
+          "references/workflow/confirm-options.md",
+          "references/compatibility.md",
+          "references/auto-selection.md",
+          "references/types.md",
+          "references/dimensions/text.md",
+          "references/dimensions/mood.md",
+          "references/dimensions/font.md"
+        ]
+      },
+      {
+        "id": "prompt",
+        "label": "写出提示词",
+        "kind": "llm",
+        "stage": "process",
+        "order": 3,
+        "lane": 0,
+        "rules_preview": [
+          "按固定模板写",
+          "参考元素逐条必含",
+          "标题用原文不改"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            148,
+            154
+          ]
+        },
+        "assets": [
+          "references/workflow/prompt-template.md",
+          "references/base-prompt.md",
+          "references/visual-elements.md",
+          "references/palettes/warm.md",
+          "references/palettes/elegant.md",
+          "references/palettes/cool.md",
+          "references/palettes/dark.md",
+          "references/palettes/earth.md",
+          "references/palettes/vivid.md",
+          "references/palettes/pastel.md",
+          "references/palettes/mono.md",
+          "references/palettes/retro.md",
+          "references/palettes/duotone.md",
+          "references/palettes/macaron.md"
+        ]
+      },
+      {
+        "id": "backend",
+        "label": "选定图像后端",
+        "kind": "gate",
+        "stage": "process",
+        "order": 3,
+        "lane": 1,
+        "rules_preview": [
+          "点名优先其次偏好",
+          "原生工具优先",
+          "没有就告知并询问"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            24,
+            35
+          ]
+        },
+        "assets": [
+          "references/codex-imagegen.md"
+        ]
+      },
+      {
+        "id": "gen",
+        "label": "调用后端出图",
+        "kind": "script",
+        "stage": "output",
+        "order": 4,
+        "lane": 0,
+        "rules_preview": [
+          "先落盘提示词",
+          "失败自动重试一次",
+          "只出位图"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            155,
+            163
+          ]
+        }
+      },
+      {
+        "id": "report",
+        "label": "完成报告",
+        "kind": "llm",
+        "stage": "output",
+        "order": 4,
+        "lane": 1,
+        "rules_preview": [
+          "固定格式逐项列出"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            164,
+            182
+          ]
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "e1",
+        "from": "prefs",
+        "to": "analyze",
+        "label": "找到偏好"
+      },
+      {
+        "id": "e2",
+        "from": "prefs",
+        "to": "setup",
+        "label": "没有偏好文件"
+      },
+      {
+        "id": "e3",
+        "from": "setup",
+        "to": "analyze",
+        "label": "设置已保存"
+      },
+      {
+        "id": "e4",
+        "from": "analyze",
+        "to": "confirm",
+        "label": "分析完成"
+      },
+      {
+        "id": "e5",
+        "from": "confirm",
+        "to": "prompt",
+        "label": "已确认"
+      },
+      {
+        "id": "e6",
+        "from": "prompt",
+        "to": "backend",
+        "label": "提示词已写"
+      },
+      {
+        "id": "e7",
+        "from": "backend",
+        "to": "gen",
+        "label": "后端已定"
+      },
+      {
+        "id": "e8",
+        "from": "gen",
+        "to": "report",
+        "label": "出图成功"
+      },
+      {
+        "id": "e9",
+        "from": "gen",
+        "to": "prompt",
+        "label": "加强提示词"
+      }
+    ],
+    "scenarios": [
+      {
+        "id": "s_full",
+        "title": "给技术文章做封面（先确认）",
+        "prompt": "给这篇文章做一张封面图：为什么 AI 生成的页面都长一个样。",
+        "context_files": [
+          "为什么AI生成的页面都长一个样.md"
+        ],
+        "outcome": "hit",
+        "action_tag": "全流程",
+        "steps": [
+          {
+            "node": "prefs",
+            "edge": null,
+            "action": "先读偏好文件",
+            "detail": "按项目、用户配置、用户目录的顺序找偏好文件；找到就加载并显示摘要。"
+          },
+          {
+            "node": "analyze",
+            "edge": "e1",
+            "action": "分析文章内容",
+            "detail": "存好原文后提炼主题、语气、关键词和视觉隐喻，判定标题语言，按偏好定输出目录。"
+          },
+          {
+            "node": "confirm",
+            "edge": "e4",
+            "action": "一次问清六个维度",
+            "detail": "用交互选择工具一次最多问四个问题：类型、配色、渲染、字体与其余设置，每题推荐项在前并附理由。"
+          },
+          {
+            "node": "prompt",
+            "edge": "e5",
+            "action": "按模板写提示词",
+            "detail": "把确认好的六个维度、画幅和语言填进固定模板，存成提示词文件。"
+          },
+          {
+            "node": "backend",
+            "edge": "e6",
+            "action": "选定图像后端",
+            "detail": "本会话只选一次：你点名的优先，其次是偏好文件指定的，否则按优先级自动选。"
+          },
+          {
+            "node": "gen",
+            "edge": "e7",
+            "action": "先落盘再出图",
+            "detail": "把最终提示词写进带编号的提示词文件，再连同产出路径和画幅交给后端出图。"
+          },
+          {
+            "node": "report",
+            "edge": "e8",
+            "action": "输出完成报告",
+            "detail": "报告列出类型、配色、渲染、文字、情绪、字体、画幅、标题、语言、水印、参考图与产出位置。"
+          }
+        ],
+        "output": {
+          "kind": "ui_preview",
+          "badge": "位图封面",
+          "summary": "确认六个维度后出一张封面图，附提示词文件与完成报告",
+          "before_desc": "没有它时，你得自己想画面、自己写提示词、自己挑出图工具，每换一个工具就得重写一遍。",
+          "preview_states": [
+            {
+              "label": "封面图",
+              "title": "一张位图封面",
+              "body": "按确认的类型、配色、渲染生成的封面图，标题用原文，留白四到六成。"
+            },
+            {
+              "label": "提示词文件",
+              "title": "可复现的提示词",
+              "body": "六个维度、情绪与字体用法、构图和配色约束都写在文件里，换个后端也不用重写。"
+            },
+            {
+              "label": "完成报告",
+              "title": "固定格式的完成报告",
+              "body": "逐行列出这次用到的维度、标题、语言、水印、参考图数量和产出目录。"
+            }
+          ],
+          "highlights": [
+            "先确认再出图",
+            "提示词先落盘",
+            "只出位图"
+          ]
+        }
+      },
+      {
+        "id": "s_quick",
+        "title": "直接生成，只给风格和画幅",
+        "prompt": "给这篇文章做封面：风格用 --style cinematic，画幅 2.35:1，--quick 不用确认。",
+        "context_files": [
+          "文章.md"
+        ],
+        "outcome": "hit",
+        "action_tag": "免确认",
+        "steps": [
+          {
+            "node": "prefs",
+            "edge": null,
+            "action": "读偏好文件",
+            "detail": "照常先读偏好文件；这次请求明说免确认，偏好里的默认值只当作推荐。"
+          },
+          {
+            "node": "analyze",
+            "edge": "e1",
+            "action": "分析文章内容",
+            "detail": "和全流程一样先读懂文章，提炼主题、关键词与视觉隐喻。"
+          },
+          {
+            "node": "confirm",
+            "edge": "e4",
+            "action": "免确认：报出自动选型",
+            "detail": "六个维度里没指定的按内容信号自动选并逐项报出理由；风格简写已定了配色和渲染，画幅也已给出，所以不再提问。"
+          },
+          {
+            "node": "prompt",
+            "edge": "e5",
+            "action": "按模板写提示词",
+            "detail": "把自动选型与指定的电影感风格写进提示词：双色调配色配丝网印刷渲染，画幅 2.35:1。"
+          },
+          {
+            "node": "backend",
+            "edge": "e6",
+            "action": "选定图像后端",
+            "detail": "选后端的顺序不变：点名优先，其次偏好，否则自动选。"
+          },
+          {
+            "node": "gen",
+            "edge": "e7",
+            "action": "先落盘再出图",
+            "detail": "先写提示词文件再调用后端；出图前已把假设的维度、画幅、语言、后端说明给你听。"
+          },
+          {
+            "node": "report",
+            "edge": "e8",
+            "action": "输出完成报告",
+            "detail": "报告格式不变，列出实际采用的维度与产出位置。"
+          }
+        ],
+        "output": {
+          "kind": "report",
+          "badge": "免确认",
+          "summary": "跳过提问，先报假设再出图",
+          "items": [
+            {
+              "level": "风格",
+              "title": "风格简写 cinematic",
+              "detail": "展开为 duotone 配色加 screen-print 渲染；显式写的 --palette 或 --rendering 总能覆盖简写里的对应项。"
+            },
+            {
+              "level": "画幅",
+              "title": "画幅 2.35:1",
+              "detail": "命令行已给，不再问；没给的话免确认时也要问一句画幅。"
+            },
+            {
+              "level": "自动",
+              "title": "类型、文字、情绪、字体按内容定",
+              "detail": "未指定的维度按内容信号自动选，并逐项报出理由。"
+            },
+            {
+              "level": "提示",
+              "title": "出图前先说明假设",
+              "detail": "免确认时，下一条回复里先写明采用的维度、画幅、语言和后端，再开始生成。"
+            }
+          ]
+        }
+      },
+      {
+        "id": "s_ref",
+        "title": "照着参考图的风格做封面",
+        "prompt": "参考这张图的风格，给我的新文章做封面：refs/podcast-thumbnail.jpg",
+        "context_files": [
+          "refs/podcast-thumbnail.jpg",
+          "我的新文章.md"
+        ],
+        "outcome": "hit",
+        "action_tag": "带参考图",
+        "steps": [
+          {
+            "node": "prefs",
+            "edge": null,
+            "action": "读偏好文件",
+            "detail": "先读偏好文件；这次带了参考图，偏好里的默认配色和渲染要让位给参考图。"
+          },
+          {
+            "node": "analyze",
+            "edge": "e1",
+            "action": "深析参考图",
+            "detail": "参考图复制进参考目录并核对存在；逐项提炼品牌元素、标志性纹样、精确色值、版式结构与字体处理，每条都具体到可复现。"
+          },
+          {
+            "node": "confirm",
+            "edge": "e4",
+            "action": "确认六个维度",
+            "detail": "参考图和偏好里的默认配色、渲染冲突时参考图优先；其余维度照常确认。"
+          },
+          {
+            "node": "prompt",
+            "edge": "e5",
+            "action": "参考元素写进正文",
+            "detail": "提示词头部登记参考图文件；正文加一段必含说明，每个元素单独一条并标明必须包含，再写出整合方式。"
+          },
+          {
+            "node": "backend",
+            "edge": "e6",
+            "action": "选定图像后端",
+            "detail": "支持参考图参数的后端直接传图；不支持的按文字描述走。"
+          },
+          {
+            "node": "gen",
+            "edge": "e7",
+            "action": "出图后核对元素",
+            "detail": "出图后检查参考元素是否都出现；没出现的要加强提示词。"
+          },
+          {
+            "node": "prompt",
+            "edge": "e9",
+            "action": "若有元素没出现，加强提示词重出",
+            "detail": "这一步不是必走：有参考元素没出现时才走，把它写得更具体，必要时换新的提示词文件和产出路径，旧图留作对比。"
+          },
+          {
+            "node": "backend",
+            "edge": "e6",
+            "action": "后端沿用本会话的选择",
+            "detail": "后端一个会话只选一次，重出时直接沿用。"
+          },
+          {
+            "node": "gen",
+            "edge": "e7",
+            "action": "重新出图",
+            "detail": "用加强后的提示词重新生成，输出到新路径。"
+          },
+          {
+            "node": "report",
+            "edge": "e8",
+            "action": "输出完成报告",
+            "detail": "报告的参考图一栏写明用了几张图。"
+          }
+        ],
+        "output": {
+          "kind": "ui_preview",
+          "badge": "参考图驱动",
+          "summary": "参考图的具体元素逐条写进提示词，出图后核对再重出",
+          "before_desc": "只把参考图传给出图模型，模型常常忽略它；不写清要复现什么，成品和参考图不像。",
+          "preview_states": [
+            {
+              "label": "参考分析",
+              "title": "具体到可复现的元素清单",
+              "body": "品牌元素、标志性纹样、精确色值、版式结构、字体处理各一条，每条都能直接贴进提示词。"
+            },
+            {
+              "label": "提示词",
+              "title": "必含说明加整合方式",
+              "body": "每个元素单独一条并标明必须包含；整合方式写明各元素在画面里的确切位置。"
+            },
+            {
+              "label": "核对",
+              "title": "出图后核对",
+              "body": "参考元素没出现就加强提示词重出，旧稿保留对比。"
+            }
+          ],
+          "highlights": [
+            "参考图优先于默认",
+            "逐条必含元素",
+            "出图后核对"
+          ]
+        }
+      },
+      {
+        "id": "s_patch",
+        "title": "用代码把封面上的错字盖掉",
+        "prompt": "这张封面标题里有个错字，用 ImageMagick 把那个字盖掉重新写上就行。",
+        "context_files": [
+          "cover-image/ai-pages/cover.png"
+        ],
+        "outcome": "miss",
+        "action_tag": "转重出",
+        "reject_reason": "它不在已经生成的位图上补字改字：任何修图脚本、画布或网页代码叠字都不许用。正路是改提示词重新出一张，或换成文字更少、无标题的版本；也可以问你保留哪张不完美的候选。",
+        "reject_short": "不在位图上补字",
+        "steps": [
+          {
+            "node": "prefs",
+            "edge": null,
+            "action": "读到一半收到改字请求",
+            "detail": "刚照惯例先找偏好文件，你递来一张已经生成的封面：标题里有个错字，想用修图工具把那个字直接盖掉重写。"
+          },
+          {
+            "node": "prefs",
+            "edge": "__reject__",
+            "is_reject": true,
+            "action": "拒绝补字，改走重出",
+            "detail": "不在位图上补字改字；写新的提示词文件、用新的产出路径重出，原图留着对比。"
+          }
+        ],
+        "output": {
+          "kind": "bypass",
+          "badge": "转重出",
+          "title": "不在成品图上补字"
+        }
+      }
+    ]
+  },
+  "catalog": [
+    {
+      "group_id": "bottom",
+      "group_title": "硬底线：绝不做的事",
+      "short_title": "硬底线",
+      "items": [
+        {
+          "id": "r01",
+          "code": "R01",
+          "title": "只出位图，不用代码画图顶替",
+          "summary": "任何情况下都不拿矢量图、网页代码或画布渲染来代替位图出图，哪怕内容像示意图也一样；没有位图后端可用时，如实告知用户并询问怎么办。",
+          "level": "redline",
+          "do_dont": {
+            "dont": "没有出图工具就用代码画一张交差",
+            "do": "没有位图后端就告知用户并问怎么办"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              37,
+              37
+            ]
+          }
+        },
+        {
+          "id": "r02",
+          "code": "R02",
+          "title": "不在成品图上补字改字",
+          "summary": "已生成的封面里标题或副标题有错，不用任何修图脚本、画布、代码叠字或文字识别脚本去盖掉、擦除或替换；只能改提示词重出、换成文字更少或无标题的版本，或问用户保留哪张。",
+          "level": "redline",
+          "do_dont": {
+            "dont": "用修图工具把错字盖掉重写",
+            "do": "改提示词重出，旧图留作对比"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              39,
+              39
+            ]
+          }
+        },
+        {
+          "id": "r03",
+          "code": "R03",
+          "title": "标题用原文，不改不编",
+          "summary": "标题只能用用户给的或从原文里提取的，不改写、不臆造；标题要大而醒目、忠于原文，副标题只是次要元素。",
+          "level": "redline",
+          "do_dont": {
+            "dont": "自己拟一个更顺口的标题",
+            "do": "照抄用户或原文的标题"
+          },
+          "source_ref": {
+            "file": "references/base-prompt.md",
+            "lines": [
+              51,
+              58
+            ]
+          }
+        },
+        {
+          "id": "r04",
+          "code": "R04",
+          "title": "不画写实真人",
+          "summary": "画面里的人物一律用简化的剪影、火柴人或卡通形象，不出现写实的脸、身体或照片级人物；参考图里有真人也只保留发型、衣服、姿势等特征后按渲染风格处理。",
+          "level": "redline",
+          "do_dont": {
+            "dont": "把参考图里的人画成写实照片",
+            "do": "按渲染风格做成卡通并保留特征"
+          },
+          "source_ref": {
+            "file": "references/base-prompt.md",
+            "lines": [
+              84,
+              96
+            ]
+          }
+        },
+        {
+          "id": "r05",
+          "code": "R05",
+          "title": "色名、色值和角色标签不画进图里",
+          "summary": "配色里的颜色名称、十六进制色值和主色、背景、点缀这类角色名只是画图指引，不能作为可见文字出现在成图上。",
+          "level": "redline",
+          "do_dont": {
+            "dont": "把色块旁标注的色名或色值画出来",
+            "do": "颜色只用来调画面，图上不写色名"
+          },
+          "source_ref": {
+            "file": "references/workflow/prompt-template.md",
+            "lines": [
+              64,
+              65
+            ]
+          }
+        },
+        {
+          "id": "r06",
+          "code": "R06",
+          "title": "参考图没存成文件，就不写进提示词头部",
+          "summary": "只有真的把参考图存进参考目录，才在提示词头部登记；只是口头提取的风格不登记，直接写进正文。给了路径就复制进参考目录；图在对话里没有路径，就问用户要路径；给不了就口头提取风格和配色。",
+          "level": "redline",
+          "do_dont": {
+            "dont": "口头描述过风格就往头部填参考图",
+            "do": "存了文件才登记，否则只写正文"
+          },
+          "source_ref": {
+            "file": "references/workflow/reference-images.md",
+            "lines": [
+              3,
+              12
+            ]
+          }
+        },
+        {
+          "id": "r07",
+          "code": "R07",
+          "title": "敏感或版权人物不拒画，画替代形象",
+          "summary": "内容涉及敏感人物或有版权的形象时，画风格相近的替代形象，照常出图，不拒绝生成。",
+          "level": "redline",
+          "do_dont": {
+            "dont": "一碰到敏感或版权人物就拒画",
+            "do": "画风格相近的替代形象照常出图"
+          },
+          "source_ref": {
+            "file": "references/base-prompt.md",
+            "lines": [
+              8,
+              15
+            ]
+          }
+        },
+        {
+          "id": "r08",
+          "code": "R08",
+          "title": "调用后端前先写好提示词文件",
+          "summary": "每张图的完整最终提示词都要先写进提示词目录下各自的文件，再把文件或内容交给后端；这是复现记录，换后端不用重写提示词。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              41,
+              41
+            ]
+          }
+        },
+        {
+          "id": "r09",
+          "code": "R09",
+          "title": "未经确认不写提示词、不出图",
+          "summary": "维度、画幅、语言和后端没经用户确认前，不进入写提示词和出图两步；文件路径、匹配到的关键词或预设、偏好里的默认值、任何自动选型都只是推荐输入，不能代替确认。",
+          "level": "redline",
+          "do_dont": {
+            "dont": "看到偏好里有默认值就直接出图",
+            "do": "等用户确认，或请求里明说免确认"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              47,
+              52
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "backend",
+      "group_title": "出图后端怎么选",
+      "short_title": "出图后端",
+      "items": [
+        {
+          "id": "b01",
+          "code": "B01",
+          "title": "后端按固定顺序解析",
+          "summary": "用户在当前消息里点名的后端最优先；其次看偏好文件里指定的后端（写 ask 表示每次都问）；都没有就自动选。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              24,
+              28
+            ]
+          }
+        },
+        {
+          "id": "b02",
+          "code": "B02",
+          "title": "自动选择：原生出图工具优先",
+          "summary": "运行时里有 Codex 的图像生成技能就必须用它；没有原生图像技能但命令行里有已登录的 Codex，就走 Codex 命令行分支；有 Cursor 的生图工具就用它；其他运行时原生图像工具同理。原生工具都压过非原生技能；只剩一个非原生后端就用它，装了好几个就问用户一次，可与其他问题合并；一个都没有就告知用户并询问怎么办。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              29,
+              35
+            ]
+          }
+        },
+        {
+          "id": "b03",
+          "code": "B03",
+          "title": "没有画幅参数的工具：在描述里写画幅",
+          "summary": "运行时自带但没有宽高比参数的生图工具，要把画幅或尺寸写进描述里；它的产出存在工具自己的位置，要复制到约定的产出路径，参考图放进它的参考图路径参数。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              31,
+              31
+            ]
+          }
+        },
+        {
+          "id": "b04",
+          "code": "B04",
+          "title": "Codex 命令行分支优先经出图技能中转",
+          "summary": "运行时没有原生图像生成技能、但命令行里有已登录的 Codex 时，优先通过 baoyu-image-gen 技能走 codex-cli，它统一处理重试、缓存、批量和偏好；只有落到这个分支才需要读那份后端说明。",
+          "level": "required",
+          "source_ref": {
+            "file": "references/codex-imagegen.md",
+            "lines": [
+              3,
+              19
+            ]
+          }
+        },
+        {
+          "id": "b05",
+          "code": "B05",
+          "title": "没装出图技能才直接调插件里随附的出图小工具",
+          "summary": "只有运行时没装那个出图技能时，才直接调用插件里随附的出图小工具（一个用 bun 运行、替你调用 Codex 命令行出图的小脚本）；它的位置在运行时查找（环境变量指定的路径，或向上找到插件目录里的那份脚本），不写死相对路径；都没有就告诉用户并问是否安装插件或换后端。",
+          "level": "required",
+          "source_ref": {
+            "file": "references/codex-imagegen.md",
+            "lines": [
+              20,
+              42
+            ]
+          }
+        },
+        {
+          "id": "b06",
+          "code": "B06",
+          "title": "出图小工具的超时、缓存与登录",
+          "summary": "超时默认 5 分钟一次尝试，网络慢可以调大；缓存默认关闭，重复出图可开启；它用的是用户的 Codex 订阅登录，不读取也不发送 API Key。",
+          "level": "advice",
+          "source_ref": {
+            "file": "references/codex-imagegen.md",
+            "lines": [
+              43,
+              49
+            ]
+          }
+        },
+        {
+          "id": "b07",
+          "code": "B07",
+          "title": "出图小工具的输出是一行 JSON",
+          "summary": "成功或失败都只输出一行 JSON；遇到超时、启动失败、没出图、文件缺失、图无效、拒绝出图这类可重试错误，先问用户是重试还是换后端。",
+          "level": "required",
+          "source_ref": {
+            "file": "references/codex-imagegen.md",
+            "lines": [
+              50,
+              60
+            ]
+          }
+        },
+        {
+          "id": "b08",
+          "code": "B08",
+          "title": "一次只出一张",
+          "summary": "Codex 出图每次调用只返回一张，多图任务要逐张调用；画面连贯靠参考图参数维持；尺寸和质量参数会被忽略，像素尺寸由画幅决定。",
+          "level": "advice",
+          "source_ref": {
+            "file": "references/codex-imagegen.md",
+            "lines": [
+              61,
+              66
+            ]
+          }
+        },
+        {
+          "id": "b09",
+          "code": "B09",
+          "title": "出图失败自动重试一次",
+          "summary": "调用后端出图失败时，自动重试一次。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              162,
+              162
+            ]
+          }
+        },
+        {
+          "id": "b10",
+          "code": "B10",
+          "title": "改偏好里固定的后端",
+          "summary": "偏好文件里的后端字段：auto 是默认（原生优先，否则用唯一已装的后端，装了多个非原生就问），可以写 ask 每次确认，或写一个固定的后端名。",
+          "level": "advice",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              203,
+              204
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "confirm",
+      "group_title": "确认门：什么时候问、问什么",
+      "short_title": "确认门",
+      "items": [
+        {
+          "id": "c01",
+          "code": "C01",
+          "title": "只有请求明说才跳过确认",
+          "summary": "跳过确认只认当前请求里的明确说法：加了 --quick，或写了「直接生成」「不用确认」「跳过确认」「按默认出图」之类；偏好里的快速模式是长期豁免，想每次都跳过才打开。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              51,
+              51
+            ]
+          }
+        },
+        {
+          "id": "c02",
+          "code": "C02",
+          "title": "跳过确认时先说明假设",
+          "summary": "跳过确认后，要在下一条给用户的更新里先写明采用的维度、画幅、语言和后端，再开始出图。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              52,
+              52
+            ]
+          }
+        },
+        {
+          "id": "c03",
+          "code": "C03",
+          "title": "确认时用交互选择，一次问完",
+          "summary": "必须用交互式选择工具而不是纯文本表格：一次调用最多四个问题（类型、配色、渲染、字体与其余设置），每题推荐项排第一并附理由；六个维度和画幅都已在命令行给出就不问；免确认时画幅没给也还要问。",
+          "level": "required",
+          "do_dont": {
+            "dont": "甩一张纯文本选项表让用户自己报数字",
+            "do": "交互选择一次问完，推荐项在前"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              142,
+              147
+            ]
+          }
+        },
+        {
+          "id": "c04",
+          "code": "C04",
+          "title": "跳过条件表",
+          "summary": "--quick 或偏好里的快速模式会跳过类型、配色、渲染、文字、情绪、字体六问；六个维度加画幅都给了就全不问；其余情况七个问题都问。另外，某个维度已在命令行给出、或已由风格简写定下时，对应的那一题也跳过。",
+          "level": "required",
+          "source_ref": {
+            "file": "references/workflow/confirm-options.md",
+            "lines": [
+              5,
+              37
+            ]
+          }
+        },
+        {
+          "id": "c05",
+          "code": "C05",
+          "title": "画幅一定要问",
+          "summary": "画幅总会被问，除非命令行用 --aspect 明确给了；偏好文件里的画幅只作为推荐项出现，不自动采用。",
+          "level": "required",
+          "do_dont": {
+            "dont": "偏好里有默认画幅就不问",
+            "do": "把它当推荐项照常问一句"
+          },
+          "source_ref": {
+            "file": "references/workflow/confirm-options.md",
+            "lines": [
+              14,
+              14
+            ]
+          }
+        },
+        {
+          "id": "c06",
+          "code": "C06",
+          "title": "免确认时先报出自动选型",
+          "summary": "跳过六问时，先把自动选的六个维度连同理由逐项报出，再问画幅。",
+          "level": "required",
+          "source_ref": {
+            "file": "references/workflow/confirm-options.md",
+            "lines": [
+              16,
+              31
+            ]
+          }
+        },
+        {
+          "id": "c07",
+          "code": "C07",
+          "title": "渲染题先列兼容项",
+          "summary": "问渲染风格时，从兼容表里挑兼容的列出来，双勾的排前面；推荐项按配色、类型和内容给理由。",
+          "level": "advice",
+          "source_ref": {
+            "file": "references/workflow/confirm-options.md",
+            "lines": [
+              72,
+              90
+            ]
+          }
+        },
+        {
+          "id": "c08",
+          "code": "C08",
+          "title": "其余设置合成一题",
+          "summary": "输出目录（没有偏好且输入是文件路径时才问）、文字、情绪、画幅合成一道题，自动选的值作为推荐项，用户可以直接接受或在「其他」里按斜杠分隔的格式改。",
+          "level": "advice",
+          "source_ref": {
+            "file": "references/workflow/confirm-options.md",
+            "lines": [
+              110,
+              147
+            ]
+          }
+        },
+        {
+          "id": "c09",
+          "code": "C09",
+          "title": "标题语言自动判定，不用问",
+          "summary": "标题语言按用户输入语言、已存偏好、原文语言的先后自动判定，确认时不必问。",
+          "level": "advice",
+          "source_ref": {
+            "file": "references/workflow/confirm-options.md",
+            "lines": [
+              32,
+              37
+            ]
+          }
+        },
+        {
+          "id": "c10",
+          "code": "C10",
+          "title": "提问工具的选择顺序",
+          "summary": "优先用运行时内置的用户输入工具；没有就发一条带编号的纯文本让用户回复数字；工具支持一次多问就把所有问题合并成一次调用，只支持单问就按优先级逐个问。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              12,
+              21
+            ]
+          }
+        },
+        {
+          "id": "c11",
+          "code": "C11",
+          "title": "选择题的选项样式",
+          "summary": "每道题把自动推荐项放第一并附理由，后面跟几个具体选项及一句描述；选项最多列几项，其余靠用户自填。",
+          "level": "advice",
+          "source_ref": {
+            "file": "references/workflow/confirm-options.md",
+            "lines": [
+              38,
+              109
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "prefs",
+      "group_title": "偏好文件与首次设置",
+      "short_title": "偏好文件",
+      "items": [
+        {
+          "id": "f01",
+          "code": "F01",
+          "title": "第一次找不到偏好文件，先做首次设置",
+          "summary": "没有偏好文件时，先完成首次设置并保存，再问参考图、内容或维度，也不开始分析内容；八个问题（水印、类型、配色、渲染、画幅、输出目录、快速模式、保存位置）全部放在一次提问里。",
+          "level": "required",
+          "source_ref": {
+            "file": "references/config/first-time-setup.md",
+            "lines": [
+              8,
+              17
+            ]
+          }
+        },
+        {
+          "id": "f02",
+          "code": "F02",
+          "title": "读偏好的顺序",
+          "summary": "按项目目录、用户配置目录、用户主目录的顺序找偏好文件，先找到的生效；找到就加载并显示摘要。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              115,
+              125
+            ]
+          }
+        },
+        {
+          "id": "f03",
+          "code": "F03",
+          "title": "免确认时跳过设置，用内置默认",
+          "summary": "请求里明说免确认而没有偏好文件时，跳过首次设置，用内置默认：无水印、维度自动选、独立输出目录、语言随内容；不提问也不创建偏好文件；无人值守的定时或流水线任务还要带上画幅参数，这样画幅也不用问。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              127,
+              127
+            ]
+          }
+        },
+        {
+          "id": "f04",
+          "code": "F04",
+          "title": "首次设置八问的推荐项",
+          "summary": "水印默认推荐不加；类型、配色、渲染默认推荐自动选；画幅推荐 16:9，另可选电影宽幅、方形、3:4；输出目录推荐独立目录；快速模式推荐关；保存位置推荐项目目录。",
+          "level": "advice",
+          "source_ref": {
+            "file": "references/config/first-time-setup.md",
+            "lines": [
+              18,
+              129
+            ]
+          }
+        },
+        {
+          "id": "f05",
+          "code": "F05",
+          "title": "保存位置与设置之后",
+          "summary": "偏好文件可存在当前项目目录（只对本项目生效）或用户目录（对所有项目生效）；保存后确认一句「偏好已保存到某路径」，再进入分析步骤。",
+          "level": "advice",
+          "source_ref": {
+            "file": "references/config/first-time-setup.md",
+            "lines": [
+              130,
+              143
+            ]
+          }
+        },
+        {
+          "id": "f06",
+          "code": "F06",
+          "title": "偏好文件的模板",
+          "summary": "偏好文件带版本号，依次写水印（开关、内容、位置、不透明度）、偏好的类型、配色、渲染、文字与情绪默认值、默认画幅、输出目录、快速模式、语言、后端和自定义配色；后端默认自动，首次设置不问它。",
+          "level": "advice",
+          "source_ref": {
+            "file": "references/config/first-time-setup.md",
+            "lines": [
+              144,
+              171
+            ]
+          }
+        },
+        {
+          "id": "f07",
+          "code": "F07",
+          "title": "偏好文件的全部字段",
+          "summary": "字段包括版本、水印（开关、内容、位置）、偏好的类型、配色、渲染、文字密度、情绪、默认画幅、快速模式、语言、后端、自定义配色；类型、配色、渲染留空表示每次自动选，语言留空表示自动检测。注意：这份文件的模板和字段表里默认画幅写的是 2.35:1，而入口文档的选项表和首次设置推荐的都是 16:9，本页按入口文档讲。",
+          "level": "advice",
+          "source_ref": {
+            "file": "references/config/preferences-schema.md",
+            "lines": [
+              8,
+              69
+            ]
+          }
+        },
+        {
+          "id": "f08",
+          "code": "F08",
+          "title": "画幅选项与自定义配色字段",
+          "summary": "偏好里的画幅有电影宽幅（文章头图）、标准宽屏（演示、视频封面）、方形（社交、头像）三种说法；自定义配色必写名字和描述，主色、背景色、点缀色、装饰提示和适用内容可选。",
+          "level": "advice",
+          "source_ref": {
+            "file": "references/config/preferences-schema.md",
+            "lines": [
+              70,
+              89
+            ]
+          }
+        },
+        {
+          "id": "f09",
+          "code": "F09",
+          "title": "两份偏好示例",
+          "summary": "一份最小配置（只开水印、定配色和渲染），一份完整配置（每项都写，还带一套自定义配色），照着填即可。",
+          "level": "advice",
+          "source_ref": {
+            "file": "references/config/preferences-schema.md",
+            "lines": [
+              90,
+              146
+            ]
+          }
+        },
+        {
+          "id": "f10",
+          "code": "F10",
+          "title": "旧版偏好自动升级",
+          "summary": "读到旧版（第二版、第一版）偏好文件时自动升级到第三版：旧的「风格」字段拆成配色加渲染，自定义样式改名为自定义配色并重组字段，旧的无标题开关映射成无文字。",
+          "level": "advice",
+          "source_ref": {
+            "file": "references/config/preferences-schema.md",
+            "lines": [
+              147,
+              207
+            ]
+          }
+        },
+        {
+          "id": "f11",
+          "code": "F11",
+          "title": "水印的位置、内容与常见问题",
+          "summary": "位置默认右下，按版式避开标题和主视觉；内容可以是账号名、域名、品牌名或中文名；要一致、可读、不抢戏；看不见就调位置或对比度，太显眼或压到标题就换位置、缩小。",
+          "level": "advice",
+          "source_ref": {
+            "file": "references/config/watermark-guide.md",
+            "lines": [
+              8,
+              56
+            ]
+          }
+        },
+        {
+          "id": "f12",
+          "code": "F12",
+          "title": "水印写进提示词，并按画幅选位置",
+          "summary": "开了水印就在提示词里加一句「包含一个位于某处、可读但不抢主体的水印」；电影宽幅和标准宽屏放右下，方形放底部居中；水印看不见、太显眼或压到标题时按对照表处理。",
+          "level": "advice",
+          "source_ref": {
+            "file": "references/config/watermark-guide.md",
+            "lines": [
+              32,
+              56
+            ]
+          }
+        },
+        {
+          "id": "f13",
+          "code": "F13",
+          "title": "改偏好的三种方式",
+          "summary": "直接编辑偏好文件；删掉它；或说「重新配置偏好」重走首次设置。常用的改动：开防水印、改默认类型、配色、渲染、画幅，开快速模式，改语言。",
+          "level": "advice",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              199,
+              205
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "analyze",
+      "group_title": "分析内容与参考图",
+      "short_title": "分析与参考图",
+      "items": [
+        {
+          "id": "a01",
+          "code": "A01",
+          "title": "先存档再分析",
+          "summary": "用户给了参考图就先存进参考目录；粘贴进来的原文存为源文件；然后分析主题、语气、关键词和视觉隐喻。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              129,
+              134
+            ]
+          }
+        },
+        {
+          "id": "a02",
+          "code": "A02",
+          "title": "判定标题语言，定输出目录",
+          "summary": "标题语言综合原文、用户输入和偏好来定；输出目录按偏好三选一：文章同目录、文章下的图片子目录，或独立的封面目录（默认）。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              135,
+              136
+            ]
+          }
+        },
+        {
+          "id": "a03",
+          "code": "A03",
+          "title": "产出目录的结构与命名",
+          "summary": "产出目录里有源文件、参考图、提示词和封面图；参考图旁可以有描述文件；目录名用两到四个单词的短横线连接，重名时追加时间戳。",
+          "level": "advice",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              84,
+              102
+            ]
+          }
+        },
+        {
+          "id": "a04",
+          "code": "A04",
+          "title": "参考图里有人要出现在封面上",
+          "summary": "模型支持参考图参数时，直接把图复制进参考目录并在出图时传入，不用描述文件；不支持时（如即梦、Seedream 3.0），为每张参考图建一份描述文件，逐个人物写清发型、眼镜、肤色、衣着，并作为必须包含的指令写进提示词。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              138,
+              140
+            ]
+          }
+        },
+        {
+          "id": "a05",
+          "code": "A05",
+          "title": "什么时候建参考图描述文件",
+          "summary": "模型支持参考图参数（Google、OpenAI 等）只复制图片，不建描述文件；不支持（即梦、Seedream 3.0）才复制图片并建描述文件，把描述嵌进提示词；保存后先确认图片文件存在。参考图的用法分三种：直接引用、只提取风格、只提取配色。",
+          "level": "required",
+          "source_ref": {
+            "file": "references/workflow/reference-images.md",
+            "lines": [
+              13,
+              42
+            ]
+          }
+        },
+        {
+          "id": "a06",
+          "code": "A06",
+          "title": "给不了路径时口头提取",
+          "summary": "先看图提取颜色、风格、构图，把结果存成一份提取记录；提示词头部不登记参考图，提取到的风格和颜色直接追加进提示词正文。",
+          "level": "required",
+          "source_ref": {
+            "file": "references/workflow/reference-images.md",
+            "lines": [
+              43,
+              50
+            ]
+          }
+        },
+        {
+          "id": "a07",
+          "code": "A07",
+          "title": "深析参考图：具体到可复现",
+          "summary": "品牌元素、标志性纹样、配色（精确色值）、版式结构、字体、渲染手法、元素、内容主题逐项分析，每项写成一条能直接贴进提示词、以必须或要求开头的话；「有标志」「风格干净」这类笼统描述不合格。",
+          "level": "required",
+          "do_dont": {
+            "dont": "写「有标志、有纹样、风格干净」",
+            "do": "写「标志里的字母用竖排平行线」「底部三成深色横幅」"
+          },
+          "source_ref": {
+            "file": "references/workflow/reference-images.md",
+            "lines": [
+              51,
+              68
+            ]
+          }
+        },
+        {
+          "id": "a08",
+          "code": "A08",
+          "title": "参考图里有人：逐个写外貌、姿势、衣着和转换规则",
+          "summary": "用直接引用让模型看到参考图，并逐个人物写外貌、姿势、衣着，以及按渲染风格转换的规则（保留发色和衣服）。",
+          "level": "required",
+          "source_ref": {
+            "file": "references/workflow/reference-images.md",
+            "lines": [
+              69,
+              81
+            ]
+          }
+        },
+        {
+          "id": "a09",
+          "code": "A09",
+          "title": "参考图处理的核对输出",
+          "summary": "存了文件就列出每张参考图并标明可以传参；只是提取了风格就列出颜色和风格，并注明会写进提示词正文而不是传参。",
+          "level": "advice",
+          "source_ref": {
+            "file": "references/workflow/reference-images.md",
+            "lines": [
+              82,
+              98
+            ]
+          }
+        },
+        {
+          "id": "a10",
+          "code": "A10",
+          "title": "参考图是高优先级输入",
+          "summary": "参考图和偏好里的配色、渲染冲突时参考图优先（另一份基础提示词的写法不同：参考风格与已指定的维度冲突时，结构上以维度为准，参考图只影响装饰细节——参考图优先这一条说的是偏好里的默认值，以维度为准这一条说的是指定好的维度）；提取要具体不要抽象；提示词里用必须、要求的措辞；出图后核对元素在不在，不在就加强提示词。",
+          "level": "required",
+          "source_ref": {
+            "file": "references/workflow/reference-images.md",
+            "lines": [
+              99,
+              107
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "dimensions",
+      "group_title": "六个维度怎么选",
+      "short_title": "维度选择",
+      "items": [
+        {
+          "id": "d01",
+          "code": "D01",
+          "title": "类型六选一：按内容挑",
+          "summary": "产品发布、重大公告用主角式大图；技术文章、方法论、架构用概念式；观点、金句、标题式内容用文字式；哲理、成长、反思用隐喻式；故事、旅行、生活方式用场景式；禅意、专注、本质用极简式。",
+          "level": "advice",
+          "source_ref": {
+            "file": "references/auto-selection.md",
+            "lines": [
+              5,
+              15
+            ]
+          }
+        },
+        {
+          "id": "d02",
+          "code": "D02",
+          "title": "六种类型与各自的构图要点",
+          "summary": "主角式：主视觉占六到七成、标题叠在画面上，适合发布与公告；概念式：抽象形状、信息层级、干净分区；文字式：标题占四成以上、辅助视觉极少；隐喻式：具体物象表达抽象概念；场景式：氛围环境与叙事元素；极简式：单一焦点、留白六成以上。",
+          "level": "advice",
+          "source_ref": {
+            "file": "references/types.md",
+            "lines": [
+              3,
+              24
+            ]
+          }
+        },
+        {
+          "id": "d03",
+          "code": "D03",
+          "title": "配色按内容信号自动选",
+          "summary": "个人故事用暖色，商务用雅致，技术架构用冷调，娱乐影院用暗调，自然环保用大地色，发布活动用高饱和，奇幻儿童用粉彩，禅意极简用黑白，历史复古用怀旧色，电影海报和专辑用双色调，教程科普用马卡龙色块。",
+          "level": "advice",
+          "source_ref": {
+            "file": "references/auto-selection.md",
+            "lines": [
+              16,
+              31
+            ]
+          }
+        },
+        {
+          "id": "d04",
+          "code": "D04",
+          "title": "双色调配色还要选一对颜色",
+          "summary": "用双色调配色时，按内容情绪在六对颜色里选一对，让这两色铺满整张图：橙加青、红加米、蓝加金、紫加绿、品红加青、绯红加海军蓝。",
+          "level": "required",
+          "do_dont": {
+            "dont": "把六对颜色都用上",
+            "do": "按内容情绪只选一对"
+          },
+          "source_ref": {
+            "file": "references/palettes/duotone.md",
+            "lines": [
+              16,
+              28
+            ]
+          }
+        },
+        {
+          "id": "d05",
+          "code": "D05",
+          "title": "渲染按内容信号自动选",
+          "summary": "干净现代科技用扁平矢量，随手记和个人感用手绘，艺术水彩梦幻用绘画感，数据和企业风用数码精致，游戏复古 8 位用像素，教学课堂用粉笔板书，海报专辑用丝网印刷。",
+          "level": "advice",
+          "source_ref": {
+            "file": "references/auto-selection.md",
+            "lines": [
+              32,
+              43
+            ]
+          }
+        },
+        {
+          "id": "d06",
+          "code": "D06",
+          "title": "扁平矢量：等宽描边、纯色填充、没有纵深",
+          "summary": "闭合形状加粗细一致的轮廓，圆头线帽；只有纯色块，没有渐变、阴影和噪点；靠前后叠压营造层次，可加 2.5D 轴测；复杂物体简化成基本几何形，带玩具感；文字用干净的无衬线或几何粗体。",
+          "level": "advice",
+          "source_ref": {
+            "file": "references/renderings/flat-vector.md",
+            "lines": [
+              5,
+              43
+            ]
+          }
+        },
+        {
+          "id": "d07",
+          "code": "D07",
+          "title": "手绘：带抖动的有机线条和纸纹",
+          "summary": "线条略歪、粗细随手劲变化，连接线是波浪形；有纸纹和笔触；只有淡淡的手绘阴影或排线；元素是涂鸦、手写标签、星星箭头；文字是手写体，基线起伏。",
+          "level": "advice",
+          "source_ref": {
+            "file": "references/renderings/hand-drawn.md",
+            "lines": [
+              5,
+              41
+            ]
+          }
+        },
+        {
+          "id": "d08",
+          "code": "D08",
+          "title": "绘画感：水彩晕染，没有硬轮廓",
+          "summary": "边缘由颜色过渡定义，没有硬描边；可见水彩湿画晕染和飞溅；靠颜色渐褪制造空气感；元素是水彩底色、植物和有机形；文字是优雅的笔写体，融进画面。",
+          "level": "advice",
+          "source_ref": {
+            "file": "references/renderings/painterly.md",
+            "lines": [
+              5,
+              41
+            ]
+          }
+        },
+        {
+          "id": "d09",
+          "code": "D09",
+          "title": "数码精致：边缘锐利，像专业界面插画",
+          "summary": "边缘干净精确、粗细一致；表面光滑，允许柔和的渐变、毛玻璃和方向一致的投影；有卡片式分层和轻微立体感；元素是精致图标、图表、标签、进度条；文字是系统无衬线体。",
+          "level": "advice",
+          "source_ref": {
+            "file": "references/renderings/digital.md",
+            "lines": [
+              5,
+              43
+            ]
+          }
+        },
+        {
+          "id": "d10",
+          "code": "D10",
+          "title": "像素：对齐像素网格的 8 位复古",
+          "summary": "没有抗锯齿，斜边是阶梯状，一两像素描边；用抖动做渐变，每场景只用 16 到 32 色；只有平面像素层和视差分层；元素是像素精灵、对话气泡、分段进度条；文字是像素位图体，标题全大写。",
+          "level": "advice",
+          "source_ref": {
+            "file": "references/renderings/pixel.md",
+            "lines": [
+              5,
+              43
+            ]
+          }
+        },
+        {
+          "id": "d11",
+          "code": "D11",
+          "title": "粉笔：黑板上的手写板书",
+          "summary": "笔触有轻重变化，带粉笔颗粒，略微歪斜；有粉笔灰、擦痕和旧黑板面；没有阴影和透视；元素是粉笔涂鸦、公式、火柴人、勾叉圈框，可加木框；文字是手写粉笔字，用白色或亮色强调。",
+          "level": "advice",
+          "source_ref": {
+            "file": "references/renderings/chalk.md",
+            "lines": [
+              5,
+              44
+            ]
+          }
+        },
+        {
+          "id": "d12",
+          "code": "D12",
+          "title": "丝网印刷：限色海报加印刷质感",
+          "summary": "色块之间边界利落，没有描边，剪影大胆；有半调网点、套印错位和纸纹；用叠压分层制造纵深，没有渐变；元素是象征性剪影和几何框架，负形也是画面；文字是粗窄无衬线或手绘体，作为构图的一部分而不是贴上去的。",
+          "level": "advice",
+          "source_ref": {
+            "file": "references/renderings/screen-print.md",
+            "lines": [
+              5,
+              45
+            ]
+          }
+        },
+        {
+          "id": "d13",
+          "code": "D13",
+          "title": "文字密度四档与留区比例",
+          "summary": "无字：画面全给视觉；仅标题（默认）：留出上方或下方 15%；标题加副标题：留 25%，副标题可含系列名、作者、日期；文字丰富：留 40%，加 2 到 4 个关键词标签，每个一到两个词。",
+          "level": "advice",
+          "source_ref": {
+            "file": "references/dimensions/text.md",
+            "lines": [
+              8,
+              97
+            ]
+          }
+        },
+        {
+          "id": "d14",
+          "code": "D14",
+          "title": "情绪三档：对比、饱和度与分量",
+          "summary": "克制：低对比、低饱和（30–50%）、两三种颜色，适合思想领导力、企业、学术、奢侈品牌；平衡（默认）：中等；强烈：高对比、高饱和（70–100%）、四种以上颜色，适合发布、促销、活动、游戏。",
+          "level": "advice",
+          "source_ref": {
+            "file": "references/dimensions/mood.md",
+            "lines": [
+              8,
+              89
+            ]
+          }
+        },
+        {
+          "id": "d15",
+          "code": "D15",
+          "title": "情绪怎么改配色和渲染",
+          "summary": "情绪在配色基础上调整：克制档整体调淡，强烈档加大对比；暖色系更浓、冷色系更锐、暗色系更亮、怀旧色更褪或更跳、双色调更柔或更硬。渲染也随之变：扁平矢量改线宽，手绘改笔压，绘画感改颜料浓度，数码改阴影，像素改颜色数，粉笔改粉量，丝网印刷改用色数与网点密度。",
+          "level": "advice",
+          "source_ref": {
+            "file": "references/dimensions/mood.md",
+            "lines": [
+              90,
+              117
+            ]
+          }
+        },
+        {
+          "id": "d16",
+          "code": "D16",
+          "title": "情绪的量化调整",
+          "summary": "在基础配色上，克制档把对比和饱和度各降 20–30%，线条和填充变轻；强烈档各加 20–30%，线条和填充变重；平衡档保持原样。",
+          "level": "advice",
+          "source_ref": {
+            "file": "references/base-prompt.md",
+            "lines": [
+              97,
+              106
+            ]
+          }
+        },
+        {
+          "id": "d17",
+          "code": "D17",
+          "title": "字体四种：按内容挑",
+          "summary": "个人、生活方式、温暖友好用手写体；技术、专业、极简、数据用干净无衬线（默认）；编辑、学术、奢侈、文学用衬线；公告、娱乐、促销、活动用醒目展示体。",
+          "level": "advice",
+          "source_ref": {
+            "file": "references/auto-selection.md",
+            "lines": [
+              65,
+              75
+            ]
+          }
+        },
+        {
+          "id": "d18",
+          "code": "D18",
+          "title": "字体的形态与提示词写法",
+          "summary": "干净体是几何无衬线、笔画均匀、没有装饰；手写体是手写或笔刷、笔画有变化；衬线体是经典衬线、结构讲究；展示体是粗重的装饰性字体。每种都有一句可直接写进提示词的描述。",
+          "level": "advice",
+          "source_ref": {
+            "file": "references/dimensions/font.md",
+            "lines": [
+              8,
+              114
+            ]
+          }
+        },
+        {
+          "id": "d19",
+          "code": "D19",
+          "title": "字体的类型兼容与配色搭配",
+          "summary": "默认是干净体，和多数渲染都合；字体与类型有兼容表（干净体不配场景式，展示体不配极简式）；暖色系配衬线更暖，冷色系配干净体最合适，双色调不建议手写体。",
+          "level": "advice",
+          "source_ref": {
+            "file": "references/dimensions/font.md",
+            "lines": [
+              115,
+              141
+            ]
+          }
+        },
+        {
+          "id": "d20",
+          "code": "D20",
+          "title": "兼容表：五张矩阵怎么读",
+          "summary": "配色与渲染、类型与渲染、类型与文字、类型与情绪、字体与渲染五张表：双勾是强烈推荐，单勾是兼容，叉是不推荐；全部三十三处叉号组合，在本组「不推荐的组合」三条规则里逐张列全。",
+          "level": "advice",
+          "source_ref": {
+            "file": "references/compatibility.md",
+            "lines": [
+              3,
+              61
+            ]
+          }
+        },
+        {
+          "id": "d21",
+          "code": "D21",
+          "title": "配色与渲染不推荐的组合（14 处）",
+          "summary": "雅致不配像素、粉笔；冷调不配绘画感；大地色不配像素、粉笔；粉彩不配像素、粉笔、丝网印刷；黑白不配绘画感；怀旧色不配粉笔；双色调不配手绘、绘画感、像素、粉笔。暖色、暗调、高饱和和七种渲染都兼容（表里没有马卡龙这一套）。",
+          "level": "advice",
+          "source_ref": {
+            "file": "references/compatibility.md",
+            "lines": [
+              5,
+              19
+            ]
+          }
+        },
+        {
+          "id": "d22",
+          "code": "D22",
+          "title": "类型不推荐的组合（11 处）",
+          "summary": "类型与渲染：概念式不配绘画感，隐喻式不配像素，场景式不配扁平矢量、粉笔，极简式不配像素、粉笔。类型与文字：文字式不配无字，隐喻式、场景式、极简式不配文字丰富。类型与情绪：极简式不配强烈。",
+          "level": "advice",
+          "source_ref": {
+            "file": "references/compatibility.md",
+            "lines": [
+              20,
+              52
+            ]
+          }
+        },
+        {
+          "id": "d23",
+          "code": "D23",
+          "title": "字体与渲染不推荐的组合（8 处）",
+          "summary": "干净体不配手绘、绘画感、粉笔；手写体不配像素、丝网印刷；衬线体不配手绘、像素、粉笔；展示体和七种渲染都兼容。",
+          "level": "advice",
+          "source_ref": {
+            "file": "references/compatibility.md",
+            "lines": [
+              53,
+              61
+            ]
+          }
+        },
+        {
+          "id": "d24",
+          "code": "D24",
+          "title": "风格简写会展开成配色加渲染",
+          "summary": "--style 加名字等于同时指定配色和渲染；显式写的 --palette 或 --rendering 总能覆盖简写里的对应项。",
+          "level": "advice",
+          "source_ref": {
+            "file": "references/style-presets.md",
+            "lines": [
+              1,
+              35
+            ]
+          }
+        },
+        {
+          "id": "d25",
+          "code": "D25",
+          "title": "文字密度按内容信号自动选",
+          "summary": "纯视觉、摄影、抽象艺术用无字；普通文章和博客用仅标题（默认）；系列、教程、带背景的技术内容用标题加副标题；公告、要点多的信息图用文字丰富。",
+          "level": "advice",
+          "source_ref": {
+            "file": "references/auto-selection.md",
+            "lines": [
+              44,
+              54
+            ]
+          }
+        },
+        {
+          "id": "d26",
+          "code": "D26",
+          "title": "情绪按内容信号自动选",
+          "summary": "专业、企业、学术、奢侈品牌用克制；一般、教育、博客、文档用平衡（默认）；发布、活动、促销、游戏、娱乐用强烈。",
+          "level": "advice",
+          "source_ref": {
+            "file": "references/auto-selection.md",
+            "lines": [
+              55,
+              64
+            ]
+          }
+        },
+        {
+          "id": "d27",
+          "code": "D27",
+          "title": "六个维度的默认值与命令行选项",
+          "summary": "类型、配色、渲染默认自动选；文字默认仅标题；情绪默认平衡；字体默认干净体；画幅默认 16:9，另有电影宽幅 2.35:1、4:3、3:2、1:1、3:4；--no-title 是无文字的别名。原文这一节的小节标题仍写「五个维度」，但表里列了六行，确认步骤也按六问，所以本页按六个讲；偏好文件字段表里的默认画幅写的是 2.35:1，以入口文档的 16:9 为准。",
+          "level": "advice",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              54,
+              109
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "prompt",
+      "group_title": "写提示词与构图",
+      "short_title": "提示词",
+      "items": [
+        {
+          "id": "p01",
+          "code": "P01",
+          "title": "按固定模板写提示词文件",
+          "summary": "提示词文件分几段：头部登记类型、配色、渲染和参考图；内容语境写原标题、两三句摘要和 5 到 8 个关键词；视觉设计列六个维度、画幅和语言；然后依次是文字元素、情绪用法、字体用法、构图（主视觉、版式、装饰、配色约束、渲染要点、类型与配色要点），最后按需加水印和参考图两节。",
+          "level": "required",
+          "source_ref": {
+            "file": "references/workflow/prompt-template.md",
+            "lines": [
+              1,
+              73
+            ]
+          }
+        },
+        {
+          "id": "p02",
+          "code": "P02",
+          "title": "内容驱动设计",
+          "summary": "标题和摘要决定视觉隐喻，关键词指导装饰和符号；技能管风格，内容管意义。编程配代码窗口和齿轮，人工智能配大脑、神经网络、电路，增长商业配图表和火箭，安全配锁和钥匙，沟通配对话气泡和喇叭，工具方法配扳手和清单。",
+          "level": "advice",
+          "source_ref": {
+            "file": "references/workflow/prompt-template.md",
+            "lines": [
+              75,
+              89
+            ]
+          }
+        },
+        {
+          "id": "p03",
+          "code": "P03",
+          "title": "类型构图与标题写进提示词",
+          "summary": "构图按类型构图要点写；文字级别含标题时，用用户给的或从原文提取的标题，不臆造，并使用确认过的语言。",
+          "level": "required",
+          "source_ref": {
+            "file": "references/workflow/prompt-template.md",
+            "lines": [
+              90,
+              93
+            ]
+          }
+        },
+        {
+          "id": "p04",
+          "code": "P04",
+          "title": "开了水印就加一句",
+          "summary": "偏好里开了水印，就在提示词里加一句：包含一个位于某处、可读但不抢主体的水印。",
+          "level": "advice",
+          "source_ref": {
+            "file": "references/workflow/prompt-template.md",
+            "lines": [
+              94,
+              104
+            ]
+          }
+        },
+        {
+          "id": "p05",
+          "code": "P05",
+          "title": "参考图是首要视觉输入",
+          "summary": "用户给了参考图，封面要和它像同一套视觉家族。",
+          "level": "required",
+          "source_ref": {
+            "file": "references/workflow/prompt-template.md",
+            "lines": [
+              105,
+              108
+            ]
+          }
+        },
+        {
+          "id": "p06",
+          "code": "P06",
+          "title": "头部登记参考图的写法",
+          "summary": "参考图存进了参考目录，头部必须登记：每张图有顺序编号、相对提示词文件的路径和用法（直接引用、提取风格、提取配色）；只口头提取了风格就整段省略；写之前先用文件存在性检查核对路径，登记了却不存在的文件会让出图失败。",
+          "level": "required",
+          "source_ref": {
+            "file": "references/workflow/prompt-template.md",
+            "lines": [
+              109,
+              138
+            ]
+          }
+        },
+        {
+          "id": "p07",
+          "code": "P07",
+          "title": "只传参考图不够，正文必须详写",
+          "summary": "无论是否支持参考图参数，提示词正文都要加一段详细的必含说明：生成的封面必须在视觉上参照这些图。逐张写必含元素（品牌元素、标志性纹样、精确色值、字体处理、版式元素）和人物（外貌加风格化规则），每个元素单独一条并标明必须包含，再写一段整合方式说明各元素在画面里的确切位置。",
+          "level": "required",
+          "do_dont": {
+            "dont": "只把参考图传给模型就完事",
+            "do": "正文逐条写必含元素，再加整合方式"
+          },
+          "source_ref": {
+            "file": "references/workflow/prompt-template.md",
+            "lines": [
+              139,
+              180
+            ]
+          }
+        },
+        {
+          "id": "p08",
+          "code": "P08",
+          "title": "口头提取的风格用同样格式写",
+          "summary": "没有存文件的参考图，头部不登记，把提取到的具体元素用同样的必含格式直接追加到正文。",
+          "level": "required",
+          "source_ref": {
+            "file": "references/workflow/prompt-template.md",
+            "lines": [
+              182,
+              197
+            ]
+          }
+        },
+        {
+          "id": "p09",
+          "code": "P09",
+          "title": "构图四原则",
+          "summary": "留白 40–60%；主视觉居中或偏左；人物用简化剪影，不画写实真人；标题用原文。",
+          "level": "advice",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              192,
+              198
+            ]
+          }
+        },
+        {
+          "id": "p10",
+          "code": "P10",
+          "title": "基础提示词的规格与核心原则",
+          "summary": "基础提示词要求产出封面图或头图，画幅按提示词指定；核心原则是充足留白、突出核心信息、不堆砌，人物用简化剪影，用图标表达概念。",
+          "level": "advice",
+          "source_ref": {
+            "file": "references/base-prompt.md",
+            "lines": [
+              3,
+              15
+            ]
+          }
+        },
+        {
+          "id": "p11",
+          "code": "P11",
+          "title": "基础提示词里的维度定义与配色分工",
+          "summary": "配色里主色给主要视觉元素，背景色给底和四周，点缀色给高光和次要元素，并沿用配色的装饰提示；渲染按线条、纹理、纵深、元素词汇四方面落实；类型、文字、情绪各维度在基础提示词里各有一句定义。",
+          "level": "advice",
+          "source_ref": {
+            "file": "references/base-prompt.md",
+            "lines": [
+              16,
+              50
+            ]
+          }
+        },
+        {
+          "id": "p12",
+          "code": "P12",
+          "title": "版式原则",
+          "summary": "留白四到六成；主视觉居中或略偏左，有标题时右侧留给标题区；一个主焦点加一到两个辅助元素；背景用纯色或轻微渐变。",
+          "level": "advice",
+          "source_ref": {
+            "file": "references/base-prompt.md",
+            "lines": [
+              59,
+              67
+            ]
+          }
+        },
+        {
+          "id": "p13",
+          "code": "P13",
+          "title": "用简单图标表达概念",
+          "summary": "概念用简单可辨认的图标表达，而不是精细插画：科技用代码窗口、齿轮、电路、云、锁；创意用灯泡、火箭、靶心、拼图、钥匙；沟通用对话气泡、聊天点、喇叭、邮件；生长用幼苗、树、箭头、图表、山；工具用扳手、铅笔、画笔、清单、时钟。图标的复杂度跟随渲染风格。",
+          "level": "advice",
+          "source_ref": {
+            "file": "references/base-prompt.md",
+            "lines": [
+              68,
+              83
+            ]
+          }
+        },
+        {
+          "id": "p14",
+          "code": "P14",
+          "title": "图标词汇表：六大主题",
+          "summary": "按主题查词汇表：科技与开发（代码窗口、齿轮、电路、二进制、接口括号、云、锁、网络节点）；创意与创新（灯泡、火箭、靶心、拼图、钥匙、放大镜、图表、箭头）；沟通协作（对话气泡、聊天点、握手、团队、邮件、喇叭、网络）；自然生长（幼苗、树、叶、太阳、山、波浪、种子）；工具行动（扳手、铅笔、画笔、剪刀、时钟、日历、清单）；抽象概念（无限、阴阳、螺旋、叠层、桥、门、镜子）。",
+          "level": "advice",
+          "source_ref": {
+            "file": "references/visual-elements.md",
+            "lines": [
+              3,
+              78
+            ]
+          }
+        },
+        {
+          "id": "p15",
+          "code": "P15",
+          "title": "元素组合成隐喻，并按渲染风格处理",
+          "summary": "灯泡加齿轮是创新工程，植物加代码是有机技术生长，火箭加靶心是精准加速，钥匙加锁是安全方案，桥加人是团队连接，放大镜加数据是分析洞察；同一个元素在不同渲染下画法不同：扁平矢量是几何形，手绘是涂鸦感，绘画感是软边笔触，数码是精致带渐变，像素是对齐网格，粉笔是带粉尘的板书感。",
+          "level": "advice",
+          "source_ref": {
+            "file": "references/visual-elements.md",
+            "lines": [
+              79,
+              102
+            ]
+          }
+        },
+        {
+          "id": "p16",
+          "code": "P16",
+          "title": "文字语言跟随内容",
+          "summary": "画面上任何文字都用内容本身的语言，标点风格也跟随内容语言。",
+          "level": "advice",
+          "source_ref": {
+            "file": "references/base-prompt.md",
+            "lines": [
+              107,
+              111
+            ]
+          }
+        },
+        {
+          "id": "p17",
+          "code": "P17",
+          "title": "参考图与指定维度冲突时",
+          "summary": "参考图提供时提取它的渲染手法、线条质感、纹理、构图、留白和情绪；与指定维度冲突时，结构上的选择以维度为准，参考图只影响装饰细节（另一份参考图说明写的是「参考图压过偏好的配色、渲染」，那里说的是偏好里的默认值；这里说的是已经指定的维度）。",
+          "level": "advice",
+          "source_ref": {
+            "file": "references/base-prompt.md",
+            "lines": [
+              112,
+              125
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "deliver",
+      "group_title": "出图与交付",
+      "short_title": "出图交付",
+      "items": [
+        {
+          "id": "g01",
+          "code": "G01",
+          "title": "重出前先备份",
+          "summary": "重新生成前先备份现有的封面图。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              155,
+              157
+            ]
+          }
+        },
+        {
+          "id": "g02",
+          "code": "G02",
+          "title": "处理头部登记的参考图",
+          "summary": "出图前读提示词头部登记的参考图：直接引用的传参考图参数（后端支持时）；提取风格或配色的，把特征追加进提示词。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              160,
+              160
+            ]
+          }
+        },
+        {
+          "id": "g03",
+          "code": "G03",
+          "title": "带着提示词文件、产出路径和画幅出图",
+          "summary": "用提示词文件、输出路径和宽高比调用后端；Codex 命令行分支按那份后端说明调用。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              161,
+              161
+            ]
+          }
+        },
+        {
+          "id": "g04",
+          "code": "G04",
+          "title": "完成报告的固定格式",
+          "summary": "报告先写「封面已生成」，然后逐行列出主题、类型配色渲染、文字情绪字体画幅、标题、语言与水印、参考图数量或提取的风格、产出位置，最后列出产出的文件。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              164,
+              182
+            ]
+          }
+        },
+        {
+          "id": "g05",
+          "code": "G05",
+          "title": "重做与改维度的顺序",
+          "summary": "重做：备份，先改提示词文件，再重新生成；改某个维度：备份，先确认新值，再改提示词，再重新生成。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              183,
+              188
+            ]
+          }
+        },
+        {
+          "id": "g06",
+          "code": "G06",
+          "title": "后期只许裁剪、缩放、压缩和转格式",
+          "summary": "出图后的处理只限不改变文字和构图的裁剪、缩放、压缩或格式转换；错字或弱标题要靠新提示词重出，并用新的产出路径保留有瑕疵的候选做对比。",
+          "level": "required",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              190,
+              190
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "presets": {
+    "kind": "theme_swatches",
+    "tab_label": "配色与风格",
+    "intro": "内置 11 套配色（色值取自技能自己的配色文件）和 26 个风格简写（一个参数同时定配色和渲染）。点选任意一项可复制对应的触发指令。",
+    "standalone_threshold": 12,
+    "filter_groups": [
+      "配色",
+      "风格简写"
+    ],
+    "items": [
+      {
+        "id": "palette-warm",
+        "name": "暖色亲和（warm）",
+        "group": "配色",
+        "summary": "友好亲和。装饰：阳光暖光、圆润曲线。适合个人故事、生活方式、教育",
+        "tags": [
+          "--palette warm",
+          "暖橙",
+          "圆润"
+        ],
+        "swatches": [
+          "#ED8936",
+          "#F6AD55",
+          "#C05621",
+          "#FFFAF0",
+          "#744210",
+          "#E53E3E"
+        ],
+        "prompt_tpl": "请用 baoyu-cover-image 的「--palette warm」帮我给这篇文章做一张封面。",
+        "source_ref": {
+          "file": "references/palettes/warm.md",
+          "lines": [
+            1,
+            31
+          ]
+        }
+      },
+      {
+        "id": "palette-elegant",
+        "name": "雅致高级（elegant）",
+        "group": "配色",
+        "summary": "精致克制。装饰：细腻纹样、柔和渐变。适合商务、奢侈品牌",
+        "tags": [
+          "--palette elegant",
+          "暖奶油",
+          "商务"
+        ],
+        "swatches": [
+          "#E8A598",
+          "#5B8A8A",
+          "#D4A5A5",
+          "#F5F0E6",
+          "#C9A962",
+          "#B87333"
+        ],
+        "prompt_tpl": "请用 baoyu-cover-image 的「--palette elegant」帮我给这篇文章做一张封面。",
+        "case_id": "example",
+        "source_ref": {
+          "file": "references/palettes/elegant.md",
+          "lines": [
+            1,
+            31
+          ]
+        }
+      },
+      {
+        "id": "palette-cool",
+        "name": "冷调技术（cool）",
+        "group": "配色",
+        "summary": "技术精确。装饰：网格线、对齐辅助线、尺寸标注。适合架构、技术文档",
+        "tags": [
+          "--palette cool",
+          "蓝色",
+          "网格"
+        ],
+        "swatches": [
+          "#2563EB",
+          "#1E3A5F",
+          "#06B6D4",
+          "#F8F9FA",
+          "#F59E0B",
+          "#BFDBFE"
+        ],
+        "prompt_tpl": "请用 baoyu-cover-image 的「--palette cool」帮我给这篇文章做一张封面。",
+        "source_ref": {
+          "file": "references/palettes/cool.md",
+          "lines": [
+            1,
+            31
+          ]
+        }
+      },
+      {
+        "id": "palette-dark",
+        "name": "暗调影院（dark）",
+        "group": "配色",
+        "summary": "电影感、有氛围。装饰：霓虹高光、雾气粒子、逆光剪影。适合娱乐、游戏",
+        "tags": [
+          "--palette dark",
+          "深色",
+          "霓虹"
+        ],
+        "swatches": [
+          "#8B5CF6",
+          "#06B6D4",
+          "#EC4899",
+          "#0A0A0A",
+          "#F59E0B",
+          "#FFFFFF"
+        ],
+        "prompt_tpl": "请用 baoyu-cover-image 的「--palette dark」帮我给这篇文章做一张封面。",
+        "source_ref": {
+          "file": "references/palettes/dark.md",
+          "lines": [
+            1,
+            31
+          ]
+        }
+      },
+      {
+        "id": "palette-earth",
+        "name": "自然大地（earth）",
+        "group": "配色",
+        "summary": "自然踏实。装饰：叶树山等自然形、植物插画。适合自然、环保、旅行",
+        "tags": [
+          "--palette earth",
+          "绿色",
+          "自然"
+        ],
+        "swatches": [
+          "#276749",
+          "#9AE6B4",
+          "#744210",
+          "#F5E6D3",
+          "#ED8936",
+          "#63B3ED"
+        ],
+        "prompt_tpl": "请用 baoyu-cover-image 的「--palette earth」帮我给这篇文章做一张封面。",
+        "source_ref": {
+          "file": "references/palettes/earth.md",
+          "lines": [
+            1,
+            31
+          ]
+        }
+      },
+      {
+        "id": "palette-vivid",
+        "name": "高饱和活力（vivid）",
+        "group": "配色",
+        "summary": "大胆抓眼球。装饰：斜线角度、大块色块、戏剧性光照。适合发布、促销",
+        "tags": [
+          "--palette vivid",
+          "高饱和",
+          "色块"
+        ],
+        "swatches": [
+          "#EF4444",
+          "#22C55E",
+          "#3B82F6",
+          "#EFF6FF",
+          "#FB923C",
+          "#FACC15"
+        ],
+        "prompt_tpl": "请用 baoyu-cover-image 的「--palette vivid」帮我给这篇文章做一张封面。",
+        "source_ref": {
+          "file": "references/palettes/vivid.md",
+          "lines": [
+            1,
+            31
+          ]
+        }
+      },
+      {
+        "id": "palette-pastel",
+        "name": "粉彩童趣（pastel）",
+        "group": "配色",
+        "summary": "温柔俏皮。装饰：圆润比例、星星花朵、绘本风元素。适合奇幻、儿童",
+        "tags": [
+          "--palette pastel",
+          "粉彩",
+          "绘本"
+        ],
+        "swatches": [
+          "#FFB6C1",
+          "#98D8C8",
+          "#C8A2C8",
+          "#FFFFFF",
+          "#FFFACD",
+          "#BEE3F8"
+        ],
+        "prompt_tpl": "请用 baoyu-cover-image 的「--palette pastel」帮我给这篇文章做一张封面。",
+        "source_ref": {
+          "file": "references/palettes/pastel.md",
+          "lines": [
+            1,
+            31
+          ]
+        }
+      },
+      {
+        "id": "palette-mono",
+        "name": "黑白极简（mono）",
+        "group": "配色",
+        "summary": "干净专注。装饰：大面积留白、细线、单一焦点。点缀色由内容定",
+        "tags": [
+          "--palette mono",
+          "黑白",
+          "极简"
+        ],
+        "swatches": [
+          "#000000",
+          "#1F1F1F",
+          "#374151",
+          "#FFFFFF",
+          "#FAFAFA",
+          "#9CA3AF"
+        ],
+        "prompt_tpl": "请用 baoyu-cover-image 的「--palette mono」帮我给这篇文章做一张封面。",
+        "source_ref": {
+          "file": "references/palettes/mono.md",
+          "lines": [
+            1,
+            31
+          ]
+        }
+      },
+      {
+        "id": "palette-retro",
+        "name": "复古怀旧（retro）",
+        "group": "配色",
+        "summary": "怀旧经典。装饰：半调网点、复古徽章、旧纸纹、放射线。适合历史、回顾",
+        "tags": [
+          "--palette retro",
+          "做旧",
+          "徽章"
+        ],
+        "swatches": [
+          "#E07A5F",
+          "#81B29A",
+          "#F2CC8F",
+          "#5D3A3A",
+          "#F5F0E6",
+          "#C9A227"
+        ],
+        "prompt_tpl": "请用 baoyu-cover-image 的「--palette retro」帮我给这篇文章做一张封面。",
+        "source_ref": {
+          "file": "references/palettes/retro.md",
+          "lines": [
+            1,
+            35
+          ]
+        }
+      },
+      {
+        "id": "palette-duotone",
+        "name": "双色调强对比（duotone）",
+        "group": "配色",
+        "summary": "双色高对比。装饰：大面积双色分离、半调过渡、单色剪影。适合电影海报、专辑",
+        "tags": [
+          "--palette duotone",
+          "双色",
+          "高对比"
+        ],
+        "swatches": [
+          "#E8751A",
+          "#0A6E6E",
+          "#121212",
+          "#F5E6D0",
+          "#F4A623"
+        ],
+        "prompt_tpl": "请用 baoyu-cover-image 的「--palette duotone」帮我给这篇文章做一张封面。",
+        "source_ref": {
+          "file": "references/palettes/duotone.md",
+          "lines": [
+            1,
+            44
+          ]
+        }
+      },
+      {
+        "id": "palette-macaron",
+        "name": "马卡龙色块（macaron）",
+        "group": "配色",
+        "summary": "暖奶油底上的粉彩色块。装饰：圆润色块、暖纸纹、柔和阴影。适合教程、科普",
+        "tags": [
+          "--palette macaron",
+          "粉彩色块",
+          "教程"
+        ],
+        "swatches": [
+          "#A8D8EA",
+          "#B5E5CF",
+          "#D5C6E0",
+          "#F5F0E8",
+          "#E8655A",
+          "#2D2D2D"
+        ],
+        "prompt_tpl": "请用 baoyu-cover-image 的「--palette macaron」帮我给这篇文章做一张封面。",
+        "source_ref": {
+          "file": "references/palettes/macaron.md",
+          "lines": [
+            1,
+            31
+          ]
+        }
+      },
+      {
+        "id": "style-elegant",
+        "name": "雅致手绘（elegant）",
+        "group": "风格简写",
+        "summary": "--style elegant 的简写：展开为雅致配色加手绘渲染。",
+        "tags": [
+          "--style elegant",
+          "elegant 配色",
+          "hand-drawn 渲染"
+        ],
+        "swatches": [
+          "#E8A598",
+          "#5B8A8A",
+          "#D4A5A5",
+          "#F5F0E6",
+          "#C9A962",
+          "#B87333"
+        ],
+        "prompt_tpl": "请用 baoyu-cover-image 的「--style elegant」帮我给这篇文章做一张封面。",
+        "source_ref": {
+          "file": "references/style-presets.md",
+          "lines": [
+            7,
+            7
+          ]
+        }
+      },
+      {
+        "id": "style-blueprint",
+        "name": "蓝图数码（blueprint）",
+        "group": "风格简写",
+        "summary": "--style blueprint 的简写：展开为冷调配色加数码精致渲染。",
+        "tags": [
+          "--style blueprint",
+          "cool 配色",
+          "digital 渲染"
+        ],
+        "swatches": [
+          "#2563EB",
+          "#1E3A5F",
+          "#06B6D4",
+          "#F8F9FA",
+          "#F59E0B",
+          "#BFDBFE"
+        ],
+        "prompt_tpl": "请用 baoyu-cover-image 的「--style blueprint」帮我给这篇文章做一张封面。",
+        "source_ref": {
+          "file": "references/style-presets.md",
+          "lines": [
+            8,
+            8
+          ]
+        }
+      },
+      {
+        "id": "style-chalkboard",
+        "name": "黑板报（chalkboard）",
+        "group": "风格简写",
+        "summary": "--style chalkboard 的简写：展开为暗调配色加粉笔渲染。",
+        "tags": [
+          "--style chalkboard",
+          "dark 配色",
+          "chalk 渲染"
+        ],
+        "swatches": [
+          "#8B5CF6",
+          "#06B6D4",
+          "#EC4899",
+          "#0A0A0A",
+          "#F59E0B",
+          "#FFFFFF"
+        ],
+        "prompt_tpl": "请用 baoyu-cover-image 的「--style chalkboard」帮我给这篇文章做一张封面。",
+        "source_ref": {
+          "file": "references/style-presets.md",
+          "lines": [
+            9,
+            9
+          ]
+        }
+      },
+      {
+        "id": "style-dark-atmospheric",
+        "name": "暗色氛围（dark-atmospheric）",
+        "group": "风格简写",
+        "summary": "--style dark-atmospheric 的简写：展开为暗调配色加数码精致渲染。",
+        "tags": [
+          "--style dark-atmospheric",
+          "dark 配色",
+          "digital 渲染"
+        ],
+        "swatches": [
+          "#8B5CF6",
+          "#06B6D4",
+          "#EC4899",
+          "#0A0A0A",
+          "#F59E0B",
+          "#FFFFFF"
+        ],
+        "prompt_tpl": "请用 baoyu-cover-image 的「--style dark-atmospheric」帮我给这篇文章做一张封面。",
+        "source_ref": {
+          "file": "references/style-presets.md",
+          "lines": [
+            10,
+            10
+          ]
+        }
+      },
+      {
+        "id": "style-editorial-infographic",
+        "name": "编辑信息图（editorial-infographic）",
+        "group": "风格简写",
+        "summary": "--style editorial-infographic 的简写：展开为冷调配色加数码精致渲染。",
+        "tags": [
+          "--style editorial-infographic",
+          "cool 配色",
+          "digital 渲染"
+        ],
+        "swatches": [
+          "#2563EB",
+          "#1E3A5F",
+          "#06B6D4",
+          "#F8F9FA",
+          "#F59E0B",
+          "#BFDBFE"
+        ],
+        "prompt_tpl": "请用 baoyu-cover-image 的「--style editorial-infographic」帮我给这篇文章做一张封面。",
+        "source_ref": {
+          "file": "references/style-presets.md",
+          "lines": [
+            11,
+            11
+          ]
+        }
+      },
+      {
+        "id": "style-fantasy-animation",
+        "name": "奇幻动画（fantasy-animation）",
+        "group": "风格简写",
+        "summary": "--style fantasy-animation 的简写：展开为粉彩配色加绘画感渲染。",
+        "tags": [
+          "--style fantasy-animation",
+          "pastel 配色",
+          "painterly 渲染"
+        ],
+        "swatches": [
+          "#FFB6C1",
+          "#98D8C8",
+          "#C8A2C8",
+          "#FFFFFF",
+          "#FFFACD",
+          "#BEE3F8"
+        ],
+        "prompt_tpl": "请用 baoyu-cover-image 的「--style fantasy-animation」帮我给这篇文章做一张封面。",
+        "source_ref": {
+          "file": "references/style-presets.md",
+          "lines": [
+            12,
+            12
+          ]
+        }
+      },
+      {
+        "id": "style-flat-doodle",
+        "name": "扁平涂鸦（flat-doodle）",
+        "group": "风格简写",
+        "summary": "--style flat-doodle 的简写：展开为粉彩配色加扁平矢量渲染。",
+        "tags": [
+          "--style flat-doodle",
+          "pastel 配色",
+          "flat-vector 渲染"
+        ],
+        "swatches": [
+          "#FFB6C1",
+          "#98D8C8",
+          "#C8A2C8",
+          "#FFFFFF",
+          "#FFFACD",
+          "#BEE3F8"
+        ],
+        "prompt_tpl": "请用 baoyu-cover-image 的「--style flat-doodle」帮我给这篇文章做一张封面。",
+        "source_ref": {
+          "file": "references/style-presets.md",
+          "lines": [
+            13,
+            13
+          ]
+        }
+      },
+      {
+        "id": "style-intuition-machine",
+        "name": "直觉机器（intuition-machine）",
+        "group": "风格简写",
+        "summary": "--style intuition-machine 的简写：展开为怀旧配色加数码精致渲染。",
+        "tags": [
+          "--style intuition-machine",
+          "retro 配色",
+          "digital 渲染"
+        ],
+        "swatches": [
+          "#E07A5F",
+          "#81B29A",
+          "#F2CC8F",
+          "#5D3A3A",
+          "#F5F0E6",
+          "#C9A227"
+        ],
+        "prompt_tpl": "请用 baoyu-cover-image 的「--style intuition-machine」帮我给这篇文章做一张封面。",
+        "source_ref": {
+          "file": "references/style-presets.md",
+          "lines": [
+            14,
+            14
+          ]
+        }
+      },
+      {
+        "id": "style-minimal",
+        "name": "极简（minimal）",
+        "group": "风格简写",
+        "summary": "--style minimal 的简写：展开为黑白配色加扁平矢量渲染。",
+        "tags": [
+          "--style minimal",
+          "mono 配色",
+          "flat-vector 渲染"
+        ],
+        "swatches": [
+          "#000000",
+          "#1F1F1F",
+          "#374151",
+          "#FFFFFF",
+          "#FAFAFA",
+          "#9CA3AF"
+        ],
+        "prompt_tpl": "请用 baoyu-cover-image 的「--style minimal」帮我给这篇文章做一张封面。",
+        "source_ref": {
+          "file": "references/style-presets.md",
+          "lines": [
+            15,
+            15
+          ]
+        }
+      },
+      {
+        "id": "style-nature",
+        "name": "自然手绘（nature）",
+        "group": "风格简写",
+        "summary": "--style nature 的简写：展开为自然配色加手绘渲染。",
+        "tags": [
+          "--style nature",
+          "earth 配色",
+          "hand-drawn 渲染"
+        ],
+        "swatches": [
+          "#276749",
+          "#9AE6B4",
+          "#744210",
+          "#F5E6D3",
+          "#ED8936",
+          "#63B3ED"
+        ],
+        "prompt_tpl": "请用 baoyu-cover-image 的「--style nature」帮我给这篇文章做一张封面。",
+        "source_ref": {
+          "file": "references/style-presets.md",
+          "lines": [
+            16,
+            16
+          ]
+        }
+      },
+      {
+        "id": "style-notion",
+        "name": "笔记风（notion）",
+        "group": "风格简写",
+        "summary": "--style notion 的简写：展开为黑白配色加数码精致渲染。",
+        "tags": [
+          "--style notion",
+          "mono 配色",
+          "digital 渲染"
+        ],
+        "swatches": [
+          "#000000",
+          "#1F1F1F",
+          "#374151",
+          "#FFFFFF",
+          "#FAFAFA",
+          "#9CA3AF"
+        ],
+        "prompt_tpl": "请用 baoyu-cover-image 的「--style notion」帮我给这篇文章做一张封面。",
+        "source_ref": {
+          "file": "references/style-presets.md",
+          "lines": [
+            17,
+            17
+          ]
+        }
+      },
+      {
+        "id": "style-pixel-art",
+        "name": "像素画（pixel-art）",
+        "group": "风格简写",
+        "summary": "--style pixel-art 的简写：展开为高饱和配色加像素渲染。",
+        "tags": [
+          "--style pixel-art",
+          "vivid 配色",
+          "pixel 渲染"
+        ],
+        "swatches": [
+          "#EF4444",
+          "#22C55E",
+          "#3B82F6",
+          "#EFF6FF",
+          "#FB923C",
+          "#FACC15"
+        ],
+        "prompt_tpl": "请用 baoyu-cover-image 的「--style pixel-art」帮我给这篇文章做一张封面。",
+        "source_ref": {
+          "file": "references/style-presets.md",
+          "lines": [
+            18,
+            18
+          ]
+        }
+      },
+      {
+        "id": "style-playful",
+        "name": "俏皮手绘（playful）",
+        "group": "风格简写",
+        "summary": "--style playful 的简写：展开为粉彩配色加手绘渲染。",
+        "tags": [
+          "--style playful",
+          "pastel 配色",
+          "hand-drawn 渲染"
+        ],
+        "swatches": [
+          "#FFB6C1",
+          "#98D8C8",
+          "#C8A2C8",
+          "#FFFFFF",
+          "#FFFACD",
+          "#BEE3F8"
+        ],
+        "prompt_tpl": "请用 baoyu-cover-image 的「--style playful」帮我给这篇文章做一张封面。",
+        "source_ref": {
+          "file": "references/style-presets.md",
+          "lines": [
+            19,
+            19
+          ]
+        }
+      },
+      {
+        "id": "style-retro",
+        "name": "怀旧数码（retro）",
+        "group": "风格简写",
+        "summary": "--style retro 的简写：展开为怀旧配色加数码精致渲染。",
+        "tags": [
+          "--style retro",
+          "retro 配色",
+          "digital 渲染"
+        ],
+        "swatches": [
+          "#E07A5F",
+          "#81B29A",
+          "#F2CC8F",
+          "#5D3A3A",
+          "#F5F0E6",
+          "#C9A227"
+        ],
+        "prompt_tpl": "请用 baoyu-cover-image 的「--style retro」帮我给这篇文章做一张封面。",
+        "source_ref": {
+          "file": "references/style-presets.md",
+          "lines": [
+            20,
+            20
+          ]
+        }
+      },
+      {
+        "id": "style-sketch-notes",
+        "name": "手绘笔记（sketch-notes）",
+        "group": "风格简写",
+        "summary": "--style sketch-notes 的简写：展开为暖色配色加手绘渲染。",
+        "tags": [
+          "--style sketch-notes",
+          "warm 配色",
+          "hand-drawn 渲染"
+        ],
+        "swatches": [
+          "#ED8936",
+          "#F6AD55",
+          "#C05621",
+          "#FFFAF0",
+          "#744210",
+          "#E53E3E"
+        ],
+        "prompt_tpl": "请用 baoyu-cover-image 的「--style sketch-notes」帮我给这篇文章做一张封面。",
+        "source_ref": {
+          "file": "references/style-presets.md",
+          "lines": [
+            21,
+            21
+          ]
+        }
+      },
+      {
+        "id": "style-vector-illustration",
+        "name": "矢量插画（vector-illustration）",
+        "group": "风格简写",
+        "summary": "--style vector-illustration 的简写：展开为怀旧配色加扁平矢量渲染。",
+        "tags": [
+          "--style vector-illustration",
+          "retro 配色",
+          "flat-vector 渲染"
+        ],
+        "swatches": [
+          "#E07A5F",
+          "#81B29A",
+          "#F2CC8F",
+          "#5D3A3A",
+          "#F5F0E6",
+          "#C9A227"
+        ],
+        "prompt_tpl": "请用 baoyu-cover-image 的「--style vector-illustration」帮我给这篇文章做一张封面。",
+        "source_ref": {
+          "file": "references/style-presets.md",
+          "lines": [
+            22,
+            22
+          ]
+        }
+      },
+      {
+        "id": "style-vintage",
+        "name": "古典手绘（vintage）",
+        "group": "风格简写",
+        "summary": "--style vintage 的简写：展开为怀旧配色加手绘渲染。",
+        "tags": [
+          "--style vintage",
+          "retro 配色",
+          "hand-drawn 渲染"
+        ],
+        "swatches": [
+          "#E07A5F",
+          "#81B29A",
+          "#F2CC8F",
+          "#5D3A3A",
+          "#F5F0E6",
+          "#C9A227"
+        ],
+        "prompt_tpl": "请用 baoyu-cover-image 的「--style vintage」帮我给这篇文章做一张封面。",
+        "source_ref": {
+          "file": "references/style-presets.md",
+          "lines": [
+            23,
+            23
+          ]
+        }
+      },
+      {
+        "id": "style-warm",
+        "name": "暖色手绘（warm）",
+        "group": "风格简写",
+        "summary": "--style warm 的简写：展开为暖色配色加手绘渲染。",
+        "tags": [
+          "--style warm",
+          "warm 配色",
+          "hand-drawn 渲染"
+        ],
+        "swatches": [
+          "#ED8936",
+          "#F6AD55",
+          "#C05621",
+          "#FFFAF0",
+          "#744210",
+          "#E53E3E"
+        ],
+        "prompt_tpl": "请用 baoyu-cover-image 的「--style warm」帮我给这篇文章做一张封面。",
+        "source_ref": {
+          "file": "references/style-presets.md",
+          "lines": [
+            24,
+            24
+          ]
+        }
+      },
+      {
+        "id": "style-warm-flat",
+        "name": "暖色扁平（warm-flat）",
+        "group": "风格简写",
+        "summary": "--style warm-flat 的简写：展开为暖色配色加扁平矢量渲染。",
+        "tags": [
+          "--style warm-flat",
+          "warm 配色",
+          "flat-vector 渲染"
+        ],
+        "swatches": [
+          "#ED8936",
+          "#F6AD55",
+          "#C05621",
+          "#FFFAF0",
+          "#744210",
+          "#E53E3E"
+        ],
+        "prompt_tpl": "请用 baoyu-cover-image 的「--style warm-flat」帮我给这篇文章做一张封面。",
+        "source_ref": {
+          "file": "references/style-presets.md",
+          "lines": [
+            25,
+            25
+          ]
+        }
+      },
+      {
+        "id": "style-hand-drawn-edu",
+        "name": "手绘教学（hand-drawn-edu）",
+        "group": "风格简写",
+        "summary": "--style hand-drawn-edu 的简写：展开为马卡龙配色加手绘渲染。",
+        "tags": [
+          "--style hand-drawn-edu",
+          "macaron 配色",
+          "hand-drawn 渲染"
+        ],
+        "swatches": [
+          "#A8D8EA",
+          "#B5E5CF",
+          "#D5C6E0",
+          "#F5F0E8",
+          "#E8655A",
+          "#2D2D2D"
+        ],
+        "prompt_tpl": "请用 baoyu-cover-image 的「--style hand-drawn-edu」帮我给这篇文章做一张封面。",
+        "source_ref": {
+          "file": "references/style-presets.md",
+          "lines": [
+            26,
+            26
+          ]
+        }
+      },
+      {
+        "id": "style-watercolor",
+        "name": "水彩（watercolor）",
+        "group": "风格简写",
+        "summary": "--style watercolor 的简写：展开为自然配色加绘画感渲染。",
+        "tags": [
+          "--style watercolor",
+          "earth 配色",
+          "painterly 渲染"
+        ],
+        "swatches": [
+          "#276749",
+          "#9AE6B4",
+          "#744210",
+          "#F5E6D3",
+          "#ED8936",
+          "#63B3ED"
+        ],
+        "prompt_tpl": "请用 baoyu-cover-image 的「--style watercolor」帮我给这篇文章做一张封面。",
+        "source_ref": {
+          "file": "references/style-presets.md",
+          "lines": [
+            27,
+            27
+          ]
+        }
+      },
+      {
+        "id": "style-poster-art",
+        "name": "海报艺术（poster-art）",
+        "group": "风格简写",
+        "summary": "--style poster-art 的简写：展开为怀旧配色加丝网印刷渲染。",
+        "tags": [
+          "--style poster-art",
+          "retro 配色",
+          "screen-print 渲染"
+        ],
+        "swatches": [
+          "#E07A5F",
+          "#81B29A",
+          "#F2CC8F",
+          "#5D3A3A",
+          "#F5F0E6",
+          "#C9A227"
+        ],
+        "prompt_tpl": "请用 baoyu-cover-image 的「--style poster-art」帮我给这篇文章做一张封面。",
+        "source_ref": {
+          "file": "references/style-presets.md",
+          "lines": [
+            28,
+            28
+          ]
+        }
+      },
+      {
+        "id": "style-mondo",
+        "name": "Mondo 海报（mondo）",
+        "group": "风格简写",
+        "summary": "--style mondo 的简写：展开为黑白配色加丝网印刷渲染。",
+        "tags": [
+          "--style mondo",
+          "mono 配色",
+          "screen-print 渲染"
+        ],
+        "swatches": [
+          "#000000",
+          "#1F1F1F",
+          "#374151",
+          "#FFFFFF",
+          "#FAFAFA",
+          "#9CA3AF"
+        ],
+        "prompt_tpl": "请用 baoyu-cover-image 的「--style mondo」帮我给这篇文章做一张封面。",
+        "source_ref": {
+          "file": "references/style-presets.md",
+          "lines": [
+            29,
+            29
+          ]
+        }
+      },
+      {
+        "id": "style-art-deco",
+        "name": "装饰艺术（art-deco）",
+        "group": "风格简写",
+        "summary": "--style art-deco 的简写：展开为雅致配色加丝网印刷渲染。",
+        "tags": [
+          "--style art-deco",
+          "elegant 配色",
+          "screen-print 渲染"
+        ],
+        "swatches": [
+          "#E8A598",
+          "#5B8A8A",
+          "#D4A5A5",
+          "#F5F0E6",
+          "#C9A962",
+          "#B87333"
+        ],
+        "prompt_tpl": "请用 baoyu-cover-image 的「--style art-deco」帮我给这篇文章做一张封面。",
+        "source_ref": {
+          "file": "references/style-presets.md",
+          "lines": [
+            30,
+            30
+          ]
+        }
+      },
+      {
+        "id": "style-propaganda",
+        "name": "宣传画（propaganda）",
+        "group": "风格简写",
+        "summary": "--style propaganda 的简写：展开为高饱和配色加丝网印刷渲染。",
+        "tags": [
+          "--style propaganda",
+          "vivid 配色",
+          "screen-print 渲染"
+        ],
+        "swatches": [
+          "#EF4444",
+          "#22C55E",
+          "#3B82F6",
+          "#EFF6FF",
+          "#FB923C",
+          "#FACC15"
+        ],
+        "prompt_tpl": "请用 baoyu-cover-image 的「--style propaganda」帮我给这篇文章做一张封面。",
+        "source_ref": {
+          "file": "references/style-presets.md",
+          "lines": [
+            31,
+            31
+          ]
+        }
+      },
+      {
+        "id": "style-cinematic",
+        "name": "电影感（cinematic）",
+        "group": "风格简写",
+        "summary": "--style cinematic 的简写：展开为双色调配色加丝网印刷渲染。",
+        "tags": [
+          "--style cinematic",
+          "duotone 配色",
+          "screen-print 渲染"
+        ],
+        "swatches": [
+          "#E8751A",
+          "#0A6E6E",
+          "#121212",
+          "#F5E6D0",
+          "#F4A623"
+        ],
+        "prompt_tpl": "请用 baoyu-cover-image 的「--style cinematic」帮我给这篇文章做一张封面。",
+        "source_ref": {
+          "file": "references/style-presets.md",
+          "lines": [
+            32,
+            32
+          ]
+        }
+      }
+    ]
+  },
+  "glossary": [
+    {
+      "term": "位图",
+      "plain": "由一个个像素组成的图片（如 PNG、JPEG），放大会糊；和可以用代码无损缩放的矢量图相对。"
+    },
+    {
+      "term": "维度",
+      "plain": "决定封面长什么样的六个可选项：类型、配色、渲染、文字、情绪、字体，各取一个值（入口文档的开头仍写「五个」，但它自己的表里列了六行）。"
+    },
+    {
+      "term": "类型",
+      "plain": "封面的构图套路，六选一：主角式、概念式、文字式、隐喻式、场景式、极简式。"
+    },
+    {
+      "term": "配色",
+      "plain": "一套定好的颜色：主色、背景色、点缀色，外加装饰提示和适用内容，内置 11 套。"
+    },
+    {
+      "term": "渲染",
+      "plain": "画面的画法风格，七选一：扁平矢量、手绘、绘画感、数码精致、像素、粉笔、丝网印刷。"
+    },
+    {
+      "term": "情绪",
+      "plain": "画面的情绪强度：克制、平衡、强烈三档，靠对比度、饱和度和视觉分量来调节。"
+    },
+    {
+      "term": "风格简写",
+      "plain": "用 --style 加一个名字，一次指定配色和渲染两个维度的快捷方式，共 26 个。"
+    },
+    {
+      "term": "画幅",
+      "plain": "封面的宽高比，比如 16:9、2.35:1、1:1；默认 16:9。"
+    },
+    {
+      "term": "图像后端",
+      "plain": "真正把提示词变成图片的那个工具：运行时自带的生图工具，或另装的出图技能。"
+    },
+    {
+      "term": "偏好文件",
+      "plain": "记着你常用设置的配置文件（文件名 EXTEND.md，放在项目目录或用户目录下的 .baoyu-skills 文件夹里，或用户配置目录里）：水印、默认画幅、输出目录等，第一次使用时引导生成。"
+    },
+    {
+      "term": "提示词文件",
+      "plain": "把每张图的最终提示词存成的文件，是复现记录，换后端时不用重写。"
+    },
+    {
+      "term": "参考图",
+      "plain": "你给的样子图，封面要和它像同一套视觉风格；有文件就传给模型，没文件就口头提取风格。"
+    },
+    {
+      "term": "兼容表",
+      "plain": "维度之间搭不搭的对照表：双勾强烈推荐，单勾兼容，叉不推荐。"
+    },
+    {
+      "term": "提示词头部",
+      "plain": "提示词文件最上面、用三道横线包住的那段登记信息，写类型、配色、渲染和参考图。"
+    },
+    {
+      "term": "视觉隐喻",
+      "plain": "用具体画面表达抽象概念，比如用一排一模一样的窗口表达「都长一个样」。"
+    }
+  ],
+  "env_toggles": [],
+  "disclosure": {
+    "live_case_status": "optional_attached",
+    "simulated_capabilities": [],
+    "omitted_interactive_demos": [
+      {
+        "item": "环境里一个位图后端都没有的分支（告知用户并询问如何继续）",
+        "where_documented": "规则册「硬底线」的「只出位图」与「出图后端」的「自动选择」"
+      },
+      {
+        "item": "重做与改某个维度后再出图",
+        "where_documented": "规则册「出图与交付」"
+      },
+      {
+        "item": "首次设置的八道问题与修改偏好的三种方式",
+        "where_documented": "规则册「偏好文件」"
+      },
+      {
+        "item": "Codex 命令行分支的调用细节",
+        "where_documented": "规则册「出图后端」"
+      },
+      {
+        "item": "出图后端是必需依赖而不是可选项，所以画布上没有开关",
+        "where_documented": "首屏上手档的「需外部服务 · 图像后端」与规则册「出图后端」"
+      },
+      {
+        "item": "七种渲染与六种类型没有真实样图，未进图鉴，逐条收在规则册",
+        "where_documented": "规则册「维度选择」"
+      },
+      {
+        "item": "基础提示词文件（技能目录里的孤立文件：没有任何文档链接到它，入口文档也没说何时读取；本页据它收录了 3 条红线和 7 条建议）",
+        "where_documented": "规则册「硬底线」「提示词」「维度选择」"
+      }
+    ],
+    "imported_from": {
+      "source": "design",
+      "skill_id": "jimliu-baoyu-skills-baoyu-cover-image",
+      "group": "print",
+      "note": "本页原文条由目标技能目录的 SKILL.md 渲染而来（用于展示而非行级溯源）；design 的 skills.sh 缓存（抓取于 2026-12-08）未用于原文条。flow/catalog 依据目标目录的文件整理。"
+    }
+  },
+  "audit": {
+    "files": [
+      {
+        "path": "references/auto-selection.md",
+        "role": "reference",
+        "bytes": 2837,
+        "tokens": 710,
+        "line_count": 75
+      },
+      {
+        "path": "references/base-prompt.md",
+        "role": "reference",
+        "bytes": 5452,
+        "tokens": 1362,
+        "line_count": 125
+      },
+      {
+        "path": "references/codex-imagegen.md",
+        "role": "reference",
+        "bytes": 3715,
+        "tokens": 927,
+        "line_count": 66
+      },
+      {
+        "path": "references/compatibility.md",
+        "role": "reference",
+        "bytes": 2421,
+        "tokens": 475,
+        "line_count": 61
+      },
+      {
+        "path": "references/config/first-time-setup.md",
+        "role": "reference",
+        "bytes": 5170,
+        "tokens": 1289,
+        "line_count": 171
+      },
+      {
+        "path": "references/config/preferences-schema.md",
+        "role": "reference",
+        "bytes": 6776,
+        "tokens": 1693,
+        "line_count": 207
+      },
+      {
+        "path": "references/config/watermark-guide.md",
+        "role": "reference",
+        "bytes": 1734,
+        "tokens": 434,
+        "line_count": 56
+      },
+      {
+        "path": "references/dimensions/font.md",
+        "role": "reference",
+        "bytes": 3956,
+        "tokens": 972,
+        "line_count": 141
+      },
+      {
+        "path": "references/dimensions/mood.md",
+        "role": "reference",
+        "bytes": 3709,
+        "tokens": 928,
+        "line_count": 117
+      },
+      {
+        "path": "references/dimensions/text.md",
+        "role": "reference",
+        "bytes": 2202,
+        "tokens": 548,
+        "line_count": 97
+      },
+      {
+        "path": "references/palettes/cool.md",
+        "role": "reference",
+        "bytes": 743,
+        "tokens": 186,
+        "line_count": 31
+      },
+      {
+        "path": "references/palettes/dark.md",
+        "role": "reference",
+        "bytes": 753,
+        "tokens": 189,
+        "line_count": 31
+      },
+      {
+        "path": "references/palettes/duotone.md",
+        "role": "reference",
+        "bytes": 1407,
+        "tokens": 352,
+        "line_count": 44
+      },
+      {
+        "path": "references/palettes/earth.md",
+        "role": "reference",
+        "bytes": 734,
+        "tokens": 184,
+        "line_count": 31
+      },
+      {
+        "path": "references/palettes/elegant.md",
+        "role": "reference",
+        "bytes": 729,
+        "tokens": 183,
+        "line_count": 31
+      },
+      {
+        "path": "references/palettes/macaron.md",
+        "role": "reference",
+        "bytes": 769,
+        "tokens": 193,
+        "line_count": 31
+      },
+      {
+        "path": "references/palettes/mono.md",
+        "role": "reference",
+        "bytes": 716,
+        "tokens": 179,
+        "line_count": 31
+      },
+      {
+        "path": "references/palettes/pastel.md",
+        "role": "reference",
+        "bytes": 715,
+        "tokens": 179,
+        "line_count": 31
+      },
+      {
+        "path": "references/palettes/retro.md",
+        "role": "reference",
+        "bytes": 933,
+        "tokens": 234,
+        "line_count": 35
+      },
+      {
+        "path": "references/palettes/vivid.md",
+        "role": "reference",
+        "bytes": 751,
+        "tokens": 188,
+        "line_count": 31
+      },
+      {
+        "path": "references/palettes/warm.md",
+        "role": "reference",
+        "bytes": 721,
+        "tokens": 181,
+        "line_count": 31
+      },
+      {
+        "path": "references/renderings/chalk.md",
+        "role": "reference",
+        "bytes": 1086,
+        "tokens": 272,
+        "line_count": 44
+      },
+      {
+        "path": "references/renderings/digital.md",
+        "role": "reference",
+        "bytes": 1080,
+        "tokens": 270,
+        "line_count": 43
+      },
+      {
+        "path": "references/renderings/flat-vector.md",
+        "role": "reference",
+        "bytes": 1241,
+        "tokens": 309,
+        "line_count": 43
+      },
+      {
+        "path": "references/renderings/hand-drawn.md",
+        "role": "reference",
+        "bytes": 1036,
+        "tokens": 259,
+        "line_count": 41
+      },
+      {
+        "path": "references/renderings/painterly.md",
+        "role": "reference",
+        "bytes": 1045,
+        "tokens": 262,
+        "line_count": 41
+      },
+      {
+        "path": "references/renderings/pixel.md",
+        "role": "reference",
+        "bytes": 961,
+        "tokens": 241,
+        "line_count": 43
+      },
+      {
+        "path": "references/renderings/screen-print.md",
+        "role": "reference",
+        "bytes": 1502,
+        "tokens": 375,
+        "line_count": 45
+      },
+      {
+        "path": "references/style-presets.md",
+        "role": "reference",
+        "bytes": 1415,
+        "tokens": 354,
+        "line_count": 35
+      },
+      {
+        "path": "references/types.md",
+        "role": "reference",
+        "bytes": 1376,
+        "tokens": 344,
+        "line_count": 24
+      },
+      {
+        "path": "references/visual-elements.md",
+        "role": "reference",
+        "bytes": 3274,
+        "tokens": 818,
+        "line_count": 102
+      },
+      {
+        "path": "references/workflow/confirm-options.md",
+        "role": "reference",
+        "bytes": 5101,
+        "tokens": 1271,
+        "line_count": 147
+      },
+      {
+        "path": "references/workflow/prompt-template.md",
+        "role": "reference",
+        "bytes": 8421,
+        "tokens": 2096,
+        "line_count": 197
+      },
+      {
+        "path": "references/workflow/reference-images.md",
+        "role": "reference",
+        "bytes": 4719,
+        "tokens": 1175,
+        "line_count": 107
+      },
+      {
+        "path": "SKILL.md",
+        "role": "entry",
+        "bytes": 12743,
+        "tokens": 3154,
+        "line_count": 205
+      }
+    ]
+  },
+  "related": [
+    {
+      "id": "jimliu/baoyu-skills",
+      "name": "baoyu-skills 上游仓库",
+      "note": "本技能收录于宝玉的 baoyu-skills 技能合集仓库，这里是它的上游源仓库。",
+      "href": "https://github.com/JimLiu/baoyu-skills"
+    },
+    {
+      "id": "baoyu-image-gen",
+      "name": "baoyu-image-gen",
+      "note": "同属 baoyu-skills 的出图技能，是本技能的非原生出图后端之一；Codex 命令行分支优先经它中转。"
+    }
+  ],
+  "forks": [],
+  "design_guide": {
+    "lead": "把「做张封面」拆成六个可选项，再按固定模板写成可复现的 prompt",
+    "how_it_works": [
+      "Step 0 先读 EXTEND.md 偏好（项目 → XDG → 用户目录），没有就先做首次设置，这一步是阻塞项；偏好里有语言、水印、默认画幅、偏好后端等字段。",
+      "Step 1 分析文章：保存原文与参考图，提炼主题、语气、关键词与视觉隐喻，判定标题语言，并按偏好决定输出目录（默认 cover-image/{topic-slug}/）。",
+      "Step 2 是硬性确认门：用 AskUserQuestion 一次问最多 4 个问题（类型、配色、渲染、字体+设置），每题推荐项在前并附理由；用户可用 --quick 跳过，走 auto-selection.md 的信号表自动选型。",
+      "Step 3 按 references/workflow/prompt-template.md 写 prompts/cover.md：YAML frontmatter（type/palette/rendering/references）+ Content Context、Visual Design、Text Elements、Mood、Font、Composition 各段；有参考图时必须在正文里用 MUST/REQUIRED 逐条写明要复现的元素。",
+      "Step 4 按优先级解析栅格后端（当前请求指定 → EXTEND.md 偏好 → 运行时原生 image_gen/GenerateImage → 唯一已装的非原生后端 → 都没有就问用户），先把最终 prompt 落盘再调用；失败自动重试一次，Step 5 输出固定格式的完成报告。"
+    ],
+    "deps": "依赖：栅格图像后端（运行时原生 image_gen / GenerateImage，或 baoyu-image-gen / codex-imagegen）；EXTEND.md 偏好文件；参考图可选；Codex 分支还需 codex CLI 登录",
+    "when_to_use": [
+      "公众号 / 博客文章需要封面",
+      "想让封面有编辑感而不是大字报"
+    ],
+    "not_for": [
+      "需要用 SVG / HTML / canvas 代码画出来的矢量封面或站内图标——SKILL.md 明确禁止用代码渲染替代栅格出图",
+      " logo、图标系统或已有矢量素材的延伸改写（应改用对应的矢量 / logo 技能）"
+    ],
+    "quotes": [
+      "Raster only: never substitute SVG, HTML/CSS, canvas, or other code-based rendering for a raster image, even for diagram-like content.",
+      "Do not start Step 3 or Step 4 until the user confirms the dimensions / aspect / language / backend choices."
+    ]
+  },
+  "doc": {
+    "title": "baoyu-cover-image",
+    "description": "Generates article cover images with 5 dimensions (type, palette, rendering, text, mood) combining 11 color palettes and 7 rendering styles. Supports cinematic (2.35:1), widescreen (16:9), and square (1:1) aspects. Use when user asks to \"generate cover image\", \"create article cover\", or \"make cover\".",
+    "fetched_at": "",
+    "html": "<h1>Cover Image Generator</h1>\n<h2>User Input Tools</h2>\n<p>When this skill prompts the user, follow this tool-selection rule (priority order):</p>\n<ol>\n<li><strong>Prefer built-in user-input tools</strong> exposed by the current agent runtime — e.g., <code>AskUserQuestion</code>, <code>request_user_input</code>, <code>clarify</code>, <code>ask_user</code>, or any equivalent.</li>\n<li><strong>Fallback</strong>: if no such tool exists, emit a numbered plain-text message and ask the user to reply with the chosen number/answer for each question.</li>\n<li><strong>Batching</strong>: if the tool supports multiple questions per call, combine all applicable questions into a single call; if only single-question, ask them one at a time in priority order.</li>\n</ol>\n<p>Concrete <code>AskUserQuestion</code> references below are examples — substitute the local equivalent in other runtimes.</p>\n<h2>Image Generation Tools</h2>\n<p>Resolve the image backend in this order:</p>\n<ol>\n<li><strong>User names a backend</strong> in the current message → use it.</li>\n<li><strong><code>preferred_image_backend</code></strong> in <code>EXTEND.md</code> names a backend available now → use it. <code>ask</code> means ask every run.</li>\n<li><strong>Auto-select</strong> (preference <code>auto</code>, unset, or the pinned backend is unavailable), first match wins:\n<ul>\n<li><strong>Codex <code>imagegen</code></strong> skill is in your available skills → you are in Codex and MUST use it: <code>Skill</code> with <code>skill: &quot;imagegen&quot;</code>, passing the prompt file&#39;s content plus output path and aspect ratio. It outranks non-native skills such as <code>baoyu-image-gen</code>.</li>\n<li><strong>Codex via <code>codex exec</code> (<code>codex-imagegen</code>)</strong>: no native <code>imagegen</code>, but the <code>codex</code> CLI is on <code>PATH</code> with an active <code>codex login</code> → <code>baoyu-image-gen --provider codex-cli</code> (preferred), or the bundled wrapper if baoyu-image-gen is unavailable. Load references/codex-imagegen.md (references/codex-imagegen.md) only for this branch.</li>\n<li><strong>Cursor <code>GenerateImage</code></strong> → use it (outranks non-native skills). It has no aspect-ratio parameter, so state the aspect ratio / dimensions in the <code>description</code> prompt; it saves to a tool-managed location, so copy the file to the expected output path (e.g., <code>outputs/.../NN-xxx.png</code>). Reference images go in <code>reference_image_paths</code>.</li>\n<li><strong>Other runtime-native image tool</strong> (e.g., Hermes <code>image_generate</code>) → use it the same way.</li>\n<li>Exactly one non-native backend installed (e.g., <code>baoyu-image-gen</code>) → use it.</li>\n<li>Several non-native backends → ask the user once, batched with other initial questions.</li>\n</ul></li>\n<li><strong>None available</strong> → tell the user and ask how to proceed.</li>\n</ol>\n<p><strong>⛔ Raster only</strong>: never substitute SVG, HTML/CSS, canvas, or other code-based rendering for a raster image, even for diagram-like content. If no raster backend resolves, go to step 4.</p>\n<p><strong>⛔ No bitmap text patching</strong>: never use ImageMagick, Pillow, Canvas, SVG, HTML/CSS, OCR scripts, or any other overlay to cover, rewrite, erase, stroke, or replace title/subtitle text inside an already generated cover image. Regenerate from a corrected prompt, switch to a lower-text or no-title variant, or ask the user which imperfect candidate to keep.</p>\n<p><strong>Prompt file (hard)</strong>: before invoking any backend, write each image&#39;s full, final prompt to its own file under <code>prompts/</code> (<code>NN-{type}-[slug].md</code>) and pass that file (or its content) to the backend. It is the reproducibility record and lets you switch backends without rewriting prompts.</p>\n<p>Change the pinned backend via <code>## Changing Preferences</code> below. Tool names above are examples; use the local equivalent in other runtimes.</p>\n<h2>Confirmation Policy</h2>\n<p>Default: <strong>confirm before generation</strong>.</p>\n<ul>\n<li>Explicit skill invocation, a file path, matched keywords/presets, <code>EXTEND.md</code> defaults, and any documented auto-selection are recommendation inputs only — none authorizes skipping confirmation.</li>\n<li>Do not start Step 3 or Step 4 until the user confirms the dimensions / aspect / language / backend choices.</li>\n<li>Skip confirmation only when the current request explicitly says so: <code>--quick</code>, &quot;直接生成&quot;, &quot;不用确认&quot;, &quot;跳过确认&quot;, &quot;按默认出图&quot;, or equivalent. <code>quick_mode: true</code> in <code>EXTEND.md</code> counts as a standing explicit opt-out — set it only when you want every run to skip Step 2.</li>\n<li>When skipped, state the assumed dimensions / aspect / language / backend in the next user-facing update before generating.</li>\n</ul>\n<h2>Options</h2>\n<table>\n<thead>\n<tr>\n<th>Option</th>\n<th>Description</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td><code>--type &lt;name&gt;</code></td>\n<td>hero, conceptual, typography, metaphor, scene, minimal</td>\n</tr>\n<tr>\n<td><code>--palette &lt;name&gt;</code></td>\n<td>warm, elegant, cool, dark, earth, vivid, pastel, mono, retro, duotone, macaron</td>\n</tr>\n<tr>\n<td><code>--rendering &lt;name&gt;</code></td>\n<td>flat-vector, hand-drawn, painterly, digital, pixel, chalk, screen-print</td>\n</tr>\n<tr>\n<td><code>--style &lt;name&gt;</code></td>\n<td>Preset shorthand (see Style Presets (references/style-presets.md))</td>\n</tr>\n<tr>\n<td><code>--text &lt;level&gt;</code></td>\n<td>none, title-only, title-subtitle, text-rich</td>\n</tr>\n<tr>\n<td><code>--mood &lt;level&gt;</code></td>\n<td>subtle, balanced, bold</td>\n</tr>\n<tr>\n<td><code>--font &lt;name&gt;</code></td>\n<td>clean, handwritten, serif, display</td>\n</tr>\n<tr>\n<td><code>--aspect &lt;ratio&gt;</code></td>\n<td>16:9 (default), 2.35:1, 4:3, 3:2, 1:1, 3:4</td>\n</tr>\n<tr>\n<td><code>--lang &lt;code&gt;</code></td>\n<td>Title language (en, zh, ja, etc.)</td>\n</tr>\n<tr>\n<td><code>--no-title</code></td>\n<td>Alias for <code>--text none</code></td>\n</tr>\n<tr>\n<td><code>--quick</code></td>\n<td>Skip confirmation (and first-time setup when no EXTEND.md), use auto-selection</td>\n</tr>\n<tr>\n<td><code>--ref &lt;files...&gt;</code></td>\n<td>Reference images for style/composition guidance</td>\n</tr>\n</tbody>\n</table>\n<h2>Five Dimensions</h2>\n<table>\n<thead>\n<tr>\n<th>Dimension</th>\n<th>Default</th>\n<th>Details</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td><strong>Type</strong></td>\n<td>auto</td>\n<td>types.md (references/types.md)</td>\n</tr>\n<tr>\n<td><strong>Palette</strong></td>\n<td>auto</td>\n<td>palettes/ (references/palettes/)</td>\n</tr>\n<tr>\n<td><strong>Rendering</strong></td>\n<td>auto</td>\n<td>renderings/ (references/renderings/)</td>\n</tr>\n<tr>\n<td><strong>Text</strong></td>\n<td>title-only</td>\n<td>dimensions/text.md (references/dimensions/text.md)</td>\n</tr>\n<tr>\n<td><strong>Mood</strong></td>\n<td>balanced</td>\n<td>dimensions/mood.md (references/dimensions/mood.md)</td>\n</tr>\n<tr>\n<td><strong>Font</strong></td>\n<td>clean</td>\n<td>dimensions/font.md (references/dimensions/font.md)</td>\n</tr>\n</tbody>\n</table>\n<p>Values are listed in Options. Auto-selection: references/auto-selection.md (references/auto-selection.md). Compatibility matrices: references/compatibility.md (references/compatibility.md). Icon vocabulary: references/visual-elements.md (references/visual-elements.md).</p>\n<h2>File Structure</h2>\n<p>Output directory per <code>default_output_dir</code> preference:</p>\n<ul>\n<li><code>same-dir</code>: <code>{article-dir}/</code></li>\n<li><code>imgs-subdir</code>: <code>{article-dir}/imgs/</code></li>\n<li><code>independent</code> (default): <code>cover-image/{topic-slug}/</code></li>\n</ul>\n<pre><code>&lt;output-dir&gt;/\n├── source-{slug}.{ext}    # Source files\n├── refs/                  # Reference images (if provided)\n│   ├── ref-01-{slug}.{ext}\n│   └── ref-01-{slug}.md   # Description file\n├── prompts/cover.md       # Generation prompt\n└── cover.png              # Output image</code></pre>\n<p><strong>Slug</strong>: 2-4 words, kebab-case. Conflict: append <code>-YYYYMMDD-HHMMSS</code></p>\n<h2>Workflow</h2>\n<pre><code>Cover Image Progress:\n- [ ] Step 0: Check preferences (EXTEND.md) ⛔ BLOCKING unless --quick\n- [ ] Step 1: Analyze content + save refs + determine output dir\n- [ ] Step 2: Confirm options (6 dimensions) ⚠️ unless --quick\n- [ ] Step 3: Create prompt\n- [ ] Step 4: Generate image\n- [ ] Step 5: Completion report</code></pre>\n<h3>Step 0: Load Preferences ⛔ BLOCKING</h3>\n<p>First match wins:</p>\n<table>\n<thead>\n<tr>\n<th>Priority</th>\n<th>Path</th>\n<th>Scope</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>1</td>\n<td><code>.baoyu-skills/baoyu-cover-image/EXTEND.md</code></td>\n<td>Project</td>\n</tr>\n<tr>\n<td>2</td>\n<td><code>${XDG_CONFIG_HOME:-$HOME/.config}/baoyu-skills/baoyu-cover-image/EXTEND.md</code></td>\n<td>XDG</td>\n</tr>\n<tr>\n<td>3</td>\n<td><code>$HOME/.baoyu-skills/baoyu-cover-image/EXTEND.md</code></td>\n<td>User home</td>\n</tr>\n</tbody>\n</table>\n<ul>\n<li><strong>Found</strong> → load, display summary.</li>\n<li><strong>Not found</strong> → ⛔ run first-time-setup (references/config/first-time-setup.md) and save, BEFORE any other step or question.</li>\n<li><strong>Not found + current request opts out of confirmation</strong> (<code>--quick</code> or equivalent wording per the Confirmation Policy (#confirmation-policy)) → skip setup and use built-in defaults: no watermark, dimensions auto-selected, <code>default_output_dir: independent</code>, language from content. Do not prompt, do not create EXTEND.md. For a run with no one to answer (cron, CI), also pass <code>--aspect</code> so Step 2 asks nothing.</li>\n</ul>\n<h3>Step 1: Analyze Content</h3>\n<ol>\n<li><strong>Save reference images</strong> (if provided) → references/workflow/reference-images.md (references/workflow/reference-images.md)</li>\n<li><strong>Save source content</strong> (if pasted, save to <code>source.md</code>)</li>\n<li><strong>Analyze content</strong>: topic, tone, keywords, visual metaphors</li>\n<li><strong>Deep analyze references</strong> ⚠️: extract specific, concrete elements (see reference-images.md)</li>\n<li><strong>Detect language</strong>: compare source, user input, EXTEND.md preference</li>\n<li><strong>Determine output directory</strong> per File Structure</li>\n</ol>\n<p><strong>People in reference images</strong> who should appear in the cover:</p>\n<ul>\n<li><strong>Model supports <code>--ref</code></strong> (default): copy image to <code>refs/</code>, pass via <code>--ref</code> at generation. No description file needed.</li>\n<li><strong>Model does NOT support <code>--ref</code></strong> (Jimeng, Seedream 3.0): create <code>refs/ref-NN-{slug}.md</code> with per-character description (hair, glasses, skin tone, clothing); embed as MUST/REQUIRED instructions in prompt text.</li>\n</ul>\n<h3>Step 2: Confirm Options ⚠️</h3>\n<p><strong>Hard gate</strong> per the Confirmation Policy (#confirmation-policy) (opt-out: <code>--quick</code> / <code>quick_mode: true</code> / equivalent wording in the current request).</p>\n<p><strong>MUST use <code>AskUserQuestion</code></strong> (interactive selection, not plain-text tables): up to 4 questions in one call (Type, Palette, Rendering, Font + Settings), each with the recommended option first plus reason. <code>--quick</code> / <code>quick_mode</code> still asks aspect ratio unless <code>--aspect</code> is given; all 6 dimensions + <code>--aspect</code> specified skips everything. Full flow: references/workflow/confirm-options.md (references/workflow/confirm-options.md).</p>\n<h3>Step 3: Create Prompt</h3>\n<p>Save to <code>prompts/cover.md</code> per references/workflow/prompt-template.md (references/workflow/prompt-template.md).</p>\n<ul>\n<li>Frontmatter <code>references</code>: only files saved to <code>refs/</code> (verify <code>test -f refs/ref-NN-{slug}.{ext}</code>); verbally extracted style → omit <code>references</code>, describe in body.</li>\n<li>Reference elements in the body MUST be detailed, prefixed with &quot;MUST&quot;/&quot;REQUIRED&quot;, with an integration approach.</li>\n</ul>\n<h3>Step 4: Generate Image</h3>\n<ol>\n<li><strong>Backup existing</strong> <code>cover.png</code> if regenerating</li>\n<li><strong>Select backend</strong> once per session via <code>## Image Generation Tools</code>.</li>\n<li><strong>Write the full final prompt</strong> to <code>prompts/01-cover-[slug].md</code> (hard requirement) BEFORE invoking the backend.</li>\n<li><strong>Process references</strong> from prompt frontmatter: <code>direct</code> → pass via <code>--ref</code> (ref-capable backend); <code>style</code>/<code>palette</code> → extract traits, append to prompt.</li>\n<li><strong>Generate</strong> with the prompt file, output path, aspect ratio. For <code>codex-imagegen</code>, see references/codex-imagegen.md (references/codex-imagegen.md).</li>\n<li>On failure: auto-retry once</li>\n</ol>\n<h3>Step 5: Completion Report</h3>\n<pre><code>Cover Generated!\n\nTopic: [topic]\nType: [type] | Palette: [palette] | Rendering: [rendering]\nText: [text] | Mood: [mood] | Font: [font] | Aspect: [ratio]\nTitle: [title or &quot;visual only&quot;]\nLanguage: [lang] | Watermark: [enabled/disabled]\nReferences: [N images or &quot;extracted style&quot; or &quot;none&quot;]\nLocation: [directory path]\n\nFiles:\n✓ source-{slug}.{ext}\n✓ prompts/cover.md\n✓ cover.png</code></pre>\n<h2>Image Modification</h2>\n<table>\n<thead>\n<tr>\n<th>Action</th>\n<th>Steps</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td><strong>Regenerate</strong></td>\n<td>Backup → Update prompt file FIRST → Regenerate</td>\n</tr>\n<tr>\n<td><strong>Change dimension</strong></td>\n<td>Backup → Confirm new value → Update prompt → Regenerate</td>\n</tr>\n</tbody>\n</table>\n<p>Text correction: never patch a misspelled, garbled, or weak title/subtitle in the bitmap with code. Write a new prompt file and a new output path so the flawed candidate is kept for comparison. Post-processing is limited to crop, resize, compression, or format conversion that doesn&#39;t alter text or composition.</p>\n<h2>Composition Principles</h2>\n<ul>\n<li><strong>Whitespace</strong>: 40-60% breathing room</li>\n<li><strong>Visual anchor</strong>: Main element centered or offset left</li>\n<li><strong>Characters</strong>: Simplified silhouettes; NO realistic humans</li>\n<li><strong>Title</strong>: Use exact title from user/source; never invent</li>\n</ul>\n<h2>Changing Preferences</h2>\n<p>EXTEND.md lives at the path from <strong>Step 0</strong>. Edit it directly (schema: references/config/preferences-schema.md (references/config/preferences-schema.md); watermark: references/config/watermark-guide.md (references/config/watermark-guide.md)), or delete it / ask &quot;reconfigure baoyu-cover-image preferences&quot; / &quot;重新配置&quot; to re-run first-time setup. Common edits:</p>\n<ul>\n<li><code>preferred_image_backend</code>: <code>auto</code> (default; runtime-native wins, else the only installed backend, ask if multiple non-native) | <code>codex-imagegen</code> | <code>baoyu-image-gen</code> | <code>ask</code> (confirm every run)</li>\n<li><code>watermark.enabled: true</code>, <code>preferred_type</code>, <code>preferred_palette</code>, <code>preferred_rendering</code>, <code>default_aspect</code>, <code>quick_mode: true</code>, <code>language</code> — shift auto-selection defaults and the confirmation flow.</li>\n</ul>"
+  }
+}
