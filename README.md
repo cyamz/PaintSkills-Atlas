@@ -25,7 +25,7 @@ PAINTSKILLS_BIN=../PaintSkills/bin/paintskills.mjs npm run validate && PAINTSKIL
 
 ## CI
 
-`.github/workflows/deploy-atlas.yml` 在 push 到 `main` 与 pull_request 时运行：安装 `paintskills@^1.1` → 全量 `validate` → `build` → 仅 `main` 发布 GitHub Pages。**这个 workflow 要等 `paintskills` v1.1 正式发布到 npm 之后才会跑通**；在那之前请在本地用 `PAINTSKILLS_BIN` 指向本机引擎。
+`.github/workflows/deploy-atlas.yml` 在 push 到 `main` 与 pull_request 时运行：安装 `paintskills@^1.1` → 全量 `validate` → `build` → 仅 `main` 发布 GitHub Pages。**这个 workflow 要等 `paintskills` v1.1 正式发布到 npm 之后才会跑通**；在那之前请在本地用 `PAINTSKILLS_BIN` 指向本机引擎。另外本仓目前只在本地、没有配置远程，所以这个 workflow 还没有运行过——配置远程并推送之后才会触发。
 
 ## 贡献指南
 
