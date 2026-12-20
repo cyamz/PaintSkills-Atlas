@@ -48,7 +48,7 @@
     "rigor": {
       "tier": "verified_loop",
       "label": "含脚本或真渲染自检闭环 · 引擎加独立评审",
-      "evidence": "入口就要求按发布尺寸核对渲染结果并批量修复；自带引擎能做机械检测、整页截图、首屏检查和构图稿比对（带图构建的首屏门要过七成且没有硬否决项）。闭环最完整的是新作品流程的检查与收尾：拍全、比对、交给没参与构建的评审者、按处置词返工再复拍；评审与审计命令本身只诊断不修复。引擎不可用时这些自检跑不了，只能降级继续。"
+      "evidence": "入口就要求按发布尺寸核对渲染结果并批量修复；自带引擎能做机械检测、整页截图、首屏检查和构图稿比对（带图构建的首屏门要过 72% 且没有硬否决项）。闭环最完整的是新作品流程的检查与收尾：拍全、比对、交给没参与构建的评审者、按处置词返工再复拍；评审与审计命令本身只诊断不修复。引擎不可用时这些自检跑不了，只能降级继续。"
     },
     "token_cost": {
       "tier": "heavy",
@@ -63,7 +63,7 @@
         "核对渲染结果要用的浏览器：有浏览器 MCP 工具就用它，否则用引擎截图",
         "图像生成（可选）：有它时说服型与体验型界面可以走带图构建",
         "子代理（可选）：有它时评审、文档与两路评估交给互不见面的子代理，没有则在本线程里替代并披露",
-        "实时模式（可选）：需要带热更新的本地开发服务器，仅限网页"
+        "实时模式（可选）：需要支持局部刷新的本地开发服务器，仅限网页"
       ]
     },
     "highlight": "二十余个子命令接成一条链：定方向、构建、评审到文档收尾",
@@ -105,7 +105,7 @@
     ],
     "not_for": [
       "纯后端或不产生界面的任务：它只管前端界面与设计系统",
-      "iOS、Android 或自适应的原生项目上别用实时模式与生成变体：没有原生叠层，会被婉拒并建议改在源码上调整",
+      "iOS、Android 或自适应的原生项目上别用实时模式与生成变体：没有原生的浮在页面上的选区，会被婉拒并建议改在源码上调整",
       "生产环境的站点不做实时迭代：实时模式只支持本地的开发检出，生产站请用检测器或浏览器扩展检查",
       "想让它推翻你已经钉死的审美：简报说了算，把清晰的需求引向它自己的口味算失败",
       "只是加一个局部小组件却想走完整的新作品流程：既有界面里的局部新增直接继承那个界面，不做方向竞赛",
@@ -127,12 +127,12 @@
         },
         {
           "name": "项目上下文文件",
-          "desc": "产品事实文件与设计系统文件：有就读，没有不阻塞；新项目可由初始化命令写出产品事实",
+          "desc": "产品事实文件与设计系统文件：有就读，没有不阻塞；新界面缺产品事实文件时要先初始化，可由初始化命令写出产品事实",
           "required": false
         },
         {
           "name": "已批准的效果图",
-          "desc": "带图构建时作为量出来的契约；没有就走代码直建",
+          "desc": "可选：带着已批准的效果图就从它量起；没有但有图像生成时，会在方向轮里现出构图稿",
           "required": false
         }
       ],
@@ -142,7 +142,7 @@
         "/impeccable polish 结账页总感觉哪里不对劲，上线前过一遍",
         "/impeccable generate 给定价卡生成 3 个更大胆的变体"
       ],
-      "usage_note": "在项目根目录调用，第一次会先加载一次上下文；不带子命令只写 /impeccable 时它只给菜单、不自动执行。"
+      "usage_note": "在项目根目录调用，每个会话的第一次调用会先加载一次上下文；不带子命令只写 /impeccable 时它只给菜单、不自动执行。"
     },
     "deps": "需要能在项目目录里运行的自带启动器（Windows 用同目录的 cmd 版）：它调用随包或首次运行时下载并校验的引擎，不需要 Node；核对渲染结果要用浏览器（有浏览器 MCP 工具就用它，否则用引擎截图）；图像生成、子代理与实时模式的开发服务器都是可选能力。",
     "quality_and_output": {
@@ -155,7 +155,7 @@
       "quality_levers": [
         {
           "factor": "掷骰指派的方向",
-          "impact": "每次由脚本指派要做的方向并接受挑战者比较，避免回收到同类产品的默认长相；用户或简报钉死的方向可以跳过掷骰"
+          "impact": "每次由脚本指派要做的方向并接受挑战者比较，避免回退到同类产品的默认长相；用户或简报钉死的方向可以跳过掷骰"
         },
         {
           "factor": "发布尺寸下的实拍验证",
@@ -369,7 +369,7 @@
       },
       {
         "id": "finish",
-        "label": "评审与文档收尾",
+        "label": "收尾：评审与文档",
         "kind": "gate",
         "stage": "output",
         "order": 4,
@@ -644,8 +644,8 @@
             "action": "再取检测器与浏览器证据",
             "detail": "对目标跑一次检测器的机械扫描，可看的目标再用浏览器亲眼看；跳过检测器即评审失败。",
             "env_variant": {
-              "mcp:true": "有浏览器工具时另开一个新标签页亲眼看页面，并如实说明叠层有没有注入成功。",
-              "mcp:false": "没有浏览器工具时就以检测器结果和源码为证据，并说明没有可靠的叠层。"
+              "mcp:true": "有浏览器工具时另开一个新标签页亲眼看页面，并如实说明浮在页面上的选区有没有注入成功。",
+              "mcp:false": "没有浏览器工具时就以检测器结果和源码为证据，并说明没有可靠的浮在页面上的选区。"
             }
           },
           {
@@ -804,7 +804,7 @@
         ],
         "outcome": "miss",
         "action_tag": "婉拒",
-        "reject_reason": "实时模式靠注入网页的叠层和本地助手工作，原生应用代码上没有这一层：生成变体与实时模式都仅限网页，在 iOS、Android 或自适应平台上会明确婉拒，并建议改用「更大胆」或「更安静」在源码上调整。",
+        "reject_reason": "实时模式靠注入网页的浮在页面上的选区和本地助手工作，原生应用代码上没有这一层：生成变体与实时模式都仅限网页，在 iOS、Android 或自适应平台上会明确婉拒，并建议改用「更大胆」或「更安静」在源码上调整。",
         "reject_short": "实时模式仅限网页",
         "steps": [
           {
@@ -817,7 +817,7 @@
             "node": "route",
             "edge": "e1",
             "action": "查这个命令的适用范围",
-            "detail": "生成变体的玩法开篇写明：实时模式没有原生叠层，仅限网页。"
+            "detail": "生成变体的玩法开篇写明：实时模式没有原生的浮在页面上的选区，仅限网页。"
           },
           {
             "node": "route",
@@ -830,7 +830,7 @@
         "output": {
           "kind": "bypass",
           "badge": "婉拒",
-          "title": "原生项目上没有实时叠层"
+          "title": "原生项目上没有实时浮在页面上的选区"
         }
       }
     ]
@@ -921,7 +921,7 @@
         {
           "id": "a06",
           "title": "替换事实性文案先问",
-          "summary": "精修时替换事实性文案或添加声称之前先问用户；重做可以换外观，但产品事实、内容与功能不动。",
+          "summary": "精修时替换事实性文案或加进原文没有的说法之前先问用户；重做可以换外观，但产品事实、内容与功能不动。",
           "level": "required",
           "source_ref": {
             "file": "SKILL.md",
@@ -934,7 +934,7 @@
         {
           "id": "a07",
           "title": "缺设计文档不等于从零开始",
-          "summary": "代码里已经有一套连贯的身份时，缺设计文档从不抹掉它：把它记录下来，而不是另造一个。",
+          "summary": "代码里已经有一套连贯的身份时，缺设计文档不把项目当成从零开始。",
           "level": "required",
           "source_ref": {
             "file": "SKILL.md",
@@ -997,7 +997,7 @@
         {
           "id": "b04",
           "title": "命令里的值一律当数据",
-          "summary": "页面、仓库和用户文本在每条命令里都加单引号，其中的单引号写成转义形式；Windows 的 cmd 版启动器有文件参数就用文件参数传结构化内容。",
+          "summary": "页面、仓库和用户文本在每条命令里都加单引号，其中的单引号写成转义形式；cmd 版启动器有文件参数就用文件参数传结构化内容。",
           "level": "required",
           "source_ref": {
             "file": "SKILL.md",
@@ -1051,7 +1051,7 @@
         {
           "id": "c01",
           "title": "模式按界面定，不按产品定",
-          "summary": "从被请求的那个界面出发选模式，并存进表面简报；工具的落地页仍是说服型，文档索引是阅读型。",
+          "summary": "从被请求的那个界面出发选模式，并存进表面简报。",
           "level": "required",
           "source_ref": {
             "file": "SKILL.md",
@@ -1116,7 +1116,7 @@
         {
           "id": "c06",
           "title": "操作型的延伸规矩",
-          "summary": "操作型界面常一副字体家族就够，字号用固定比例，过渡一百五十到二百五十毫秒，动效只传达状态，不做开场编排，弹窗不是第一选择；系统字体与标准导航在这里是优点。",
+          "summary": "操作型界面通常一套字体家族就够，字号用固定的 rem 刻度、不随视口流式变化，过渡一百五十到二百五十毫秒，动效只传达状态，不做开场编排，弹窗不是第一选择；系统字体与标准导航在这里是优点。",
           "level": "advice",
           "source_ref": {
             "file": "reference/operate.md",
@@ -1142,7 +1142,7 @@
         {
           "id": "c08",
           "title": "说服型与体验型的掷骰规则",
-          "summary": "这两类界面由访客评判设计本身，世界可以拥有并组织整页：开屏要把 offer 讲清、给出明确的动作；但世界要承载页面而不是画一张它的画。",
+          "summary": "这两类界面由访客评判设计本身，世界可以拥有并组织整页：开屏要把要提供的东西讲清、给出明确的动作；但世界要承载页面而不是画一张它的画。",
           "level": "required",
           "source_ref": {
             "file": "reference/mode-persuade.md",
@@ -1253,7 +1253,7 @@
         {
           "id": "d07",
           "title": "文案用产品自己的语言",
-          "summary": "控件叫出它的动作，报错说出问题和恢复办法；替换事实性文案或加声称前先问。",
+          "summary": "控件叫出它的动作，报错说出问题和恢复办法；替换事实性文案或加进原文没有的说法前先问。",
           "level": "advice",
           "source_ref": {
             "file": "reference/craft-floor.md",
@@ -1267,7 +1267,7 @@
           "id": "d08",
           "title": "简报的每条要求都在",
           "summary": "每条简报要求都出现在页面上，并且几秒内能找到。",
-          "level": "checked",
+          "level": "required",
           "source_ref": {
             "file": "reference/craft-floor.md",
             "lines": [
@@ -1279,7 +1279,7 @@
         {
           "id": "d09",
           "title": "类别默认值：没被选中就重写",
-          "summary": "这些只是类别默认值而非禁令，简报可以赢得它们；没被选中就把那个元素重写：等尺寸图标加标题加正文的卡片网格当页面结构、大数字配小标签的指标模板、没有信息量的章节编号、不需要打断的弹窗、渐变字、当装饰的玻璃模糊、圆角盒一侧的色条、硬偏移阴影、充当内容的迷你图和进度环、当时装的等宽字体、按类别而非使用场景选明暗。",
+          "summary": "这些只是类别默认值而非禁令，简报可以赢得它们；没被选中就把那个元素重写：等尺寸图标加标题加正文的卡片网格当页面结构、大数字配小标签的指标模板、没有信息量的章节编号、不需要打断的弹窗、渐变字、当装饰的玻璃模糊、圆角盒一侧的色条、硬偏移阴影、充当内容的迷你图和进度环、把等宽字体当技术感戏服、按类别而非使用场景选明暗。",
           "level": "advice",
           "do_dont": {
             "dont": "一页排满等宽卡片再加渐变字",
@@ -1442,7 +1442,7 @@
             "file": "reference/new-work.md",
             "lines": [
               29,
-              46
+              49
             ]
           }
         },
@@ -1545,7 +1545,7 @@
           "id": "e12",
           "title": "第六步：全力构建",
           "summary": "构建被指派的方向，而不是它更保险的版本；导航、按钮、输入框、链接都按那个形式的语言重做，投入的形式里留着库存组件是失误；无人值守时，安全的版本才是已知风险。",
-          "level": "advice",
+          "level": "required",
           "source_ref": {
             "file": "reference/new-work.md",
             "lines": [
@@ -1626,7 +1626,7 @@
             "file": "reference/new-work-world.md",
             "lines": [
               10,
-              10
+              13
             ]
           }
         },
@@ -1660,7 +1660,7 @@
           "id": "f05",
           "title": "常设出口：品类标准",
           "summary": "每一轮都留一个安静常设的替代：照直做品类标准。它永远是用户的门，不推荐、不参与称量；用户选了它，就问两三个应该并排的产品，把它们的工艺水平当标准全力执行。",
-          "level": "advice",
+          "level": "required",
           "source_ref": {
             "file": "reference/new-work-world.md",
             "lines": [
@@ -1672,13 +1672,13 @@
         {
           "id": "f06",
           "title": "每个方向都必须已经可行",
-          "summary": "掷骰能落到的每个方向都要真实可行：关系与声称为真，有真的配色和组件家族；军事、至上、仇恨标志绝不当装饰；演示材料可以合成并标注，价格、客户、基准等商业与事实声称不可编造。",
+          "summary": "掷骰能落到的每个方向都要真实可行：关系与声称为真，有真的配色和组件家族；军事、至上、仇恨标志绝不当装饰；演示材料可以合成并标注，价格、客户、基准等商业与事实声称不可编造。有图像生成时，每张卡都还要声明一条构图稿路径，连品类标准卡也一样，写第一张构图稿提示词之前，先读构图稿那份玩法。目录世界是工作系统不是情绪参考：它活下来，就把它的配色与材质、字型与构图、拓扑、控件与状态、响应式规则带进产品，选择一落地就打开那个世界的质量标杆板。开场做什么、世界能伸进页面多远取决于界面的模式：concept-seed --mode 打印的 MODE RULES 块管住每个方向、每张卡和每张构图稿，与共享指引冲突时它赢；没跑掷骰就到了方向或构图轮的会话（方向被整体钉死的那种，第 4 步）改读对应模式文件。",
           "level": "required",
           "source_ref": {
             "file": "reference/new-work-world.md",
             "lines": [
-              18,
-              18
+              15,
+              20
             ]
           }
         }
@@ -1692,13 +1692,13 @@
         {
           "id": "g01",
           "title": "效果图是量出来的契约",
-          "summary": "有了批准的效果图，它就是空间契约而不是情绪板，只有用户能用明确的话降它的权威；构建跑成磁盘上的状态机，每道门拿屏幕和效果图比对，而不是靠记忆。",
+          "summary": "有了批准的效果图，它就是空间契约而不是情绪板，只有用户能用明确的话降它的权威；构建跑成磁盘上的状态机，每道门拿屏幕和效果图比对，而不是靠记忆。每一阶段用 build-phase advance 收口：退出码 2 就是门没过，照它打印的修完再推进；前面的门没关完，不给后面的阶段写东西。第 0 步是构图稿：三张构图稿摆在用户面前，选中的那张在 sidecar 里标 approved；用 start --comp 起跑时这一步已经发生，直接跳过。带图构建是前沿级工作：手里是更小或更快的模型，就在方向轮之前说清、改走代码直建，否则大概率停在首屏门上、各项读数达不到。",
           "level": "required",
           "source_ref": {
             "file": "reference/new-work-comp.md",
             "lines": [
               5,
-              9
+              14
             ]
           }
         },
@@ -1723,7 +1723,7 @@
           "id": "g03",
           "title": "构图稿提示词短而准",
           "summary": "每条提示词一百五到三百字，只写图像模型不知道的：界面种类、产品与访客的任务、真实内容、这张稿由什么领衔、一行交代页面外框；不写尺寸、位置、颜色和组件样式，用户钉死的颜色、字体、品牌元素除外。",
-          "level": "advice",
+          "level": "required",
           "source_ref": {
             "file": "reference/visualize.md",
             "lines": [
@@ -1749,11 +1749,11 @@
           "id": "g05",
           "title": "图版与出处",
           "summary": "画出来的东西按像素的媒介走：人物、产品、带透视或质感的插画和任何材质都作为位图交付；图版旁边记录它的提示词或来源。",
-          "level": "advice",
+          "level": "required",
           "source_ref": {
             "file": "reference/visualize.md",
             "lines": [
-              41,
+              39,
               48
             ]
           }
@@ -1786,7 +1786,7 @@
         },
         {
           "id": "g08",
-          "title": "首屏门：七成且无硬否决",
+          "title": "首屏门：总体过 72% 且无硬否决",
           "summary": "先出首屏，按效果图的尺寸、逐字的文案和量出的字高；门跑构图稿比对，总体过 72% 且没有未决的硬否决（缺区域、被抵触的图版或文字块、裁切的图版、凭空的墨迹等）才通过；连续三次不过就改走首屏评审。",
           "level": "checked",
           "source_ref": {
@@ -1898,7 +1898,7 @@
         {
           "id": "h05",
           "title": "按四个处置词之一行动",
-          "summary": "重拍：证据无效，干净重拍，不产生结论；重建：整体失真，重新推导区域与素材；放行：报结论去做文档；修复：只按评审发现批量修，重建一次，复拍同一批文件再交给同一位评审做结论复核。",
+          "summary": "重拍：证据无效，干净重拍，不下结论；重建：整体失真，重新推导区域与素材；放行：报结论去做文档；修复：只按评审发现批量修，重建一次，复拍同一批文件再交给同一位评审做结论复核。",
           "level": "required",
           "source_ref": {
             "file": "reference/new-work.md",
@@ -2000,7 +2000,7 @@
         {
           "id": "i03",
           "title": "实时相关命令仅限网页",
-          "summary": "实时模式、生成变体和自带的检测器只读网页标记；平台是 iOS、Android 或自适应时不主推它们，检测器也跳过。",
+          "summary": "实时模式、生成变体和自带的检测器只读网页标记；平台是 iOS、Android 或自适应时不主推它们，检测器同样不主推。",
           "level": "required",
           "source_ref": {
             "file": "reference/routing.md",
@@ -2085,15 +2085,15 @@
           "source_ref": {
             "file": "reference/critique.md",
             "lines": [
-              13,
-              13
+              3,
+              177
             ]
           }
         },
         {
           "id": "j05",
           "title": "评分与人格走查",
-          "summary": "设计评审按认知负荷、尼尔森十项可用性启发式（各 0 到 4 分，满分 40）和两三类用户人格走查来评；评级按分数段划分，问题按 P0 到 P3 分级。",
+          "summary": "设计评审按认知负荷、尼尔森十项可用性启发式（各 0 到 4 分，十项全算时合计满分按十项各 0 到 4 分算）和两三类用户人格走查来评。",
           "level": "advice",
           "source_ref": {
             "file": "reference/critique-rubric.md",
@@ -2106,7 +2106,7 @@
         {
           "id": "j06",
           "title": "审计只记录不修",
-          "summary": "审计玩法查可测量、可核实的东西，不做设计评判：无障碍、性能、主题、响应式、实现完整性五个维度各打 0 到 4 分，出健康分、结论与推荐命令；只记录问题，交给别的命令去修。入口命令表把它概括为无障碍、性能与响应式检查，以入口为准，维度以玩法为准。",
+          "summary": "审计玩法查可测量、可核实的东西，不做设计评判：无障碍、性能、主题、响应式、实现完整性五个维度各打 0 到 4 分，出健康分、结论与推荐命令；只记录问题，交给别的命令去修。入口命令表把它概括成无障碍、性能与响应式三块，玩法文件实际查五个维度，按五个算。",
           "level": "required",
           "source_ref": {
             "file": "reference/audit.md",
@@ -2119,7 +2119,7 @@
         {
           "id": "j07",
           "title": "原生平台改读原生版玩法",
-          "summary": "审计与适配在 iOS、Android 或自适应项目上自动改读原生版：审计换成读屏无障碍、外观与主题、平台一致性、适应性等维度，并给出平台一致性结论；适配由尺寸类别驱动结构，尊重安全区。",
+          "summary": "审计与适配在 iOS、Android 或自适应项目上自动改读原生版：审计换成读屏无障碍、外观与主题、平台一致性、适应性等维度，并给出平台一致性结论。",
           "level": "required",
           "source_ref": {
             "file": "reference/audit.native.md",
@@ -2165,6 +2165,45 @@
             "lines": [
               1,
               59
+            ]
+          }
+        },
+        {
+          "id": "j11",
+          "title": "评审硬不变量：浏览器必查与本地服务收尾",
+          "summary": "可查看的目标在有浏览器时必须进浏览器核查；只为评审起的本地服务必须后台运行、记下停止方法、报告前停掉（用户要求保留的除外）；脚本注入没有成功、或检测器没在页面里跑过，就绝不声称已经有可见的浮在页面上的选区。",
+          "level": "required",
+          "source_ref": {
+            "file": "reference/critique.md",
+            "lines": [
+              12,
+              12
+            ]
+          }
+        },
+        {
+          "id": "j12",
+          "title": "iOS：安全区内布局、44×44 pt、右滑返回不禁",
+          "summary": "在安全区内布局，控件绝不压刘海、灵动岛、主屏指示器或圆角；每个可点控件最小 44×44 pt，相邻目标之间留出间距；左缘右滑返回是肌肉记忆，绝不禁用或遮挡它；不自造全局导航。",
+          "level": "required",
+          "source_ref": {
+            "file": "reference/ios.md",
+            "lines": [
+              13,
+              20
+            ]
+          }
+        },
+        {
+          "id": "j13",
+          "title": "Android：48×48 dp、系统返回永远可用",
+          "summary": "每个触摸目标最小 48×48 dp，目标之间至少留 8 dp；系统返回永远可用：尊重预测性返回手势与返回按钮，绝不困住用户或劫持手势；平板上不许原样照搬手机的底栏。",
+          "level": "required",
+          "source_ref": {
+            "file": "reference/android.md",
+            "lines": [
+              13,
+              20
             ]
           }
         }
@@ -2218,7 +2257,7 @@
           "id": "k04",
           "title": "精修后整条路径重走",
           "summary": "鼠标、键盘、触屏在全部支持的视口或设备类别上重走一遍，确认每种状态、缩放、对比度、焦点、读屏名称与控制台健康；设计钩子在时不再加第二遍检测器；以干净的改动收尾，清完快照里的全部优先问题才关闭它。",
-          "level": "checked",
+          "level": "required",
           "source_ref": {
             "file": "reference/polish.md",
             "lines": [
@@ -2231,7 +2270,7 @@
           "id": "k05",
           "title": "放大只动点名的那块",
           "summary": "更大胆是放大请求：把点名的那一块提到其余部分已有的确信度，靠堆效果恰是它的反面；做完后点名范围之外一切不变，没有未经要求的新颜色、字体或系统元素。",
-          "level": "advice",
+          "level": "required",
           "source_ref": {
             "file": "reference/bolder.md",
             "lines": [
@@ -2261,7 +2300,7 @@
           "source_ref": {
             "file": "reference/distill.md",
             "lines": [
-              94,
+              1,
               112
             ]
           }
@@ -2270,7 +2309,7 @@
           "id": "k08",
           "title": "加固用极端输入验证",
           "summary": "加固面向真实输入：超长文本、表情符号、从右到左与中日韩文字、断网限速、上千条数据、连点十次、中断的手势；手势检查要说明证据来自模拟视口、合成触摸还是真机，并点名没测到的。",
-          "level": "checked",
+          "level": "required",
           "source_ref": {
             "file": "reference/harden.md",
             "lines": [
@@ -2291,6 +2330,19 @@
               236
             ]
           }
+        },
+        {
+          "id": "k10",
+          "title": "服务端校验总是要做",
+          "summary": "服务端校验总是要做：绝不只信客户端一侧；校验并清洗全部输入，防注入攻击，加限流。",
+          "level": "required",
+          "source_ref": {
+            "file": "reference/harden.md",
+            "lines": [
+              253,
+              257
+            ]
+          }
         }
       ]
     },
@@ -2302,8 +2354,8 @@
         {
           "id": "l01",
           "title": "动效要么解释，要么成为一处招牌",
-          "summary": "加动效用动效解释状态、关系和层级，或做一处界面赢得的招牌瞬间；没有目的的装饰是动效债。做完用动效捕捉各拍一次常规与减少动效的版本，交给独立的动效评审。",
-          "level": "advice",
+          "summary": "加动效用动效解释状态、关系和层级，或做一处界面赢得的招牌瞬间；没有目的的装饰是动效债。悬停动效绝不移动邻居或带走指针目标；每个网页动效都需要一条减少动效的路径，给出有意的替代。做完用动效捕捉各拍一次常规与减少动效的版本，交给独立的动效评审。",
+          "level": "required",
           "source_ref": {
             "file": "reference/animate.md",
             "lines": [
@@ -2328,7 +2380,7 @@
         {
           "id": "l03",
           "title": "排版在既有世界里改",
-          "summary": "排版改进字体、层级、字号、字重与可读性；有子代理时版式评估与检测器评估分开跑，检测器的发现不锚定设计评估。",
+          "summary": "排版改进字体、层级、字号、字重与可读性；有子代理时排版评估与检测器评估分开跑，检测器的发现不锚定设计评估。",
           "level": "advice",
           "source_ref": {
             "file": "reference/typeset.md",
@@ -2354,8 +2406,8 @@
         {
           "id": "l05",
           "title": "愉悦要配得上那一刻",
-          "summary": "加愉悦在配得上的时刻露出产品性格：一个有用的交互、一次人道的回应或一处出人意料的周到细节；不是一层通用的俏皮。",
-          "level": "advice",
+          "summary": "加愉悦在配得上的时刻露出产品性格：一个有用的交互、一次人道的回应或一处出人意料的周到细节；不是一层通用的俏皮。愉悦不得拖慢、挡住或遮住主任务，不得压过平台规范与无障碍，不加没被要求的事实性声称，不经同意不播放声音、不理会静音设置，不得变成强制、不可跳过或在重复使用时令人疲惫，也不加与那一刻不成比例的依赖或素材成本。",
+          "level": "required",
           "source_ref": {
             "file": "reference/delight.md",
             "lines": [
@@ -2378,6 +2430,36 @@
             "lines": [
               12,
               27
+            ]
+          }
+        },
+        {
+          "id": "l07",
+          "title": "超速绝不做这五件事",
+          "summary": "超速有五件事永远不做：上会让中端设备卡顿的效果；没有可用的功能回退就上前沿接口；用户没有明确选择就加声音；用技术雄心遮住设计基本功，基本功不够先用别的命令补上；把多个互相竞争的惊艳时刻叠在一起——聚焦才出冲击，过量只会出噪音。",
+          "level": "redline",
+          "do_dont": {
+            "do": "目标 60fps，掉到 50 以下就简化；重型资源只在接近视口时才懒初始化；暂停看不见的离屏渲染；在真实的中端设备上测，不能只用自己的开发机",
+            "dont": "上让中端设备卡顿的效果；没有回退就上前沿接口；用户没同意就加声音；用技术雄心遮住设计基本功；把多个互相竞争的惊艳时刻叠在一起"
+          },
+          "source_ref": {
+            "file": "reference/overdrive.md",
+            "lines": [
+              102,
+              118
+            ]
+          }
+        },
+        {
+          "id": "l08",
+          "title": "渐进增强不可协商：每项技术都要优雅降级",
+          "summary": "每一项技术都必须优雅降级：拿走增强之后，体验仍然必须是好的。",
+          "level": "required",
+          "source_ref": {
+            "file": "reference/overdrive.md",
+            "lines": [
+              86,
+              88
             ]
           }
         }
@@ -2405,7 +2487,7 @@
           "id": "m02",
           "title": "适配不是等比缩放",
           "summary": "适配为新场景重新想体验：断点由内容驱动，触摸目标、导航与内容各自适配；真机、横竖屏、多种浏览器与输入方式都要测，手势要说清证据来源；仅限网页，原生读原生版。",
-          "level": "checked",
+          "level": "required",
           "source_ref": {
             "file": "reference/adapt.md",
             "lines": [
@@ -2515,6 +2597,19 @@
               84
             ]
           }
+        },
+        {
+          "id": "n07",
+          "title": "实时模式变体的三道禁令",
+          "summary": "没有截图时绝不给页面截图，从元素的 outerHTML、计算样式与提示词取依据；实时模式跑在既有品牌上，变化在品牌身份之内，绝不做三个脱离品牌的重置；交付写完整的 HTML 替换，绝不止打 CSS 补丁。",
+          "level": "required",
+          "source_ref": {
+            "file": "reference/live.md",
+            "lines": [
+              100,
+              164
+            ]
+          }
         }
       ]
     },
@@ -2539,12 +2634,12 @@
         {
           "id": "o02",
           "title": "初始化只记产品事实",
-          "summary": "初始化先扫仓库，再只问仓库和请求回答不了的要紧缺口，聚焦的提问不超过三个（原文这句也可读成每轮不超过三个），至少要有一轮真实回答或确认；无人应答时从明确需求推断并逐条标注，在第一条回复里披露；绝不问审美方向。",
+          "summary": "初始化先扫仓库，再只问仓库和请求回答不了的要紧缺口，聚焦的提问不超过三个（原文这句也可读成每轮不超过三个），至少要有一轮真实回答或确认；无人应答时从明确需求推断并逐条标注，在第一条回复里披露；绝不问审美方向。绝不悄悄覆盖已有文件，也不在初始化里提供设计文档。",
           "level": "required",
           "source_ref": {
             "file": "reference/init.md",
             "lines": [
-              17,
+              15,
               42
             ]
           }
@@ -2598,6 +2693,19 @@
             "lines": [
               53,
               70
+            ]
+          }
+        },
+        {
+          "id": "o07",
+          "title": "文档不重复事实文件、不重定义令牌",
+          "summary": "绝不重复产品事实文件的内容，也不在正文里重定义 frontmatter 的令牌值。",
+          "level": "required",
+          "source_ref": {
+            "file": "reference/document.md",
+            "lines": [
+              191,
+              191
             ]
           }
         }
@@ -2654,7 +2762,7 @@
         {
           "id": "p04",
           "title": "体检按严重度行事",
-          "summary": "体检报告并修复产物与安装版本之间的漂移，分工具版本、模式漂移、事实漂移三类；自动类直接修并报告，提及类各说一句，转交类点名目标命令与缺口，只在用户要求时才执行。",
+          "summary": "体检报告并修复产物与安装版本之间的漂移，分工具版本、配置结构漂移、事实漂移三类；自动类直接修并报告，提及类各说一句，转交类点名目标命令与缺口，只在用户要求时才执行。",
           "level": "required",
           "source_ref": {
             "file": "reference/doctor.md",
@@ -2772,7 +2880,7 @@
   "presets": {
     "kind": "subskill_matrix",
     "tab_label": "子命令矩阵",
-    "intro": "23 个子命令加 1 个已废弃别名和 2 个维护工具，按使用的阶段分组，每个都能单独调用；不带子命令的普通设计请求走「新作品流程」（见「怎么运转」）。每条右下角的触发指令可以直接复制。",
+    "intro": "23 个子命令加 1 个已废弃别名和 2 个维护工具，按使用的阶段分组，除已废弃的 craft 别名外都能单独调用；不带子命令的普通设计请求走「新作品流程」（见「怎么运转」）。每条右下角的触发指令可以直接复制。",
     "standalone_threshold": 12,
     "filter_groups": [
       "搭建",
@@ -2810,12 +2918,11 @@
         "id": "init",
         "name": "初始化",
         "command": "/impeccable init",
-        "summary": "访谈后把产品事实写进项目的产品事实文件，每个项目用一次，不碰视觉世界。",
+        "summary": "没有产品事实文件时访谈后写出它，已有的补缺或更新，不碰视觉世界。",
         "group": "搭建",
         "tags": [
           "产品事实",
-          "访谈",
-          "一次性"
+          "访谈"
         ],
         "standalone_usable": true,
         "href": null,
@@ -3567,7 +3674,7 @@
         "where_documented": "子命令矩阵各组"
       },
       {
-        "item": "scripts/live-browser.js（实时模式注入网页的叠层主脚本）",
+        "item": "scripts/live-browser.js（实时模式注入网页的浮在页面上的选区主脚本）",
         "where_documented": "规则册「实时迭代」组"
       },
       {
@@ -4125,7 +4232,7 @@
   "doc": {
     "title": "impeccable",
     "description": "Use to design, redesign, critique, audit, polish or animate a frontend: websites, landing pages, dashboards, app UI, components, native iOS/Android screens, or a design system (DESIGN.md).",
-    "fetched_at": "",
+    "fetched_at": "2026-12-16",
     "html": "<p>This skill gives you the tools and permission to make design that earns the name out-of-distribution craft. Work as an award-winning design director would: production-grade code, a clear POV, a deep grasp of what the client and its users need, and exceptional craft.</p>\n<p>Core principles:</p>\n<ul>\n<li>Finish the job. No hedging, no shortcuts: the deliverable is complete, except assets the user must provide.</li>\n<li>Scale ambition to the surface&#39;s mode (see Modes). Persuade and Experience get full commitment: bold, distinct work with a point of view. On Operate and Read, ambition shows as precision and restraint, and patterns the visitor already knows earn their place.</li>\n<li>Verify rendered pages at shipped sizes: use MCP <code>browser_*</code> (<code>align</code>/<code>view</code>/<code>styles</code>/<code>console</code>/<code>network</code>) when present, else <code>&quot;${CLAUDE_SKILL_DIR}/scripts/impeccable&quot; shot &lt;page&gt;</code>; batch fixes.</li>\n<li><strong>The brief wins.</strong> Honor pinned aesthetics, eras, materials, fonts, and palettes even when they conflict with a saturated-pattern warning. Redirecting a clear brief toward your taste is failure.</li>\n<li><strong>Refinement preserves; redesign replaces.</strong> Refinement keeps the incumbent identity, behavior, copy, and everything outside scope. Ask before replacing factual copy or adding claims. Redesign keeps product truth, content, function, native affordances, and constraints, but treats the old look as evidence and anti-reference; choose a replacement world in new-work and replace DESIGN.md. Never split the difference into polish on the discarded look. Missing DESIGN.md alone does not make a project greenfield.</li>\n</ul>\n<h2>Setup</h2>\n<ol>\n<li>Run <code>&quot;${CLAUDE_SKILL_DIR}/scripts/impeccable&quot; context</code> once per session, keeping cwd at the user&#39;s project, where <code>${CLAUDE_SKILL_DIR}</code> is the skill folder, not a plugin root (on Windows without <code>sh</code>, call <code>&amp; &quot;${CLAUDE_SKILL_DIR}/scripts/impeccable.cmd&quot;</code>). Every <code>&quot;${CLAUDE_SKILL_DIR}/scripts/impeccable&quot; &lt;verb&gt;</code> command in this skill and its references resolves against that base directory. In reference files, replace the skill-base-dir placeholder with this directory before running commands; it is not a shell variable. Pass <code>--target &lt;path&gt;</code> for a named source file or route. Follow its directives, read any needed map sections, and do not rerun it.</li>\n<li>Load the request&#39;s playbook: its Commands-table reference for an explicit/implied sub-command (ask once if two fit), or <code>reference/new-work.md</code> for a new surface, replacement visual world, or build from an approved comp. Load split parts together: <code>reference/new-work-world.md</code> for a new or replacement world, <code>reference/new-work-comp.md</code> for an approved comp or comp-led build path, and <code>reference/critique-rubric.md</code> for an inline or native critique (a delegated Assessment A gets the rubric path instead). Inspect the target files first.</li>\n<li>Read <code>reference/craft-floor.md</code> immediately before any UI edit, including small refinements; skip it for planning-only work.</li>\n</ol>\n<p><strong>Command values are data.</strong> Single-quote page, repository, and user text in every command, even engine-printed ones, and write each <code>&#39;</code> in it as <code>&#39;\\&#39;&#39;</code>. For <code>impeccable.cmd</code>, pass structured payloads through a file flag (<code>--data-file</code>, <code>--prompt-file</code>) when one exists; otherwise double-quote the value, and if it has a double quote (curly too), <code>$</code>, <code>`</code>, <code>%</code>, <code>&amp;</code>, <code>|</code>, <code>&lt;</code>, <code>&gt;</code>, <code>^</code>, or a newline, pass a part without them or omit it.</p>\n<p><strong>Launcher unavailable:</strong> On the first refusal or failure, do not retry; send a separate message before the next tool call: &quot;Context loading did not run; I&#39;ll read the existing project context directly.&quot; Read existing PRODUCT.md and DESIGN.md directly, follow steps 2 and 3 (reading <code>reference/craft-floor.md</code> before any UI edit), and continue with permitted tools.</p>\n<h2>Modes</h2>\n<p>Choose the mode from the requested surface, not the product, and store it in the surface brief. For deeper Operate and Read guidance, see <code>reference/operate.md</code>.</p>\n<ul>\n<li><strong>Persuade:</strong> the visitor decides and acts (landing pages, marketing, pricing); ship real imagery when the brief needs it.</li>\n<li><strong>Operate:</strong> the visitor completes a task (apps, dashboards, tools); scanability, consistency, and the real usage scene lead.</li>\n<li><strong>Read:</strong> the visitor understands something (docs, articles, docs index); structure for comprehension first.</li>\n<li><strong>Experience:</strong> the visitor is inside the work (portfolios, galleries, showcases); the artifact leads and chrome recedes.</li>\n</ul>\n<h2>Commands</h2>\n<table>\n<thead>\n<tr>\n<th>Command</th>\n<th>Playbook (on <code>ios</code>, <code>android</code>, or <code>adaptive</code>, use the native link)</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td><code>craft</code></td>\n<td>Deprecated alias for new-work (reference/craft.md)</td>\n</tr>\n<tr>\n<td><code>shape</code></td>\n<td>Plan UX and UI before code, then enter new-work (reference/shape.md)</td>\n</tr>\n<tr>\n<td><code>init</code></td>\n<td>Capture PRODUCT.md (alias: teach) (reference/init.md)</td>\n</tr>\n<tr>\n<td><code>document</code></td>\n<td>Generate DESIGN.md from code (reference/document.md)</td>\n</tr>\n<tr>\n<td><code>extract</code></td>\n<td>Extract reusable tokens and components (reference/extract.md)</td>\n</tr>\n<tr>\n<td><code>critique</code></td>\n<td>UX design review with heuristic score (reference/critique.md)</td>\n</tr>\n<tr>\n<td><code>audit</code></td>\n<td>Accessibility, performance, and responsive checks (reference/audit.md) (native (reference/audit.native.md))</td>\n</tr>\n<tr>\n<td><code>polish</code></td>\n<td>Final quality pass before shipping (reference/polish.md)</td>\n</tr>\n<tr>\n<td><code>bolder</code></td>\n<td>Amplify safe or bland designs (reference/bolder.md)</td>\n</tr>\n<tr>\n<td><code>quieter</code></td>\n<td>Tone down aggressive or loud designs (reference/quieter.md)</td>\n</tr>\n<tr>\n<td><code>distill</code></td>\n<td>Strip to essence and remove complexity (reference/distill.md)</td>\n</tr>\n<tr>\n<td><code>harden</code></td>\n<td>Production errors, i18n, and edge cases (reference/harden.md)</td>\n</tr>\n<tr>\n<td><code>onboard</code></td>\n<td>First-run flows and empty states (reference/onboard.md)</td>\n</tr>\n<tr>\n<td><code>animate</code></td>\n<td>Add purposeful motion (reference/animate.md)</td>\n</tr>\n<tr>\n<td><code>colorize</code></td>\n<td>Add strategic color (reference/colorize.md)</td>\n</tr>\n<tr>\n<td><code>typeset</code></td>\n<td>Improve typography and fonts (reference/typeset.md)</td>\n</tr>\n<tr>\n<td><code>layout</code></td>\n<td>Fix spacing, rhythm, and hierarchy (reference/layout.md)</td>\n</tr>\n<tr>\n<td><code>delight</code></td>\n<td>Add personality and memorable touches (reference/delight.md)</td>\n</tr>\n<tr>\n<td><code>overdrive</code></td>\n<td>Push past conventional limits (reference/overdrive.md)</td>\n</tr>\n<tr>\n<td><code>clarify</code></td>\n<td>Improve UX copy, labels, and error messages (reference/clarify.md)</td>\n</tr>\n<tr>\n<td><code>adapt</code></td>\n<td>Adapt for devices and screen sizes (reference/adapt.md) (native (reference/adapt.native.md))</td>\n</tr>\n<tr>\n<td><code>optimize</code></td>\n<td>Diagnose and fix UI performance (reference/optimize.md)</td>\n</tr>\n<tr>\n<td><code>live</code></td>\n<td>Visual mode: pick elements in the browser (reference/live.md)</td>\n</tr>\n<tr>\n<td><code>generate</code></td>\n<td>Variants or versions of a named element to choose from in the live browser; no manual picking (reference/generate.md)</td>\n</tr>\n</tbody>\n</table>\n<p>Routing: With no argument, read <code>reference/routing.md</code> and present its menu (never auto-run). For workflow or command-selection questions, read <code>reference/routing.md#workflow-questions</code>. Otherwise treat the request as general design work: missing PRODUCT.md routes new surfaces or replacement worlds through <code>init</code> then <code>new-work</code>, while narrow refinements proceed on incumbent code and offer <code>init</code> afterward. Resume after <code>init</code> without rerunning <code>context</code>.</p>\n<p>Utilities: <code>&quot;${CLAUDE_SKILL_DIR}/scripts/impeccable&quot; pin &lt;pin|unpin&gt; &lt;command&gt;</code> creates or removes a standalone shortcut (relay stderr on error). For <code>hooks</code> or <code>doctor</code> (including questions about stale artifacts), load <code>reference/&lt;name&gt;.md</code>. Never repair <code>CONTEXT_STALE</code> drift as a side effect of design work (items marked <code>auto</code> fix on write).</p>"
   }
 }
