@@ -1,43 +1,42 @@
 # PaintSkills-Atlas
 
-PaintSkills 的第三方技能样例与展示画廊：`skills-ir/` 收录各技能的轻量 IR（`skill-ir.json` 与可选的 `live-case.json` / `snippets.json` / `assets/`），用 [PaintSkills](https://github.com/cyamz/PaintSkills) 引擎一键校验并编译成纯离线的 GitHub Pages 画廊。
+PaintSkills 的多领域开源 Agent Skills 综合说明书图鉴：**在线画廊 → [cyamz.top/PaintSkills-Atlas](https://cyamz.top/PaintSkills-Atlas/)**。
 
-## 目录现状
+本仓 `skills-ir/` 收录各领域技能的轻量 IR（`skill-ir.json` 与可选的 `live-case.json` / `snippets.json` / `assets/`），使用零依赖的 [PaintSkills](https://github.com/cyamz/PaintSkills) 引擎自动校验并编译为纯离线的多领域展示画廊（支持一级领域切换、细分分类导航、紧凑列表 / 摘要卡片 / 对比速查表三视图与多维排序）。
 
-`skills-ir/` 下现有 33 个样例：3 个 v1.0 样例（`brand-discovery`、`logo-designer`、`ui-typography`）是**冻结的旧基线**，原样保留、不再修改；30 个 v1.1 样例——`high-end-visual-design`、`frontend-design` 是四类原型样板演练的产出，其余 28 个是 W5 迁移产出（目录名 = design 站的规范 id）。原来另有 4 个 v1.0 样例（`design-taste-frontend`、`impeccable`、`ui-taste`、`web-design-guidelines`）已被各自的 v1.1 版本取代（`leonxlnx-taste-skill-design-taste-frontend`、`pbakaus-impeccable-impeccable`、`uizze-sh-ui-taste`、`vercel-labs-agent-skills-web-design-guidelines`）。
+## 领域与目录现状
+
+- **设计审美（`domain: "design"`）**：已收录 33 个设计技能说明书（30 个 v1.1 完整说明书 + 3 个冻结的 v1.0 历史基线 `brand-discovery`、`logo-designer`、`ui-typography`）。
+- **视频剪辑（`domain: "video"`）**：已预留一级领域入口，后续接入视频剪辑与动效类 Skill 说明书（大体积本地 MP4 样片与音效试听台保留在本地工作台，本仓只收轻量 IR 与精简预览素材）。
 
 ## 本地构建
 
 引擎来自环境变量 `PAINTSKILLS_BIN`（指向 `bin/paintskills.mjs`）；未设置时按相邻目录 `../PaintSkills/bin/paintskills.mjs` 解析。
 
 ```bash
-# Windows（PowerShell / Git Bash）
-$env:PAINTSKILLS_BIN = "E:\my\PaintSkills\bin\paintskills.mjs"; npm run validate; npm run build   # PowerShell
-PAINTSKILLS_BIN=E:/my/PaintSkills/bin/paintskills.mjs npm run validate && PAINTSKILLS_BIN=E:/my/PaintSkills/bin/paintskills.mjs npm run build   # Git Bash
+# Windows（PowerShell）
+npm run validate; npm run assets; npm run build
 
-# POSIX（macOS / Linux）
-PAINTSKILLS_BIN=../PaintSkills/bin/paintskills.mjs npm run validate && PAINTSKILLS_BIN=../PaintSkills/bin/paintskills.mjs npm run build
+# POSIX（macOS / Linux / Git Bash）
+npm run validate && npm run assets && npm run build
 ```
 
-产物在 `site/`（纯静态、零外链），直接双击 `site/index.html` 即可浏览。
+产物在 `site/`（纯静态、零外链、已在 `.gitignore` 中排除），直接双击 `site/index.html` 即可浏览。
 
-新增或改动样例后再跑 `npm run assets`（核对每个样例的实战包引用的文件都在样例目录里）。
+## CI 与 GitHub Pages
 
-## CI
-
-`.github/workflows/deploy-atlas.yml` 在 push 到 `main` 与 pull_request 时运行：安装 `paintskills@^1.1` → 全量 `validate` → `build` → 仅 `main` 发布 GitHub Pages。**这个 workflow 要等 `paintskills` v1.1 正式发布到 npm 之后才会跑通**；在那之前请在本地用 `PAINTSKILLS_BIN` 指向本机引擎。另外本仓目前只在本地、没有配置远程，所以这个 workflow 还没有运行过——配置远程并推送之后才会触发。
+`.github/workflows/deploy-atlas.yml` 在 push 到 `main`、PR 或手动触发时运行：拉取 `cyamz/PaintSkills@main` 引擎 → 全量 `npm run validate` → `npm run assets` → `npm run build` → 仅 `main` 自动发布至 GitHub Pages（`https://cyamz.top/PaintSkills-Atlas/`）。
 
 ## 贡献指南
 
-1. 在 `skills-ir/<your-design-id>/` 下放一份轻量 `skill-ir.json`（可选附带 `live-case.json`、`snippets.json`、`assets/`）。
-2. 用 `paintskills validate` 自测到 **0 error** 再提 PR：
+1. 在 `skills-ir/<skill-id>/` 下放一份轻量 `skill-ir.json`（推荐在 `meta.domain` 声明所属一级领域，如 `"design"` / `"video"` / `"tools"`；可选附带 `live-case.json`、`snippets.json`、`assets/`）。
+2. 本地全量校验与构建通过后再提交 PR：
 
    ```bash
-   npx paintskills validate ./skills-ir/<your-design-id>/skill-ir.json
-   npx paintskills build ./skills-ir/<your-design-id>/skill-ir.json   # 本地打开编译页核对五个标签页
+   npm run validate
+   npm run assets
+   npm run build
    ```
-
-3. CI 会全量重校验并自动发布画廊；v1.0 形状的 IR 目前只报升级警告、不拦截，但新投稿建议直接按 v1.1 契约写（见 PaintSkills 仓的 `schemas/` 与 `skill/references/ir-fields.md`）。
 
 ## License
 
