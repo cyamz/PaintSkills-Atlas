@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.0",
+  "schema_version": "1.1",
   "theme_default": "paper",
   "meta": {
     "id": "bencium-bencium-marketplace-ui-typography",
@@ -17,8 +17,8 @@
       "full": 6748
     },
     "permissions": [
-      "读本地文件",
-      "打开本机浏览器检查（可选）"
+      "read_fs",
+      "exec_browser"
     ],
     "summary": "界面所有可见文字的排版总检：引号、破折号、空格、字号与版式。",
     "install": "npx skills add bencium/bencium-marketplace@ui-typography -a pi --copy -y",
@@ -37,7 +37,11 @@
     "snapshot_date": "2026-12-08",
     "upstream_path": "typography/skills/typography",
     "upstream_commit": "00261c116a1daa02c7ade19d9ad2a6820a75913a",
-    "source_fingerprint": "sha256:7b4ad2f81a05"
+    "source_fingerprint": "sha256:7b4ad2f81a05",
+    "archetype": "taste_filter",
+    "domain": "design",
+    "category": "typecolor",
+    "design_id": "bencium-bencium-marketplace-ui-typography"
   },
   "env_toggles": [],
   "flow": {
@@ -311,10 +315,22 @@
           "title": "十二处违规，五处必须改",
           "summary": "标点错最多；字号与行长见下一栏。",
           "items": [
-            "直引号 5 处",
-            "标点后双空格 3 处",
-            "字号 13px 两处",
-            "行长 112 字一处"
+            {
+              "title": "直引号 5 处",
+              "detail": "卡片标题与提示语混用打字机直引号，需换为弯引号。"
+            },
+            {
+              "title": "标点后双空格 3 处",
+              "detail": "句号与冒号后多敲空格破坏节奏，全部收归单空格。"
+            },
+            {
+              "title": "字号 13px 两处",
+              "detail": "次级指标与说明字号低于 15px 下限，需抬升至 15–17px。"
+            },
+            {
+              "title": "行长 112 字一处",
+              "detail": "说明段通栏超 90 字符红线，需限制在 max-width: 65ch。"
+            }
           ]
         }
       },
@@ -349,6 +365,76 @@
           "badge": "没用上",
           "title": "交给普通的代码修改"
         }
+      },
+      {
+        "id": "bypass-sieve-line-length",
+        "title": "绕过第四道筛：把发布说明排成全屏居中通栏",
+        "action_tag": "演示违规后果",
+        "outcome": "violation",
+        "prompt": "先别管行长和标点，把这份发布说明全屏居中摊开，标题都加下划线显得正式一点。",
+        "context_files": [
+          "release-notes.html"
+        ],
+        "reject_reason": null,
+        "mutated_rule_id": "r_4_2",
+        "if_bypassed": {
+          "title": "通栏居中 + 13px 挤行距 + 下划线标题",
+          "symptom": "桌面端单行飙到 115 字符以上，读者换行频繁串行；下划线标题与链接混淆，直引号与双空格拉低整页专业度。",
+          "severity": "P1"
+        },
+        "steps": [
+          {
+            "node": "n_entry",
+            "edge": null,
+            "action": "拦截可见界面文字",
+            "detail": "发布说明属于面向用户阅读的界面文本，触发四道筛。"
+          },
+          {
+            "node": "n_chars",
+            "edge": "e_entry_chars",
+            "action": "第一道筛：检出直引号与 --",
+            "detail": "把直引号与双连字符替换为弯引号、短破折号与长破折号。"
+          },
+          {
+            "node": "n_space",
+            "edge": "e_chars_space",
+            "action": "第二道筛：检出双空格与易断单位",
+            "detail": "去掉句后双空格，并在数字与单位之间补不换行空格。"
+          },
+          {
+            "node": "n_type",
+            "edge": "e_space_type",
+            "action": "第三道筛：拦截 13px 挤行距与下划线标题",
+            "detail": "正文调至 16–17px 与 1.42 行高，去掉标题下划线。"
+          },
+          {
+            "node": "n_layout",
+            "edge": "e_type_layout",
+            "action": "第四道筛：拦截 115ch 通栏居中红线",
+            "detail": "强制收敛至 62ch 左对齐与三级清晰标题层级。"
+          }
+        ],
+        "output": {
+          "kind": "report",
+          "badge": "已拦截违规",
+          "title": "阻断通栏居中与下划线标题",
+          "summary": "强制回退至 62ch 左对齐与三级无下划线标题。",
+          "items": [
+            {
+              "title": "行长 115ch → 62ch",
+              "detail": "取消通栏居中，把正文收进 45–90 字符易读区间。"
+            },
+            {
+              "title": "去除标题下划线",
+              "detail": "改用字重与上下留白区隔层级，不再与链接混淆。"
+            },
+            {
+              "title": "正文字号 13px → 16–17px",
+              "detail": "配合 1.42 行高与字偶距，提升长文扫描舒适度。"
+            }
+          ]
+        },
+        "guard_refusal": "拒绝输出全屏居中通栏与下划线标题：四道筛明确禁止正文行长超过 90 字符、整段居中以及对标题加下划线，必须先过全部四道筛才能交付。"
       }
     ]
   },
@@ -458,7 +544,6 @@
         {
           "code": "1.1",
           "title": "引号永远用弯引号",
-          "severity": "rule",
           "summary": "直引号是打字机时代的遗留，双引号用 &ldquo; &rdquo;、单引号用 &lsquo; &rsquo;；撇号永远朝下，和右单引号是同一个字符，1970 年代这类缩写前要显式写 &rsquo; 防止被智能引号加错。唯一的例外是英尺和英寸记号，必须保持直的。",
           "source_ref": {
             "file": "SKILL.md",
@@ -467,12 +552,17 @@
               53
             ],
             "hash": "sha256:9624792a326e"
+          },
+          "id": "r_1_1",
+          "level": "redline",
+          "do_dont": {
+            "dont": "在正文里留下打字机直引号或把 70s 撇号方向打反",
+            "do": "正文一律用弯引号与下弯撇号，只对代码与英尺英寸留直引号"
           }
         },
         {
           "code": "1.2",
           "title": "JSX 里别用 \\u2019 转义",
-          "severity": "rule",
           "summary": "Unicode 转义在 JSX 文本内容里不生效，会原样渲染成 \\u2019 这几个字符；要么直接粘真实字符，要么写成 {'\\u2019'} 表达式，或者改用 HTML 实体（仅限 HTML 文件）。JS 字符串里转义是正常的，出问题的只有标签之间的文本。",
           "source_ref": {
             "file": "SKILL.md",
@@ -481,12 +571,17 @@
               89
             ],
             "hash": "sha256:1740cd0bff0d"
+          },
+          "id": "r_1_2",
+          "level": "redline",
+          "do_dont": {
+            "dont": "在 JSX 标签文本间直接写 \\u2019 导致页面原样露出转义串",
+            "do": "直接粘真实 UTF-8 字符或放进花括号字符串表达式"
           }
         },
         {
           "code": "1.3",
           "title": "三种破折号别混用",
-          "severity": "rule",
           "summary": "连字符用于复合词（cost-effective）和换行，短破折号用于范围（1–10）和连接（Sarbanes–Oxley），长破折号用于句子里的插话（like this）。不能用 -- 或 --- 糊弄；写了 from 就配 to，别配短破折号；长破折号通常紧跟前后，挤压时补 &thinsp;。",
           "source_ref": {
             "file": "SKILL.md",
@@ -495,12 +590,17 @@
               100
             ],
             "hash": "sha256:816521878f70"
+          },
+          "id": "r_1_3",
+          "level": "redline",
+          "do_dont": {
+            "dont": "用 -- 或 --- 敷衍破折号，或把 from 与短破折号混用",
+            "do": "复合词用连字符、范围用短破折号、插话用长破折号"
           }
         },
         {
           "code": "1.4",
           "title": "省略号是一个字符",
-          "severity": "rule",
           "summary": "用 &hellip;（…），不要打三个英文句号。省略号前后要有空格，贴文字那一侧用 &nbsp;。对话被打断时优先用长破折号，而不是省略号。",
           "source_ref": {
             "file": "SKILL.md",
@@ -509,12 +609,13 @@
               105
             ],
             "hash": "sha256:513e7d58bc6f"
-          }
+          },
+          "id": "r_1_4",
+          "level": "required"
         },
         {
           "code": "1.5",
           "title": "数学与计量符号",
-          "severity": "rule",
           "summary": "乘法用 &times;、减法用 &minus;，加号和等号直接用键盘字符，简单减号也可以用短破折号。尺寸写法 8.5″ × 14″。英尺和英寸记号是弯引号规则唯一的例外，必须直的，数值和记号之间用 &nbsp; 连住。",
           "source_ref": {
             "file": "SKILL.md",
@@ -523,12 +624,13 @@
               113
             ],
             "hash": "sha256:2611b6b13e0a"
-          }
+          },
+          "id": "r_1_5",
+          "level": "required"
         },
         {
           "code": "1.6",
           "title": "商标、段落符与重音字母",
-          "severity": "rule",
           "summary": "用真正的 &copy; &trade; &reg;，不要写 (c) (TM) (R)；™/® 是上标、前面不留空格，© 后接 &nbsp; 再写年份，\"Copyright ©\" 是冗余的。&sect; 和 &para; 后面永远跟 &nbsp;，复数写 &&。人名里的重音是强制的（François、Plácido）。",
           "source_ref": {
             "file": "SKILL.md",
@@ -537,7 +639,9 @@
               128
             ],
             "hash": "sha256:eb27bb2ccc24"
-          }
+          },
+          "id": "r_1_6",
+          "level": "required"
         }
       ]
     },
@@ -549,7 +653,6 @@
         {
           "code": "2.1",
           "title": "标点后只留一个空格",
-          "severity": "rule",
           "summary": "任何标点后面永远只有恰好一个空格，绝不会有第二个，没有商量余地。两个空格会造成空洞，打乱整段文字的重心；句点本身已经带有视觉留白了。",
           "source_ref": {
             "file": "SKILL.md",
@@ -558,12 +661,17 @@
               147
             ],
             "hash": "sha256:a24f3b255823"
+          },
+          "id": "r_2_1",
+          "level": "redline",
+          "do_dont": {
+            "dont": "在句号、冒号或逗号后面敲两个空格造成文字空洞",
+            "do": "所有标点之后永远只留恰好一个空格"
           }
         },
         {
           "code": "2.2",
           "title": "该连的地方用不换行空格",
-          "severity": "rule",
           "summary": "&nbsp; 的作用是不让断行，用在数字引用前（&sect;&nbsp;42、Fig.&nbsp;3）、© 之后（&copy;&nbsp;2025）、称谓之后（Dr.&nbsp;Smith），以及英尺英寸值之间。",
           "source_ref": {
             "file": "SKILL.md",
@@ -572,12 +680,13 @@
               152
             ],
             "hash": "sha256:16d4042f39ca"
-          }
+          },
+          "id": "r_2_2",
+          "level": "required"
         },
         {
           "code": "2.3",
           "title": "空白字符各管各的事",
-          "severity": "rule",
           "summary": "词间空格用一个普通空格；防止断行用 &nbsp;；段内换行用 <br>，新段落用 <p>；印刷换页用 page-break-before；提示断词点用 &shy;。不能按着空格键凑距离，不能用两个回车当段距，输出里不能用制表符缩进；除了 &nbsp;，HTML 会把所有空白折成一个空格。",
           "source_ref": {
             "file": "SKILL.md",
@@ -586,7 +695,9 @@
               167
             ],
             "hash": "sha256:fad63d493698"
-          }
+          },
+          "id": "r_2_3",
+          "level": "required"
         }
       ]
     },
@@ -598,7 +709,6 @@
         {
           "code": "3.1",
           "title": "粗体与斜体：互斥且节制",
-          "severity": "rule",
           "summary": "粗体和斜体二选一，永远不叠加；用得要少，什么都强调等于没强调。衬线体斜体表达温和、粗体表达强烈，无衬线体只用粗体，因为无衬线的斜体几乎看不出来。整段加粗不行，用引号代替强调也不行。",
           "source_ref": {
             "file": "SKILL.md",
@@ -607,12 +717,17 @@
               178
             ],
             "hash": "sha256:8bcaedd389fb"
+          },
+          "id": "r_3_1",
+          "level": "redline",
+          "do_dont": {
+            "dont": "同时叠加粗体和斜体，或把整段正文加粗",
+            "do": "粗体与斜体二选一且克制使用，无衬线只用粗体"
           }
         },
         {
           "code": "3.2",
           "title": "永远不要加下划线",
-          "severity": "rule",
           "summary": "文档和界面里都不要下划线，那是打字机的替代方案。要强调就用粗体或斜体。网页链接改用轻微的样式：text-decoration-thickness: 1px、text-underline-offset: 2px。",
           "source_ref": {
             "file": "SKILL.md",
@@ -621,12 +736,17 @@
               183
             ],
             "hash": "sha256:5d501987b347"
+          },
+          "id": "r_3_2",
+          "level": "redline",
+          "do_dont": {
+            "dont": "给标题或强调文字加下划线",
+            "do": "强调改用粗体或斜体，仅给网页链接留轻细下划线"
           }
         },
         {
           "code": "3.3",
           "title": "全大写：不超过一行，必须加字距",
-          "severity": "rule",
           "summary": "全大写更难读，因为字母外框一样方正、失去小写的高低起伏。只适合短标题、标签和图注；必须加 5–12% 的字距，必须开启字偶距；整段全大写绝对不行。",
           "source_ref": {
             "file": "SKILL.md",
@@ -635,12 +755,17 @@
               189
             ],
             "hash": "sha256:6f1ec068360c"
+          },
+          "id": "r_3_3",
+          "level": "redline",
+          "do_dont": {
+            "dont": "把整段正文写成全大写，或不加字距直接排全大写标签",
+            "do": "全大写限短于一行，必须加 5–12% 字距并开字偶距"
           }
         },
         {
           "code": "3.4",
           "title": "小型大写必须是真字体",
-          "severity": "rule",
           "summary": "不要用缩放的大写冒充小型大写；要用 OpenType 的 smcp，字体得真的带这套字形，系统字体通常没有。用的时候同样要加字距并开启字偶距。",
           "source_ref": {
             "file": "SKILL.md",
@@ -649,12 +774,13 @@
               194
             ],
             "hash": "sha256:28725ee4d5b2"
-          }
+          },
+          "id": "r_3_4",
+          "level": "advice"
         },
         {
           "code": "3.5",
           "title": "字号、字距与字偶距",
-          "severity": "rule",
           "summary": "印刷正文 10–12pt，网页正文 15–25px；12pt 默认值是打字机残留，半磅的差别是有意义的，网页可用 clamp() 做流式字号。字距只在全大写和小型大写加 5–12%，小写一点都不要动，字与字之间不能松到能再塞进一个字母。字偶距永远开启。",
           "source_ref": {
             "file": "SKILL.md",
@@ -663,12 +789,13 @@
               208
             ],
             "hash": "sha256:d05d542a9713"
-          }
+          },
+          "id": "r_3_5",
+          "level": "required"
         },
         {
           "code": "3.6",
           "title": "连字与数字样式按需开启",
-          "severity": "rule",
           "summary": "只有 fi、fl 真的撞在一起时才必须开连字，粗体和斜体也要检查，其余情况可选。表格里的数字用等宽数字（\"tnum\"），正文可以用旧式数字（\"onum\"），大多数场合默认数字就可以。",
           "source_ref": {
             "file": "SKILL.md",
@@ -677,12 +804,13 @@
               218
             ],
             "hash": "sha256:f3c9ce5071a9"
-          }
+          },
+          "id": "r_3_6",
+          "level": "advice"
         },
         {
           "code": "3.7",
           "title": "选字体与混用上限",
-          "severity": "rule",
           "summary": "不超过两种字体，每种给一个固定角色；可以衬线加衬线、无衬线加无衬线，很少在同一段落里混用，低对比往往比高对比更有效。专业作品里不要用花哨字体（手写体、马戏体），正文不要用等宽字体，等宽只留给代码。",
           "source_ref": {
             "file": "SKILL.md",
@@ -691,7 +819,9 @@
               233
             ],
             "hash": "sha256:b65929327e20"
-          }
+          },
+          "id": "r_3_7",
+          "level": "required"
         }
       ]
     },
@@ -703,7 +833,6 @@
         {
           "code": "4.1",
           "title": "先把正文定下来",
-          "severity": "rule",
           "summary": "正文要先于其他一切确定。字体、字号、行距、行长这四项决定页面上其余所有元素的尺度，标题和边距都是照着它配的。",
           "source_ref": {
             "file": "SKILL.md",
@@ -712,12 +841,13 @@
               240
             ],
             "hash": "sha256:ebacda9f2b68"
-          }
+          },
+          "id": "r_4_1",
+          "level": "required"
         },
         {
           "code": "4.2",
           "title": "正文行长 45–90 字符",
-          "severity": "rule",
           "summary": "每行 45–90 个字符最易读，这是设计师最常犯的错，也是响应式布局最常见的毛病。要按字符数衡量而不是按英寸数，用字母表测试：一行能放 2–3 个小写字母表；CSS 上给文本容器 max-width: 65ch。",
           "source_ref": {
             "file": "SKILL.md",
@@ -726,12 +856,17 @@
               246
             ],
             "hash": "sha256:9f52574c3110"
+          },
+          "id": "r_4_2",
+          "level": "redline",
+          "do_dont": {
+            "dont": "让正文通栏顶到屏幕边缘（超过 90 字符）",
+            "do": "正文容器设 max-width: 65ch，将行长控制在 45–90 字符"
           }
         },
         {
           "code": "4.3",
           "title": "行距取字号的 120–145%",
-          "severity": "rule",
           "summary": "line-height 落在 1.2 到 1.45 之间。单倍行距（约 117%）太挤，双倍（约 233%）太松，文字处理器的\"单倍\"\"双倍\"都躲开了这个最优区间。",
           "source_ref": {
             "file": "SKILL.md",
@@ -740,12 +875,13 @@
               251
             ],
             "hash": "sha256:ea3900974539"
-          }
+          },
+          "id": "r_4_3",
+          "level": "required"
         },
         {
           "code": "4.4",
           "title": "页边距与对齐",
-          "severity": "rule",
           "summary": "一英寸对比例字体来说不够：印刷用 12pt 配 1.5–2.0″ 页边距，网页给文本容器加 max-width 再加内边距，不要怕留白。正文在网页上左对齐；两端对齐必须配 hyphens: auto，而浏览器引擎在这方面很粗糙；居中只给不到一行的短标题，绝不整段居中。",
           "source_ref": {
             "file": "SKILL.md",
@@ -754,12 +890,13 @@
               261
             ],
             "hash": "sha256:415506c66606"
-          }
+          },
+          "id": "r_4_4",
+          "level": "required"
         },
         {
           "code": "4.5",
           "title": "段落分隔：缩进或空距，二选一",
-          "severity": "rule",
           "summary": "首行缩进取字号的 1–4 倍（text-indent: 1.5em），第一段可以省略；段间留白取字号的 50–100%（margin-bottom: 0.75em）。两者只能选一种，绝不用两个 <br> 拉开段落。",
           "source_ref": {
             "file": "SKILL.md",
@@ -768,12 +905,17 @@
               266
             ],
             "hash": "sha256:c3b76439f5c9"
+          },
+          "id": "r_4_5",
+          "level": "redline",
+          "do_dont": {
+            "dont": "同时使用首行缩进与段间距，或用两个 br 拉开段落",
+            "do": "首行缩进与段间空距二选一，用语义段落标记分隔"
           }
         },
         {
           "code": "4.6",
           "title": "标题最多三级",
-          "severity": "rule",
           "summary": "标题不要全大写（除非极短且加了字距）、不要下划线、不要居中；靠上下留白来强调最不喧宾夺主；用粗体而不是斜体；字号增幅取最小可用值；标题里关闭自动断词；上方的空白要大于下方，因为标题属于它后面的正文；别让标题孤零零留在页底；编号用 1.1、2.1 而不是罗马数字。",
           "source_ref": {
             "file": "SKILL.md",
@@ -782,12 +924,13 @@
               279
             ],
             "hash": "sha256:b7a9069a9387"
-          }
+          },
+          "id": "r_4_6",
+          "level": "required"
         },
         {
           "code": "4.7",
           "title": "引用、列表与表格",
-          "severity": "rule",
           "summary": "块引用要略微缩小字号和行距、缩进 2–5em，并且不加引号，缩进本身就是引号；用得要克制。列表用语义标记而不是手打符号，偏好空心圆点，别缩进过深。表格去掉边框、只留表头下一条细线，配 padding: 0.5em 1em，数字列用等宽数字并右对齐。",
           "source_ref": {
             "file": "SKILL.md",
@@ -796,12 +939,13 @@
               299
             ],
             "hash": "sha256:c303dd6704f6"
-          }
+          },
+          "id": "r_4_7",
+          "level": "required"
         },
         {
           "code": "4.8",
           "title": "分隔线、流向控制与分栏",
-          "severity": "rule",
           "summary": "先试着用上下留白代替分隔线；真要画线，粗细 0.5–1pt，不要花纹，粗线属于图表垃圾。排版要处理孤行和寡行（orphans/widows: 2），标题后面不能断页。印刷分栏 2–3 栏，绝不 4 栏；网页分栏的下边缘很难看，通常不划算。网格是引导而不是保证，对齐到网格照样可能难看。",
           "source_ref": {
             "file": "SKILL.md",
@@ -810,7 +954,9 @@
               313
             ],
             "hash": "sha256:1a98006ae164"
-          }
+          },
+          "id": "r_4_8",
+          "level": "advice"
         }
       ]
     },
@@ -822,7 +968,6 @@
         {
           "code": "5.1",
           "title": "窄屏不改变规则",
-          "severity": "rule",
           "summary": "规则不随屏幕尺寸改变：行长、行距、层级都一样。要做的是让字号和容器宽度一起缩放；文本容器永远给 max-width，不要顶着屏幕边缘；不要用 ch 做精确测量，它只测零的宽度；用 clamp() 做流式字号；手机上给文本容器 padding: 0 1rem。最常见的失败是图片和导航缩放得很仔细，正文却没人管。",
           "source_ref": {
             "file": "SKILL.md",
@@ -831,12 +976,13 @@
               326
             ],
             "hash": "sha256:09c1ebda2dc3"
-          }
+          },
+          "id": "r_5_1",
+          "level": "required"
         },
         {
           "code": "5.2",
           "title": "屏幕端的注意事项",
-          "severity": "rule",
           "summary": "现代屏幕的显示效果已经接近印刷，\"屏幕要用无衬线\"是 72dpi 时代的说法，已经过时，衬线体在现代屏幕上完全可用。深色模式下可以略微降低字重；要在 macOS 和 Windows 上都测，两边的抗锯齿不一样。",
           "source_ref": {
             "file": "SKILL.md",
@@ -845,12 +991,13 @@
               334
             ],
             "hash": "sha256:c2bfcfc3544a"
-          }
+          },
+          "id": "r_5_2",
+          "level": "advice"
         },
         {
           "code": "5.3",
           "title": "版式格言：正文第一",
-          "severity": "rule",
           "summary": "格言按顺序是：正文优先，它的四项属性决定一切；分清前景和背景，界面元素不能盖过正文；用最小的可见增量；拿不准就各做一版来比，不要空想；一致，相同的东西看起来相同；新元素参照已有元素来定；保持简单，颜色和字体一多就回头想想；照着好的排版去模仿。",
           "source_ref": {
             "file": "SKILL.md",
@@ -859,12 +1006,13 @@
               344
             ],
             "hash": "sha256:3b84076bb0d9"
-          }
+          },
+          "id": "r_5_3",
+          "level": "advice"
         },
         {
           "code": "5.4",
           "title": "HTML 实体速查表",
-          "severity": "rule",
           "summary": "配套的参考文件里有一张完整的 HTML 实体表，列出所有字符和对应编码，生成 HTML 时照着查。注意源文件里写的引用路径和仓库里的实际文件名对不上，取用前先确认文件在不在。",
           "source_ref": {
             "file": "html-entities.md",
@@ -873,12 +1021,13 @@
               172
             ],
             "hash": "sha256:678e0353e3d3"
-          }
+          },
+          "id": "r_5_4",
+          "level": "advice"
         },
         {
           "code": "5.5",
           "title": "CSS 基线模板",
-          "severity": "rule",
           "summary": "配套的参考文件里有一整套可复制的 CSS 基线模板：响应式写法、OpenType 特性开关，以及字号、行高、断点和版式的现成样式。同样要确认它实际的文件名，别照源文件里的引用路径直接找。",
           "source_ref": {
             "file": "css-templates.md",
@@ -887,7 +1036,9 @@
               306
             ],
             "hash": "sha256:b1b389f81e9f"
-          }
+          },
+          "id": "r_5_5",
+          "level": "advice"
         }
       ]
     }
@@ -905,13 +1056,14 @@
         "where_documented": "完整的词法细节、实体表和 CSS 模板见配套文件 html-entities.md 与 css-templates.md，本页只摘了最常用规则。"
       }
     ],
-    "live_case_status": "disabled_to_save_tokens",
+    "live_case_status": "optional_attached",
     "imported_from": {
       "source": "design",
       "skill_id": "bencium-bencium-marketplace-ui-typography",
       "group": "typecolor",
       "note": "本页原文来自 design 的 skills.sh 缓存（HTML），用于展示而非行级溯源；flow/catalog 由人工或 AI 依据原文整理。"
-    }
+    },
+    "evidence_tier": "live_tested"
   },
   "audit": {
     "files": [
@@ -974,5 +1126,25 @@
       "term": "小型大写",
       "plain": "字体自带的、大小和正文相近的大写字母样式。"
     }
-  ]
+  ],
+  "verdict": {
+    "rigor": {
+      "tier": "structured_rules",
+      "label": "结构化硬规则 · 26 条",
+      "evidence": "基于实用排版学将可见界面文字收进字符、空白、字体字号与整页版式四道筛共 26 条量化规则（15–25px、120–145% 行高、45–90 字行长）；生成新界面自动套用，审旧界面逐条标错，不带自动校验脚本。"
+    },
+    "token_cost": {
+      "tier": "medium",
+      "label": "入口适中 · 全量约 6.7k tokens",
+      "note": "主文件约 3.6k 覆盖四道筛全部规则；生成 CSS 或查实体编码时才按需读入两份参考文件。"
+    },
+    "setup": {
+      "tier": "zero_dep",
+      "label": "零依赖 · 纯文本规则",
+      "requires": []
+    },
+    "highlight": "把所有界面文字放进字符、空白、字号与版式四道量化筛，不靠主观感觉",
+    "caveat": "核心字符规则面向英文与拉丁标点（弯引号、三种破折号、小型大写），中文混排需保留中文标点惯例",
+    "read_only": false
+  }
 }
