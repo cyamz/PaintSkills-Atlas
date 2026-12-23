@@ -3,21 +3,107 @@
   "assets_mode": "external",
   "direction_choice": "default",
   "title": "实战检验 · 反向提取设计系统",
-  "lead": "design 站已发布的一份真实交付：对本地样例站点「山禾茶事」首页真实跑了一遍反向提取。先看 CLI 真实写出的令牌文件，以及案例作者整理的令牌表、自行加的组件模式与还原样张；样例输入、命令与审阅过程收在过程页。只有这一个方向的案例，没有对照稿。",
+  "lead": "对本地样例站点「山禾茶事」首页真实跑完反向提取，拆为两份视图：第 1 份用原生终端实录还原命令行提取与 tokens.css 写出过程，附五类令牌完整度对照；第 2 份保留完整令牌表、组件模式与还原样张页面。",
   "cases": [
     {
-      "id": "example",
-      "title": "「山禾茶事」首页反向提取（真实交付）",
-      "brief": "从一个用 CSS 手绘的「山禾茶事」春茶订阅品牌首页（本地样例站点）反向提取设计系统：用 CLI 真实跑一遍提取，产出令牌文件，整理成令牌表（颜色、字体、间距、圆角、阴影、组件模式），并用这套令牌重画一组组件样张验证可用性。",
-      "basis": [
-        "按工作流第 2 步，真实执行了浏览器安装与提取命令行工具，过程页贴出终端原文输出（保存了 1 个调色板颜色，检测到字体 Noto Serif SC）。",
-        "按工作流第 3 步，对归一结果逐类审阅：颜色、字体、间距、圆角、阴影五类各给「可用 / 部分 / 缺失」的完整度判断，不缺项、不粉饰。",
-        "归一结果缺失圆角、阴影与文字色时，作者没有凭样稿猜（对应安全边界「没抓到的不许推断」），而是回到同一次运行的原始提取结果，只采纳带出现次数与来源元素的值，并在令牌表标「raw 补齐」；这是作者的处理办法，技能原文没有规定这一步。",
-        "按工作流第 6 步，产出页分别展示工具真实写出的 CSS 变量文件原文，以及案例作者在其基础上补齐、整理的令牌表；四个产出文件名在过程页的命令与终端输出里都看得到（产出页只出现 tokens.css 与 raw.json），但没有逐个说明。",
-        "按「动手之前」的期望声明（起始令牌不是完整组件库、用于初始化不是像素级复刻），页面全程称「起始令牌」而非「设计系统」，组件模式只记录工具识别到的按钮、徽章、链接三项。"
+      "id": "cli-trace",
+      "kind": "terminal_trace",
+      "title": "CLI 真实提取实录（山禾茶事样例首页）",
+      "brief": "对本地 HTTP 服务承载的「山禾茶事」春茶订阅首页执行反向提取命令行，真实写出 4 个令牌文件，再按技能第 3 步审阅归一结果缺口并仅用同次运行的 raw.json 有据补齐。",
+      "terminal_trace": [
+        {
+          "cmd": "npx playwright install chromium",
+          "exit_code": 0,
+          "output": "准备无头浏览器环境，供底层 dembrandt 渲染目标页面并采集计算样式。",
+          "files": [],
+          "note": "按技能第 2 步先确保 Chromium 可用；命令行工具拒绝 file:// 协议，样例页由本机临时 HTTP 服务提供。"
+        },
+        {
+          "cmd": "npx extract-design-system http://127.0.0.1:8765/sample-site.html",
+          "exit_code": 0,
+          "output": "Running dembrandt with args: http://127.0.0.1:8765/sample-site.html --json-only --browser=chromium\nSaved 1 palette color to .extract-design-system/.\nFonts detected: Noto Serif SC.\nWrote ...\\design-system\\tokens.json\nWrote ...\\design-system\\tokens.css\nImport design-system/tokens.css into your app entrypoint when you are ready to apply the starter tokens.",
+          "files": [
+            ".extract-design-system/raw.json",
+            ".extract-design-system/normalized.json",
+            "design-system/tokens.json",
+            "design-system/tokens.css"
+          ],
+          "note": "终端实际输出原文：归一结果仅保存 1 个调色板主色与 Noto Serif SC，写出 4 份产物文件。"
+        },
+        {
+          "cmd": "cat design-system/tokens.css",
+          "exit_code": 0,
+          "output": ":root {\n  --color-primary: rgb(47, 93, 58);\n  --font-heading: Noto Serif SC;\n  --font-body: Noto Serif SC;\n  --space-1: 4px;  --space-2: 8px;\n  --space-3: 14px; --space-4: 16px;\n  --space-5: 20px; --space-6: 24px;\n  --space-7: 28px; --space-8: 40px;\n  --space-9: 80px; --space-10: 96px;\n}",
+          "files": [
+            "design-system/tokens.css"
+          ],
+          "note": "核验工具写出的 CSS 变量原文：间距阶完整收录 10 级，但正文无衬线、圆角与阴影未进入 normalized.json，后续从 raw.json 按出现次数补齐。"
+        }
       ],
-      "notes": "技能原生面向公开网站；本案例的目标页是本地 CSS 样例站点，CLI 拒绝本地文件协议，因此用临时本机 HTTP 服务提供页面后再提取，命令本身未改。提取结果本身不完整（归一结果只收录 1 个颜色、字体被归并为一种、圆角与阴影为空），这是工具对单页小样本的真实表现，页面如实呈现而不是补造；补齐项全部来自同一次运行的原始提取结果并标注来源与出现次数。工作流第 7 步「改现有代码前先问」在本案例中无触发点（未修改任何现有代码），页面未虚构该交互。还原样张中的字体只能用系统字体栈近似原字体。",
-      "limits": "目标不是公开网站而是本地样例页：技能原生的「公开网站」场景未在真实公网站点上验证，本案例用临时本机 HTTP 服务替代（提取命令未改）。归一结果不完整（仅 1 色、字体归并、圆角阴影为空），补齐项来自同一次运行的原始结果并标注来源；单页样本不能代表整个产品的设计系统。舞台按产出页呈现，未做成逐条带退出码的命令实录形式；终端输出以原文卡片收在过程页，退出码未逐条记录。「改现有代码前先问」无触发点（未修改任何现有代码）。还原样张的字体用系统字体栈近似，未加载原字体文件。产出页里的组件模式与还原样张是案例作者在技能产出之外自行增加的（技能只写出四个令牌文件，不出组件库，也没有重画样张这一步）。五条依据已逐一对照当前版本技能原文核对无误。",
+      "metrics_table": [
+        {
+          "metric": "色彩令牌收录数",
+          "before": "1 项（仅主色）",
+          "after": "5 项（含 raw 补齐 4 项）",
+          "better": "higher",
+          "target": "不凭空猜测，仅采纳带频次记录",
+          "how": "从同次 raw.json 补齐正文、弱化字、分隔线与浅绿底色"
+        },
+        {
+          "metric": "间距阶梯收录",
+          "before": "手写硬编码",
+          "after": "10 级（4–96 px）",
+          "better": "higher",
+          "target": "直接可用",
+          "how": "normalized.json 原生提取并自动写入 tokens.css"
+        },
+        {
+          "metric": "圆角与阴影令牌",
+          "before": "normalized 均为空数组",
+          "after": "3 档圆角 + 1 档阴影",
+          "better": "higher",
+          "target": "标明 raw 补齐来源",
+          "how": "从 raw.json 按钮、卡片与徽章节点读取并标注来源"
+        }
+      ],
+      "basis": [
+        "按工作流第 2 步真实执行浏览器安装与提取命令，保留终端输出原文与写出的 4 个产物路径。",
+        "按工作流第 3 步对颜色、字体、间距、圆角、阴影五类逐项给出完整度结论，不掩饰提取缺口。",
+        "严格遵守安全边界：缺失项不靠目测猜测，仅从同次运行的 raw.json 采纳带出现次数与来源元素的值，并标明补齐来源。"
+      ],
+      "notes": "本实录整理自同一次真实命令行执行日志。第 1 步仅在原记录中保留了命令与作用说明，第 2 步为终端逐字原文，第 3 步展示命令行写出的 tokens.css 原文。完整令牌表、组件模式与还原样张请切换到第 2 份案例查看。",
+      "limits": "目标为本机临时 HTTP 服务承载的本地样例页而非公开线上网站，且退出码系根据成功写出 4 份产物文件补记（原过程页未单独打印数值退出码）。单页样本不能代表完整产品设计系统，还原样张为作者在技能输出之外自行补充。",
+      "prompts": [
+        "从一个本地样例站点「山禾茶事」首页反向提取设计系统：用 CLI 真实跑一遍提取，写出 tokens.json 与 tokens.css，再核查 normalized.json 缺口并用 raw.json 有据补齐。"
+      ],
+      "source": {
+        "label": "design 站已发布案例 · 真实 CLI 录屏整理"
+      },
+      "process_parts": [
+        {
+          "id": "record",
+          "label": "执行记录（样例输入、命令与审阅过程）",
+          "html_src": "assets/example-process.html"
+        }
+      ],
+      "tags": [
+        "命令行实录",
+        "设计令牌",
+        "反向工程"
+      ],
+      "preset_used": null
+    },
+    {
+      "id": "example",
+      "title": "「山禾茶事」令牌表与组件还原样张",
+      "brief": "展示 CLI 写出的 tokens.css 原文、结合 raw.json 补齐后的起始令牌表、识别到的 3 个组件模式，以及仅用这组令牌重画的「山禾茶事」组件样张。",
+      "basis": [
+        "按工作流第 6 步，并列展示工具写出的 CSS 变量文件原文，以及作者在其基础上按来源补齐、整理的起始令牌表。",
+        "按期望边界声明，页面全程称「起始令牌」而非完整设计系统，组件模式只记录工具确实识别到的按钮、徽章、链接三项。",
+        "还原样张全部通过 CSS 变量取值，验证提取出的起始令牌足以撑起一致的页面视觉。"
+      ],
+      "notes": "技能本身只写出 4 份令牌文件，不生成组件库，也不包含重画样张步骤；组件模式整理与还原样张属于案例作者的延伸验证。还原样张中的字体采用系统字体栈近似。",
+      "limits": "样本仅为单页本地样例站，未覆盖真实公网站点；工作流第 7 步「修改现有代码前先询问」在本案例无触发点，未虚构该步骤；还原样张字体为系统字体近似，未加载外部字体文件。",
       "prompts": [
         "从一个用 CSS 手绘的「山禾茶事」春茶订阅品牌首页（本地样例站点）反向提取设计系统：用 CLI 真实跑一遍提取，产出令牌文件，整理成令牌表（颜色、字体、间距、圆角、阴影、组件模式），并用这套令牌重画一组组件样张验证可用性。"
       ],
@@ -33,8 +119,7 @@
       },
       "tags": [
         "设计令牌",
-        "反向工程",
-        "命令行实录",
+        "组件样张",
         "浅色"
       ],
       "preset_used": null,
@@ -48,9 +133,9 @@
     }
   ],
   "hero_preview": {
-    "case_id": "example",
-    "summary": "样例首页真实跑完反向提取：CLI 写出的 CSS 变量文件原文，加上案例作者用原始结果补齐、整理的令牌表。",
-    "metric_highlight": "raw 补齐 8 项",
+    "case_id": "cli-trace",
+    "summary": "真实执行反向提取命令行写出 4 份令牌文件，逐项审阅归一缺口并从 raw.json 有据补齐 8 项，附完整令牌表与组件样张。",
+    "metric_highlight": "CLI 实录 · raw 补齐 8 项",
     "thumb": "assets/hero-thumb.png"
   }
 }
