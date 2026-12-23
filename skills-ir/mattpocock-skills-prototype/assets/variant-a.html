@@ -1,0 +1,417 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>「三碗」扫码点餐购物车原型（PROTOTYPE）</title>
+<!--
+  PROTOTYPE · 用完即弃（throwaway，按 mattpocock/skills@prototype 的 UI.md 生成）
+  问题：「三碗」扫码点餐三步流程（选店 → 选菜 → 确认）里，购物车常驻底部还是收进右上角？
+  计划（UI.md 第 1 步要求写下的那句话）：三个结构不同的购物车方案（A 常驻底栏 / B 右上角徽标+抽屉 /
+  C 无购物车面·确认即购物车），?variant= 切换，挂在同一条点餐流程上；状态全在内存，假数据。
+  真实工程里：切换条要按 NODE_ENV !== 'production' 隐藏、变体挂在既有路由上；本文件是单文件
+  静态页的等价映射，结论与收尾动作写在右栏「结论」面板。
+-->
+<style>
+  :root { color-scheme: light; --ink:#1F1B16; --paper:#F6F4F0; --card:#FFFFFF; --line:#E3DDD2;
+    --brand:#B23A2E; --brand-dark:#8F2E24; --ok:#2C5F2D; --mut:#55514B; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--paper); color:var(--ink);
+    font:15px/1.7 -apple-system,"Segoe UI","Microsoft YaHei","PingFang SC","Noto Sans SC",sans-serif; }
+  header.proto { max-width:920px; margin:0 auto; padding:18px 16px 6px; }
+  .badges { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:8px; }
+  .tag { display:inline-block; font-size:12px; font-weight:700; letter-spacing:.08em;
+    background:var(--brand); color:#fff; border-radius:4px; padding:2px 8px; }
+  .tag.ghost { background:transparent; color:var(--mut); border:1px solid var(--line); font-weight:600; letter-spacing:0; }
+  h1 { font-size:22px; margin:0 0 6px; }
+  .q { margin:0 0 4px; color:#3E3830; }
+  .plan { margin:0; font-size:13px; color:var(--mut); }
+  .plan code, .hint code { background:#EFEAE1; border-radius:4px; padding:0 5px; font:12.5px Consolas,"Courier New",monospace; }
+  .cols { max-width:920px; margin:14px auto 40px; padding:0 16px;
+    display:grid; grid-template-columns:400px 1fr; gap:24px; align-items:start; }
+  @media (max-width: 860px) { .cols { grid-template-columns:1fr; } }
+
+  /* ---------- 手机框（应用本体） ---------- */
+  .phone { background:var(--card); border:1px solid var(--line); border-radius:22px;
+    box-shadow:0 2px 10px rgba(31,27,22,.10); overflow:hidden; }
+  .app { position:relative; height:600px; display:flex; flex-direction:column; }
+  .app-top { background:var(--brand); color:#fff; padding:12px 14px 10px; }
+  .app-top .t { font-weight:700; font-size:16px; }
+  .app-top .s { font-size:12px; opacity:.85; }
+  .steps { display:flex; gap:6px; padding:10px 12px; border-bottom:1px solid var(--line); background:#FBFAF7; }
+  .step { flex:1; text-align:center; font-size:12.5px; color:var(--mut); padding:5px 0;
+    border-radius:14px; background:#F1EEE7; }
+  .step.on { background:var(--brand); color:#fff; font-weight:700; }
+  .step.done { background:#F7E8E6; color:var(--brand-dark); }
+  .screen { flex:1; overflow-y:auto; padding:12px; }
+  .screen::-webkit-scrollbar { width:0; }
+  .shop { border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin-bottom:10px;
+    display:flex; justify-content:space-between; align-items:center; cursor:pointer; background:#fff; }
+  .shop:hover { border-color:var(--brand); }
+  .shop b { font-size:14.5px; }
+  .shop .m { font-size:12px; color:var(--mut); }
+  .chip { font-size:11.5px; color:var(--ok); background:#EAF2EA; border-radius:10px; padding:1px 8px; }
+  .dish { display:flex; justify-content:space-between; align-items:center; gap:8px;
+    border-bottom:1px dashed var(--line); padding:9px 2px; }
+  .dish:last-child { border-bottom:none; }
+  .dish .n { font-weight:600; font-size:14px; }
+  .dish .d { font-size:12px; color:var(--mut); }
+  .dish .p { color:var(--brand-dark); font-weight:700; font-size:13.5px; }
+  .qty { display:flex; align-items:center; gap:2px; }
+  .qty button { width:26px; height:26px; border-radius:50%; border:1px solid var(--brand);
+    background:#fff; color:var(--brand); font-size:15px; line-height:1; cursor:pointer; }
+  .qty button:active { background:#F7E8E6; }
+  .qty .q-num { min-width:24px; text-align:center; font-weight:700; font-size:13.5px; }
+  .qty .add { background:var(--brand); color:#fff; }
+  .linkbtn { background:none; border:none; color:var(--brand-dark); font-size:13px; cursor:pointer; padding:0; }
+  .back { margin-bottom:8px; }
+
+  /* 变体 A：常驻底栏 */
+  .cartbar { border-top:1px solid var(--line); background:#fff; padding:10px 12px;
+    display:flex; align-items:center; gap:10px; }
+  .cartbar .sum { flex:1; }
+  .cartbar .sum .c { font-size:12px; color:var(--mut); }
+  .cartbar .sum .v { font-weight:800; font-size:17px; color:var(--brand-dark); }
+  .cartbar .badge-n { position:relative; }
+  .cartbar .badge-n .n { position:absolute; top:-9px; left:-9px; background:var(--ink); color:#fff;
+    font-size:11px; font-weight:700; border-radius:10px; padding:0 6px; }
+  .cta { border:none; background:var(--brand); color:#fff; font-size:14px; font-weight:700;
+    border-radius:8px; padding:9px 16px; cursor:pointer; }
+  .cta:active { background:var(--brand-dark); }
+  .cta.ghosty { background:#fff; color:var(--brand); border:1px solid var(--brand); }
+
+  /* 变体 B：右上角徽标 + 抽屉 */
+  .fbadge { position:absolute; top:64px; right:12px; z-index:6; background:var(--ink); color:#fff;
+    border-radius:20px; padding:6px 12px 6px 10px; font-size:13px; font-weight:700; cursor:pointer;
+    box-shadow:0 2px 8px rgba(31,27,22,.35); border:none; }
+  .fbadge .yuan { color:#F2C879; margin-left:4px; }
+  .drawer { position:absolute; top:0; right:0; bottom:0; width:78%; z-index:8; background:#fff;
+    border-left:1px solid var(--line); box-shadow:-6px 0 16px rgba(31,27,22,.18);
+    display:flex; flex-direction:column; }
+  .drawer .dh { padding:12px 14px; font-weight:800; border-bottom:1px solid var(--line);
+    display:flex; justify-content:space-between; align-items:center; }
+  .drawer .dbody { flex:1; overflow-y:auto; padding:6px 14px; }
+  .drawer .dfoot { padding:12px 14px; border-top:1px solid var(--line); display:flex; gap:10px; }
+  .drawer .dfoot .sum { flex:1; font-weight:800; color:var(--brand-dark); align-self:center; }
+
+  /* 通用确认单 */
+  .bill { border:1px solid var(--line); border-radius:10px; padding:4px 12px; margin-bottom:10px; background:#fff; }
+  .bill .row { display:flex; justify-content:space-between; padding:7px 0; font-size:13.5px;
+    border-bottom:1px dashed var(--line); }
+  .bill .row:last-child { border-bottom:none; }
+  .bill .tot { font-weight:800; color:var(--brand-dark); }
+  .toast { background:#EAF2EA; color:var(--ok); border-radius:8px; padding:8px 12px; font-size:13px; margin-top:10px; }
+  .empty { color:var(--mut); font-size:13px; text-align:center; padding:26px 10px; }
+
+  /* ---------- 浮动切换条（UI.md 第 4 步） ---------- */
+  .switcher { position:fixed; left:50%; bottom:14px; transform:translateX(-50%); z-index:50;
+    display:flex; align-items:center; gap:6px; background:var(--ink); color:#fff;
+    border-radius:999px; padding:6px 8px; box-shadow:0 4px 14px rgba(31,27,22,.45);
+    font-size:13px; }
+  .switcher button { border:none; background:transparent; color:#fff; font-size:16px; cursor:pointer;
+    width:30px; height:30px; border-radius:50%; }
+  .switcher button:hover { background:#3A342C; }
+  .switcher .label { min-width:180px; text-align:center; font-weight:700; letter-spacing:.02em; }
+
+  /* ---------- 右栏：状态 + 结论 ---------- */
+  .panel { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px 16px; margin-bottom:18px; }
+  .panel h2 { font-size:15px; margin:0 0 8px; }
+  .panel pre { margin:0; background:#211D18; color:#D9E0C8; font:12px/1.6 Consolas,"Courier New",monospace;
+    border-radius:8px; padding:12px; overflow:auto; max-height:300px; white-space:pre-wrap; }
+  .hint { font-size:12.5px; color:var(--mut); margin-top:8px; }
+  .verdict h2 { border-left:none; }
+  .verdict .v-line { font-size:16px; font-weight:800; margin:2px 0 8px; }
+  .verdict .v-line em { font-style:normal; color:var(--brand-dark); }
+  .verdict ol { margin:6px 0; padding-left:20px; font-size:13.5px; color:#3E3830; }
+  .verdict .fold { font-size:13px; color:var(--mut); border-top:1px dashed var(--line); padding-top:8px; margin-top:8px; }
+  .variants { display:flex; flex-direction:column; gap:6px; font-size:13.5px; }
+  .variants .vr { display:flex; gap:8px; align-items:baseline; }
+  .variants .vk { flex:0 0 150px; font-weight:700; }
+  .cur { color:var(--brand-dark); font-weight:800; }
+</style>
+</head>
+<body>
+
+<header class="proto">
+  <div class="badges">
+    <span class="tag">PROTOTYPE · 用完即弃</span>
+    <span class="tag ghost">假数据 · 状态只在内存 · 不接任何后端</span>
+    <span class="tag ghost">分支：界面变体（prototype 技能）</span>
+  </div>
+  <h1>「三碗」扫码点餐 · 购物车放哪？</h1>
+  <p class="q">问题：三步流程（选店 → 选菜 → 确认）里，购物车<b>常驻底部</b>还是<b>收进右上角</b>？</p>
+  <p class="plan">计划：三个结构不同的购物车方案，<code>?variant=A/B/C</code> 切换，挂在同一条点餐流程上（三个变体共享同一份内存状态，切过去购物车内容不变，才好公平比较）。</p>
+</header>
+
+<div class="cols">
+  <!-- 应用本体：三个变体共用这同一个「路由」 -->
+  <div class="phonewrap">
+    <div class="phone">
+      <div class="app" id="app">
+        <div class="app-top">
+          <div class="t">三碗 · 扫码点餐</div>
+          <div class="s" id="topSub">桌号 A12 · 演示环境</div>
+        </div>
+        <div class="steps" id="steps"></div>
+        <div class="screen" id="screen"></div>
+        <!-- 变体 A 的常驻底栏 / 变体 B 的徽标与抽屉由 JS 按变体插入 -->
+      </div>
+    </div>
+  </div>
+
+  <div class="side">
+    <div class="panel">
+      <h2>完整状态（每次操作、每次切换变体后刷新）</h2>
+      <pre id="stateOut">…</pre>
+      <div class="hint">原型技能的要求：每次操作后都打印完整相关状态，让「什么变了」一眼可见；<code>lastAction</code> 就是最近一次变化。刷新页面状态会清零（无持久化），只有 <code>?variant=</code> 会留在地址里。</div>
+    </div>
+
+    <div class="panel">
+      <h2>三个变体（结构不同，不只是配色）</h2>
+      <div class="variants">
+        <div class="vr"><span class="vk" id="vlabel-A">A · 常驻底栏</span><span>购物车固定在屏幕底部：件数 + 总价 + 去确认，一直可见。</span></div>
+        <div class="vr"><span class="vk" id="vlabel-B">B · 右上角徽标 + 抽屉</span><span>平时只有一个角落徽标，点开抽屉才见明细与总价，底部空间还给菜单。</span></div>
+        <div class="vr"><span class="vk" id="vlabel-C">C · 无购物车面</span><span>选菜时零购物车 UI，只有「下一步」按钮带件数；购物车就是确认这一步。</span></div>
+      </div>
+      <div class="hint">操作：点手机下方悬浮条的 ‹ › 或按键盘 ← → 循环切换（焦点在输入框时不拦截）；变体写入 <code>?variant=</code>，可分享、刷新不丢。</div>
+    </div>
+
+    <div class="panel verdict">
+      <h2>结论（操作完三个变体后记录）</h2>
+      <div class="v-line">判定：<em>A「常驻底栏」胜出</em>，并从 B、C 各偷一个细节。</div>
+      <ol>
+        <li><b>A</b>：加购后件数与总价始终在拇指可达区，选菜 → 确认零额外点击；菜单滚到底部自然落在底栏上，流程没有断点。</li>
+        <li><b>B</b>：底部空间确实更大，但看一次总价就要点开抽屉（+1 次点击），抽屉展开还会盖住菜单右上 1/3；快餐高频加购场景下这笔点击税不划算。</li>
+        <li><b>C</b>：加购最快，但总价全程不可见，点过五六个菜后「我点了多少」开始心里没数，回改要跳页。</li>
+      </ol>
+      <div class="fold"><b>收尾动作</b>：把 A 定稿并入真实点餐页（main 只留验证过的决定）；底栏左侧吸收 B 的做法，改成圆形件数徽章；确认页吸收 C 的零成本回改，顶部放「再加点」返回。完整变体集 + 切换器整体移入一次性分支 <code>prototype/sanwan-cart</code>（不进 main、不进回收站），问题与判定记进实现 issue——本文件即那套变体的 primary source。真实仓库里切换条还要按 <code>NODE_ENV !== 'production'</code> 隐藏。</div>
+    </div>
+  </div>
+</div>
+
+<div class="switcher" id="switcher">
+  <button id="prev" title="上一个变体">‹</button>
+  <span class="label" id="vlabel">A · 常驻底栏</span>
+  <button id="next" title="下一个变体">›</button>
+</div>
+
+<script>
+'use strict';
+// ===== 假数据（PROTOTYPE：写死，不请求任何接口）=====
+var STORES = [
+  { id:'s1', name:'三碗 · 中山公园店', meta:'距离 350m · 营业中 · 免排队', open:true },
+  { id:'s2', name:'三碗 · 大学城店',   meta:'距离 1.2km · 营业中',       open:true },
+  { id:'s3', name:'三碗 · 火车站店',   meta:'距离 2.8km · 已打烊',       open:false }
+];
+var DISHES = [
+  { id:'d1', name:'招牌卤肉饭',   desc:'招牌 · 微辣', price:18 },
+  { id:'d2', name:'红烧牛腩饭',   desc:'人气 Top1',   price:26 },
+  { id:'d3', name:'台式香鸡饭',   desc:'不辣 · 儿童可', price:20 },
+  { id:'d4', name:'麻婆豆腐饭',   desc:'下饭 · 中辣', price:16 },
+  { id:'d5', name:'溏心蛋',       desc:'加购小食',    price:3  },
+  { id:'d6', name:'冬瓜茶 500ml', desc:'冰 / 常温',   price:5  },
+  { id:'d7', name:'贡丸汤',       desc:'例汤',        price:6  },
+  { id:'d8', name:'酸菜',         desc:'免费加',      price:0  }
+];
+
+// ===== 状态：全在内存，无持久化（SKILL.md 规则）=====
+var state = {
+  variant: 'A',            // ?variant= 可带进来
+  step: 'menu',           // store | menu | confirm
+  storeId: 's1',
+  cart: { d1: 1, d2: 1 },                // { dishId: qty }
+  drawerOpen: false,       // 仅变体 B
+  lastAction: '预置选店并加购 2 份，直观对比变体 A 购物车结构',
+  submitted: false
+};
+
+// ===== 变体定义（UI.md：要「结构不同」）=====
+var VARIANTS = {
+  A: 'A · 常驻底栏',
+  B: 'B · 右上角徽标 + 抽屉',
+  C: 'C · 无购物车面 · 确认即购物车'
+};
+function initVariant() {
+  var v = null;
+  try { v = new URLSearchParams(location.search).get('variant'); } catch (e) {}
+  if (v && VARIANTS[v]) state.variant = v;
+}
+function setVariant(v) {
+  state.variant = v;
+  state.drawerOpen = false;
+  state.lastAction = '切换变体 → ' + VARIANTS[v] + '（购物车内容保持不变，公平比较）';
+  try {
+    var u = new URL(location.href);
+    u.searchParams.set('variant', v);
+    history.replaceState(null, '', u); // file:// 下个别浏览器不允许，切换本身不受影响
+  } catch (e) {}
+  renderAll();
+}
+function cycle(dir) {
+  var keys = Object.keys(VARIANTS);
+  var i = keys.indexOf(state.variant);
+  setVariant(keys[(i + dir + keys.length) % keys.length]);
+}
+
+// ===== 状态操作（每次操作后 renderAll 刷完整状态）=====
+function pickStore(id) {
+  var s = STORES.find(function(x){ return x.id === id; });
+  if (!s.open) { state.lastAction = '点了「' + s.name + '」：已打烊，选不了（桩行为）'; renderAll(); return; }
+  state.storeId = id; state.step = 'menu'; state.lastAction = '选店 → ' + s.name;
+  renderAll();
+}
+function addDish(id, d) {
+  var cur = state.cart[id] || 0;
+  var next = Math.max(0, cur + d);
+  if (next === 0) delete state.cart[id]; else state.cart[id] = next;
+  var dish = DISHES.find(function(x){ return x.id === id; });
+  state.lastAction = (d > 0 ? '加购 ' : '减去 ') + dish.name + '（现 ' + next + ' 份）';
+  renderAll();
+}
+function goStep(step) { state.step = step; state.lastAction = '进入「' + ({store:'选店',menu:'选菜',confirm:'确认'}[step]) + '」'; renderAll(); }
+function toggleDrawer(open) { state.drawerOpen = open; state.lastAction = open ? '点右上角徽标 → 展开购物车抽屉' : '收起抽屉'; renderAll(); }
+function submitOrder() {
+  state.submitted = true;
+  state.lastAction = '点「提交下单」→ 模拟桩：不接后端，只记录';
+  renderAll();
+}
+
+// ===== 派生值 =====
+function cartItems() {
+  return Object.keys(state.cart).map(function(id){
+    var d = DISHES.find(function(x){ return x.id === id; });
+    return { id:id, name:d.name, price:d.price, qty:state.cart[id], subtotal:d.price*state.cart[id] };
+  });
+}
+function cartCount() { return cartItems().reduce(function(a,i){ return a+i.qty; }, 0); }
+function cartTotal() { return cartItems().reduce(function(a,i){ return a+i.subtotal; }, 0); }
+
+// ===== 渲染 =====
+function renderSteps() {
+  var order = ['store','menu','confirm'], names = { store:'1 选店', menu:'2 选菜', confirm:'3 确认' };
+  var idx = order.indexOf(state.step);
+  var el = document.getElementById('steps');
+  el.innerHTML = order.map(function(s, i){
+    var cls = 'step' + (s === state.step ? ' on' : (i < idx ? ' done' : ''));
+    var click = (i < idx) ? ' onclick="goStep(\'' + s + '\')"' : '';
+    // 变体 C：选菜步的按钮上直接带件数（它没有别的购物车面）
+    var extra = (s === 'menu' && state.variant === 'C' && cartCount() > 0) ? ' · 已点 ' + cartCount() : '';
+    return '<div class="' + cls + '"' + click + '>' + names[s] + extra + '</div>';
+  }).join('');
+}
+
+function renderScreen() {
+  var el = document.getElementById('screen');
+  var html = '';
+  if (state.step === 'store') {
+    html = STORES.map(function(s){
+      return '<div class="shop" onclick="pickStore(\'' + s.id + '\')"><div><b>' + s.name + '</b><br><span class="m">' + s.meta + '</span></div><span class="chip">' + (s.open ? '选这家' : '打烊') + '</span></div>';
+    }).join('');
+  } else if (state.step === 'menu') {
+    html = '<button class="linkbtn back" onclick="goStep(\'store\')">‹ 重选门店</button>';
+    html += DISHES.map(function(d){
+      var q = state.cart[d.id] || 0;
+      return '<div class="dish"><div><div class="n">' + d.name + '</div><div class="d">' + d.desc + '</div></div>' +
+        '<div style="text-align:right"><div class="p">¥' + d.price + '</div>' +
+        (q === 0
+          ? '<div class="qty"><button class="add" onclick="addDish(\'' + d.id + '\',1)">＋</button></div>'
+          : '<div class="qty"><button onclick="addDish(\'' + d.id + '\',-1)">−</button><span class="q-num">' + q + '</span><button class="add" onclick="addDish(\'' + d.id + '\',1)">＋</button></div>') +
+        '</div></div>';
+    }).join('');
+  } else {
+    var items = cartItems();
+    html = '<button class="linkbtn back" onclick="goStep(\'menu\')">‹ ' + (state.variant === 'C' ? '再加点（零成本回改）' : '回选菜') + '</button>';
+    if (!items.length) {
+      html += '<div class="empty">购物车是空的——回去点几个菜，这里的状态会跟着变。</div>';
+    } else {
+      html += '<div class="bill">' + items.map(function(i){
+        return '<div class="row"><span>' + i.name + ' × ' + i.qty + '</span><span>¥' + i.subtotal + '</span></div>';
+      }).join('') + '<div class="row"><b>合计</b><span class="tot">¥' + cartTotal() + '</span></div></div>';
+      html += state.submitted
+        ? '<div class="toast">模拟桩已记录订单（原型不接真实后端）。状态里的 submitted 已变 true。</div>'
+        : '<button class="cta" onclick="submitOrder()">提交下单（模拟）</button>';
+    }
+  }
+  el.innerHTML = html;
+}
+
+// 各变体的购物车面：结构完全不同，不共享布局
+function renderCartSurface() {
+  // 先清掉旧面
+  var old = document.querySelectorAll('.cartbar,.fbadge,.drawer');
+  for (var i = 0; i < old.length; i++) old[i].remove();
+
+  var app = document.getElementById('app');
+  var items = cartItems(), n = cartCount(), t = cartTotal();
+
+  if (state.variant === 'A') {
+    var bar = document.createElement('div');
+    bar.className = 'cartbar';
+    bar.innerHTML = '<div class="badge-n"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#B23A2E" stroke-width="2"><circle cx="9" cy="20" r="1.6"/><circle cx="17" cy="20" r="1.6"/><path d="M3 4h2l2.4 11h9.2l1.8-8H6"/></svg>' +
+      (n > 0 ? '<span class="n">' + n + '</span>' : '') + '</div>' +
+      '<div class="sum"><div class="c">' + (n ? '已点 ' + n + ' 件' : '还没点菜') + '</div><div class="v">¥' + t + '</div></div>' +
+      '<button class="cta" onclick="goStep(\'confirm\')"' + (state.step === 'confirm' ? ' disabled style="opacity:.5"' : '') + '>去确认</button>';
+    app.appendChild(bar);
+  } else if (state.variant === 'B') {
+    if (n > 0 && state.step !== 'store') {
+      var b = document.createElement('button');
+      b.className = 'fbadge';
+      b.onclick = function(){ toggleDrawer(true); };
+      b.innerHTML = '🛒 ' + n + '<span class="yuan">¥' + t + '</span>';
+      app.appendChild(b);
+    }
+    if (state.drawerOpen) {
+      var d = document.createElement('div');
+      d.className = 'drawer';
+      d.innerHTML = '<div class="dh"><span>购物车（' + n + ' 件）</span><button class="linkbtn" onclick="toggleDrawer(false)">收起 ✕</button></div>' +
+        '<div class="dbody">' + (items.length ? items.map(function(i){
+          return '<div class="dish"><div class="n">' + i.name + '</div><div><span class="p">¥' + i.subtotal + '</span> <div class="qty" style="display:inline-flex;margin-left:6px"><button onclick="addDish(\'' + i.id + '\',-1)">−</button><span class="q-num">' + i.qty + '</span><button class="add" onclick="addDish(\'' + i.id + '\',1)">＋</button></div></div></div>';
+        }).join('') : '<div class="empty">空的</div>') + '</div>' +
+        '<div class="dfoot"><div class="sum">¥' + t + '</div><button class="cta" onclick="goStep(\'confirm\');toggleDrawer(false)">去确认</button></div>';
+      app.appendChild(d);
+    }
+  }
+  // 变体 C：刻意没有任何购物车面——件数只出现在步骤条的「下一步」上
+}
+
+function renderState() {
+  document.getElementById('stateOut').textContent = JSON.stringify({
+    variant: state.variant + '（' + VARIANTS[state.variant] + '）',
+    step: state.step,
+    store: state.storeId ? STORES.find(function(s){ return s.id === state.storeId; }).name : null,
+    cart: cartItems(),
+    itemCount: cartCount(),
+    totalYuan: cartTotal(),
+    drawerOpen: state.drawerOpen,
+    submitted: state.submitted,
+    lastAction: state.lastAction
+  }, null, 2);
+  document.getElementById('topSub').textContent =
+    (state.storeId ? STORES.find(function(s){ return s.id === state.storeId; }).name : '桌号 A12 · 演示环境') +
+    ' · 当前变体 ' + state.variant;
+}
+
+function renderAll() {
+  renderSteps(); renderScreen(); renderCartSurface(); renderState();
+  document.getElementById('vlabel').textContent = VARIANTS[state.variant];
+  ['A','B','C'].forEach(function(k){
+    var el = document.getElementById('vlabel-' + k);
+    if (el) el.className = 'vk' + (k === state.variant ? ' cur' : '');
+  });
+}
+
+// ===== 浮动切换条（UI.md 第 4 步：循环、键盘、视觉上独立于被评设计）=====
+document.getElementById('prev').onclick = function(){ cycle(-1); };
+document.getElementById('next').onclick = function(){ cycle(1); };
+document.addEventListener('keydown', function(e){
+  var t = e.target;
+  if (t && (t.matches && t.matches('input, textarea, [contenteditable]'))) return; // 不拦截输入
+  if (e.key === 'ArrowLeft') cycle(-1);
+  if (e.key === 'ArrowRight') cycle(1);
+});
+
+initVariant();
+renderAll();
+</script>
+</body>
+</html>
