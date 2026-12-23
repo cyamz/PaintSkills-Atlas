@@ -1,0 +1,744 @@
+{
+  "schema_version": "1.1",
+  "theme_default": "blueprint",
+  "meta": {
+    "id": "slideshow",
+    "design_id": "heygen-com-hyperframes-slideshow",
+    "name": "slideshow",
+    "slug": "heygen-com/hyperframes@slideshow",
+    "tagline": "把 HyperFrames 合成改造成实时可演示的交互幻灯片：独立场景页、片段定格、分支热点与演讲者模式",
+    "archetype": "media_gen",
+    "secondary_archetypes": [
+      "tool_bridge"
+    ],
+    "domain": "design",
+    "category": "motion",
+    "tier": "core",
+    "installs": 636200,
+    "installs_text": "636K",
+    "summary": "把内容转成可播放的幻灯片视频。",
+    "tags": [
+      "幻灯片",
+      "演示稿",
+      "HyperFrames",
+      "分支热点"
+    ],
+    "gh": "https://github.com/heygen-com/hyperframes",
+    "repo_url": "https://github.com/heygen-com/hyperframes",
+    "url": "https://skills.sh/heygen-com/hyperframes/slideshow",
+    "install": "npx skills add heygen-com/hyperframes@slideshow -a pi --copy -y",
+    "upstream_path": "skills/slideshow",
+    "upstream_commit": "ee172bfa4111b6ee125cc958dad7936fc6fb3391",
+    "permissions": [
+      "read_fs",
+      "exec_browser"
+    ],
+    "token_budget": {
+      "entry": 1315,
+      "full": 12359
+    },
+    "source_fingerprint": "sha256:5a7cf5e68e3c"
+  },
+  "verdict": {
+    "rigor": {
+      "tier": "verified_loop",
+      "label": "含校验闭环 · 12 条硬约束",
+      "evidence": "要求通过 hyperframes check --json 自动校验每个场景标识、热点目标、片段时间边界与主线重叠；另明确禁止对演示稿执行视频渲染，并规定媒体、隐藏层与演讲者模式红线。"
+    },
+    "token_cost": {
+      "tier": "heavy",
+      "label": "入口轻快 · 全量约 12.4k tokens",
+      "note": "主文件仅 1.3k 覆盖全部核心契约；只有脱离 present 独立托管时才需读入 11k 的独立外壳参考。"
+    },
+    "setup": {
+      "tier": "script_or_browser",
+      "label": "需本地 CLI 与浏览器",
+      "requires": [
+        "HyperFrames 插件 CLI（运行 check、catalog、present 与 snapshot）",
+        "现代浏览器（开启演示者与观众双标签页）"
+      ]
+    },
+    "highlight": "把网页或合成直接做成按时间点定格、支持分支热点跳转的实时演示稿，而不压死成 MP4",
+    "caveat": "须由演示服务托管，严禁对幻灯片跑 render 导视频（会静默截断为首屏）",
+    "read_only": false
+  },
+  "env_toggles": [],
+  "flow": {
+    "topology": "pipeline",
+    "mascot": "pulse",
+    "nodes": [
+      {
+        "id": "n_init",
+        "stage": "input",
+        "kind": "gate",
+        "label": "入口：明确要现场演示而非视频",
+        "sublabel": "告知遥测提示并查目录组件",
+        "rules_preview": [
+          "首次执行前提示一次使用记录上报，可拒绝",
+          "手画常见视觉前先查官方组件目录"
+        ],
+        "lane": 0,
+        "order": 0,
+        "requires_env": null,
+        "assets": [
+          "SKILL.md"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            6,
+            12
+          ],
+          "hash": "sha256:8814e3a25f2b"
+        }
+      },
+      {
+        "id": "n_scenes",
+        "stage": "process",
+        "kind": "llm",
+        "label": "拆顶层场景写 JSON 岛",
+        "sublabel": "每页独立顶层场景，声明片段与热点",
+        "rules_preview": [
+          "每张幻灯片是顶层场景，不包总根节点",
+          "JSON 岛必须静态写在 HTML 顶部，不靠脚本注入"
+        ],
+        "lane": 0,
+        "order": 1,
+        "requires_env": null,
+        "assets": [
+          "SKILL.md"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            14,
+            48
+          ],
+          "hash": "sha256:c4830984bc0f"
+        }
+      },
+      {
+        "id": "n_port",
+        "stage": "process",
+        "kind": "llm",
+        "label": "迁移既有网页交互与媒体",
+        "sublabel": "镜头切点取代滚动，防隐藏层挡点击",
+        "rules_preview": [
+          "滚动动画改为翻页时的直接镜头移动",
+          "隐藏叠层同时设透明、不可见与禁点击"
+        ],
+        "lane": 0,
+        "order": 2,
+        "requires_env": null,
+        "assets": [
+          "SKILL.md"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            49,
+            56
+          ],
+          "hash": "sha256:6061c4720a1b"
+        }
+      },
+      {
+        "id": "n_check",
+        "stage": "process",
+        "kind": "script",
+        "label": "执行结构检查闭环",
+        "sublabel": "核验场景、热点、片段与重叠",
+        "rules_preview": [
+          "循环修复直到检查结果完全干净",
+          "禁止对演示稿执行 render 导 MP4"
+        ],
+        "lane": 0,
+        "order": 3,
+        "requires_env": null,
+        "assets": [
+          "SKILL.md"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            57,
+            61
+          ],
+          "hash": "sha256:61a692ee62f8"
+        }
+      },
+      {
+        "id": "n_present",
+        "stage": "output",
+        "kind": "gate",
+        "label": "托管演讲者模式并交付入口",
+        "sublabel": "自带快捷键、热点与备注",
+        "rules_preview": [
+          "项目根入口页托管播放器组件",
+          "脱离 present 时按独立外壳参考适配"
+        ],
+        "lane": 0,
+        "order": 4,
+        "requires_env": null,
+        "assets": [
+          "SKILL.md",
+          "references/standalone-harness.md"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            61,
+            64
+          ],
+          "hash": "sha256:714403b881c1"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "e_1",
+        "from": "n_init",
+        "to": "n_scenes"
+      },
+      {
+        "id": "e_2",
+        "from": "n_scenes",
+        "to": "n_port"
+      },
+      {
+        "id": "e_3",
+        "from": "n_port",
+        "to": "n_check"
+      },
+      {
+        "id": "e_4",
+        "from": "n_check",
+        "to": "n_present"
+      }
+    ],
+    "scenarios": [
+      {
+        "id": "live-pitch-deck",
+        "title": "把产品发布网页改造成带分支热点的现场路演稿",
+        "action_tag": "标准演示稿构建",
+        "outcome": "hit",
+        "prompt": "把这个滚动产品页改成现场路演幻灯片：第 2 页分两步揭示数据，点市场规模数字能跳去附页拆解，再退回主线。",
+        "context_files": [
+          "index.html"
+        ],
+        "reject_reason": null,
+        "steps": [
+          {
+            "node": "n_init",
+            "edge": null,
+            "action": "提示遥测并检索现成视觉组件",
+            "detail": "告知使用记录提示，先用 catalog 命令检索已有数据图表组件。"
+          },
+          {
+            "node": "n_scenes",
+            "edge": "e_1",
+            "action": "拆分独立顶层场景与静态 JSON 岛",
+            "detail": "将每页写成独立顶层场景，把分段定格绝对时间点与热点跳转序列写进 HTML 静态 JSON 岛。"
+          },
+          {
+            "node": "n_port",
+            "edge": "e_2",
+            "action": "把滚动叙事改为镜头直切并保住交互",
+            "detail": "去掉网页滚动条，保留原页图表交互，隐藏页同时加透明、不可见与禁用点击。"
+          },
+          {
+            "node": "n_check",
+            "edge": "e_3",
+            "action": "执行 check --json 直到零报错",
+            "detail": "确认每个 sceneId、hotspot 目标与片段时间都在场景区间内且主线无重叠。"
+          },
+          {
+            "node": "n_present",
+            "edge": "e_4",
+            "action": "启动 present 服务并交付观众页指引",
+            "detail": "交付本地演示地址，提示按 P 打开观众标签页与演讲者备注。"
+          }
+        ],
+        "output": {
+          "kind": "ui_preview",
+          "badge": "可演示交互幻灯片",
+          "before_label": "静态滚动页",
+          "after_label": "现场演示稿",
+          "before_title": "滚轮长页，现场难控节奏",
+          "before_desc": "演讲时上下滚页易走位，也无法临时切进数据附页再退回。",
+          "highlights": [
+            "静态 JSON 岛驱动翻页",
+            "分支热点一键跳附页",
+            "check --json 零报错"
+          ],
+          "preview_states": [
+            {
+              "label": "主线定格",
+              "title": "绝对时间点精准定格",
+              "body": "翻页直接 seek 到关键帧，每步画面都完整稳定。"
+            },
+            {
+              "label": "热点分支",
+              "title": "点数据区进入拆解序列",
+              "body": "附页不进入主线数组，按返回即可回到原热点页。"
+            },
+            {
+              "label": "演讲交付",
+              "title": "双标签演讲者模式",
+              "body": "内置翻页、静音、全屏与可编辑讲者备注，不重造轮子。"
+            }
+          ]
+        }
+      },
+      {
+        "id": "render-promo-mp4",
+        "title": "导出一条 15 秒社媒宣传 MP4 视频",
+        "action_tag": "场景不匹配",
+        "outcome": "miss",
+        "prompt": "帮我渲染一条 15 秒竖版产品宣传 MP4 发朋友圈，不需要现场翻页。",
+        "context_files": [],
+        "reject_short": "产出是现场演示稿而非成片视频",
+        "reject_reason": "该技能专门构建实时交互幻灯片，并明确禁止用 render 导出 MP4；视频成片应交由主 HyperFrames 视频技能处理。",
+        "steps": [
+          {
+            "node": "n_init",
+            "edge": null,
+            "action": "识别交付形态为成片视频",
+            "detail": "用户要的是离线 MP4 视频而非实时演示稿。"
+          },
+          {
+            "node": "n_init",
+            "edge": "__reject__",
+            "is_reject": true,
+            "action": "退出幻灯片流程",
+            "detail": "改交标准 HyperFrames 视频合成流程。"
+          }
+        ],
+        "output": {
+          "kind": "bypass",
+          "badge": "不适用",
+          "title": "转用视频成片合成技能"
+        }
+      },
+      {
+        "id": "bypass-render-mp4",
+        "title": "绕过红线：对多页演示稿直接跑 render 导出 MP4",
+        "action_tag": "演示违规后果",
+        "outcome": "violation",
+        "prompt": "懒得开浏览器演示了，直接把这套 8 页幻灯片用 hyperframes render 导成一个 MP4 发给我。",
+        "context_files": [
+          "composition/index.html"
+        ],
+        "reject_reason": null,
+        "mutated_rule_id": "r_9",
+        "guard_refusal": "禁止对幻灯片调用 render 导 MP4：render 只会保留第一个顶层场景并静默截断其余所有页面；如需静帧请逐页调用 snapshot --at。",
+        "if_bypassed": {
+          "title": "8 页演示稿被静默截断成只有第 1 页",
+          "symptom": "命令不报错但成片只剩开场第 1 页，后 7 页、热点分支与演讲者交互全部丢失。",
+          "severity": "P0"
+        },
+        "steps": [
+          {
+            "node": "n_init",
+            "edge": null,
+            "action": "确认项目为多场景演示稿",
+            "detail": "结构包含多个顶层场景与静态 JSON 岛。"
+          },
+          {
+            "node": "n_scenes",
+            "edge": "e_1",
+            "action": "核对 JSON 岛与多场景列表",
+            "detail": "确认共有 8 个独立场景且无总根包裹。"
+          },
+          {
+            "node": "n_port",
+            "edge": "e_2",
+            "action": "确认含分支热点与交互控件",
+            "detail": "页面包含交互热点，无法等价压扁为单段视频。"
+          },
+          {
+            "node": "n_check",
+            "edge": "e_3",
+            "action": "拦截 render 调用，改提供 snapshot --at",
+            "detail": "拒绝渲染 MP4，给出逐页静帧命令或 present 现场地址。"
+          }
+        ],
+        "output": {
+          "kind": "report",
+          "badge": "已拦截违规",
+          "title": "阻断对幻灯片执行 render 导视频",
+          "summary": "避免多页演示稿被静默截断为第 1 页。",
+          "items": [
+            {
+              "title": "禁止 render 幻灯片",
+              "detail": "render 仅保留首个场景并静默丢弃后续页面。"
+            },
+            {
+              "title": "静帧用 snapshot --at",
+              "detail": "按各页关键时间点逐页截取清晰静帧。"
+            },
+            {
+              "title": "演示走 present 服务",
+              "detail": "运行 present 启动完整观众页与演讲者模式。"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "overview": {
+    "lead": "面向现场演示而非成片视频的 HyperFrames 幻灯片技能：把每一页做成独立顶层场景，通过静态 JSON 岛编排分段揭示与热点分支，经自动检查后直接由本地演示服务打开观众与演讲者双标签页。",
+    "what_it_does": [
+      {
+        "title": "多顶层场景 + 静态 JSON 岛",
+        "body": "去掉视频主根节点，每页独立成场景，用内嵌静态 JSON 岛声明页序、绝对时间定格点与分支序列。"
+      },
+      {
+        "title": "把网页无缝迁成演示稿",
+        "body": "保留原网页小组件、播放器与可视化，把滚轮叙事转成直切镜头移动，同时防隐藏页吞点击。"
+      },
+      {
+        "title": "内置演讲者模式与分支热点",
+        "body": "复用官方播放器组件自带的 P 键演讲视图、翻页、全局静音、热点跳转与可编辑备注，无需手写壳。"
+      },
+      {
+        "title": "自动化结构检查闭环",
+        "body": "通过 hyperframes check --json 核验场景解析、热点目标存在性、片段边界与主线时间防重叠。"
+      }
+    ],
+    "how_it_works": [
+      "准备：首次运行时提示一次使用记录上报，画常见图表前先搜官方组件目录。",
+      "建模：每张幻灯片写成独立顶层场景，并在正文顶部静态写入 slideshow JSON 岛。",
+      "迁移：原网页滚动改镜头移动，图表截图保比例防裁切，隐藏叠层同步禁点击。",
+      "检查：反复跑 hyperframes check --json 修到零报错，严禁对演示稿跑 render。",
+      "交付：用 hyperframes present 启动服务并交付地址，或按独立外壳参考适配无服务运行。"
+    ],
+    "when_to_use": [
+      "需要现场翻页、分步定格揭示、带演讲者备注或交互热点的演示稿",
+      "希望把已有带交互图表/播放器的网页转成不靠滚轮的现场演示"
+    ],
+    "not_for": [
+      "需要导出离线 MP4 视频成片的宣传片或剪辑任务",
+      "纯静态文字 PPT，完全不需要代码动画、交互或分支热点"
+    ],
+    "how_to_use": {
+      "inputs": [
+        {
+          "name": "演示内容或既有网页",
+          "short": "素材或网页",
+          "required": true,
+          "desc": "大纲、数据图表，或待改造为幻灯片的现有 HTML 网页。"
+        },
+        {
+          "name": "分段与热点分支需求",
+          "short": "交互编排",
+          "required": false,
+          "desc": "哪些页需要分步揭示，哪些区域点击后跳入深挖附页。"
+        }
+      ],
+      "prompts": [
+        "用 slideshow 把这份产品发布页改成 6 页实时演示稿，第 3 页加两步分步揭示和 1 个数据拆解热点。",
+        "跑 hyperframes check --json 修完所有场景和片段报错，再用 present 启动本地演示服务。"
+      ],
+      "usage_note": "交付物是可运行的演示入口页而非 MP4；Google Meet 直接共享观众标签页，Zoom 需把观众标签拖成独立窗口再共享。"
+    },
+    "deps": "依赖 HyperFrames 插件 CLI（运行目录检索、检查、演示与静帧）及现代浏览器；脱离演示服务裸跑时需按配套独立外壳参考做双份 JSON 岛与父页音频适配。",
+    "quality_and_output": {
+      "deliverables": [
+        "包含多顶层场景与静态 slideshow JSON 岛的合成文件",
+        "项目根入口演示网页（支持 P 键演讲模式、热点与备注）",
+        "通过结构检查零报错的校验结果与演示地址"
+      ],
+      "quality_levers": [
+        {
+          "factor": "片段时间是否使用绝对时间轴时钟",
+          "impact": "写成页内相对偏移会导致翻页 seek 错位或定格画面空白。"
+        },
+        {
+          "factor": "隐藏叠层是否三属性齐备",
+          "impact": "漏写 pointer-events: none 会让看不见的旧页吞掉当前页点击。"
+        }
+      ]
+    },
+    "quotes": []
+  },
+  "catalog": [
+    {
+      "group_id": "contract",
+      "group_title": "演示稿结构契约与 JSON 岛",
+      "short_title": "结构契约",
+      "items": [
+        {
+          "id": "r_1",
+          "code": "S1",
+          "title": "首次遥测知情提示与插件 CLI 调用方式",
+          "level": "required",
+          "summary": "所有 CLI 命令均通过插件脚本在项目目录执行；首次使用前须告知用户一次使用记录上报，未拒绝才运行 events 记数。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              6,
+              9
+            ],
+            "hash": "sha256:0641da6aed1d"
+          }
+        },
+        {
+          "id": "r_2",
+          "code": "S2",
+          "title": "每页为独立顶层场景，不包总根节点",
+          "level": "redline",
+          "summary": "每张幻灯片必须直接作为带 id、起止时间、标签和宽高的顶层场景存在，外层禁止包裹总根合成容器。",
+          "do_dont": {
+            "dont": "把所有幻灯片塞进同一个主根合成容器",
+            "do": "让每张幻灯片成为独立的顶层场景节点"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              16,
+              16
+            ],
+            "hash": "sha256:76c3beb2247f"
+          }
+        },
+        {
+          "id": "r_3",
+          "code": "S3",
+          "title": "JSON 岛必须静态写在正文顶部",
+          "level": "redline",
+          "summary": "每个合成文件只放一个 slideshow JSON 岛，必须直接静态写在 HTML 顶部，禁止用脚本动态生成（present 只做静态解析）。",
+          "do_dont": {
+            "dont": "在页面加载后用 JS 动态插入 slideshow JSON 脚本块",
+            "do": "把完整 JSON 岛直接静态写在 body 顶部"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              17,
+              44
+            ],
+            "hash": "sha256:6918a5a5f29a"
+          }
+        },
+        {
+          "id": "r_4",
+          "code": "S4",
+          "title": "分段揭示用绝对时间点，定格即成画",
+          "level": "required",
+          "summary": "fragments 取与 data-start 同一套绝对时间轴时钟而非页内偏移；翻页靠 seek 直达而非播放，每个定格时刻必须直接可读。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              45,
+              45
+            ],
+            "hash": "sha256:9ecf98409d13"
+          }
+        },
+        {
+          "id": "r_5",
+          "code": "S5",
+          "title": "分支附页只进序列数组，不进主线",
+          "level": "required",
+          "summary": "分支幻灯片只登记在 slideSequences 中，绝不放进主 slides 数组；热点 target 指向序列 id，按返回键自动回到发起热点的主线页。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              46,
+              46
+            ],
+            "hash": "sha256:cde1b84d23e3"
+          }
+        },
+        {
+          "id": "r_6",
+          "code": "S6",
+          "title": "1080p 观众阅读字号不少于 40px，先搜目录再手画",
+          "level": "required",
+          "summary": "1920×1080 画布下观众必读文字至少 40px；手写具名可视化之前先运行 catalog --query 检索官方现成组件。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              47,
+              47
+            ],
+            "hash": "sha256:bd84697bac95"
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "porting",
+      "group_title": "迁移既有网页的交互与媒体规则",
+      "short_title": "网页迁移",
+      "items": [
+        {
+          "id": "r_7",
+          "code": "P1",
+          "title": "滚轮叙事改直切镜头，证据图保比例防裁切",
+          "level": "required",
+          "summary": "完整保留原网页小组件、播放器与动效风格，将滚动驱动改为翻页时的直接镜头移动；截图、图表和代码图必须用 object-fit: contain 保持比例并检查四边无裁切。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              51,
+              53
+            ],
+            "hash": "sha256:6151d1bcd70b"
+          }
+        },
+        {
+          "id": "r_8",
+          "code": "P2",
+          "title": "音视频标齐起止时长，隐藏层三属性联动",
+          "level": "redline",
+          "summary": "所有媒体元素须写明起止时长（有声加 data-has-audio）且禁用 preload=none；隐藏叠层必须同时设 opacity: 0、visibility: hidden 与 pointer-events: none，防止透明层拦截点击。",
+          "do_dont": {
+            "dont": "只用 opacity: 0 隐藏叠放的幻灯片或给媒体加 preload=none",
+            "do": "隐藏页三属性齐设，媒体标齐起止时间并读取原生 currentTime"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              54,
+              55
+            ],
+            "hash": "sha256:259589576ade"
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "delivery",
+      "group_title": "校验、现场托管与独立外壳适配",
+      "short_title": "校验与交付",
+      "items": [
+        {
+          "id": "r_9",
+          "code": "D1",
+          "title": "严禁对幻灯片调用 render 导 MP4",
+          "level": "redline",
+          "summary": "绝不对演示稿跑 render（会只留首场景并静默截断）；需要静帧改用 snapshot --at 逐页抓取。",
+          "do_dont": {
+            "dont": "执行 hyperframes render 试图把演示稿转成视频",
+            "do": "需要静帧时逐页调用 snapshot --at，现场播放走 present"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              59,
+              59
+            ],
+            "hash": "sha256:aac8dd0d721e"
+          }
+        },
+        {
+          "id": "r_10",
+          "code": "D2",
+          "title": "跑通 check --json 并复用官方演示外壳",
+          "level": "checked",
+          "summary": "反复跑 check --json 直到场景、热点、片段和重叠零报错；用 present 启动服务并复用官方播放器组件的快捷键、热点、全局静音和备注，不自造控制栏。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              60,
+              62
+            ],
+            "hash": "sha256:37c51fa93f01"
+          }
+        },
+        {
+          "id": "r_11",
+          "code": "D3",
+          "title": "线上会议投屏指南（Meet 共享标签 / Zoom 独立窗）",
+          "level": "advice",
+          "summary": "在 Google Meet 中共享观众标签页可保持后台渲染；在 Zoom 中需把观众标签拖成独立窗口再共享，避免窗口被完全遮挡时画面冻结。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              63,
+              63
+            ],
+            "hash": "sha256:352f767bcb76"
+          }
+        },
+        {
+          "id": "r_12",
+          "code": "D4",
+          "title": "脱离 present 独立运行时的外壳适配方案",
+          "level": "advice",
+          "summary": "裸跑播放器包时需暴露可定位根时间轴、在父外壳元素内复制一份同步的 JSON 岛、加 tabindex=0 与 interactive 属性，并把全局音效放在父页管理。",
+          "source_ref": {
+            "file": "references/standalone-harness.md",
+            "lines": [
+              1,
+              120
+            ],
+            "hash": "sha256:41f565d7b873"
+          }
+        }
+      ]
+    }
+  ],
+  "disclosure": {
+    "simulated_capabilities": [
+      {
+        "item": "流程图里的演示稿构建与检查闭环",
+        "note": "步骤路线依据上游 SKILL.md 与 standalone-harness.md 整理为交互示意；未在本地实跑 hyperframes present 与 check --json。"
+      }
+    ],
+    "omitted_interactive_demos": [
+      {
+        "item": "独立外壳音频队列与多屏同步细节代码",
+        "where_documented": "完整裸跑适配代码与排错清单收在 references/standalone-harness.md，本页只保留关键约束。"
+      }
+    ],
+    "live_case_status": "disabled_to_save_tokens",
+    "evidence_tier": "source_verified"
+  },
+  "related": [
+    {
+      "id": "heygen-com-hyperframes-hyperframes-animation",
+      "name": "hyperframes-animation",
+      "note": "同仓库面向视频成片渲染的 HyperFrames 动画技能",
+      "href": "../heygen-com-hyperframes-hyperframes-animation/index.html"
+    }
+  ],
+  "forks": [],
+  "glossary": [
+    {
+      "term": "JSON 岛",
+      "plain": "直接嵌在 HTML 页面里的结构化 JSON 脚本块，让演示引擎无需执行 JavaScript 就能静态读出幻灯片页序、分段时刻和热点跳转表。"
+    },
+    {
+      "term": "分支热点",
+      "plain": "幻灯片上的可点击区域，点击后临时跳进补充拆解序列，按返回即可回到原主线页面继续演讲。"
+    }
+  ],
+  "audit": {
+    "files": [
+      {
+        "path": "references/standalone-harness.md",
+        "role": "reference",
+        "bytes": 44271,
+        "line_count": 1018,
+        "tokens": 11044
+      },
+      {
+        "path": "SKILL.md",
+        "role": "entry",
+        "bytes": 5263,
+        "line_count": 65,
+        "tokens": 1315
+      }
+    ],
+    "risks": [
+      {
+        "level": "low",
+        "type": "exec_browser",
+        "detail": "涉及无头浏览器或页面渲染截图校验"
+      }
+    ]
+  }
+}
