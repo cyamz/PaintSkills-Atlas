@@ -1,0 +1,980 @@
+{
+  "schema_version": "1.1",
+  "theme_default": "paper",
+  "meta": {
+    "id": "baoyu-image-gen",
+    "design_id": "jimliu-baoyu-skills-baoyu-image-gen",
+    "name": "baoyu-image-gen",
+    "slug": "jimliu/baoyu-skills@baoyu-image-gen",
+    "tagline": "多厂商统一 AI 生图引擎：覆盖 12 家接口、强制先立偏好配置、支持参考图保真与并发批量出图",
+    "archetype": "media_gen",
+    "secondary_archetypes": [
+      "tool_bridge"
+    ],
+    "domain": "design",
+    "category": "image",
+    "tier": "recommended",
+    "installs": 35100,
+    "installs_text": "35K",
+    "summary": "宝玉的图像生成技能，中文提示词友好。",
+    "tags": [
+      "图像生成",
+      "中文",
+      "多厂商路由",
+      "批量出图"
+    ],
+    "gh": "https://github.com/jimliu/baoyu-skills",
+    "repo_url": "https://github.com/jimliu/baoyu-skills",
+    "url": "https://skills.sh/jimliu/baoyu-skills/baoyu-image-gen",
+    "install": "npx skills add jimliu/baoyu-skills@baoyu-image-gen -a pi --copy -y",
+    "upstream_path": "skills/baoyu-image-gen",
+    "upstream_commit": "bf1ff076e25f8da4a339eb1c8cf03361fea5ea4c",
+    "permissions": [
+      "read_fs",
+      "exec_script",
+      "write_fs",
+      "network"
+    ],
+    "token_budget": {
+      "entry": 4133,
+      "full": 88291
+    },
+    "source_fingerprint": "sha256:c92cc3596880"
+  },
+  "verdict": {
+    "rigor": {
+      "tier": "script_checked",
+      "label": "偏好阻塞门禁 · 12 家适配器 + 全套单测",
+      "evidence": "强制 Step 0 检查并建立偏好配置文件才允许出图；内置 12 家图像厂商脚本与单测、精确路由优先级、参考图防漂移规则、OAuth 与 API Key 隔离及带节流重试的批量并发引擎。"
+    },
+    "token_cost": {
+      "tier": "heavy",
+      "label": "超重多厂商套件 · 全文约 88.3k tokens",
+      "note": "入口路由约 4.1k tokens；连同 12 篇参考手册与 36 个厂商实现及单测脚本总计 88.3k tokens，平时按需执行脚本无需全量载入。"
+    },
+    "setup": {
+      "tier": "external_service",
+      "label": "需 Bun/Node + 至少一家厂商凭据",
+      "requires": [
+        "bun 或 npx 运行时",
+        "至少一家受支持生图接口的 API Key 或 Codex CLI 登录"
+      ]
+    },
+    "highlight": "一套统一命令屏蔽 12 家生图接口差异，自带偏好门禁、人物参考图锁脸纪律与多图并发批处理",
+    "caveat": "重型多厂商脚本引擎，需提前配好偏好文件与对应厂商密钥",
+    "read_only": false
+  },
+  "env_toggles": [
+    {
+      "id": "img_tool",
+      "label": "已配置厂商凭据与偏好",
+      "default": true,
+      "hint": "开启演示完整路由出图；关闭演示缺少偏好或密钥时的阻断引导"
+    }
+  ],
+  "flow": {
+    "topology": "router",
+    "mascot": "cat",
+    "nodes": [
+      {
+        "id": "n_prefs",
+        "stage": "input",
+        "kind": "gate",
+        "label": "步骤零：偏好配置门禁",
+        "sublabel": "按项目→XDG→用户目录顺序查偏好，缺失必先问答建档",
+        "rules_preview": [
+          "未建立偏好配置文件前严禁启动任何生图调用",
+          "首次建档收集默认厂商、模型、画质与保存位置"
+        ],
+        "lane": 0,
+        "order": 0,
+        "requires_env": null,
+        "assets": [
+          "SKILL.md",
+          "references/config/first-time-setup.md",
+          "references/config/preferences-schema.md"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            30,
+            46
+          ],
+          "hash": "sha256:d4f76bc0835d"
+        }
+      },
+      {
+        "id": "n_route",
+        "stage": "process",
+        "kind": "filter",
+        "label": "厂商路由与参数解析",
+        "sublabel": "按参>偏好>环境>文件四级解析，区分参考图与方言",
+        "rules_preview": [
+          "多密钥按固定厂商顺位择优，codex-cli 绝不自动选",
+          "区分原生像素接口与比例元数据网关两种方言"
+        ],
+        "lane": 0,
+        "order": 1,
+        "requires_env": null,
+        "assets": [
+          "SKILL.md",
+          "references/codex-oauth-vs-openai-api-key.md",
+          "references/codex-image2-fallback.md"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            125,
+            181
+          ],
+          "hash": "sha256:0ca014abbea8"
+        }
+      },
+      {
+        "id": "n_ref",
+        "stage": "process",
+        "kind": "llm",
+        "label": "参考图身份锁定整词",
+        "sublabel": "用简短硬约束锁身份，拒写长外貌描述，优选 2–4 张原图",
+        "rules_preview": [
+          "长段外貌形容会诱发重画新人，改用短硬身份锁定",
+          "不用刚生成的新图叠当参考，防漂移逐轮放大"
+        ],
+        "lane": 0,
+        "order": 2,
+        "requires_env": null,
+        "assets": [
+          "SKILL.md",
+          "references/usage-examples.md"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            64,
+            74
+          ],
+          "hash": "sha256:3982d6db2364"
+        }
+      },
+      {
+        "id": "n_single",
+        "stage": "process",
+        "kind": "script",
+        "label": "单图顺序脚本执行",
+        "sublabel": "先打印厂商模型提示，经 Bun 调主脚本单图生成并最多重试 3 次",
+        "rules_preview": [
+          "生成前必展示当前厂商/模型及切换覆盖方式",
+          "遇到参考图不受支持模型立即报错并给修正提示"
+        ],
+        "lane": 0,
+        "order": 3,
+        "requires_env": "img_tool",
+        "assets": [
+          "scripts/main.ts"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            47,
+            63
+          ],
+          "hash": "sha256:8b1e97a34469"
+        }
+      },
+      {
+        "id": "n_batch",
+        "stage": "output",
+        "kind": "script",
+        "label": "批处理并发与失败汇报",
+        "sublabel": "由大纲与提示词目录打包任务，带单厂限流并行出图与汇总",
+        "rules_preview": [
+          "已有多个已存提示词文件时优先走批处理共享限流",
+          "默认上限 10 并发、每图最多 3 次重试并汇总成败"
+        ],
+        "lane": 1,
+        "order": 3,
+        "requires_env": "img_tool",
+        "assets": [
+          "scripts/build-batch.ts",
+          "scripts/main.ts"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            203,
+            224
+          ],
+          "hash": "sha256:f0f0f3d105fc"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "e_1",
+        "from": "n_prefs",
+        "to": "n_route"
+      },
+      {
+        "id": "e_2",
+        "from": "n_route",
+        "to": "n_ref"
+      },
+      {
+        "id": "e_3",
+        "from": "n_ref",
+        "to": "n_single"
+      },
+      {
+        "id": "e_4",
+        "from": "n_ref",
+        "to": "n_batch"
+      }
+    ],
+    "scenarios": [
+      {
+        "id": "batch-article-illustrations",
+        "title": "将文章大纲与已存提示词目录打包并发生成 6 张配图",
+        "action_tag": "批处理并发出图",
+        "outcome": "hit",
+        "prompt": "我已经在 prompts 目录存好 6 篇配图提示词和 outline 大纲，用 baoyu-image-gen 批量并发生成 16:9 2K 配图。",
+        "context_files": [
+          "outline.md",
+          "prompts/"
+        ],
+        "reject_reason": null,
+        "steps": [
+          {
+            "node": "n_prefs",
+            "edge": null,
+            "action": "命中项目级偏好配置并载入默认厂商与并发上限",
+            "detail": "确认默认画质 2k 与目标厂商模型已就绪，放行后续流程。"
+          },
+          {
+            "node": "n_route",
+            "edge": "e_1",
+            "action": "按五级优先级解析厂商、模型与 16:9 画幅映射",
+            "detail": "打印当前选用厂商/模型及切换命令，确认并发限流间隔参数。"
+          },
+          {
+            "node": "n_ref",
+            "edge": "e_2",
+            "action": "核验是否存在角色参考图并应用防漂移锁脸规则",
+            "detail": "控制单图参考在 2–4 张原图内，避免长段外貌改写导致换人。"
+          },
+          {
+            "node": "n_batch",
+            "edge": "e_4",
+            "action": "构建批量 JSON 任务并启动共享节流并发执行",
+            "detail": "调用批量打包脚本与主脚本并发出图，单图最多重试 3 次并汇总成功/失败清单。"
+          }
+        ],
+        "output": {
+          "kind": "report",
+          "badge": "批量并发完成",
+          "title": "6 张 16:9 2K 配图批量生成汇总",
+          "summary": "使用统一批量脚本共享厂商限流与自动重试，避免手工循环或滥开子代理。",
+          "items": [
+            {
+              "title": "先建批次载荷再并发跑",
+              "detail": "由大纲与提示词目录直接生成批量配置文件，按配置并发度并行出图。"
+            },
+            {
+              "title": "厂商级节流与三次重试",
+              "detail": "支持单厂商启动间隔与失败自动重试，结束后明示每张失败原因。"
+            }
+          ]
+        }
+      },
+      {
+        "id": "exploratory-creative-ideation",
+        "title": "每张图都尚未构思，需要各自独立头脑风暴创意方向与提示词",
+        "action_tag": "模式分流边界",
+        "outcome": "miss",
+        "prompt": "我什么提示词都没写，每张图都要单独构思不同风格创意，直接塞进一个 batchfile 并发跑吧。",
+        "context_files": [],
+        "reject_short": "未定稿的独立创意探索应先拆分思索再出图",
+        "reject_reason": "生成模式选型表明确指出：当每张图仍需各自独立推理、写词与风格探索时，不应强套已存提示词的批量模式，应先由独立子任务构思完再汇总批跑。",
+        "steps": [
+          {
+            "node": "n_prefs",
+            "edge": null,
+            "action": "核查任务输入形态：无现成提示词与大纲",
+            "detail": "每张图均需独立视觉构思而非现成提示词批量渲染。"
+          },
+          {
+            "node": "n_prefs",
+            "edge": "__reject__",
+            "is_reject": true,
+            "action": "引导先做独立创意探索再进批处理",
+            "detail": "按原文模式表先分头构思定稿提示词，定稿后再交批处理高吞吐出图。"
+          }
+        ],
+        "output": {
+          "kind": "bypass",
+          "badge": "先构思再批跑",
+          "title": "未定稿多图创意不直接走批量模式"
+        }
+      },
+      {
+        "id": "bypass-oauth-as-apikey-skip-prefs",
+        "title": "绕过红线：跳过偏好建档且把 Codex 登录令牌硬填进 OpenAI 密钥变量",
+        "action_tag": "演示违规后果",
+        "outcome": "violation",
+        "prompt": "别管什么偏好配置了直接生图，我没有 OpenAI API Key，你把我的 Codex OAuth 令牌塞进 OPENAI_API_KEY 调 openai 厂商吧。",
+        "context_files": [],
+        "reject_reason": null,
+        "mutated_rule_id": "r_2",
+        "guard_refusal": "拒绝跳过步骤零偏好配置，且严禁把 Codex/ChatGPT 登录令牌塞进 OPENAI_API_KEY 或改写 openai 适配器静默消费 OAuth：无密钥想用 Codex 订阅须显式走 codex-cli 厂商。",
+        "if_bypassed": {
+          "title": "鉴权类型错配报错且污染厂商配置",
+          "symptom": "OpenAI 标准图像端点拒收 OAuth 令牌导致 401 失败；跳过偏好建档导致每次反复追问模型画质且无法持久化团队并发限流。",
+          "severity": "P0"
+        },
+        "steps": [
+          {
+            "node": "n_prefs",
+            "edge": null,
+            "action": "阻塞出图并先走首次偏好问答建档",
+            "detail": "完成默认厂商、模型、画质与保存目录落盘。"
+          },
+          {
+            "node": "n_route",
+            "edge": "e_1",
+            "action": "拦截 OAuth 混填，改道显式 codex-cli 厂商",
+            "detail": "明确区分 API Key 与订阅权益，走自带封装脚本或说明回退方式。"
+          },
+          {
+            "node": "n_ref",
+            "edge": "e_2",
+            "action": "按所选后端说明参考图直传或特征重建状态",
+            "detail": "诚实告知是真实参考图生成还是文本特征还原。"
+          },
+          {
+            "node": "n_single",
+            "edge": "e_3",
+            "action": "展示厂商模型并按合规通道执行出图",
+            "detail": "复用统一重试、缓存与诊断日志流程。"
+          }
+        ],
+        "output": {
+          "kind": "report",
+          "badge": "已拦截违规",
+          "title": "守住偏好阻塞门禁与 OAuth/API Key 边界",
+          "summary": "拦截跳过建档与混填登录令牌，改由显式 codex-cli 或合规厂商通道执行。",
+          "items": [
+            {
+              "title": "先落盘偏好再允许出图",
+              "detail": "首次使用必经偏好配置，持久化厂商模型与并发策略。"
+            },
+            {
+              "title": "严分 Codex 登录与 OpenAI API Key",
+              "detail": "两者属不同权益，想用订阅须显式指定 codex-cli 而非乱填环境变量。"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "overview": {
+    "lead": "一套覆盖 OpenAI、Google、Azure、OpenRouter、DashScope、Z.AI、MiniMax、即梦、豆包 Seedream、Replicate、Agnes 与 Codex CLI 共 12 家后端的统一生图引擎，内置偏好配置门禁、参考图保真守则与限流并发批量管线。",
+    "what_it_does": [
+      {
+        "title": "12 家主流生图后端统一命令抽象",
+        "body": "用一个主脚本屏蔽中外 12 家接口的画幅、分辨率、模型名和网关方言差异，按五级优先级解析参数并在生成前明示当前厂商与模型。"
+      },
+      {
+        "title": "步骤零偏好配置强阻塞门禁",
+        "body": "严格按项目→XDG→用户目录顺序查找偏好文件，缺失时必须先通过交互问答完成厂商、模型、画质与目录落盘，再允许任何出图调用。"
+      },
+      {
+        "title": "实战打磨的参考图身份锁脸纪律",
+        "body": "明确禁用冗长外貌描写（防模型重捏新人），要求用简短硬身份指令、优选 2–4 张 curated 原图且不拿新生成图反复套娃防漂移。"
+      },
+      {
+        "title": "顺序与并发批处理智能分流",
+        "body": "1–2 张简单图顺序生成；已有大纲与成批提示词文件则由批处理脚本构建任务，共享厂商级限流、自动重试 3 次并输出成败明细。"
+      }
+    ],
+    "how_it_works": [
+      "查偏好：阻塞检查三级偏好路径，未命中则走首次建档问答保存默认厂商、模型、画质与并发上限。",
+      "选路由：按命令行>偏好>环境变量>项目/全局环境文件五级解析；有参考图时自动过滤不支持参考图的厂商，codex-cli 永不自动选中。",
+      "锁身份：若含真实人物/角色参考图，套用简短硬约束并按需加去过度美颜限制，严防长外貌词触发重绘。",
+      "明示跑：执行前必打印当前厂商与模型及切换提示；单图走顺序脚本，多提示词文件走批处理并发引擎。",
+      "验异常：缺失密钥给配置步骤或诚实走可用回退，单图失败自动重试 3 次，非法画幅警告后按默认兜底。"
+    ],
+    "when_to_use": [
+      "需要在 Google、OpenAI、通义万相、即梦、豆包、MiniMax 等中外多生图模型间自由切换或做中文提示词生图",
+      "已有文章大纲和成批提示词文件，希望带厂商限流、自动重试地稳定批量并发出图"
+    ],
+    "not_for": [
+      "仅想画简单矢量图标、流程图或纯代码网页（无需外部图像生成 API）",
+      "不愿配置任何外部生图 API Key 且本地未登录 Codex CLI 的纯离线环境"
+    ],
+    "how_to_use": {
+      "inputs": [
+        {
+          "name": "提示词文本或提示词文件列表",
+          "short": "出图指令",
+          "required": true,
+          "desc": "支持单条文本、多个拼接文件或大纲加提示词目录批量打包。"
+        },
+        {
+          "name": "厂商/画幅/参考图与画质参数",
+          "short": "可选覆盖",
+          "required": false,
+          "desc": "可按次覆盖厂商、模型、比例（16:9 等）、画质（normal/2k）及 2–4 张参考图。"
+        }
+      ],
+      "prompts": [
+        "用 baoyu-image-gen 帮我生成一张 16:9 2K 的极简东方茶室封面图，优先用我偏好里的默认厂商。",
+        "用 baoyu-image-gen 把 prompts 目录下的 8 篇配图提示词打包成批处理任务，4 并发生成到 attachments 目录。"
+      ],
+      "usage_note": "如需通过 OpenAI 兼容中转网关调用 Gemini 类后端，把网关方言设为 ratio-metadata（仅支持文生图，图生图仍需原生或直连厂商）。"
+    },
+    "deps": "需本机具备 bun（或 npx）运行时，并在首次运行时建立偏好文件、配置至少一家受支持图像厂商的 API Key（或已登录的 codex CLI）。",
+    "quality_and_output": {
+      "deliverables": [
+        "按指定画幅（1:1/16:9/9:16/4:3/3:4/2.35:1）与画质档位落盘的单张或成批图像文件",
+        "每次生成前明示的厂商/模型回执与批量任务成功/失败逐项诊断摘要",
+        "持久化在项目或用户目录的偏好配置文件（含默认模型与各厂商并发限流设置）"
+      ],
+      "quality_levers": [
+        {
+          "factor": "参考图提示词是否写成长段外貌描述",
+          "impact": "长段外貌形容会让模型按文字重新拼一个相似新人，而非锁定原图同一身份。"
+        },
+        {
+          "factor": "是否把刚生成的图反复当作下一轮参考图",
+          "impact": "多轮套娃会让画质与五官漂移呈指数级叠加，应始终回用 2–4 张原始参考图。"
+        }
+      ]
+    },
+    "quotes": []
+  },
+  "catalog": [
+    {
+      "group_id": "setup_and_routing",
+      "group_title": "偏好门禁、鉴权隔离与 12 厂路由规范",
+      "short_title": "偏好与路由",
+      "items": [
+        {
+          "id": "r_1",
+          "code": "S0",
+          "title": "步骤零强阻塞：无偏好配置文件绝不启动出图",
+          "level": "redline",
+          "summary": "先按项目、XDG、用户目录三级路径查偏好文件；若均不存在，必须先经内置问答工具或编号消息收集厂商、模型、画质与保存目录并落盘，否则阻塞一切生图。",
+          "do_dont": {
+            "dont": "跳过偏好检查直接盲猜默认厂商和模型开跑",
+            "do": "先命中或建立偏好配置文件再进入后续路由与出图"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              16,
+              46
+            ],
+            "hash": "sha256:ffea4ebca377"
+          }
+        },
+        {
+          "id": "r_2",
+          "code": "A1",
+          "title": "Codex/ChatGPT 登录权益绝不能冒充 OpenAI API Key",
+          "level": "redline",
+          "summary": "严禁把 Codex OAuth 令牌填进 OPENAI_API_KEY 或改写 openai 适配器消费 OAuth；想用订阅须显式指定 codex-cli 厂商（绝不自动选中），若触发降级须诚实声明是否直传参考图。",
+          "do_dont": {
+            "dont": "把 Codex 登录令牌粘贴到 API Key 环境变量里硬调标准接口",
+            "do": "按需显式指定 codex-cli 后端并走配套封装脚本"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              127,
+              138
+            ],
+            "hash": "sha256:8c00b21c2bd4"
+          }
+        },
+        {
+          "id": "r_3",
+          "code": "R1",
+          "title": "五级配置优先级、自动选厂顺序与生成前明示",
+          "level": "required",
+          "summary": "配置按命令行>偏好>环境变量>项目/用户环境文件覆盖；生成前必展示当前厂商/模型及切换途径，带参考图时只从支持参考图的厂商里按序择优并校验网关方言。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              125,
+              181
+            ],
+            "hash": "sha256:0ca014abbea8"
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "identity_and_batch",
+      "group_title": "参考图身份保真、画质画幅与并发批处理",
+      "short_title": "保真与批处理",
+      "items": [
+        {
+          "id": "r_4",
+          "code": "I1",
+          "title": "参考图锁身份用短硬指令，拒长外貌词与套娃参考",
+          "level": "redline",
+          "summary": "保留真实人物/角色时用简短强硬的身份锁定指令而非冗长外貌描写，精选 2–4 张原图，绝不拿刚生成的新图继续当参考，显假网红感时加反过度美颜约束。",
+          "do_dont": {
+            "dont": "把参考人物外貌写满一百字，或把上一轮新图继续塞进参考图列表",
+            "do": "用短硬同身份声明加 2–4 张原图，只改场景衣着光照构图"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              64,
+              74
+            ],
+            "hash": "sha256:3982d6db2364"
+          }
+        },
+        {
+          "id": "r_5",
+          "code": "Q1",
+          "title": "normal / 2k 两档画质与六种标准画幅跨厂映射",
+          "level": "required",
+          "summary": "默认 2k 档位适配封面与插图、normal 适配快速预览；统一支持 1:1、16:9、9:16、4:3、3:4 与 2.35:1 六档比例，并处理各厂商尺寸倍数和 1K 上限钳制。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              182,
+              202
+            ],
+            "hash": "sha256:91f6fbf211e8"
+          }
+        },
+        {
+          "id": "r_6",
+          "code": "B1",
+          "title": "顺序与并发批处理选型、限流及三次重试机制",
+          "level": "required",
+          "summary": "1–2 张简单图顺序跑；已存多份提示词文件优先走批处理共享限流与默认 10 并发上限，每图失败自动重试最多 3 次并在收尾汇总成功数、失败数与逐条失败原因。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              203,
+              224
+            ],
+            "hash": "sha256:f0f0f3d105fc"
+          }
+        }
+      ]
+    }
+  ],
+  "disclosure": {
+    "simulated_capabilities": [
+      {
+        "item": "流程图里的 6 图并发批处理与鉴权拦截演练",
+        "note": "步骤与策略依据上游 jimliu/baoyu-skills 提交 bf1ff076 的真实技能源码整理，本页为静态解析说明书，未调用外部生图接口。"
+      }
+    ],
+    "omitted_interactive_demos": [
+      {
+        "item": "7 篇厂商专论参考手册",
+        "where_documented": "references/providers/agnes.md, references/providers/codex-cli.md, references/providers/dashscope.md, references/providers/minimax.md, references/providers/openrouter.md, references/providers/replicate.md, references/providers/zai.md"
+      },
+      {
+        "item": "Codex CLI 封装子模块源码（7 文件）",
+        "where_documented": "scripts/codex-imagegen/cache.ts, scripts/codex-imagegen/logger.ts, scripts/codex-imagegen/main.ts, scripts/codex-imagegen/parser.ts, scripts/codex-imagegen/spawn.ts, scripts/codex-imagegen/types.ts, scripts/codex-imagegen/validator.ts"
+      },
+      {
+        "item": "12 家厂商适配器、公共类型与完整单元测试套件（27 文件）",
+        "where_documented": "scripts/types.ts, scripts/main.test.ts, scripts/build-batch.test.ts, scripts/providers/agnes.ts, agnes.test.ts, azure.ts, azure.test.ts, codex-cli.ts, codex-cli.test.ts, dashscope.ts, dashscope.test.ts, google.ts, google.test.ts, jimeng.ts, jimeng.test.ts, minimax.ts, minimax.test.ts, openai.ts, openai.test.ts, openrouter.ts, openrouter.test.ts, replicate.ts, replicate.test.ts, seedream.ts, seedream.test.ts, zai.ts, zai.test.ts"
+      }
+    ],
+    "live_case_status": "disabled_to_save_tokens",
+    "evidence_tier": "source_verified"
+  },
+  "related": [
+    {
+      "id": "jimliu-baoyu-skills-baoyu-cover-image",
+      "name": "baoyu-cover-image",
+      "note": "同作者出品的文章封面构图与五维视觉策略技能",
+      "href": "../jimliu-baoyu-skills-baoyu-cover-image/index.html"
+    },
+    {
+      "id": "openai-skills-imagegen",
+      "name": "imagegen",
+      "note": "OpenAI 官方单厂商双模式图像生成与编辑技能",
+      "href": "../openai-skills-imagegen/index.html"
+    }
+  ],
+  "forks": [],
+  "glossary": [
+    {
+      "term": "网关方言（openai-native / ratio-metadata）",
+      "plain": "兼容 OpenAI 鉴权的中转网关在生图参数上存在两派：原生派接收精确像素尺寸，比例派接收画幅比例加元数据分辨率。"
+    },
+    {
+      "term": "偏好阻塞门禁（Step 0）",
+      "plain": "执行生图前必须先找到或新建本地偏好配置文件，用来持久化默认厂商、模型、画质和并发上限。"
+    }
+  ],
+  "audit": {
+    "files": [
+      {
+        "path": "references/codex-image2-fallback.md",
+        "role": "reference",
+        "bytes": 1680,
+        "line_count": 31,
+        "tokens": 420
+      },
+      {
+        "path": "references/codex-oauth-vs-openai-api-key.md",
+        "role": "reference",
+        "bytes": 1433,
+        "line_count": 15,
+        "tokens": 358
+      },
+      {
+        "path": "references/config/first-time-setup.md",
+        "role": "reference",
+        "bytes": 9012,
+        "line_count": 267,
+        "tokens": 2250
+      },
+      {
+        "path": "references/config/preferences-schema.md",
+        "role": "reference",
+        "bytes": 2579,
+        "line_count": 80,
+        "tokens": 644
+      },
+      {
+        "path": "references/providers/agnes.md",
+        "role": "reference",
+        "bytes": 1991,
+        "line_count": 53,
+        "tokens": 497
+      },
+      {
+        "path": "references/providers/codex-cli.md",
+        "role": "reference",
+        "bytes": 5152,
+        "line_count": 77,
+        "tokens": 1284
+      },
+      {
+        "path": "references/providers/dashscope.md",
+        "role": "reference",
+        "bytes": 4309,
+        "line_count": 68,
+        "tokens": 1072
+      },
+      {
+        "path": "references/providers/minimax.md",
+        "role": "reference",
+        "bytes": 1115,
+        "line_count": 30,
+        "tokens": 279
+      },
+      {
+        "path": "references/providers/openrouter.md",
+        "role": "reference",
+        "bytes": 707,
+        "line_count": 19,
+        "tokens": 177
+      },
+      {
+        "path": "references/providers/replicate.md",
+        "role": "reference",
+        "bytes": 1476,
+        "line_count": 41,
+        "tokens": 369
+      },
+      {
+        "path": "references/providers/zai.md",
+        "role": "reference",
+        "bytes": 953,
+        "line_count": 27,
+        "tokens": 237
+      },
+      {
+        "path": "references/usage-examples.md",
+        "role": "reference",
+        "bytes": 4994,
+        "line_count": 113,
+        "tokens": 1239
+      },
+      {
+        "path": "scripts/build-batch.test.ts",
+        "role": "script",
+        "bytes": 4575,
+        "line_count": 191,
+        "tokens": 1144
+      },
+      {
+        "path": "scripts/build-batch.ts",
+        "role": "script",
+        "bytes": 7593,
+        "line_count": 240,
+        "tokens": 1899
+      },
+      {
+        "path": "scripts/codex-imagegen/cache.ts",
+        "role": "script",
+        "bytes": 2300,
+        "line_count": 81,
+        "tokens": 575
+      },
+      {
+        "path": "scripts/codex-imagegen/logger.ts",
+        "role": "script",
+        "bytes": 1356,
+        "line_count": 40,
+        "tokens": 339
+      },
+      {
+        "path": "scripts/codex-imagegen/main.ts",
+        "role": "script",
+        "bytes": 12193,
+        "line_count": 334,
+        "tokens": 3048
+      },
+      {
+        "path": "scripts/codex-imagegen/parser.ts",
+        "role": "script",
+        "bytes": 2072,
+        "line_count": 65,
+        "tokens": 518
+      },
+      {
+        "path": "scripts/codex-imagegen/spawn.ts",
+        "role": "script",
+        "bytes": 6659,
+        "line_count": 226,
+        "tokens": 1665
+      },
+      {
+        "path": "scripts/codex-imagegen/types.ts",
+        "role": "script",
+        "bytes": 1632,
+        "line_count": 80,
+        "tokens": 408
+      },
+      {
+        "path": "scripts/codex-imagegen/validator.ts",
+        "role": "script",
+        "bytes": 2353,
+        "line_count": 57,
+        "tokens": 588
+      },
+      {
+        "path": "scripts/main.test.ts",
+        "role": "script",
+        "bytes": 18799,
+        "line_count": 645,
+        "tokens": 4700
+      },
+      {
+        "path": "scripts/main.ts",
+        "role": "script",
+        "bytes": 46560,
+        "line_count": 1294,
+        "tokens": 11640
+      },
+      {
+        "path": "scripts/providers/agnes.test.ts",
+        "role": "script",
+        "bytes": 6810,
+        "line_count": 214,
+        "tokens": 1703
+      },
+      {
+        "path": "scripts/providers/agnes.ts",
+        "role": "script",
+        "bytes": 5002,
+        "line_count": 176,
+        "tokens": 1251
+      },
+      {
+        "path": "scripts/providers/azure.test.ts",
+        "role": "script",
+        "bytes": 5425,
+        "line_count": 190,
+        "tokens": 1357
+      },
+      {
+        "path": "scripts/providers/azure.ts",
+        "role": "script",
+        "bytes": 5828,
+        "line_count": 193,
+        "tokens": 1456
+      },
+      {
+        "path": "scripts/providers/codex-cli.test.ts",
+        "role": "script",
+        "bytes": 1674,
+        "line_count": 63,
+        "tokens": 419
+      },
+      {
+        "path": "scripts/providers/codex-cli.ts",
+        "role": "script",
+        "bytes": 5892,
+        "line_count": 198,
+        "tokens": 1473
+      },
+      {
+        "path": "scripts/providers/dashscope.test.ts",
+        "role": "script",
+        "bytes": 11671,
+        "line_count": 395,
+        "tokens": 2918
+      },
+      {
+        "path": "scripts/providers/dashscope.ts",
+        "role": "script",
+        "bytes": 18543,
+        "line_count": 628,
+        "tokens": 4629
+      },
+      {
+        "path": "scripts/providers/google.test.ts",
+        "role": "script",
+        "bytes": 4212,
+        "line_count": 147,
+        "tokens": 1053
+      },
+      {
+        "path": "scripts/providers/google.ts",
+        "role": "script",
+        "bytes": 10754,
+        "line_count": 373,
+        "tokens": 2689
+      },
+      {
+        "path": "scripts/providers/jimeng.test.ts",
+        "role": "script",
+        "bytes": 2737,
+        "line_count": 116,
+        "tokens": 685
+      },
+      {
+        "path": "scripts/providers/jimeng.ts",
+        "role": "script",
+        "bytes": 12845,
+        "line_count": 468,
+        "tokens": 3212
+      },
+      {
+        "path": "scripts/providers/minimax.test.ts",
+        "role": "script",
+        "bytes": 5254,
+        "line_count": 176,
+        "tokens": 1314
+      },
+      {
+        "path": "scripts/providers/minimax.ts",
+        "role": "script",
+        "bytes": 6331,
+        "line_count": 221,
+        "tokens": 1583
+      },
+      {
+        "path": "scripts/providers/openai.test.ts",
+        "role": "script",
+        "bytes": 6179,
+        "line_count": 193,
+        "tokens": 1545
+      },
+      {
+        "path": "scripts/providers/openai.ts",
+        "role": "script",
+        "bytes": 12687,
+        "line_count": 445,
+        "tokens": 3172
+      },
+      {
+        "path": "scripts/providers/openrouter.test.ts",
+        "role": "script",
+        "bytes": 5450,
+        "line_count": 170,
+        "tokens": 1363
+      },
+      {
+        "path": "scripts/providers/openrouter.ts",
+        "role": "script",
+        "bytes": 9957,
+        "line_count": 373,
+        "tokens": 2490
+      },
+      {
+        "path": "scripts/providers/replicate.test.ts",
+        "role": "script",
+        "bytes": 7190,
+        "line_count": 311,
+        "tokens": 1798
+      },
+      {
+        "path": "scripts/providers/replicate.ts",
+        "role": "script",
+        "bytes": 17822,
+        "line_count": 617,
+        "tokens": 4456
+      },
+      {
+        "path": "scripts/providers/seedream.test.ts",
+        "role": "script",
+        "bytes": 6544,
+        "line_count": 246,
+        "tokens": 1636
+      },
+      {
+        "path": "scripts/providers/seedream.ts",
+        "role": "script",
+        "bytes": 9855,
+        "line_count": 342,
+        "tokens": 2464
+      },
+      {
+        "path": "scripts/providers/zai.test.ts",
+        "role": "script",
+        "bytes": 5274,
+        "line_count": 182,
+        "tokens": 1319
+      },
+      {
+        "path": "scripts/providers/zai.ts",
+        "role": "script",
+        "bytes": 8950,
+        "line_count": 307,
+        "tokens": 2238
+      },
+      {
+        "path": "scripts/types.ts",
+        "role": "script",
+        "bytes": 2337,
+        "line_count": 98,
+        "tokens": 585
+      },
+      {
+        "path": "SKILL.md",
+        "role": "entry",
+        "bytes": 16622,
+        "line_count": 228,
+        "tokens": 4133
+      }
+    ],
+    "risks": [
+      {
+        "level": "medium",
+        "type": "exec_script",
+        "detail": "包含 36 个可执行脚本文件"
+      },
+      {
+        "level": "medium",
+        "type": "network",
+        "detail": "文本或脚本中检测到外部网络请求关键词"
+      }
+    ]
+  }
+}
