@@ -6,14 +6,18 @@ PaintSkills 的多领域开源 Agent Skills 综合说明书图鉴：**在线画�
 
 ## 领域与目录现状
 
-- **设计审美（`domain: "design"`）**：已收录 33 个设计技能说明书（30 个 v1.1 完整说明书 + 3 个冻结的 v1.0 历史基线 `brand-discovery`、`logo-designer`、`ui-typography`）。
+- **设计审美（`domain: "design"`）**：完整收录 464 个设计技能——其中 **33 个已生成 PaintSkills 交互说明书**（30 个 v1.1 完整说明书 + 3 个冻结的 v1.0 历史基线 `brand-discovery`、`logo-designer`、`ui-typography`），以及 **431 个尚未绘制说明书的目录条目**（存放在 `catalog/design-catalog.json`，附真实 GitHub Stars、一键复制安装命令与仓库外链，后续可逐个升级为交互说明书）。
 - **视频剪辑（`domain: "video"`）**：已预留一级领域入口，后续接入视频剪辑与动效类 Skill 说明书（大体积本地 MP4 样片与音效试听台保留在本地工作台，本仓只收轻量 IR 与精简预览素材）。
+- **GitHub Stars 缓存**：`catalog/github-stars.json` 记录各仓库实时 Star 数，供画廊列表/卡片/速查表展示、按 Star 阈值筛选与多维排序；离线与 GitHub Actions 构建均直接读取缓存，无需外网请求。
 
 ## 本地构建
 
 引擎来自环境变量 `PAINTSKILLS_BIN`（指向 `bin/paintskills.mjs`）；未设置时按相邻目录 `../PaintSkills/bin/paintskills.mjs` 解析。
 
 ```bash
+# 刷新目录条目与 GitHub Stars（需要本机 gh CLI 已登录）
+npm run sync
+
 # Windows（PowerShell）
 npm run validate; npm run assets; npm run build
 
