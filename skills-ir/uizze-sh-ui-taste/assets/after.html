@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>夜航 · 今日睡眠仪表盘（UI Taste 修改后）</title>
+<style>
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:#F3F5F7;color:#17212B;font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;font-variant-numeric:tabular-nums}
+.r{--bg:#F3F5F7;--surface:#FFFFFF;--ink:#17212B;--ink2:#4A5665;--ink3:#5B6673;--line:#D9DEE5;--accent:#A85A14;--r-card:16px;--r-ctl:8px;
+  max-width:1080px;margin:0 auto;padding:24px 28px 36px;background:var(--bg);color:var(--ink)}
+.r-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+.r-date{margin:0 0 6px;font-size:13px;color:var(--ink2)}
+.r h1{margin:0 0 6px;font-size:30px;line-height:1.15;letter-spacing:-.015em;font-weight:700}
+.r-sub{margin:0;color:var(--ink2)}
+.r-actions{display:flex;gap:10px;flex-wrap:wrap}
+.r-btn{border:0;border-radius:var(--r-ctl);font-family:inherit;font-weight:600;font-size:14px;line-height:1;padding:12px 16px;cursor:pointer;color:#fff;background:var(--accent)}
+.r-btn.sec{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.r-btn:focus-visible,.r-btn.sec:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.r-grid{display:grid;grid-template-columns:2fr 1fr;gap:16px}
+.r-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);padding:16px 18px}
+.r-card h2{margin:0 0 12px;font-size:14px;font-weight:600;color:var(--ink)}
+.r-hypno{display:flex;height:44px;border-radius:6px;overflow:hidden;margin:4px 0 6px}
+.r-seg{display:flex;align-items:center;justify-content:center;font-size:12px;white-space:nowrap;overflow:hidden;color:#fff}
+.r-seg.wake{background:#C9D1DA;color:#17212B}.r-seg.light{background:#8E9BA8;color:#fff}.r-seg.deep{background:#17212B}.r-seg.rem{background:#4A5665}
+.r-labels{display:flex;font-size:12px;color:var(--ink2);margin-bottom:8px}
+.r-labels span{text-align:center;white-space:nowrap;overflow:visible}
+.r-labels span.edge{text-align:right}
+.r-axis{display:flex;justify-content:space-between;font-size:12px;color:var(--ink3);border-top:1px solid var(--line);padding-top:6px}
+.r-stages{display:grid;grid-template-columns:repeat(4,1fr);gap:8px 16px;margin:14px 0 0;padding:0;list-style:none}
+.r-stages li{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:baseline;font-size:13px;border-top:1px solid var(--line);padding-top:8px}
+.r-stages i{width:10px;height:10px;border-radius:2px;display:inline-block}
+.r-stages b{font-weight:600}
+.r-stages .pct{color:var(--ink3)}
+.r-week{display:flex;align-items:flex-end;gap:8px;height:132px;position:relative;padding-top:34px}
+.r-week::before{content:"";position:absolute;left:0;right:0;top:54px;border-top:1px dashed #8E9BA8}
+.r-day{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;height:100%}
+.r-day b{font-size:11px;font-weight:500;color:var(--ink2)}
+.r-day i{display:block;width:100%;max-width:34px;background:#8E9BA8;border-radius:4px 4px 0 0;height:var(--h)}
+.r-day.today i{background:var(--accent)}
+.r-day span{font-size:11px;color:var(--ink3)}
+.r-advice{margin:0;padding:0;list-style:none;display:grid;gap:10px}
+.r-advice li{display:grid;grid-template-columns:20px 1fr;gap:8px;font-size:13px;color:var(--ink2)}
+.r-advice b{color:var(--ink);font-weight:600}
+.r-advice .dot{width:8px;height:8px;border-radius:50%;background:var(--accent);margin-top:7px}
+.r-row2{display:grid;grid-template-columns:1fr 2fr;gap:16px;margin-top:16px}
+.r-steps{display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin:0;padding:0;list-style:none}
+.r-steps li{padding:0 14px 0 0;position:relative;font-size:12px;color:var(--ink2)}
+.r-steps li::before{content:"";position:absolute;left:0;right:14px;top:5px;border-top:2px solid var(--line)}
+.r-steps li::after{content:"";position:absolute;left:0;top:1px;width:9px;height:9px;border-radius:50%;background:var(--ink)}
+.r-steps b{display:block;margin-top:14px;font-size:13px;color:var(--ink)}
+.r-states{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:16px}
+.r-state{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);padding:14px;font-size:12px;min-height:190px}
+.r-state .tag{display:inline-block;font-size:11px;color:var(--ink3);margin-bottom:10px;letter-spacing:.04em}
+.r-state h3{margin:0 0 6px;font-size:14px}
+.r-state p{margin:0 0 10px;color:var(--ink2)}
+.r-skel{height:10px;background:#E6EAEF;border-radius:4px;margin:8px 0}
+.r-skel.w60{width:60%}.r-skel.w40{width:40%}.r-skel.bar{height:44px;margin-top:12px}
+.r-state .r-btn{padding:8px 12px;font-size:12px}
+.r-state .r-btn.sec{font-size:12px;padding:7px 12px}
+.r-err{color:#9B2C20;font-weight:600}
+@media (max-width:860px){
+  .r{padding:18px 16px}
+  .r-grid,.r-row2{grid-template-columns:1fr}
+  .r-states{grid-template-columns:1fr 1fr}
+  .r-steps{grid-template-columns:1fr 1fr;gap:14px 0}
+  .r-stages{grid-template-columns:1fr 1fr}
+}
+</style>
+</head>
+<body>
+<main class="r">
+  <header class="r-head">
+    <div>
+      <p class="r-date">今天 · 12 月 8 日 星期二</p>
+      <h1>昨晚睡了 7 小时 42 分</h1>
+      <p class="r-sub">23:12 入睡，06:54 醒来 · 比你近 7 天平均多 18 分钟</p>
+    </div>
+    <div class="r-actions">
+      <button class="r-btn" type="button">今晚 23:00 提醒我</button>
+      <button class="r-btn sec" type="button">记录午睡</button>
+    </div>
+  </header>
+
+  <div class="r-grid">
+    <section class="r-card">
+      <h2>昨晚的睡眠结构</h2>
+      <div class="r-labels"><span style="width:3.9%"></span><span style="width:24.2%">浅睡 1h52m</span><span style="width:23.4%">深睡 1h48m</span><span style="width:15.6%">浅睡 1h12m</span><span style="width:21.6%">REM 1h40m</span><span style="width:10.4%">浅睡 48m</span><span class="edge" style="width:0.9%"></span></div>
+      <div class="r-hypno" role="img" aria-label="睡眠结构：清醒 18 分钟，浅睡 1 小时 52 分，深睡 1 小时 48 分，浅睡 1 小时 12 分，REM 1 小时 40 分，浅睡 48 分，清醒 4 分钟">
+        <div class="r-seg wake" style="width:3.9%"></div>
+        <div class="r-seg light" style="width:24.2%"></div>
+        <div class="r-seg deep" style="width:23.4%"></div>
+        <div class="r-seg light" style="width:15.6%"></div>
+        <div class="r-seg rem" style="width:21.6%"></div>
+        <div class="r-seg light" style="width:10.4%"></div>
+        <div class="r-seg wake" style="width:0.9%"></div>
+      </div>
+      <div class="r-axis"><span>23:12 入睡</span><span>清醒 18m 与 4m 标在两端</span><span>06:54 醒来</span></div>
+      <ul class="r-stages">
+        <li><i style="background:#17212B"></i><b>深睡</b><span>1h 48m</span><span class="pct">23%</span></li>
+        <li><i style="background:#8E9BA8"></i><b>浅睡</b><span>3h 52m</span><span class="pct">50%</span></li>
+        <li><i style="background:#4A5665"></i><b>REM</b><span>1h 40m</span><span class="pct">22%</span></li>
+        <li><i style="background:#C9D1DA"></i><b>清醒</b><span>22m</span><span class="pct">5%</span></li>
+      </ul>
+    </section>
+
+    <section class="r-card">
+      <h2>近 7 天</h2>
+      <div class="r-week">
+        <div class="r-day"><b>6h50</b><i style="--h:74%"></i><span>三</span></div>
+        <div class="r-day"><b>7h05</b><i style="--h:76%"></i><span>四</span></div>
+        <div class="r-day"><b>6h20</b><i style="--h:68%"></i><span>五</span></div>
+        <div class="r-day"><b>7h40</b><i style="--h:83%"></i><span>六</span></div>
+        <div class="r-day"><b>7h15</b><i style="--h:78%"></i><span>日</span></div>
+        <div class="r-day"><b>6h45</b><i style="--h:73%"></i><span>一</span></div>
+        <div class="r-day today"><b>7h42</b><i style="--h:82%"></i><span>今天</span></div>
+      </div>
+      <p style="margin:10px 0 0;font-size:12px;color:var(--ink3)">虚线为 7 天平均 7h12m；今天比平均多 18 分钟。</p>
+    </section>
+  </div>
+
+  <div class="r-row2">
+    <section class="r-card">
+      <h2>今晚可以做什么</h2>
+      <ul class="r-advice">
+        <li><i class="dot"></i><span><b>保持 23:00 前上床。</b>过去 3 天你的入睡时间都在 23:30 之后，比目标晚了约 20 分钟。</span></li>
+        <li><i class="dot"></i><span><b>深睡 1h48m 已达到你近 30 天的中位数。</b>不需要为「提高深睡」改变今晚的安排。</span></li>
+      </ul>
+    </section>
+    <section class="r-card">
+      <h2>数据从哪来</h2>
+      <ol class="r-steps">
+        <li><b>手环记录</b>23:12 至 06:54，心率与体动采样</li>
+        <li><b>手机同步</b>今日 07:02 完成，来源：夜航手环</li>
+        <li><b>阶段判定</b>按心率变异性与体动估算，非医疗测量</li>
+        <li><b>得分说明</b>92 分基于近 30 天深睡占比与规律性，仅供参考</li>
+      </ol>
+    </section>
+  </div>
+
+  <div class="r-states" aria-label="状态样例">
+    <div class="r-state">
+      <span class="tag">状态 · 加载中</span>
+      <h3>昨晚睡了</h3>
+      <div class="r-skel w60"></div><div class="r-skel w40"></div>
+      <div class="r-skel bar"></div>
+      <p style="margin-top:8px">正在从手环同步昨晚的数据…</p>
+    </div>
+    <div class="r-state">
+      <span class="tag">状态 · 空</span>
+      <h3>还没有昨晚的记录</h3>
+      <p>戴上「夜航手环」入睡，或在睡前点「开始记录」，明早这里会出现你的睡眠结构。</p>
+      <button class="r-btn" type="button">连接手环</button>
+    </div>
+    <div class="r-state">
+      <span class="tag">状态 · 错误</span>
+      <h3 class="r-err">手环数据同步失败</h3>
+      <p>手环在 2 米内且蓝牙已打开时重试；仍失败可在「设置 › 设备」中重新配对。</p>
+      <button class="r-btn" type="button">重试同步</button>
+    </div>
+    <div class="r-state">
+      <span class="tag">状态 · 未授权</span>
+      <h3>未允许读取健康数据</h3>
+      <p>夜航需要健康数据的读取权限才能生成睡眠结构。你可以在系统设置中随时关闭。</p>
+      <button class="r-btn sec" type="button">去系统设置</button>
+    </div>
+  </div>
+</main>
+</body>
+</html>
