@@ -39,6 +39,7 @@ const res = await buildGallery(join(repoRoot, "skills-ir"), join(repoRoot, "site
   starsByRepo,
   showFeatured: false,
   sortByStars: true,
+  sharedRuntime: true,
 });
 console.log(
   `[atlas] built static gallery (${res.count} skills: ${res.manualCount} manuals + ${res.catalogCount} catalog) -> ${res.indexPath}`,
