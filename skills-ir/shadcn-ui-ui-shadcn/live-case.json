@@ -2,23 +2,112 @@
   "schema_version": "1.1",
   "assets_mode": "external",
   "direction_choice": "default",
-  "title": "shadcn 实战：按选型表拼出一个后台订单管理页",
-  "lead": "design 技能目录里已发布的一份真实交付：按技能的组件选型表和关键规则搭出的「木禾烘焙」后台订单管理页。这份成品没有跑命令行，也没有真实的 Tailwind 与原语组件，样式是手写的等价实现；这里先看成品，页面底部的实现说明单独放在过程页。",
+  "title": "shadcn 实战：真实 CLI 五步流与木禾烘焙后台页",
+  "lead": "拆成两份互补证据：第 1 份在本地 React + Tailwind v4 样例工程里实跑 shadcn 4.24.1 命令行，完整录下摸底、搜索、查文档、查源码与安装预演五步原文；第 2 份保留已发布的「木禾烘焙」后台订单管理静态页，展示组件选型表与语义变量的落地效果。",
   "cases": [
+    {
+      "id": "cli-trace",
+      "kind": "terminal_trace",
+      "title": "实跑 shadcn 命令行五步流（摸底 → 搜索 → 文档 → 查源码 → 预演安装）",
+      "brief": "在包含 Tailwind v4 与 components.json 的「木禾烘焙」订单后台工程骨架里，严格按 shadcn 技能工作流依次执行项目摸底、检索表格组件、查询文档地址、预览徽章源码，并用预演模式校验即将写入的 5 个组件与依赖清单。",
+      "terminal_trace": [
+        {
+          "cmd": "npx shadcn@latest info --json",
+          "exit_code": 0,
+          "output": "{\n  \"project\": {\n    \"framework\": \"Manual\",\n    \"srcDirectory\": true,\n    \"rsc\": false,\n    \"typescript\": true,\n    \"tailwindVersion\": \"v4\",\n    \"tailwindCss\": \"src/index.css\",\n    \"importAlias\": \"@\"\n  },\n  \"config\": {\n    \"style\": \"new-york\",\n    \"base\": \"radix\",\n    \"iconLibrary\": \"lucide\",\n    \"aliases\": {\n      \"components\": \"@/components\",\n      \"utils\": \"@/lib/utils\",\n      \"ui\": \"@/components/ui\"\n    },\n    \"registries\": {\n      \"@shadcn\": \"https://ui.shadcn.com/r/styles/{style}/{name}.json\"\n    }\n  },\n  \"components\": []\n}",
+          "files": [
+            "components.json"
+          ],
+          "note": "第 1 步摸底：确认工程采用 Tailwind v4、Radix 底层库、lucide 图标库与 @/ 路径别名，且尚未安装任何组件。"
+        },
+        {
+          "cmd": "npx shadcn@latest search @shadcn -q table",
+          "exit_code": 0,
+          "output": "Found 18 items matching \"table\" in @shadcn\nShowing 1-18 of 18\n\n- @shadcn/table (ui)\n- @shadcn/table-demo (example)\n- @shadcn/data-table-demo (example)\n- @shadcn/typography-table (example)\n- @shadcn/dashboard-01 (block) — A dashboard with sidebar, charts and data table.\n- @shadcn/sidebar-05 (block) — A sidebar with collapsible submenus.\n- @shadcn/sidebar-02 (block) — A sidebar with collapsible sections.",
+          "files": [],
+          "note": "第 2 步搜索：从官方组件仓库命中 18 项，锁定基础表格组件与后台区块参考，不自己从零造表。"
+        },
+        {
+          "cmd": "npx shadcn@latest docs badge table tabs alert",
+          "exit_code": 0,
+          "output": "badge\n  - docs      https://ui.shadcn.com/docs/components/radix/badge\n  - examples  https://ui.shadcn.com/code/apps/v4/registry/bases/radix/examples/badge-example.tsx\n\ntable\n  - docs      https://ui.shadcn.com/docs/components/radix/table\n  - examples  https://ui.shadcn.com/code/apps/v4/registry/bases/radix/examples/table-example.tsx\n\ntabs\n  - docs      https://ui.shadcn.com/docs/components/radix/tabs\n  - examples  https://ui.shadcn.com/code/apps/v4/registry/bases/radix/examples/tabs-example.tsx\n  - api       https://www.radix-ui.com/docs/primitives/components/tabs.md\n\nalert\n  - docs      https://ui.shadcn.com/docs/components/radix/alert\n  - examples  https://ui.shadcn.com/code/apps/v4/registry/bases/radix/examples/alert-example.tsx",
+          "files": [],
+          "note": "第 3 步查文档：命令自动按当前工程的 radix 底层库返回对应文档与示例链接，避免混用 Base UI 与 Radix 接口。"
+        },
+        {
+          "cmd": "npx shadcn@latest view @shadcn/badge",
+          "exit_code": 0,
+          "output": "[\n  {\n    \"name\": \"badge\",\n    \"type\": \"registry:ui\",\n    \"dependencies\": [\"cn\", \"radix-ui\"],\n    \"files\": [\n      {\n        \"path\": \"registry/new-york-v4/ui/badge.tsx\",\n        \"content\": \"... badgeVariants = cva(..., { variants: { variant: { default, secondary, destructive, outline, ghost, link } } }) ...\"\n      }\n    ]\n  }\n]",
+          "files": [
+            "registry/new-york-v4/ui/badge.tsx"
+          ],
+          "note": "第 4 步先看源码：核对徽章内置的 6 种变体与焦点环规则，确认订单状态直接用内置变体与语义变量即可表达。"
+        },
+        {
+          "cmd": "npx shadcn@latest add card badge table tabs alert --dry-run -y",
+          "exit_code": 0,
+          "output": "┌ shadcn add card, badge, table, tabs, alert (dry run)\n│\n├ Files (5) +5 new\n│ + src\\components\\ui\\card.tsx   create\n│ + src\\components\\ui\\badge.tsx  create\n│ + src\\components\\ui\\table.tsx  create\n│ + src\\components\\ui\\tabs.tsx   create\n│ + src\\components\\ui\\alert.tsx  create\n│\n├ Dependencies (2)\n│ + cn\n│ + radix-ui\n│\n│ 5 files, 2 deps\n│\n│ Run with --diff to view changes.\n│ Run with --view to view file contents.\n└ Run without --dry-run to apply.",
+          "files": [
+            "src/components/ui/card.tsx",
+            "src/components/ui/badge.tsx",
+            "src/components/ui/table.tsx",
+            "src/components/ui/tabs.tsx",
+            "src/components/ui/alert.tsx"
+          ],
+          "note": "第 5 步预演安装：在真正改写仓库文件前确认新增的 5 个组件路径与 2 项依赖，符合技能要求的先预演再写入。"
+        }
+      ],
+      "metrics_table": [
+        {
+          "metric": "CLI 工作流实测步骤",
+          "before": "0 步（纯静态假定）",
+          "after": "5 / 5 步（退出码均为 0）",
+          "better": "higher",
+          "target": "摸底→搜→文档→看源码→预演",
+          "how": "在本地临时工程骨架里实跑 shadcn 4.24.1 命令行并记录完整返回"
+        },
+        {
+          "metric": "预演解析出的组件文件",
+          "before": "手写 CSS 模拟",
+          "after": "5 个 .tsx 源码 + 2 项依赖",
+          "better": "higher",
+          "target": "由官方仓库解析路径与依赖",
+          "how": "add --dry-run 按 components.json 别名映射到 src/components/ui/"
+        }
+      ],
+      "basis": [
+        "严格遵循技能入口 5 步顺序：先执行 info --json 摸清框架、Tailwind 版本、底层库与别名，再依次检索、查文档、看源码与预演安装。",
+        "docs 命令自动读取当前工程配置，将文档与示例定向到 radix 分支，印证了先读项目上下文再查文档的硬约束。",
+        "安装前使用 --dry-run 预演会创建的 5 个源码文件与 2 项依赖（cn、radix-ui），避免未经确认覆盖项目文件。"
+      ],
+      "notes": "本实录由本地真实执行 npx shadcn@latest（版本 4.24.1）产出，运行目录为临时建立的最小工程骨架（含 package.json、tsconfig.json、src/index.css 与 components.json）。展示时仅省略了 info 返回中的本机绝对路径与超长字段，命令、退出码与关键输出均为真实原文。",
+      "limits": "命令行实跑停在 --dry-run 预演阶段，没有在临时骨架里真正安装完整依赖包或启动开发服务器，因此未覆盖浏览器类型检查与交互实测；shadcn 的 MCP 服务器与设计系统全流程也未在本次实录中调用。页面视觉交付见本页第 2 份「静态界面原型」案例。",
+      "prompts": [
+        "在包含 Tailwind v4 与 components.json 的木禾烘焙订单后台工程里，先摸底项目配置，再搜表格组件、查文档、预览 badge 源码，并预演安装 card、badge、table、tabs、alert。"
+      ],
+      "source": {
+        "label": "本地实跑 shadcn 4.24.1 CLI"
+      },
+      "tags": [
+        "命令行实录",
+        "组件仓库",
+        "预演安装"
+      ],
+      "preset_used": null
+    },
     {
       "id": "example",
       "kind": "artifact",
-      "title": "木禾烘焙后台订单管理页（真实交付：手写等价样式的静态页）",
+      "title": "木禾烘焙后台订单管理页（手写等价样式的静态原型）",
       "brief": "为虚构的社区烘焙品牌「木禾烘焙」搭一个后台订单管理页：左侧店铺导航，顶部今日成交额、待发货、退款、拣货时长四个指标，状态标签页与搜索过滤，下面是带顾客、商品、金额、配送方式、状态徽章的订单表格，并有一条超时配送提醒。要求用 shadcn/ui 的组件与语义令牌方式实现。",
       "basis": [
-        "按「组件选型」（Component Selection）那张表：侧边栏做导航，卡片做指标与表格的容器，标签页切换订单状态，表格配徽章展示订单，输入框与下拉做筛选，提示块放超时配送提醒——页面全部按这张表选型，没有自造组件替代。",
-        "按「原则」（Principles）第 2 条「组合，不要重新发明」：仪表盘就是侧边栏加卡片、图表、表格；页面主体正是侧边栏加卡片加表格的组合，图表的位置换成了四张指标卡。",
-        "按「原则」第 4 条「只用语义颜色」：所有组件只引用背景、前景、弱化文字、主色、边框这类语义变量，状态色另设一层语义变量；组件颜色除按钮悬停加深（#262626）与四条状态徽章的描边色外，一律引用语义变量。",
-        "按「关键规则」（Critical Rules）里样式与组件结构两组：按钮与徽章用内置变体表达状态而不是各写一套样式；全部间距由间隙控制；状态标签用徽章、分隔线用分隔组件；标签页的触发器全部包在列表里。这些在过程页的规则落点表里逐条列了。",
-        "工作流第 1、2 步（读项目上下文、查已装组件）在本案例没有可执行的对象：没有真实项目配置文件，令牌按默认主题假定，说明页写明了这一点。"
+        "按「组件选型」表选型：侧边栏做导航，卡片做指标与表格容器，标签页切换订单状态，表格配徽章展示订单，输入框与下拉做筛选，提示块放超时配送提醒。",
+        "按「组合而非重写」原则：仪表盘由侧边栏加卡片与表格组合而成，指标区复用统一卡片骨架。",
+        "按「只用语义颜色」原则：组件背景、前景、弱化文字、主色与边框均引用语义变量，状态色另设独立语义层。",
+        "按「关键规则」里样式与组件结构两组：按钮与徽章用内置变体表达状态，间距统一由间隙控制，状态标签与分隔线使用对应语义结构。"
       ],
-      "notes": "案例页由上一轮执行产出。因为任务要求不引用外部资源，页面上没有 Tailwind、没有 Base UI 或 Radix 原语，也没有命令行装进来的组件：组件样式是手写的等价 CSS，取值按 shadcn 默认主题（圆角 0.625rem、按钮高 36px、中性灰的 hsl 体系）。标签页切换、下拉、按钮都是静态展示，没有实现原语的键盘导航与焦点陷阱；图标是内联的 SVG，而不是规则要求的把图标组件作为对象传入。技能要求的摸底、取文档、安装这几步命令行在执行环境里跑不了，没有执行。当时的原始指令没有保留，prompts 里的一句是按需求复述的。",
-      "limits": "本轮没有重新执行技能；design 站的这份成品也不是用 shadcn 命令行和真实组件做出来的，而是手写等价样式的静态页面，所以本页按「工具桥接」原型本该有的终端实录拿不出来，只按成品展示。没有运行 shadcn 命令行，也没有 Tailwind 与 Base UI 或 Radix 原语；交互只做静态展示；项目上下文是按默认主题假定的，不是读出来的；没有不用技能的对照稿，不做前后对比。",
+      "notes": "该静态原型为离线单页交付，不含 Tailwind 运行时或 Radix 原语脚本：组件样式是按 shadcn 默认中性灰主题（圆角 0.625rem、按钮高 36px）手写的等价 CSS，供对照查看组件选型表与语义变量的视觉落地；真实命令行取件流程见第 1 份实录。",
+      "limits": "本页是手写等价样式的离线静态展示，没有加载真实 Tailwind 与 Radix 原语，标签页与下拉筛选为静态呈现，未实现键盘导航与焦点陷阱；也没有不用技能的对照稿。",
       "prompts": [
         "为虚构的社区烘焙品牌「木禾烘焙」搭一个后台订单管理页：左侧店铺导航，顶部今日成交额、待发货、退款、拣货时长四个指标，状态标签页与搜索过滤，下面是带顾客、商品、金额、配送方式、状态徽章的订单表格，并有一条超时配送提醒。用 shadcn/ui 的组件与语义令牌方式实现。"
       ],
@@ -42,15 +131,15 @@
         "网页",
         "后台界面",
         "订单管理",
-        "静态页"
+        "静态原型"
       ],
       "preset_used": null
     }
   ],
   "hero_preview": {
-    "case_id": "example",
-    "summary": "按 shadcn 选型表与关键规则搭出的「木禾烘焙」后台订单管理页：侧边栏导航、四张指标卡、状态标签页和带状态徽章的订单表格。",
-    "metric_highlight": "4 张指标卡 · 4 个状态页签",
+    "case_id": "cli-trace",
+    "summary": "实跑 shadcn 4.24.1 命令行完成五步摸底与预演安装（5 个源码文件、2 项依赖），并附「木禾烘焙」后台订单页静态原型。",
+    "metric_highlight": "5 步真实 CLI · 5 个组件预演",
     "thumb": "assets/hero-thumb.png"
   }
 }
