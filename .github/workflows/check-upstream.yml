@@ -1,0 +1,44 @@
+name: Weekly Upstream Skill Drift Check
+
+on:
+  schedule:
+    - cron: "0 2 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check-upstream:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout PaintSkills-Atlas
+        uses: actions/checkout@v4
+        with:
+          path: atlas
+
+      - name: Checkout PaintSkills engine
+        uses: actions/checkout@v4
+        with:
+          repository: cyamz/PaintSkills
+          ref: main
+          path: PaintSkills
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Run upstream drift check
+        working-directory: atlas
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PAINTSKILLS_BIN: ${{ github.workspace }}/PaintSkills/bin/paintskills.mjs
+        run: |
+          node ./scripts/check-upstream.mjs | tee upstream-report.txt
+          {
+            echo "### Upstream Skill Drift Report"
+            echo '```text'
+            cat upstream-report.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
