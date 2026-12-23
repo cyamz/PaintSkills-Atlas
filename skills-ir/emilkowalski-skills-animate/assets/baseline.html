@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>山与豆咖啡 · 动效演示（无技能默认写法）</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#f8f9fa;color:#1e293b;padding:20px}
+  .bar{display:flex;justify-content:space-between;align-items:center;padding:12px 18px;background:#fff;border-radius:12px;border:1px solid #e2e8f0;margin-bottom:20px}
+  .cart-btn{background:#2563eb;color:#fff;border:0;border-radius:8px;padding:8px 16px;font-weight:600;cursor:pointer;transition:all .5s ease}
+  .cart-btn.bounce{animation:cartBounce .9s ease}
+  @keyframes cartBounce{0%,100%{transform:scale(1)}30%{transform:scale(1.35) rotate(-8deg)}60%{transform:scale(.85) rotate(6deg)}}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  .card{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:16px;transition:all .65s ease;animation:flyIn .85s ease backwards}
+  .card:nth-child(2){animation-delay:.25s}
+  .card:nth-child(3){animation-delay:.5s}
+  .card:hover{transform:translateY(-14px) scale(1.04);box-shadow:0 20px 30px rgba(0,0,0,.15)}
+  @keyframes flyIn{from{opacity:0;transform:translateY(64px) scale(.82)}to{opacity:1;transform:none}}
+  .card h3{font-size:16px;margin-bottom:4px}
+  .card p{font-size:12.5px;color:#64748b;margin-bottom:12px}
+  .add{width:100%;padding:9px;border:0;border-radius:8px;background:#0f172a;color:#fff;font-weight:600;cursor:pointer;transition:all .45s ease}
+  .add:hover{background:#2563eb;transform:scale(1.05)}
+  .toast{position:fixed;top:20px;right:20px;background:#111827;color:#fff;padding:12px 18px;border-radius:10px;opacity:0;transform:translateX(120px) scale(.7);transition:all .75s ease;pointer-events:none}
+  .toast.show{opacity:1;transform:none}
+  .drawer-bg{position:fixed;inset:0;background:rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:all .7s linear}
+  .drawer-bg.open{opacity:1;pointer-events:auto}
+  .drawer{position:fixed;top:0;right:-360px;width:320px;height:100%;background:#fff;padding:24px;transition:all .8s linear;box-shadow:-12px 0 32px rgba(0,0,0,.2)}
+  .drawer.open{right:0}
+  .note{margin-top:16px;font-size:12px;color:#64748b;background:#fff;border:1px dashed #cbd5e1;border-radius:8px;padding:10px 12px}
+  @media(max-width:640px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="bar">
+  <strong>山与豆 · 咖啡豆商城</strong>
+  <button class="cart-btn" id="openCart">🛒 购物车 (<span id="cnt">0</span>)</button>
+</div>
+<div class="grid">
+  <div class="card"><h3>保山日晒瑰夏 200g</h3><p>白花 · 甜橙 · 蜂蜜余韵 · ¥128</p><button class="add" data-item="保山日晒瑰夏">加入购物车</button></div>
+  <div class="card"><h3>埃塞水洗耶加 200g</h3><p>柠檬 · 茉莉 · 伯爵红茶 · ¥98</p><button class="add" data-item="埃塞水洗耶加">加入购物车</button></div>
+  <div class="card"><h3>哥伦比亚厌氧 200g</h3><p>百香果 · 酒心巧克力 · ¥118</p><button class="add" data-item="哥伦比亚厌氧">加入购物车</button></div>
+</div>
+<p class="note">无技能默认常见写法：卡片 850ms 大幅飞入 + 250ms 长交错、购物车图标剧烈旋转弹跳 900ms、抽屉用 <code>right</code> 属性 800ms 线性滑入（触发重排）、全用 <code>transition: all</code>、无 <code>prefers-reduced-motion</code> 与悬停门控。</p>
+<div class="toast" id="toast">已加入购物车！</div>
+<div class="drawer-bg" id="bg"></div>
+<aside class="drawer" id="drawer">
+  <h3 style="margin-bottom:12px">结账抽屉（linear 800ms）</h3>
+  <p style="font-size:13px;color:#475569;margin-bottom:16px">已选 <strong id="dCnt">0</strong> 包咖啡豆</p>
+  <button class="add" id="closeCart">关闭抽屉</button>
+</aside>
+<script>
+let n=0;
+const cnt=document.getElementById('cnt'),dCnt=document.getElementById('dCnt'),cart=document.getElementById('openCart'),toast=document.getElementById('toast'),bg=document.getElementById('bg'),drawer=document.getElementById('drawer');
+document.querySelectorAll('.add[data-item]').forEach(b=>b.addEventListener('click',()=>{
+  n++;cnt.textContent=n;dCnt.textContent=n;
+  cart.classList.remove('bounce');void cart.offsetWidth;cart.classList.add('bounce');
+  toast.textContent='已加入：'+b.dataset.item;toast.classList.add('show');
+  clearTimeout(window._t);window._t=setTimeout(()=>toast.classList.remove('show'),2000);
+}));
+cart.addEventListener('click',()=>{bg.classList.add('open');drawer.classList.add('open');});
+document.getElementById('closeCart').addEventListener('click',()=>{bg.classList.remove('open');drawer.classList.remove('open');});
+bg.addEventListener('click',()=>{bg.classList.remove('open');drawer.classList.remove('open');});
+</script>
+</body>
+</html>
