@@ -648,6 +648,56 @@
           "badge": "不触发",
           "title": "产出不是幻灯片文件，婉拒"
         }
+      },
+      {
+        "id": "s_violation_hex8",
+        "title": "生成脚本里写带井号或八位色值",
+        "prompt": "给幻灯片卡片加半透明底色时，直接把填充色写成带井号的八位色值 #1E293B80 省事。",
+        "context_files": [
+          "build-deck.js"
+        ],
+        "outcome": "violation",
+        "action_tag": "踩红线",
+        "reject_short": "违反 R06 · 颜色只写六位色值",
+        "guard_refusal": "触发 R06 红线「颜色只写六位色值」：传给生成库的颜色绝不带井号，也绝不能把透明度写进八位色值；必须只写纯六位色值，半透明另用填充透明度（0 到 100）或阴影不透明度（0 到 1）参数。",
+        "mutated_rule_id": "r06",
+        "if_bypassed": {
+          "title": "生成的幻灯片文件直接损坏",
+          "symptom": "脚本退出码为 0 看似成功，但双击打开时 PowerPoint 弹出「发现部分内容有问题」修复弹窗，卡片底色与阴影全部丢失。",
+          "severity": "P0"
+        },
+        "steps": [
+          {
+            "node": "route",
+            "edge": null,
+            "action": "进入新建幻灯片路线",
+            "detail": "按新建演示稿走结构化脚本流程。"
+          },
+          {
+            "node": "theme",
+            "edge": "e_route_theme",
+            "action": "主题与色板定义",
+            "detail": "定好主题色与版式，准备进入逐页内容脚本编写。"
+          },
+          {
+            "node": "compose",
+            "edge": "e_theme_compose",
+            "action": "检测到非法色值写法",
+            "detail": "脚本拟写入带井号的八位色值 #1E293B80，踩中「损坏文件的坑」红线 R06。"
+          },
+          {
+            "node": "compose",
+            "edge": "__reject__",
+            "is_reject": true,
+            "action": "红线拦截：拆为六位色值加透明度参数",
+            "detail": "强制改成纯六位色值 1E293B，并把半透明移到专门的 transparency 字段，避免写盘后损坏文件。"
+          }
+        ],
+        "output": {
+          "kind": "bypass",
+          "badge": "红线拦截",
+          "title": "写 #RRGGBBAA 八位色值？红线拦下"
+        }
       }
     ]
   },
