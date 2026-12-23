@@ -61,11 +61,14 @@ function collectRefs(ir) {
   return refs;
 }
 
-function findShiftedWindow(fileText, spanLen, wantedHash) {
+function findShiftedWindow(fileText, startHint, spanLen, wantedHash) {
   const lines = String(fileText || "").replace(/^\uFEFF/, "").split(/\r?\n/);
   if (spanLen < 1 || spanLen > lines.length) return null;
   const wanted = wantedHash.toLowerCase();
-  for (let start = 1; start <= lines.length - spanLen + 1; start++) {
+  const maxStart = lines.length - spanLen + 1;
+  const lo = Math.max(1, startHint - 250);
+  const hi = Math.min(maxStart, startHint + 250);
+  for (let start = lo; start <= hi; start++) {
     const end = start + spanLen - 1;
     const h = computeSliceHash(fileText, start, end);
     if (h && (h.toLowerCase().startsWith(wanted) || wanted.startsWith(h.toLowerCase()))) return [start, end];
@@ -112,10 +115,16 @@ const ids = readdirSync(skillsRoot)
   .filter((d) => (!filterSkill || d === filterSkill) && existsSync(join(skillsRoot, d, "skill-ir.json")))
   .sort();
 
-const report = [];
-for (const id of ids) {
+// Pre-warm all unique repo HEADs concurrently so 20+ repos finish in ~2s
+const allIrs = ids.map((id) => {
   const irPath = join(skillsRoot, id, "skill-ir.json");
-  const ir = JSON.parse(readFileSync(irPath, "utf-8"));
+  return { id, irPath, ir: JSON.parse(readFileSync(irPath, "utf-8")) };
+});
+const uniqueRepos = [...new Set(allIrs.map((x) => parseRepo(x.ir.meta?.gh)).filter(Boolean))];
+await Promise.all(uniqueRepos.map((r) => getRepoHead(r)));
+
+const report = [];
+for (const { id, irPath, ir } of allIrs) {
   const meta = ir.meta || {};
   const repo = parseRepo(meta.gh);
   const upPath = meta.upstream_path || "";
@@ -168,7 +177,7 @@ for (const id of ids) {
       unchanged++;
       return;
     }
-    const moved = findShiftedWindow(txt, end - start + 1, declared);
+    const moved = findShiftedWindow(txt, start, end - start + 1, declared);
     if (moved) {
       shifted++;
       if (patchRefs) {
