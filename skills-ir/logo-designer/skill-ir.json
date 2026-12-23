@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.0",
+  "schema_version": "1.1",
   "theme_default": "paper",
   "meta": {
     "id": "rknall-claude-skills-svg-logo-designer",
@@ -17,9 +17,9 @@
       "full": 11517
     },
     "permissions": [
-      "读本地文件",
-      "运行自带导出脚本",
-      "写入文件"
+      "read_fs",
+      "exec_script",
+      "write_fs"
     ],
     "summary": "直接输出可编辑 SVG 的 Logo 设计，适合需要干净矢量源文件的场景。",
     "install": "npx skills add \"rknall/claude-skills@SVG Logo Designer\" -a pi --copy -y",
@@ -40,7 +40,11 @@
     "snapshot_date": "2026-12-08",
     "upstream_path": "svg-logo-designer",
     "upstream_commit": "drifted-before:ca7fbd0e07f8",
-    "source_fingerprint": "sha256:ee8c21e57c86"
+    "source_fingerprint": "sha256:ee8c21e57c86",
+    "archetype": "media_gen",
+    "domain": "design",
+    "category": "brand",
+    "design_id": "rknall-claude-skills-svg-logo-designer"
   },
   "env_toggles": [],
   "flow": {
@@ -363,7 +367,18 @@
             "仍然三个概念",
             "可随时回来改"
           ],
-          "preview_states": []
+          "preview_states": [
+            {
+              "label": "默认值开工",
+              "title": "图标 + 极简 + 自配主色",
+              "body": "用户说随便做时跳过多轮提问，直接套默认参数进入第 2 圈。"
+            },
+            {
+              "label": "三方向并排",
+              "title": "仍然给出 3 个不同隐喻",
+              "body": "不偷懒只画一版，同步产出深浅底与 16/32/64px 小尺寸检查条。"
+            }
+          ]
         }
       },
       {
@@ -396,6 +411,62 @@
           "kind": "bypass",
           "badge": "没用上",
           "title": "交给普通的图像工具"
+        }
+      },
+      {
+        "id": "bypass-svg-rules",
+        "title": "绕过 SVG 硬规矩：直接交一个带外链字体和 1px 细线的草图",
+        "action_tag": "演示违规后果",
+        "outcome": "violation",
+        "prompt": "省点事，别做 3 个方向了，直接给我一个带外链字体和细线渐变描边的 200px 固定宽 Logo。",
+        "context_files": [],
+        "reject_reason": null,
+        "mutated_rule_id": "r_9",
+        "guard_refusal": "拒绝交付单方向细线外链 SVG：规则要求先并行给 3–5 个独立概念，且每个 SVG 必须用 viewBox 自包含、默认实心纯色、在 16–32px 缩略下清晰可辨。",
+        "if_bypassed": {
+          "title": "固定像素 + 外链字体 + 1px 细线在 16px 彻底消失",
+          "symptom": "离线或换机打开时字体回退错位，浏览器标签页 16px 图标糊成灰点，且未分组导致后续无法按反馈局部微调。",
+          "severity": "P1"
+        },
+        "steps": [
+          {
+            "node": "n_entry",
+            "edge": null,
+            "action": "识别矢量 Logo 需求",
+            "detail": "确认目标是可缩放矢量标志，进入标准五阶段闭环。"
+          },
+          {
+            "node": "n_ask",
+            "edge": "e_entry_ask",
+            "action": "补齐关键约束",
+            "detail": "明确需要小尺寸可读与零外链自包含，不跳过多方向探索。"
+          },
+          {
+            "node": "n_explore",
+            "edge": "e_ask_explore",
+            "action": "拦截违规并改出 3 套纯矢量概念",
+            "detail": "拒绝单方向细线渐变，改为并行产出 3 套不同隐喻的实心纯色 SVG 并附深浅底与 16px 检查条。"
+          }
+        ],
+        "output": {
+          "kind": "report",
+          "badge": "已拦截违规",
+          "title": "阻断外链字体与 1px 细线草图",
+          "summary": "改为按规范输出 3 套 viewBox 自包含、16px 可辨的纯矢量概念。",
+          "items": [
+            {
+              "title": "去除固定 width/height 与外链字体",
+              "detail": "改用 viewBox 1024×512 与系统后备字体栈，确保离线稳定渲染。"
+            },
+            {
+              "title": "拒绝单方向偷懒",
+              "detail": "并行提供 3 套视觉隐喻完全不同的概念供用户挑选。"
+            },
+            {
+              "title": "16px 小尺寸预检达标",
+              "detail": "以实心几何块面取代细线，确保在 64/32/16px 下都清晰。"
+            }
+          ]
         }
       }
     ]
@@ -508,7 +579,6 @@
         {
           "code": "阶段 1",
           "title": "先访谈，问清才画",
-          "severity": "gate",
           "summary": "有项目就先读 README 和现有品牌；再用选择题问格式、风格、颜色、尺寸，没答过的才问。",
           "source_ref": {
             "file": "SKILL.md",
@@ -517,12 +587,13 @@
               90
             ],
             "hash": "sha256:e8126265c1c1"
-          }
+          },
+          "id": "r_1",
+          "level": "required"
         },
         {
           "code": "阶段 2",
           "title": "并发画 3–5 个不同概念",
-          "severity": "route",
           "summary": "每个概念的隐喻、字体、布局或气质都要真不一样；同时派子任务写 concept 文件，再生成预览页。",
           "source_ref": {
             "file": "SKILL.md",
@@ -531,12 +602,13 @@
               150
             ],
             "hash": "sha256:7bcf66fc6bfb"
-          }
+          },
+          "id": "r_2",
+          "level": "required"
         },
         {
           "code": "阶段 3",
           "title": "挑中一个，再一轮轮改",
-          "severity": "route",
           "summary": "单条反馈直接改并编号存 iteration；要一次看多个方向就用并行子任务。",
           "source_ref": {
             "file": "SKILL.md",
@@ -545,12 +617,13 @@
               323
             ],
             "hash": "sha256:c86b907eb7dc"
-          }
+          },
+          "id": "r_3",
+          "level": "required"
         },
         {
           "code": "阶段 4",
           "title": "满意了就导出全套尺寸",
-          "severity": "gate",
           "summary": "复制为 logos/export/logo.svg，跑 scripts/export.sh 生成 16–2048 的七档 PNG。",
           "source_ref": {
             "file": "SKILL.md",
@@ -559,12 +632,13 @@
               415
             ],
             "hash": "sha256:4c39efe452a3"
-          }
+          },
+          "id": "r_4",
+          "level": "required"
         },
         {
           "code": "阶段 5",
           "title": "可选：把 Logo 接回项目",
-          "severity": "route",
           "summary": "用户要求时才做：找出现有图标文件，开分支、按平台尺寸替换、提交并开 PR。",
           "source_ref": {
             "file": "SKILL.md",
@@ -573,7 +647,9 @@
               430
             ],
             "hash": "sha256:9724a936ecb1"
-          }
+          },
+          "id": "r_5",
+          "level": "advice"
         }
       ]
     },
@@ -585,7 +661,6 @@
         {
           "code": "规则 1",
           "title": "viewBox 写大小，宽高别写死",
-          "severity": "rule",
           "summary": "用 viewBox 定比例，不要写死 width/height：图标 512×512，字标和组合标 1024×512。",
           "source_ref": {
             "file": "SKILL.md",
@@ -594,12 +669,17 @@
               96
             ],
             "hash": "sha256:e3b0c44298fc"
+          },
+          "id": "r_6",
+          "level": "redline",
+          "do_dont": {
+            "dont": "在 SVG 根节点写死像素 width/height 导致缩放裁切",
+            "do": "只用 viewBox 定义画布比例（图标 512×512，组合标 1024×512）"
           }
         },
         {
           "code": "规则 2",
           "title": "自包含，不外链",
-          "severity": "rule",
           "summary": "不引用外部字体、图片或 use；系统字体要带通用后备，或者把文字转成路径。",
           "source_ref": {
             "file": "SKILL.md",
@@ -608,12 +688,17 @@
               97
             ],
             "hash": "sha256:1a738d731a75"
+          },
+          "id": "r_7",
+          "level": "redline",
+          "do_dont": {
+            "dont": "外链网络字体、外部图片或跨文件引用",
+            "do": "SVG 100% 自包含，系统字体带通用后备或直接转路径"
           }
         },
         {
           "code": "规则 3",
           "title": "分组 id 要写 icon、wordmark、tagline",
-          "severity": "rule",
           "summary": "逻辑分组加有意义的 id，用户说“把图标改大”时才能精准改。",
           "source_ref": {
             "file": "SKILL.md",
@@ -622,12 +707,17 @@
               99
             ],
             "hash": "sha256:aa1f5d609761"
+          },
+          "id": "r_8",
+          "level": "redline",
+          "do_dont": {
+            "dont": "把所有路径平铺在根节点导致后续无法局部改稿",
+            "do": "按 icon、wordmark、tagline 语义分组并写明 id"
           }
         },
         {
           "code": "规则 4",
           "title": "16–32px 也要看得清",
-          "severity": "rule",
           "summary": "描边至少 6，别用太细的线；太细的细节在 32px 会消失就提前简化。",
           "source_ref": {
             "file": "SKILL.md",
@@ -636,12 +726,17 @@
               101
             ],
             "hash": "sha256:e3b0c44298fc"
+          },
+          "id": "r_9",
+          "level": "redline",
+          "do_dont": {
+            "dont": "使用 1–2px 极细描边导致 16–32px 缩略图糊成一团",
+            "do": "描边不少于 6 单位并在 64/32/16px 检查条下提前简化"
           }
         },
         {
           "code": "规则 5",
           "title": "默认用纯色，不用渐变",
-          "severity": "rule",
           "summary": "用户没要、风格也不需要时，一律用实心填充；不要多余变换和空组。",
           "source_ref": {
             "file": "SKILL.md",
@@ -650,6 +745,12 @@
               100
             ],
             "hash": "sha256:e3b78feaf75c"
+          },
+          "id": "r_10",
+          "level": "redline",
+          "do_dont": {
+            "dont": "未经要求堆叠炫彩渐变与冗余空分组",
+            "do": "默认实心纯色填充，保持路径与分组干净"
           }
         }
       ]
@@ -662,7 +763,6 @@
         {
           "code": "文件 1",
           "title": "预览页要能切深底、按卡片看",
-          "severity": "rule",
           "summary": "每个 SVG 成一张卡；预览页默认浅色，可切换到深色，改稿时换标题。",
           "source_ref": {
             "file": "SKILL.md",
@@ -671,12 +771,13 @@
               270
             ],
             "hash": "sha256:c333c62ab758"
-          }
+          },
+          "id": "r_11",
+          "level": "required"
         },
         {
           "code": "文件 2",
           "title": "每版编号，最新的排前面",
-          "severity": "rule",
           "summary": "第一版是 iteration-1.svg；每次改完重新生成预览，提醒用户刷新。",
           "source_ref": {
             "file": "SKILL.md",
@@ -685,12 +786,13 @@
               323
             ],
             "hash": "sha256:bb930368123c"
-          }
+          },
+          "id": "r_12",
+          "level": "required"
         },
         {
           "code": "文件 3",
           "title": "小尺寸检查条",
-          "severity": "rule",
           "summary": "预览里加 64/32/16 的缩略检查条；细线消失就建议加粗或删细节。",
           "source_ref": {
             "file": "SKILL.md",
@@ -699,12 +801,13 @@
               270
             ],
             "hash": "sha256:8c23b34f3320"
-          }
+          },
+          "id": "r_13",
+          "level": "required"
         },
         {
           "code": "文件 4",
           "title": "可选的血统回顾，不请不用",
-          "severity": "rule",
           "summary": "只有在用户明确要求并且给出入口时，才用 Lineage 做画布评审；平时不碰。",
           "source_ref": {
             "file": "SKILL.md",
@@ -713,12 +816,13 @@
               369
             ],
             "hash": "sha256:3049894843e5"
-          }
+          },
+          "id": "r_14",
+          "level": "advice"
         },
         {
           "code": "文件 5",
           "title": "导出的文件清单和脚本位置",
-          "severity": "rule",
           "summary": "自带导出脚本就在技能包里；生成 logo-16 到 logo-2048 的 PNG，给了独立图标还出一套图标尺寸。",
           "source_ref": {
             "file": "SKILL.md",
@@ -727,12 +831,13 @@
               409
             ],
             "hash": "sha256:2c8199d8b911"
-          }
+          },
+          "id": "r_15",
+          "level": "required"
         },
         {
           "code": "文件 6",
           "title": "导出脚本本身",
-          "severity": "rule",
           "summary": "自带脚本接受最终 SVG 和输出目录，组合标再传独立图标；找不到转换工具时会给出安装指引。",
           "source_ref": {
             "file": "scripts/export.sh",
@@ -740,7 +845,9 @@
               1,
               99
             ]
-          }
+          },
+          "id": "r_16",
+          "level": "advice"
         }
       ]
     }
@@ -758,13 +865,14 @@
         "where_documented": "改稿编号规则、预览页模板和可选的血统回顾见 SKILL.md 与 scripts/lineage-handoff.mjs；本页只画了主循环。"
       }
     ],
-    "live_case_status": "disabled_to_save_tokens",
+    "live_case_status": "optional_attached",
     "imported_from": {
       "source": "design",
       "skill_id": "rknall-claude-skills-svg-logo-designer",
       "group": "brand",
       "note": "本页原文来自 design 的 skills.sh 缓存（HTML），用于展示而非行级溯源；flow/catalog 由人工或 AI 依据原文整理。"
-    }
+    },
+    "evidence_tier": "live_tested"
   },
   "audit": {
     "files": [
@@ -827,5 +935,28 @@
       "term": "血统回顾",
       "plain": "可选的一个画布评审流程，用户明确要求才会启用。"
     }
-  ]
+  ],
+  "verdict": {
+    "rigor": {
+      "tier": "structured_rules",
+      "label": "结构化硬规则 · 16 条",
+      "evidence": "覆盖五阶段访谈到导出闭环与 5 条纯矢量 SVG 硬规矩（viewBox 不写死宽高、零外链、语义分组 id、16–32px 可辨、默认实心纯色），并附 1 套本地 PNG 导出脚本，无自动图形质量校验。"
+    },
+    "token_cost": {
+      "tier": "medium",
+      "label": "入口适中 · 全量约 11.5k tokens",
+      "note": "主文件约 5k，导出脚本与可选画布回顾脚本按阶段触发。"
+    },
+    "setup": {
+      "tier": "local_script",
+      "label": "本地脚本 · 可选转图工具",
+      "requires": [
+        "生成纯矢量 SVG 零依赖",
+        "运行导出脚本生成 16–2048px PNG 需本机装有 Inkscape 或 ImageMagick"
+      ]
+    },
+    "highlight": "先访谈再并行画 3–5 个真不同隐喻，每版附深浅底与 16/32/64px 检查条",
+    "caveat": "只适合干净可缩放的矢量 SVG 标志，不适合写实照片、3D 或复杂手绘插画",
+    "read_only": false
+  }
 }
