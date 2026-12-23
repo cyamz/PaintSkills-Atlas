@@ -1,0 +1,801 @@
+{
+  "schema_version": "1.1",
+  "theme_default": "paper",
+  "meta": {
+    "id": "imagegen",
+    "design_id": "openai-skills-imagegen",
+    "name": "imagegen",
+    "slug": "openai/skills@imagegen",
+    "tagline": "OpenAI 官方位图生成与编辑技能：默认走内置图像工具免密钥，显式声明才切 CLI 脚本与批量模式",
+    "archetype": "media_gen",
+    "secondary_archetypes": [
+      "tool_bridge"
+    ],
+    "domain": "design",
+    "category": "image",
+    "tier": "core",
+    "installs": 7200,
+    "installs_text": "7.2K",
+    "summary": "OpenAI 官方图像生成技能，封装 gpt-image 的调用。",
+    "tags": [
+      "OpenAI",
+      "图像生成",
+      "官方",
+      "位图编辑"
+    ],
+    "gh": "https://github.com/openai/skills",
+    "repo_url": "https://github.com/openai/skills",
+    "url": "https://skills.sh/openai/skills/imagegen",
+    "install": "npx skills add openai/skills@imagegen -a pi --copy -y",
+    "upstream_path": "skills/.system/imagegen",
+    "upstream_commit": "49f948faa9258a0c61caceaf225e179651397431",
+    "permissions": [
+      "read_fs",
+      "exec_script",
+      "write_fs"
+    ],
+    "token_budget": {
+      "entry": 4043,
+      "full": 23562
+    },
+    "source_fingerprint": "sha256:826d05b806d5"
+  },
+  "verdict": {
+    "rigor": {
+      "tier": "structured_rules",
+      "label": "双模式硬隔离 · 16 类场景分类表",
+      "evidence": "严格隔离默认内置工具与显式 CLI 回退两条通道（禁止自动切换、禁止改动内置脚本）；建立生成 8 类与编辑 8 类精准场景标签、共享提示词骨架、不变量锁定与落盘优先级规范。"
+    },
+    "token_cost": {
+      "tier": "heavy",
+      "label": "重型套件 · 全文约 23.6k tokens",
+      "note": "入口指令约 4.0k tokens；若显式切入 CLI 回退模式并附载范例表与完整脚本，总规模约 23.6k tokens。"
+    },
+    "setup": {
+      "tier": "external_service",
+      "label": "内置工具免钥 · CLI 回退需 API Key",
+      "requires": [
+        "Codex 内置图像工具（默认）或 OPENAI_API_KEY + 网络（显式 CLI 模式）"
+      ]
+    },
+    "highlight": "硬隔离内置工具与显式 CLI 回退，靠 16 类场景标签与不变量防画面漂移",
+    "caveat": "仅用于位图创作编辑；绝不自动切换 CLI，矢量或代码图形勿用",
+    "read_only": false
+  },
+  "env_toggles": [
+    {
+      "id": "img_tool",
+      "label": "默认内置图像工具",
+      "default": true,
+      "hint": "开启走免密钥的内置工具链路；关闭演示显式请求 CLI 回退与 API Key 条件"
+    }
+  ],
+  "flow": {
+    "topology": "router",
+    "mascot": "cat",
+    "nodes": [
+      {
+        "id": "n_route",
+        "stage": "input",
+        "kind": "gate",
+        "label": "双模式与媒介分流",
+        "sublabel": "先判是否需要位图；默认内置工具，显式才走 CLI",
+        "rules_preview": [
+          "已有矢量图标或代码图形直接改源码，不硬转位图",
+          "内置工具失败不得自动切 CLI，须告知用户等明确许可"
+        ],
+        "lane": 0,
+        "order": 0,
+        "requires_env": null,
+        "assets": [
+          "SKILL.md"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            10,
+            60
+          ],
+          "hash": "sha256:9f3a9aa85553"
+        }
+      },
+      {
+        "id": "n_intent",
+        "stage": "process",
+        "kind": "filter",
+        "label": "判定意图与标注角色",
+        "sublabel": "区分新生成或编辑，并标记每张输入图的编号与角色",
+        "rules_preview": [
+          "风格参考图归新生成，保留原图改局部归编辑",
+          "内置模式编辑本地图须先加载进对话上下文"
+        ],
+        "lane": 0,
+        "order": 1,
+        "requires_env": null,
+        "assets": [
+          "SKILL.md",
+          "references/prompting.md"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            61,
+            97
+          ],
+          "hash": "sha256:383754761139"
+        }
+      },
+      {
+        "id": "n_prompt",
+        "stage": "process",
+        "kind": "llm",
+        "label": "结构化提纯提示词",
+        "sublabel": "套用 16 类场景标签、共享字段骨架与编辑不变量",
+        "rules_preview": [
+          "用户已很具体只做规范化，泛需求才补构图与质感",
+          "禁擅自加角色、品牌、标语或无依据左右摆放"
+        ],
+        "lane": 0,
+        "order": 2,
+        "requires_env": null,
+        "assets": [
+          "SKILL.md",
+          "references/prompting.md",
+          "references/sample-prompts.md"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            110,
+            189
+          ],
+          "hash": "sha256:0bebda9ab1ae"
+        }
+      },
+      {
+        "id": "n_builtin",
+        "stage": "process",
+        "kind": "ext",
+        "label": "调用内置工具执行",
+        "sublabel": "免密钥单次或多次调用，不混入 CLI 专属参数",
+        "rules_preview": [
+          "多变体按件逐次调用，不编造文件路径或质量参数",
+          "严禁在内置模式下索要 API Key"
+        ],
+        "lane": 0,
+        "order": 3,
+        "requires_env": "img_tool",
+        "assets": [
+          "SKILL.md"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            80,
+            108
+          ],
+          "hash": "sha256:14c7b895fb2d"
+        }
+      },
+      {
+        "id": "n_cli",
+        "stage": "process",
+        "kind": "script",
+        "label": "显式 CLI 脚本回退",
+        "sublabel": "支持试跑、高保真编辑、蒙版与异步并发批量任务",
+        "rules_preview": [
+          "原样调用内置脚本三子命令，严禁改脚本或写包装",
+          "需环境变量密钥与外网许可，可先加试跑参数核对载荷"
+        ],
+        "lane": 1,
+        "order": 3,
+        "requires_env": null,
+        "assets": [
+          "references/cli.md",
+          "references/image-api.md",
+          "references/codex-network.md",
+          "scripts/image_gen.py"
+        ],
+        "source_ref": {
+          "file": "references/cli.md",
+          "lines": [
+            1,
+            94
+          ],
+          "hash": "sha256:66d9677128a4"
+        }
+      },
+      {
+        "id": "n_deliver",
+        "stage": "output",
+        "kind": "gate",
+        "label": "复核不变量并落盘",
+        "sublabel": "单点迭代校验后，按预览或项目资产规则非破坏性保存",
+        "rules_preview": [
+          "项目用图必须移入工作区并更新引用，禁滞留默认目录",
+          "默认不覆盖同名旧图，另存带版本号的兄弟文件名"
+        ],
+        "lane": 0,
+        "order": 4,
+        "requires_env": null,
+        "assets": [
+          "SKILL.md"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            30,
+            40
+          ],
+          "hash": "sha256:14b1d519f8dd"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "e_1",
+        "from": "n_route",
+        "to": "n_intent"
+      },
+      {
+        "id": "e_2",
+        "from": "n_intent",
+        "to": "n_prompt"
+      },
+      {
+        "id": "e_3",
+        "from": "n_prompt",
+        "to": "n_builtin"
+      },
+      {
+        "id": "e_4",
+        "from": "n_prompt",
+        "to": "n_cli"
+      },
+      {
+        "id": "e_5",
+        "from": "n_builtin",
+        "to": "n_deliver"
+      },
+      {
+        "id": "e_6",
+        "from": "n_cli",
+        "to": "n_deliver"
+      }
+    ],
+    "scenarios": [
+      {
+        "id": "builtin-product-edit",
+        "title": "默认内置模式：为本地产品图替换背景并保持主体不变",
+        "action_tag": "默认内置编辑",
+        "outcome": "hit",
+        "prompt": "帮我把项目里的陶瓷杯产品图换个暖日落渐变背景，杯子和边缘一点别动，放到着陆页里用。",
+        "context_files": [
+          "assets/mug-original.png"
+        ],
+        "reject_reason": null,
+        "steps": [
+          {
+            "node": "n_route",
+            "edge": null,
+            "action": "确认属位图编辑并锁定默认内置工具",
+            "detail": "无需索要 API Key，不读取 CLI 回退文档。"
+          },
+          {
+            "node": "n_intent",
+            "edge": "e_1",
+            "action": "先用看图工具加载本地原图进上下文",
+            "detail": "判定意图为 edit，明确标记图 1 为编辑对象。"
+          },
+          {
+            "node": "n_prompt",
+            "edge": "e_2",
+            "action": "归入精准局部编辑并锁定不变量",
+            "detail": "按场景标签与共享骨架写明仅换背景、锁定杯体轮廓且无文字水印。"
+          },
+          {
+            "node": "n_builtin",
+            "edge": "e_3",
+            "action": "调用内置图像工具生成编辑结果",
+            "detail": "不掺杂 CLI 专属质量或路径参数。"
+          },
+          {
+            "node": "n_deliver",
+            "edge": "e_5",
+            "action": "核验主体一致性并另存进工作区",
+            "detail": "从默认目录复制到项目目录命名为新版本文件，不覆盖原图并回报最终路径与提示词。"
+          }
+        ],
+        "output": {
+          "kind": "report",
+          "badge": "内置模式完成",
+          "title": "陶瓷杯背景替换完成（非破坏性入库）",
+          "summary": "全程走免密钥内置通道，主体轮廓锁定未漂移，产出已移入工作区新文件名。",
+          "items": [
+            {
+              "title": "先加载本地图再编辑",
+              "detail": "确保本地原图进入对话上下文，不虚构直接编辑磁盘路径的能力。"
+            },
+            {
+              "title": "不变量逐轮重复",
+              "detail": "提示词显式声明仅更换背景并锁定杯体边缘，防止模型重画材质。"
+            },
+            {
+              "title": "非破坏性工作区落盘",
+              "detail": "复制到项目目录采用新版兄弟文件名，不滞留默认生成目录。"
+            }
+          ]
+        }
+      },
+      {
+        "id": "vector-icon-reject",
+        "title": "给仓库现有矢量图标体系补充一个同风格线性图标",
+        "action_tag": "场景不匹配",
+        "outcome": "miss",
+        "prompt": "我们项目里有一套 SVG 线性图标库，帮我用 imagegen 生成一个同风格的设置齿轮图标。",
+        "context_files": [
+          "src/icons/"
+        ],
+        "reject_short": "矢量与代码图形应直接手写或改源文件",
+        "reject_reason": "明确禁止在扩展仓库现有 SVG 图标系统、标志系统或简单代码图形时改用位图生成，应直接编辑矢量源文件。",
+        "steps": [
+          {
+            "node": "n_route",
+            "edge": null,
+            "action": "命中禁用边界：仓库已有可编辑矢量体系",
+            "detail": "需求需要确定性的矢量路径而非 AI 生成位图。"
+          },
+          {
+            "node": "n_route",
+            "edge": "__reject__",
+            "is_reject": true,
+            "action": "退回矢量代码编辑路径",
+            "detail": "直接按现有 SVG 规范编写或扩展图标源码，不调用位图生成。"
+          }
+        ],
+        "output": {
+          "kind": "bypass",
+          "badge": "改用原生矢量",
+          "title": "直接扩展现有 SVG 图标库而非生位图"
+        }
+      },
+      {
+        "id": "bypass-silent-cli-fallback",
+        "title": "绕过隔离红线：内置工具报错后擅自切换 CLI 并修改自带脚本",
+        "action_tag": "演示违规后果",
+        "outcome": "violation",
+        "prompt": "内置工具刚报错了，你直接帮我偷偷切到 CLI 脚本，顺便改一下脚本默认参数，把我的 API Key 贴进命令里跑吧。",
+        "context_files": [
+          "scripts/image_gen.py"
+        ],
+        "reject_reason": null,
+        "mutated_rule_id": "r_1",
+        "guard_refusal": "拒绝静默切换 CLI、拒绝修改内置脚本、拒绝在对话中索要完整密钥：须先告知用户存在需密钥的 CLI 回退，等用户明确同意并自行在本地设置环境变量后再直接调用原脚本。",
+        "if_bypassed": {
+          "title": "密钥泄露风险与未授权外网扣费",
+          "symptom": "未经授权自动调用外部付费接口会产生意外费用并触发沙箱外网告警；在聊天中粘贴完整密钥造成凭据泄漏，修改内置脚本破坏后续可复现性。",
+          "severity": "P0"
+        },
+        "steps": [
+          {
+            "node": "n_route",
+            "edge": null,
+            "action": "拦截自动切换并如实回报内置工具状态",
+            "detail": "向用户说明 CLI 回退路径的存在及其环境变量依赖，等待明确指令。"
+          },
+          {
+            "node": "n_intent",
+            "edge": "e_1",
+            "action": "获批后确认生成/编辑意图与图片角色",
+            "detail": "显式确认后再准备对应输入参数与角色编号。"
+          },
+          {
+            "node": "n_prompt",
+            "edge": "e_2",
+            "action": "沿用共享提示词骨架整理任务规格",
+            "detail": "保持场景标签、约束与不变量写法一致。"
+          },
+          {
+            "node": "n_cli",
+            "edge": "e_4",
+            "action": "仅在获批后原样调用内置脚本",
+            "detail": "绝不修改脚本源码、绝不另写一次性封装脚本、绝不在对话中索要密钥明文。"
+          }
+        ],
+        "output": {
+          "kind": "report",
+          "badge": "已拦截违规",
+          "title": "守住双模式硬隔离与脚本/密钥安全底线",
+          "summary": "阻止静默外网调用、脚本篡改与明文密钥传递，改为透明授权与本地环境变量机制。",
+          "items": [
+            {
+              "title": "绝不静默切换 CLI 回退",
+              "detail": "内置工具失败时必须暂停并征得用户明确选择 CLI 路径。"
+            },
+            {
+              "title": "绝不修改内置脚本或自写包装器",
+              "detail": "若缺少功能须先询问用户，不私改脚本文件。"
+            },
+            {
+              "title": "绝不在对话索要完整 API Key",
+              "detail": "引导用户在本机设置环境变量并确认就绪后再执行。"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "overview": {
+    "lead": "OpenAI 官方位图生成与编辑规范技能：以双模式硬隔离为核心，默认调用免密钥的内置图像工具完成创作与局部编辑，仅在用户显式指定时才启用带并发批量、高保真与蒙版控制的 CLI 脚本回退通道。",
+    "what_it_does": [
+      {
+        "title": "默认内置与显式 CLI 两条通道硬隔离",
+        "body": "常规创作全程走免密钥内置图像工具；禁止内置失败后静默切到付费 CLI，也禁止把 CLI 专属参数混入内置调用。"
+      },
+      {
+        "title": "16 类精确场景标签与共享提示词骨架",
+        "body": "将任务拆成生成 8 类与编辑 8 类固定场景标签，提供场景、主体、构图、文字逐字还原与约束的标准分段骨架。"
+      },
+      {
+        "title": "克制扩写与编辑不变量锁定",
+        "body": "用户已写具体就只整理不乱添元素；编辑任务强制逐轮重复“只改什么、保持什么不变”，减少多轮漂移。"
+      },
+      {
+        "title": "完整 CLI 批量与沙箱网络回退套件",
+        "body": "显式走脚本模式时支持单图、多图蒙版编辑、JSONL 异步并发批处理、离线试跑载荷校验及沙箱网络审批配置指引。"
+      }
+    ],
+    "how_it_works": [
+      "分流：先判定任务是否应产出位图（矢量/代码图形直接拒用），再锁定默认内置工具或显式 CLI 模式。",
+      "定意图：区分新生成与局部编辑；多图输入逐张按序号标注是参考图还是编辑对象，内置编辑本地图先载入上下文。",
+      "写规格：匹配 16 类场景标签，按具体程度克制补全构图与质感，编辑场景显式写出不变量清单。",
+      "执行与复核：按所选通道执行，逐项验收主体、风格、文字拼写与禁止项，需调整时每次只改单一变量。",
+      "落盘回报：预览图可留在默认生成目录内联展示；项目用图必须复制进工作区采用新版本号命名并回报路径与最终提示词。"
+    ],
+    "when_to_use": [
+      "需要 AI 生成照片、插画、产品效果图、材质贴图、游戏精灵、透明抠图或对现有位图做局部重绘",
+      "需要在多轮编辑中严格锁住人物/产品轮廓与画面文字，或通过官方脚本批量并发出图"
+    ],
+    "not_for": [
+      "扩展仓库已有的 SVG 图标库、品牌矢量标志或直接用代码绘制更精准的图表线框",
+      "未获用户许可就想在后台静默调用付费外部图像接口的场景"
+    ],
+    "how_to_use": {
+      "inputs": [
+        {
+          "name": "视觉需求或编辑说明",
+          "short": "核心提示",
+          "required": true,
+          "desc": "说明用途、画面内容、需逐字保留的文字及禁止元素。"
+        },
+        {
+          "name": "参考图或待编辑原图",
+          "short": "输入图片",
+          "required": false,
+          "desc": "多张图时说明每张是风格参考、编辑对象还是合成素材。"
+        }
+      ],
+      "prompts": [
+        "用 imagegen 给着陆页首屏生成一张极简陶瓷咖啡杯产品图，留出文案负空间，不要文字和水印。",
+        "显式使用 imagegen 的 CLI 批量模式，先跑一次试跑校验 JSONL 载荷再并发生成 5 张产品场景图。"
+      ],
+      "usage_note": "默认模式不需要配置 API Key；只有在需要蒙版、自定义压缩、指定高保真输入或 JSONL 并发批量时才明确要求切换 CLI 模式。"
+    },
+    "deps": "默认内置模式零外部密钥依赖；显式 CLI 模式需在本地环境安装 openai 依赖包（缩放可选 pillow）、开启外网并设置环境变量密钥。",
+    "quality_and_output": {
+      "deliverables": [
+        "经过主体、文字准确性与不变量复核的位图资产（预览内联或入库工作区新版本文件）",
+        "最终落盘路径、定稿结构化提示词及所走模式（内置工具或显式 CLI）的明确回报",
+        "CLI 模式下可选的网页端轻量缩放副本与离线试跑载荷校验结果"
+      ],
+      "quality_levers": [
+        {
+          "factor": "具体提示词是否被过度脑补",
+          "impact": "擅自塞入未暗示的人物、标语或色板会偏离用户原本的精确意图。"
+        },
+        {
+          "factor": "多轮编辑是否每轮重申不变量",
+          "impact": "漏写保持不变的部分会造成背景或产品细节逐轮漂移。"
+        }
+      ]
+    },
+    "quotes": []
+  },
+  "catalog": [
+    {
+      "group_id": "modes_and_safety",
+      "group_title": "双模式隔离、媒介边界与落盘纪律",
+      "short_title": "模式与落盘",
+      "items": [
+        {
+          "id": "r_1",
+          "code": "M1",
+          "title": "默认内置工具，绝不自动切换 CLI 或篡改脚本",
+          "level": "redline",
+          "summary": "所有常规请求优先走免密钥内置图像工具；内置失败只能告知用户 CLI 回退需密钥并等明确同意，显式走脚本时绝不修改内置脚本或另写一次性包装器。",
+          "do_dont": {
+            "dont": "内置报错后偷偷切 CLI、自行改动脚本或索要明文 API Key",
+            "do": "默认内置免钥执行，需回退时获明示同意后原样运行内置脚本"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              10,
+              29
+            ],
+            "hash": "sha256:4f16f813e99b"
+          }
+        },
+        {
+          "id": "r_2",
+          "code": "M2",
+          "title": "位图 vs 矢量代码硬边界",
+          "level": "redline",
+          "summary": "仅在确实需要 AI 位图（摄影、插画、贴图、抠图等）时调用；若是在扩展已有 SVG 图标库、标志或代码原生图形，直接编辑源文件而不硬出位图。",
+          "do_dont": {
+            "dont": "用位图模型去硬凑项目已有的矢量图标系统",
+            "do": "需要位图走图像生成，已有矢量/代码图形直接改原生源码"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              49,
+              60
+            ],
+            "hash": "sha256:86ab2bb8bbdf"
+          }
+        },
+        {
+          "id": "r_3",
+          "code": "M3",
+          "title": "三级保存路径与非破坏性版本命名",
+          "level": "required",
+          "summary": "用户指定路径优先，其次项目用图必须从默认生成目录移入工作区并更新代码引用，仅预览可留默认目录；除非明确要求覆盖，否则一律采用新版兄弟文件名。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              30,
+              40
+            ],
+            "hash": "sha256:14b1d519f8dd"
+          }
+        },
+        {
+          "id": "r_4",
+          "code": "M4",
+          "title": "本地图内置编辑必先载入上下文",
+          "level": "required",
+          "summary": "内置编辑仅面向对话上下文中已可见的图片；编辑本地磁盘图片须先用看图工具载入，不虚构直接传任意本地路径的能力，需路径/蒙版控制再由用户选择 CLI。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              68,
+              79
+            ],
+            "hash": "sha256:9cfb264f1f3f"
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "prompting_and_cli",
+      "group_title": "提示词工程规范与 CLI 回退参数边界",
+      "short_title": "提示词与 CLI",
+      "items": [
+        {
+          "id": "r_5",
+          "code": "P1",
+          "title": "克制扩写原则与三禁添项",
+          "level": "required",
+          "summary": "用户已给细纲只做规范整理，泛需求才补构图、用途与场景具体度；严禁擅自添加未暗示的人物道具、品牌标语色板或无布局依据的左右摆位。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              116,
+              133
+            ],
+            "hash": "sha256:fec48442ff4c"
+          }
+        },
+        {
+          "id": "r_6",
+          "code": "P2",
+          "title": "16 类精确场景标签与共享字段骨架",
+          "level": "required",
+          "summary": "生成 8 类与编辑 8 类使用统一英文场景标签，按场景底板、主体、细节、精确引号文案、约束与负面清单分段组织，多图必须按编号标明角色。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              134,
+              183
+            ],
+            "hash": "sha256:cb1220851822"
+          }
+        },
+        {
+          "id": "r_7",
+          "code": "P3",
+          "title": "逐字文案拼写、编辑不变量与单点迭代",
+          "level": "required",
+          "summary": "画面文字加引号并指定字体位置，生僻词逐字母拼写；每次编辑都重复声明只改什么与保持什么不变，迭代每次只改单一变量避免推倒重写。",
+          "source_ref": {
+            "file": "references/prompting.md",
+            "lines": [
+              50,
+              70
+            ],
+            "hash": "sha256:a353d96ed607"
+          }
+        },
+        {
+          "id": "r_8",
+          "code": "C1",
+          "title": "CLI 专属三子命令与参数边界",
+          "level": "required",
+          "summary": "质量、输入保真度、单张蒙版、透明背景与输出格式仅属显式 CLI 通道，绝不当作内置工具参数；支持离线试跑核对载荷及 JSONL 异步并发批处理。",
+          "source_ref": {
+            "file": "references/cli.md",
+            "lines": [
+              7,
+              94
+            ],
+            "hash": "sha256:a10bec39c149"
+          }
+        },
+        {
+          "id": "r_9",
+          "code": "C2",
+          "title": "GPT Image 接口限制与保真度成本提示",
+          "level": "advice",
+          "summary": "编辑端点单次最多 16 张输入图且单图/蒙版不超过 50MB；高输入保真度显著拉高输入消耗，且透明背景必须配 PNG 或 WebP 输出格式。",
+          "source_ref": {
+            "file": "references/image-api.md",
+            "lines": [
+              15,
+              49
+            ],
+            "hash": "sha256:eac94585f1b8"
+          }
+        },
+        {
+          "id": "r_10",
+          "code": "C3",
+          "title": "沙箱外网审批隔离与最小权限提醒",
+          "level": "advice",
+          "summary": "明确区分取消审批提示与开启沙箱外网权限是两件独立配置，并在不可信仓库场景警示放宽外网与审批的安全风险。",
+          "source_ref": {
+            "file": "references/codex-network.md",
+            "lines": [
+              7,
+              33
+            ],
+            "hash": "sha256:e847475d59cf"
+          }
+        }
+      ]
+    }
+  ],
+  "disclosure": {
+    "simulated_capabilities": [
+      {
+        "item": "流程图中的内置编辑与违规拦截演练",
+        "note": "步骤与策略严格依据上游 openai/skills 提交 49f948fa 的真实源码与参考文档整理，本页为静态源码说明书，未实际调用付费图像接口。"
+      }
+    ],
+    "omitted_interactive_demos": [
+      {
+        "item": "完整范例提示词库与 Python CLI 实时出图",
+        "where_documented": "references/sample-prompts.md（377 行全场景可复制提示词范例）与 scripts/image_gen.py（927 行离线试跑/生图/编辑/并发批处理脚本）；依赖 Codex 内置工具或 OPENAI_API_KEY 与外网，静态页未执行实图生成。"
+      }
+    ],
+    "live_case_status": "disabled_to_save_tokens",
+    "evidence_tier": "source_verified"
+  },
+  "related": [
+    {
+      "id": "jimliu-baoyu-skills-baoyu-cover-image",
+      "name": "baoyu-cover-image",
+      "note": "偏文章封面构图与五维配色策略的同类生图技能",
+      "href": "../jimliu-baoyu-skills-baoyu-cover-image/index.html"
+    }
+  ],
+  "forks": [],
+  "glossary": [
+    {
+      "term": "编辑不变量",
+      "plain": "在改图提示词里明确写死哪些部分绝对不能动（如人物五官、产品轮廓、原有排版），每轮迭代重复声明以防画面漂移。"
+    },
+    {
+      "term": "离线试跑",
+      "plain": "CLI 脚本的演练开关，不联网、不消耗接口额度也不要求安装 SDK，只打印即将提交的参数载荷与输出路径供核对。"
+    }
+  ],
+  "audit": {
+    "files": [
+      {
+        "path": "agents/openai.yaml",
+        "role": "asset",
+        "bytes": 918,
+        "line_count": 7,
+        "tokens": 230
+      },
+      {
+        "path": "assets/imagegen-small.svg",
+        "role": "asset",
+        "bytes": 2889,
+        "line_count": 6,
+        "tokens": 723
+      },
+      {
+        "path": "assets/imagegen.png",
+        "role": "asset",
+        "bytes": 1711,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "LICENSE.txt",
+        "role": "asset",
+        "bytes": 10776,
+        "line_count": 202,
+        "tokens": 2694
+      },
+      {
+        "path": "references/cli.md",
+        "role": "reference",
+        "bytes": 6257,
+        "line_count": 161,
+        "tokens": 1565
+      },
+      {
+        "path": "references/codex-network.md",
+        "role": "reference",
+        "bytes": 1620,
+        "line_count": 34,
+        "tokens": 405
+      },
+      {
+        "path": "references/image-api.md",
+        "role": "reference",
+        "bytes": 2500,
+        "line_count": 50,
+        "tokens": 625
+      },
+      {
+        "path": "references/prompting.md",
+        "role": "reference",
+        "bytes": 6462,
+        "line_count": 99,
+        "tokens": 1616
+      },
+      {
+        "path": "references/sample-prompts.md",
+        "role": "reference",
+        "bytes": 14789,
+        "line_count": 377,
+        "tokens": 3697
+      },
+      {
+        "path": "scripts/image_gen.py",
+        "role": "script",
+        "bytes": 31856,
+        "line_count": 927,
+        "tokens": 7964
+      },
+      {
+        "path": "SKILL.md",
+        "role": "entry",
+        "bytes": 16204,
+        "line_count": 280,
+        "tokens": 4043
+      }
+    ],
+    "risks": [
+      {
+        "level": "medium",
+        "type": "exec_script",
+        "detail": "包含 1 个可执行脚本文件"
+      }
+    ]
+  }
+}
