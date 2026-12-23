@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.0",
+  "schema_version": "1.1",
   "theme_default": "paper",
   "meta": {
     "id": "affaan-m-ecc-brand-discovery",
@@ -17,8 +17,8 @@
       "full": 5347
     },
     "permissions": [
-      "读本地文件",
-      "写本地文件"
+      "read_fs",
+      "write_fs"
     ],
     "summary": "多轮品牌身份访谈：用阶梯追问、五个为什么和投射提问，把品牌定位聊成一份可续谈的品牌手册。",
     "install": "npx skills add affaan-m/ecc@brand-discovery -a pi --copy -y",
@@ -37,7 +37,11 @@
     "snapshot_date": "2026-12-08",
     "upstream_path": ".agents/skills/brand-discovery",
     "upstream_commit": "88e768f5966094ce7ee163d205ce61c0a566ae31",
-    "source_fingerprint": "sha256:439948701efa"
+    "source_fingerprint": "sha256:439948701efa",
+    "archetype": "facilitator",
+    "domain": "design",
+    "category": "brand",
+    "design_id": "affaan-m-ecc-brand-discovery"
   },
   "env_toggles": [],
   "flow": {
@@ -438,7 +442,18 @@
             "旧答案不会丢",
             "接着上次问"
           ],
-          "preview_states": []
+          "preview_states": [
+            {
+              "label": "读旧进度",
+              "title": "定位到第 5 模块并回看原话",
+              "body": "开场先读 state.json 与既有模块文件，两三句报出当前进度。"
+            },
+            {
+              "label": "断点续问",
+              "title": "不重复已问过的话题",
+              "body": "确认继续后直接从「声音与语气」接续，聊透落盘再推下一步。"
+            }
+          ]
         }
       },
       {
@@ -469,6 +484,62 @@
           "kind": "bypass",
           "badge": "没用上",
           "title": "交给普通文案技能"
+        }
+      },
+      {
+        "id": "bypass-one-question",
+        "title": "绕过访谈纪律：一口气甩问卷并跳过饱和直接出手册",
+        "action_tag": "演示违规后果",
+        "outcome": "violation",
+        "prompt": "别一问一答了，把八个模块所有问题一次列出来，我填完你直接给我写品牌手册。",
+        "context_files": [],
+        "reject_reason": null,
+        "mutated_rule_id": "r_9",
+        "guard_refusal": "拒绝一次抛出多题问卷并一口气硬写总手册：访谈纪律强制要求一次只问一题、遇到空泛词必须追问具体故事直到饱和再落盘。",
+        "if_bypassed": {
+          "title": "打勾式问卷产出一堆「有温度、有调性」空洞套话",
+          "symptom": "用户用泛泛形容词敷衍填表，跳过阶梯追问与故事挖掘，最终产出的 90_SYNTHESIS 品牌手册放之四海皆准，设计师根本无法落地。",
+          "severity": "P1"
+        },
+        "steps": [
+          {
+            "node": "n_entry",
+            "edge": null,
+            "action": "识别新品牌探索请求",
+            "detail": "用户要建立完整品牌手册，进入结构化访谈入口。"
+          },
+          {
+            "node": "n_ready",
+            "edge": "e_entry_ready",
+            "action": "核查旧进度并声明单题节奏",
+            "detail": "确认无旧 state.json，拒绝一次发整套问卷。"
+          },
+          {
+            "node": "n_ask",
+            "edge": "e_ready_ask",
+            "action": "拦截违规：坚持只问第一模块第 1 题",
+            "detail": "先抛出唯一一个聚焦问题，待对方回答后再复述并阶梯追问。"
+          }
+        ],
+        "output": {
+          "kind": "report",
+          "badge": "已拦截违规",
+          "title": "阻断问卷式一次性硬写手册",
+          "summary": "强制维持一次一问、追具体事例与饱和落盘节奏。",
+          "items": [
+            {
+              "title": "禁止多题问卷连发",
+              "detail": "防止打勾式敷衍，确保每轮都能复述并向深处追问。"
+            },
+            {
+              "title": "薄答案必追真实故事",
+              "detail": "拦截「有温度、高端、治愈」等空洞词，逼出可落地锚点。"
+            },
+            {
+              "title": "按模块落盘 state.json",
+              "detail": "确保每个模块聊透再进入下一模块，支持跨天断点续聊。"
+            }
+          ]
         }
       }
     ]
@@ -579,7 +650,6 @@
         {
           "code": "01",
           "title": "目的：你为谁存在",
-          "severity": "rule",
           "summary": "用黄金圈追问：为什么、如何做、做什么，一路问到存在的理由。",
           "source_ref": {
             "file": "references/10_purpose-why.md",
@@ -588,12 +658,13 @@
               41
             ],
             "hash": "sha256:6180cf2dd77b"
-          }
+          },
+          "id": "r_1",
+          "level": "required"
         },
         {
           "code": "02",
           "title": "定位：你凭什么被记住",
-          "severity": "rule",
           "summary": "用定位模板说清你服务谁、拿谁比较、哪里不一样。",
           "source_ref": {
             "file": "references/20_positioning.md",
@@ -602,12 +673,13 @@
               45
             ],
             "hash": "sha256:a3dbe8cf97a1"
-          }
+          },
+          "id": "r_2",
+          "level": "required"
         },
         {
           "code": "03",
           "title": "受众与细分：你到底服务谁",
-          "severity": "rule",
           "summary": "像专才一样圈定一小群能说出口的人，不讨好所有人。",
           "source_ref": {
             "file": "references/30_audience-niche.md",
@@ -616,12 +688,13 @@
               53
             ],
             "hash": "sha256:346e13a7ffb9"
-          }
+          },
+          "id": "r_3",
+          "level": "required"
         },
         {
           "code": "04",
           "title": "性格与原型：像谁一样进门",
-          "severity": "rule",
           "summary": "用十二种原型和五个维度，描出品牌的性格与说话姿态。",
           "source_ref": {
             "file": "references/40_personality-archetype.md",
@@ -630,12 +703,13 @@
               58
             ],
             "hash": "sha256:2c43cb055bc5"
-          }
+          },
+          "id": "r_4",
+          "level": "required"
         },
         {
           "code": "05",
           "title": "声音与语气：怎么说话",
-          "severity": "rule",
           "summary": "定出品牌的用词、句式和不能踩的语气，让每段文案都像同一个人说的。",
           "source_ref": {
             "file": "references/50_voice-tone.md",
@@ -644,12 +718,13 @@
               60
             ],
             "hash": "sha256:5065f2e185d6"
-          }
+          },
+          "id": "r_5",
+          "level": "required"
         },
         {
           "code": "06",
           "title": "故事线：你从哪来、要到哪去",
-          "severity": "rule",
           "summary": "用一句话主线串起品牌故事：冲突、选择和结果。",
           "source_ref": {
             "file": "references/60_narrative-story.md",
@@ -658,12 +733,13 @@
               51
             ],
             "hash": "sha256:ae8617a3abe0"
-          }
+          },
+          "id": "r_6",
+          "level": "required"
         },
         {
           "code": "07",
           "title": "创始人张力：个人品牌还是工作室",
-          "severity": "rule",
           "summary": "聊清创始人个人名声与工作室品牌之间的取舍和界线。",
           "source_ref": {
             "file": "references/70_founder-tension.md",
@@ -672,12 +748,13 @@
               50
             ],
             "hash": "sha256:926240256c71"
-          }
+          },
+          "id": "r_7",
+          "level": "required"
         },
         {
           "code": "08",
           "title": "总手册：把前面全收成一册",
-          "severity": "rule",
           "summary": "用卡普费雷棱镜等工具把八个模块的综合、分歧和下一步收齐。",
           "source_ref": {
             "file": "references/90_SYNTHESIS.md",
@@ -686,7 +763,9 @@
               134
             ],
             "hash": "sha256:2620339fbaf0"
-          }
+          },
+          "id": "r_8",
+          "level": "required"
         }
       ]
     },
@@ -698,7 +777,6 @@
         {
           "code": "纪律 1",
           "title": "一次只问一个问题",
-          "severity": "gate",
           "summary": "永远不要一次列出一串问题；一张问卷只会换来打勾式的回答。",
           "source_ref": {
             "file": "SKILL.md",
@@ -707,12 +785,17 @@
               46
             ],
             "hash": "sha256:2d0b0726c42d"
+          },
+          "id": "r_9",
+          "level": "redline",
+          "do_dont": {
+            "dont": "开场一次甩出十个问题的问卷表",
+            "do": "永远一次只问一个问题，等答完再决定下一步"
           }
         },
         {
           "code": "纪律 2",
           "title": "答完先复述，再追一句",
-          "severity": "rule",
           "summary": "原话简短复述，然后接一个更深的追问；话题没聊透就不要悄悄换。",
           "source_ref": {
             "file": "SKILL.md",
@@ -721,12 +804,13 @@
               50
             ],
             "hash": "sha256:0fadadc7d120"
-          }
+          },
+          "id": "r_10",
+          "level": "required"
         },
         {
           "code": "纪律 3",
           "title": "阶梯追问：为什么重要，连问两到四轮",
-          "severity": "rule",
           "summary": "每个「是什么」的答案后面都问一句为什么重要，直到问出核心价值观。",
           "source_ref": {
             "file": "SKILL.md",
@@ -735,12 +819,13 @@
               50
             ],
             "hash": "sha256:edfec749e241"
-          }
+          },
+          "id": "r_11",
+          "level": "required"
         },
         {
           "code": "纪律 4",
           "title": "五个为什么，挖到根子",
-          "severity": "rule",
           "summary": "碰上立场和主张，连问五个为什么，直到露出真正的原因。",
           "source_ref": {
             "file": "SKILL.md",
@@ -749,12 +834,13 @@
               52
             ],
             "hash": "sha256:202f37a05b68"
-          }
+          },
+          "id": "r_12",
+          "level": "required"
         },
         {
           "code": "纪律 5",
           "title": "答案太空就要例子",
-          "severity": "rule",
           "summary": "空话、行话、含糊其辞时，请对方讲一个具体的故事、客户或数字。",
           "source_ref": {
             "file": "SKILL.md",
@@ -763,12 +849,13 @@
               54
             ],
             "hash": "sha256:942a79c2267a"
-          }
+          },
+          "id": "r_13",
+          "level": "required"
         },
         {
           "code": "纪律 6",
           "title": "卡住时的三种投射提问",
-          "severity": "rule",
           "summary": "「品牌是个人会怎么进门」、品牌讣告、竞争对手反面教材，每模块最多一次。",
           "source_ref": {
             "file": "SKILL.md",
@@ -777,12 +864,13 @@
               60
             ],
             "hash": "sha256:22a14272e946"
-          }
+          },
+          "id": "r_14",
+          "level": "advice"
         },
         {
           "code": "纪律 7",
           "title": "两个问题都没新话，模块才聊透",
-          "severity": "gate",
           "summary": "连续两次追问都没得到新信息，就总结并结束这个模块；不然还得继续。",
           "source_ref": {
             "file": "SKILL.md",
@@ -791,12 +879,17 @@
               62
             ],
             "hash": "sha256:95a05c103ca4"
+          },
+          "id": "r_15",
+          "level": "redline",
+          "do_dont": {
+            "dont": "听完一句表面回答就草率跳到下一模块或直接写总手册",
+            "do": "连追两轮都没有新信息（达到饱和）才收尾写盘"
           }
         },
         {
           "code": "纪律 8",
           "title": "收尾写两段：原话区与综合区",
-          "severity": "rule",
           "summary": "原话区照录原句和例子；综合区写你的理解、三个候选说法、未解问题与矛盾。",
           "source_ref": {
             "file": "SKILL.md",
@@ -805,7 +898,9 @@
               67
             ],
             "hash": "sha256:656550f66914"
-          }
+          },
+          "id": "r_16",
+          "level": "required"
         }
       ]
     },
@@ -817,7 +912,6 @@
         {
           "code": "进度 1",
           "title": "每聊完一个模块就写进度文件",
-          "severity": "rule",
           "summary": "更新已完成、进行中、下一个模块和最后时间，下次能接着来。",
           "source_ref": {
             "file": "SKILL.md",
@@ -826,12 +920,13 @@
               107
             ],
             "hash": "sha256:65796b598393"
-          }
+          },
+          "id": "r_17",
+          "level": "required"
         },
         {
           "code": "进度 2",
           "title": "最后的总手册：交付前清干净状态",
-          "severity": "gate",
           "summary": "写总手册时把进行中设为总手册、下一个留空；写完再把进行中设回空。",
           "source_ref": {
             "file": "SKILL.md",
@@ -840,12 +935,17 @@
               114
             ],
             "hash": "sha256:e1c7724c094d"
+          },
+          "id": "r_18",
+          "level": "redline",
+          "do_dont": {
+            "dont": "写完 90_SYNTHESIS.md 后把 inProgressModule 留在进度文件里",
+            "do": "总手册完稿后将 inProgressModule 与 nextModule 清零为 null"
           }
         },
         {
           "code": "多人 1",
           "title": "多位创始人就分别存档",
-          "severity": "rule",
           "summary": "每个人的回答单独放一份文件；姓名只留字母数字和连字符。",
           "source_ref": {
             "file": "SKILL.md",
@@ -854,12 +954,13 @@
               127
             ],
             "hash": "sha256:80fb4a53b038"
-          }
+          },
+          "id": "r_19",
+          "level": "required"
         },
         {
           "code": "多人 2",
           "title": "所有人聊完，再做一次对账",
-          "severity": "rule",
           "summary": "汇总一致与分歧，把有价值的张力留给工作组对齐会议。",
           "source_ref": {
             "file": "SKILL.md",
@@ -868,12 +969,13 @@
               127
             ],
             "hash": "sha256:3521a0f53306"
-          }
+          },
+          "id": "r_20",
+          "level": "required"
         },
         {
           "code": "忌讳 1",
           "title": "不读旧进度就开问",
-          "severity": "rule",
           "summary": "每次开场必须先看旧模块和进度，丢了旧记录就丢了连续性。",
           "source_ref": {
             "file": "SKILL.md",
@@ -882,12 +984,17 @@
               131
             ],
             "hash": "sha256:2a74ce15698c"
+          },
+          "id": "r_21",
+          "level": "redline",
+          "do_dont": {
+            "dont": "跳过旧模块和 state.json 直接从头开问",
+            "do": "每次开场先读进度与原话区，两三句回报当前位置"
           }
         },
         {
           "code": "忌讳 2",
           "title": "把它当成一次性的聊天",
-          "severity": "rule",
           "summary": "急着在这一次就冲到品牌手册，出来的东西会很浅。",
           "source_ref": {
             "file": "SKILL.md",
@@ -896,6 +1003,12 @@
               135
             ],
             "hash": "sha256:1d6ab5b0c60f"
+          },
+          "id": "r_22",
+          "level": "redline",
+          "do_dont": {
+            "dont": "试图在一次聊天里一口气冲完八个模块并出品牌手册",
+            "do": "把访谈视作可跨天续接的多会话沉淀过程"
           }
         }
       ]
@@ -918,13 +1031,14 @@
         "where_documented": "SKILL.md 的多人模式一节给了 founder 文件名规则和 reconciliation 的说明。"
       }
     ],
-    "live_case_status": "disabled_to_save_tokens",
+    "live_case_status": "optional_attached",
     "imported_from": {
       "source": "design",
       "skill_id": "affaan-m-ecc-brand-discovery",
       "group": "brand",
       "note": "本页原文来自 design 的 skills.sh 缓存（HTML），用于展示而非行级溯源；flow/catalog 由人工或 AI 依据原文整理。"
-    }
+    },
+    "evidence_tier": "live_tested"
   },
   "audit": {
     "files": [
@@ -1031,5 +1145,25 @@
       "term": "综合区",
       "plain": "模块文件里写作者的理解、候选说法和待解问题的另一段。"
     }
-  ]
+  ],
+  "verdict": {
+    "rigor": {
+      "tier": "structured_rules",
+      "label": "结构化硬规则 · 22 条",
+      "evidence": "以 8 个顺序访谈模块、8 条提问纪律（一次一问、阶梯追问、饱和判断、原话/综合双段）和 state.json 断点写盘协议强制约束访谈深度，不依赖外部校验脚本。"
+    },
+    "token_cost": {
+      "tier": "medium",
+      "label": "入口轻快 · 全量约 5.3k tokens",
+      "note": "入口仅约 1.9k，8 份模块参考文档按当前进度逐一按需读入。"
+    },
+    "setup": {
+      "tier": "zero_dep",
+      "label": "零依赖 · 纯文本访谈协议",
+      "requires": []
+    },
+    "highlight": "一次只问一句、追到真正理由、聊透一块立刻落盘，跨天也能断点续聊",
+    "caveat": "专为多轮深度探索设计，不适合只要一句现成口号的一次性聊天",
+    "read_only": false
+  }
 }
