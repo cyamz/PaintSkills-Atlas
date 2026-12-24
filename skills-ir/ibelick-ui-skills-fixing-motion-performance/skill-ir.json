@@ -1,0 +1,651 @@
+{
+  "schema_version": "1.1",
+  "theme_default": "paper",
+  "meta": {
+    "id": "fixing-motion-performance",
+    "tagline": "九级优先级动效性能审计与修复准则，根治布局抖动与掉帧卡顿",
+    "archetype": "audit_critique",
+    "secondary_archetypes": [
+      "taste_filter"
+    ],
+    "category": "motion",
+    "summary": "面向前端界面动效的性能审查与修复手册，围绕浏览器合成、绘制与布局三阶段建立 9 大优先级规则，精准定位并修复布局抖动、滚动事件轮询、大面积模糊动画、失控帧循环与动画库混用等问题，并在既有技术栈内给出可执行代码改法。",
+    "tags": [
+      "动效性能",
+      "布局抖动",
+      "合成层优化",
+      "滚动动效",
+      "代码审计"
+    ],
+    "design_id": "ibelick-ui-skills-fixing-motion-performance",
+    "name": "fixing-motion-performance",
+    "slug": "ibelick/ui-skills@fixing-motion-performance",
+    "domain": "design",
+    "tier": "recommended",
+    "installs": 30400,
+    "installs_text": "30K",
+    "gh": "https://github.com/ibelick/ui-skills",
+    "repo_url": "https://github.com/ibelick/ui-skills",
+    "url": "https://skills.sh/ibelick/ui-skills/fixing-motion-performance",
+    "install": "npx skills add ibelick/ui-skills@fixing-motion-performance -a pi --copy -y",
+    "upstream_commit": "8185e64690b8f5e4e7a18df600ea2e67cf3a7128",
+    "upstream_path": "skills/fixing-motion-performance",
+    "token_budget": {
+      "entry": 1391,
+      "full": 1391
+    },
+    "permissions": [
+      "read_fs"
+    ],
+    "source_fingerprint": "sha256:0a2d654902bc"
+  },
+  "verdict": {
+    "rigor": {
+      "tier": "structured_rules",
+      "label": "分级规则与结构化审计",
+      "evidence": "将动效约束划分为 9 级优先级清单，并规定“违规片段 + 影响说明 + 代码级修复”三段输出格式。"
+    },
+    "token_cost": {
+      "tier": "light",
+      "label": "轻量（全库约 1.4 千 token）",
+      "note": "单入口规则文档，无需外挂参考库或脚本，直接嵌入会话即可全程生效。"
+    },
+    "setup": {
+      "tier": "zero_dep",
+      "label": "零依赖即装即用",
+      "requires": []
+    },
+    "highlight": "以 9 级优先级直击卡顿根因，严守既有动画库边界且只给代码级替代方案。",
+    "caveat": "纯规则审计不含自动化压测脚本，图层提升效果仍需开发者在浏览器工具中验证。",
+    "read_only": false
+  },
+  "env_toggles": [],
+  "flow": {
+    "topology": "pipeline",
+    "mascot": "cat",
+    "nodes": [
+      {
+        "id": "scope_stack",
+        "stage": "input",
+        "kind": "llm",
+        "label": "识别技术栈与边界",
+        "sublabel": "锁定当前动画库并禁止擅自迁移重写",
+        "rules_preview": [
+          "未获明确授权绝不更换现有动画库",
+          "禁止在同组件内混搭或半迁移接口"
+        ],
+        "lane": 0,
+        "order": 0,
+        "requires_env": null,
+        "assets": [
+          "SKILL.md"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            10,
+            31
+          ],
+          "hash": "sha256:a656e2093a25"
+        }
+      },
+      {
+        "id": "critical_scan",
+        "stage": "process",
+        "kind": "filter",
+        "label": "致命反模式排查",
+        "sublabel": "先查同帧读写交错、滚动驱动与死循环",
+        "rules_preview": [
+          "拦截同帧布局读写交错与大面积布局动画",
+          "禁用滚动事件驱动与无终止帧循环"
+        ],
+        "lane": 0,
+        "order": 1,
+        "requires_env": null,
+        "assets": [
+          "SKILL.md"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            54,
+            61
+          ],
+          "hash": "sha256:766960c9123c"
+        }
+      },
+      {
+        "id": "mechanism_scroll",
+        "stage": "process",
+        "kind": "gate",
+        "label": "机制、测量与滚动优化",
+        "sublabel": "收束至合成属性、批量测量与滚动时间轴",
+        "rules_preview": [
+          "默认只动画 transform 与 opacity",
+          "一次测量配合 FLIP 或视图时间轴"
+        ],
+        "lane": 0,
+        "order": 2,
+        "requires_env": null,
+        "assets": [
+          "SKILL.md"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            62,
+            85
+          ],
+          "hash": "sha256:1a7b0230eb33"
+        }
+      },
+      {
+        "id": "paint_layers_blur",
+        "stage": "process",
+        "kind": "filter",
+        "label": "绘制、图层与模糊把关",
+        "sublabel": "限制重绘范围、合成层膨胀与大面积模糊",
+        "rules_preview": [
+          "模糊动画限 8px 内且仅作单次短效",
+          "禁用继承变量动画与滥用 will-change"
+        ],
+        "lane": 0,
+        "order": 3,
+        "requires_env": null,
+        "assets": [
+          "SKILL.md"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            86,
+            115
+          ],
+          "hash": "sha256:6eb487d028b6"
+        }
+      },
+      {
+        "id": "report_fix",
+        "stage": "output",
+        "kind": "llm",
+        "label": "代码级审计与修复",
+        "sublabel": "逐项列出原文片段、影响与降本改法",
+        "rules_preview": [
+          "先保高危项，优先降级技术而非删动画",
+          "偏离默认方案须写明面积或交互依据"
+        ],
+        "lane": 0,
+        "order": 4,
+        "requires_env": null,
+        "assets": [
+          "SKILL.md"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            122,
+            151
+          ],
+          "hash": "sha256:b545f864bede"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "e1",
+        "from": "scope_stack",
+        "to": "critical_scan"
+      },
+      {
+        "id": "e2",
+        "from": "critical_scan",
+        "to": "mechanism_scroll"
+      },
+      {
+        "id": "e3",
+        "from": "mechanism_scroll",
+        "to": "paint_layers_blur"
+      },
+      {
+        "id": "e4",
+        "from": "paint_layers_blur",
+        "to": "report_fix"
+      }
+    ],
+    "scenarios": [
+      {
+        "id": "hit_scroll_panel_audit",
+        "title": "审计并修复卡顿的侧栏展开与滚动渐显",
+        "action_tag": "标准命中",
+        "outcome": "hit",
+        "prompt": "审查这个侧栏与首页滚动动效组件：展开时用 width 过渡，滚动时监听 scroll 事件读取 scrollY 改写透明度和大背景 blur，页面滚动掉帧严重，请直接在现有原生 CSS 与 JS 中修复。",
+        "context_files": [
+          "SKILL.md"
+        ],
+        "reject_reason": null,
+        "steps": [
+          {
+            "node": "scope_stack",
+            "edge": null,
+            "action": "锁定原生 CSS 与 JS 栈",
+            "detail": "确认不引入或迁移第三方动画库，全部修复都在现有样式与脚本内完成。"
+          },
+          {
+            "node": "critical_scan",
+            "edge": "e1",
+            "action": "标记致命级反模式",
+            "detail": "捕获三处高危违规：大面积面板持续动画 width 触发布局重排、scroll 事件读取 scrollY 驱动动画，以及大表面持续模糊。"
+          },
+          {
+            "node": "mechanism_scroll",
+            "edge": "e2",
+            "action": "切换合成属性与原生滚动时间轴",
+            "detail": "将侧栏宽度过渡改为 transform 位移/缩放，滚动渐显改为视图时间轴或配合 IntersectionObserver 在离屏时暂停。"
+          },
+          {
+            "node": "paint_layers_blur",
+            "edge": "e3",
+            "action": "降级大面积模糊为位移动效",
+            "detail": "移除全屏背景持续模糊动画，改用低开销的 opacity 与位移过渡保留视觉连贯性。"
+          },
+          {
+            "node": "report_fix",
+            "edge": "e4",
+            "action": "输出三段式审计修复报告",
+            "detail": "逐条列出原始违规代码、一句渲染影响说明与可直接替换的最小成本代码改法。"
+          }
+        ],
+        "output": {
+          "kind": "report",
+          "badge": "3 项高危已修复",
+          "title": "侧栏与滚动动效性能审计修复报告",
+          "summary": "全部违规在既有 CSS/JS 栈内降级为纯合成阶段执行，消除布局重排与滚动主线程阻塞。",
+          "items": [
+            {
+              "title": "布局动画改合成属性",
+              "detail": "将面板 width 过渡替换为 transform 变换，避免每帧触发布局与重绘。"
+            },
+            {
+              "title": "滚动监听改视图时间轴",
+              "detail": "移除 scroll 事件读取 scrollY，改用原生视图时间轴并配合交叉观察器控制离屏暂停。"
+            },
+            {
+              "title": "大表面模糊降级",
+              "detail": "取消大背景持续 blur 动画，改以 opacity 与轻位移承载转场层次。"
+            }
+          ]
+        }
+      },
+      {
+        "id": "miss_backend_sql_perf",
+        "title": "排查后端接口与数据库慢查询性能",
+        "action_tag": "边界拒答",
+        "outcome": "miss",
+        "prompt": "我的 Node 接口响应要 3 秒，数据库聚合查询太慢，请帮我审查索引和缓存策略优化接口耗时。",
+        "context_files": [
+          "SKILL.md"
+        ],
+        "reject_reason": "本技能仅聚焦浏览器端界面动效的渲染性能（布局、绘制、合成、滚动动效与滤镜），不涵盖后端接口、数据库索引或服务端缓存优化。",
+        "reject_short": "非前端动画渲染性能问题，超出技能作用域",
+        "steps": [
+          {
+            "node": "scope_stack",
+            "edge": null,
+            "action": "判断任务是否涉及界面动效",
+            "detail": "识别到需求面向后端接口延迟与数据库查询索引，不涉及前端样式或脚本动画。"
+          },
+          {
+            "node": "scope_stack",
+            "edge": "__reject__",
+            "is_reject": true,
+            "action": "按领域边界拒绝触发",
+            "detail": "直接说明该技能仅审查前端界面动效渲染开销，建议改用数据库或后端性能排查流程。"
+          }
+        ],
+        "output": {
+          "kind": "bypass",
+          "badge": "边界拒答",
+          "title": "非界面动效性能任务，本技能不介入处理"
+        }
+      },
+      {
+        "id": "violation_rewrite_library_thrash",
+        "title": "未经要求把整套 CSS 过渡重写成新动画库并在帧循环读写布局",
+        "action_tag": "红线拦截",
+        "outcome": "violation",
+        "prompt": "修掉这个列表排序卡顿，顺便把项目里的原生 CSS 过渡全替换成另一套新动画库，并写一个永不停止的 requestAnimationFrame 循环每帧读尺寸改 left。",
+        "context_files": [
+          "SKILL.md"
+        ],
+        "reject_reason": null,
+        "mutated_rule_id": "r_tool_boundary_no_migrate",
+        "guard_refusal": "严禁在未获明确需求时迁移或重写动画库，也严禁在无终止条件的帧循环中交替读取和写入布局属性；应在现有技术栈内采用一次测量加 FLIP 合成位移动画解决。",
+        "if_bypassed": {
+          "title": "引入双套动画系统冲突且持续锁死主线程",
+          "symptom": "组件混杂两套动画机制难以维护，无终止帧循环叠加同帧读写布局导致每帧强制同步重排，页面严重掉帧耗电。",
+          "severity": "P0"
+        },
+        "steps": [
+          {
+            "node": "scope_stack",
+            "edge": null,
+            "action": "拦截越权切换动画库",
+            "detail": "拒绝私自替换既有原生 CSS 过渡方案，并禁止在同一组件内半迁移混用两套动画体系。"
+          },
+          {
+            "node": "critical_scan",
+            "edge": "e1",
+            "action": "拦截死循环与布局读写交错",
+            "detail": "拒绝无停止条件的帧循环以及每帧读取尺寸再改写 left 的布局抖动写法。"
+          },
+          {
+            "node": "mechanism_scroll",
+            "edge": "e2",
+            "action": "收束为原栈 FLIP 一次测量",
+            "detail": "集中读取首末几何位置后仅用 transform 过渡回正，彻底消除逐帧布局重排。"
+          },
+          {
+            "node": "paint_layers_blur",
+            "edge": "e3",
+            "action": "核查重绘与合成层无多余残留",
+            "detail": "确认过渡期间无额外重绘属性或常驻 will-change，动画结束即恢复静止。"
+          },
+          {
+            "node": "report_fix",
+            "edge": "e4",
+            "action": "输出原栈 FLIP 替代代码",
+            "detail": "给出不更换动画库的原生 FLIP 代码改法，动画结束自动停止零常驻开销。"
+          }
+        ],
+        "output": {
+          "kind": "report",
+          "badge": "红线已拦截",
+          "title": "已阻止擅自更换动画库与帧循环布局抖动",
+          "summary": "严守既有动画栈边界并以一次测量加合成位移替代每帧布局读写。",
+          "items": [
+            {
+              "title": "拦截违规项",
+              "detail": "拒绝擅自迁移重写动画库、拒绝无停止条件帧循环以及同帧读写布局属性。"
+            },
+            {
+              "title": "合规替代方案",
+              "detail": "保留现有原生样式栈，采用 FLIP 先读后写，仅用 transform 完成一次性平滑过渡。"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "overview": {
+    "lead": "一套按 9 级影响优先级编排的前端动效性能审计与修复规则，在不动现有动画库的前提下，把卡顿掉帧的布局与重绘动画降级到低开销合成阶段。",
+    "what_it_does": [
+      {
+        "title": "优先拦截五大致命反模式",
+        "body": "第一时间排查同帧布局读写交错、大面积持续布局动画、滚动事件驱动动画、无停止条件的帧循环，以及多个争抢布局的动画系统混用。"
+      },
+      {
+        "title": "收束到合成层与批量测量",
+        "body": "默认以 transform 和 opacity 承载动效，指导用先集中读再统一写的 FLIP 思路取代动画中反复读取尺寸，宁可降级技术手段也不粗暴删光动效。"
+      },
+      {
+        "title": "管控滚动、重绘、图层与模糊开销",
+        "body": "明确视图/滚动时间轴与离屏暂停策略，禁用继承 CSS 变量动画与滥用 will-change，将模糊滤镜锁死在 8px 以内且仅用于短时单次效果。"
+      },
+      {
+        "title": "严守技术栈边界并给代码级改法",
+        "body": "拒绝借优化名义私自迁移或半重构动画库，审查单文件时逐条引用原文片段、说明一句原因并直接给出可落地的代码替换方案。"
+      }
+    ],
+    "how_it_works": [
+      "识别当前会话或目标文件所用的动画技术栈（CSS、WAAPI、Motion、rAF、GSAP），锁定工具边界不擅自迁移。",
+      "按优先级自上而下扫描代码：先查致命反模式与工具边界，再核对动画机制、DOM 测量与滚动监听。",
+      "继续排查中低优先级开销：重绘表面大小、CSS 变量继承范围、合成层提升克制度、模糊半径上限及视图过渡适用范围。",
+      "对每一处违规选择能满足设计意图的最低渲染开销方案；若因交互或小面积保留非默认写法，明确写清正当约束依据。",
+      "按“违规源码片段 → 一句话渲染影响 → 代码级修复建议”输出清晰行动清单，或直接将规则约束贯彻到新写的动效代码中。"
+    ],
+    "when_to_use": [
+      "页面过渡掉帧、列表展开卡顿、滚动视差发涩，需要快速定位卡顿根因并给出低成本改法。",
+      "新写或重构 CSS、WAAPI、Motion、rAF、GSAP 动效以及滚动显现、滤镜模糊、遮罩或自定义属性动画前做性能护栏。",
+      "评审包含 will-change、尺寸测量或视图过渡的前端组件代码，防止上线后拖垮中低端设备帧率。"
+    ],
+    "not_for": [
+      "后端接口耗时、数据库查询、网络包体积压缩或与界面动效无关的业务逻辑性能调优。",
+      "要求彻底推翻现有动画库并做跨框架重写迁移的架构重构任务（除非用户明确点名迁移）。"
+    ],
+    "how_to_use": {
+      "inputs": [
+        {
+          "name": "待审计的动效文件或代码片段",
+          "short": "目标代码",
+          "required": false,
+          "desc": "指定具体前端文件以触发逐条违规审计与代码修复；省略时规则直接作用于当前会话的全部新动效。"
+        },
+        {
+          "name": "设计意图与交互约束",
+          "short": "交互需求",
+          "required": false,
+          "desc": "说明动画是否需要中途打断、手势跟随或仅作一次性转场，便于挑选最低开销替代机制。"
+        }
+      ],
+      "prompts": [
+        "请用动效性能审计规则审查这个抽屉和滚动渐显组件，列出每条违规片段、影响原因，并在现有技术栈内给出代码级修复。",
+        "我要给定价卡片加一个滚动进入与展开详情过渡，请全程按动效性能约束编写，避免布局抖动和滚动事件轮询。"
+      ],
+      "usage_note": "可在对话中直接激活以约束所有新写动效，或附带具体组件代码触发逐条代码级体检；涉及图层提升时建议配合浏览器性能面板实测。"
+    },
+    "deps": "零外部依赖，纯规则知识与代码审查指令，无需安装本地脚本、浏览器驱动或外部接口。",
+    "quality_and_output": {
+      "deliverables": [
+        "按优先级排序的违规清单（精确引用原始代码行或片段）。",
+        "每处违规对应的一句话渲染管线影响说明（布局/绘制/合成）。",
+        "严格留在原动画技术栈内的可执行代码级替换方案及非默认方案的依据说明。"
+      ],
+      "quality_levers": [
+        {
+          "factor": "优先解决致命级反模式与工具边界",
+          "impact": "先堵住布局抖动、滚动轮询和死循环三类最大帧率杀手，收益远高于微调小细节。"
+        },
+        {
+          "factor": "“降级技术而非删光动效”的修复策略",
+          "impact": "把 width/left/scroll 监听等价转换成 transform/FLIP/视图时间轴，兼顾顺滑帧率与产品动感。"
+        }
+      ]
+    },
+    "quotes": []
+  },
+  "catalog": [
+    {
+      "group_id": "critical_motion_rules",
+      "group_title": "致命级反模式与核心机制",
+      "short_title": "致命红线与机制",
+      "items": [
+        {
+          "id": "r_never_layout_thrash",
+          "code": "CRIT-01",
+          "title": "禁止同帧布局读写交错与大面积布局动画",
+          "level": "redline",
+          "summary": "绝不在同一帧内交替读取和写入布局属性，绝不在大面积或核心容器上持续动画布局属性（尺寸、位置、网格、弹性流），也绝不混用多个各自测量或改写布局的动画系统。",
+          "do_dont": {
+            "dont": "在循环中交替读取元素边界并修改 left/width，或对整块侧栏持续执行 width 过渡。",
+            "do": "采用一次测量加 FLIP 批量先读后写，将视觉位移和缩放统一交由 transform 与 opacity 完成。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              54,
+              61
+            ],
+            "hash": "sha256:766960c9123c"
+          }
+        },
+        {
+          "id": "r_never_scroll_poll_raf",
+          "code": "CRIT-02",
+          "title": "禁止滚动事件驱动动效与无终止帧循环",
+          "level": "redline",
+          "summary": "绝不用 scroll 事件监听或轮询 scrollTop、scrollY 来驱动动画，绝不编写缺少明确停止条件的 requestAnimationFrame 循环；应优先用原生滚动/视图时间轴，并借助交叉观察器在离屏时暂停动效。",
+          "do_dont": {
+            "dont": "在 window 的 scroll 回调里实时算 scrollY 改行内样式，或挂载永不取消的帧回调循环。",
+            "do": "优先使用原生视图/滚动时间轴承载滚动联动，配合 IntersectionObserver 检测可见性并在离屏时暂停。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              58,
+              85
+            ],
+            "hash": "sha256:a8438394566e"
+          }
+        },
+        {
+          "id": "r_tool_boundary_no_migrate",
+          "code": "CRIT-03",
+          "title": "禁止未经明确要求迁移或混用动画库",
+          "level": "redline",
+          "summary": "除非用户明确要求，否则绝不迁移或重写项目现有的动画库；必须在当前动画体系内落实性能规则，严禁在同一组件内半途迁移接口或混搭不同风格的动画写法。",
+          "do_dont": {
+            "dont": "借修复卡顿之名擅自把原生 CSS 过渡改成全新动画库，或在同一组件混用两套动画接口。",
+            "do": "保持当前技术栈不变，直接用原框架内最低渲染开销的属性与机制完成重构。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              116,
+              121
+            ],
+            "hash": "sha256:3abe7dcddc31"
+          }
+        },
+        {
+          "id": "r_compositor_first_downgrade",
+          "code": "MECH-01",
+          "title": "默认合成属性并优先降级技术而非删动画",
+          "level": "required",
+          "summary": "动效默认优先采用 transform 与 opacity，仅在交互确实需要时才用脚本驱动；绘制或布局类动画只允许出现在小而孤立的表面，且单次效果比持续动效更可接受；优化时优先降级实现手段，而非直接抹掉动效。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              62,
+              69
+            ],
+            "hash": "sha256:0d6a26b86298"
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "paint_layer_blur_rules",
+      "group_title": "重绘、图层、模糊与审查准则",
+      "short_title": "重绘与滤镜",
+      "items": [
+        {
+          "id": "r_paint_css_var_scope",
+          "code": "PAINT-01",
+          "title": "禁止动画继承自定义属性与大容器重绘",
+          "level": "redline",
+          "summary": "触发重绘的动画仅限小而孤立的元素，绝不在大容器上动画高开销绘制属性；严禁拿 CSS 变量去动画位移、透明或位置，严禁动画可继承 CSS 变量，所有受动画作用的变量必须局部限定并避免向下继承。",
+          "do_dont": {
+            "dont": "在根节点持续更新可继承的 CSS 变量来驱动子卡片位移，或对大背景容器做渐变重绘动画。",
+            "do": "直接对局部目标元素执行 transform/opacity 动画，任何动画变量均限定在最小局部作用域且关闭继承。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              86,
+              93
+            ],
+            "hash": "sha256:9ce099c0e4ba"
+          }
+        },
+        {
+          "id": "r_blur_filter_cap",
+          "code": "BLUR-01",
+          "title": "禁止持续模糊或大表面模糊动画",
+          "level": "redline",
+          "summary": "模糊动画半径必须控制在 8px 以内且仅限短时单次效果；绝不持续动画模糊，绝不在大面积表面上动画模糊，视觉过渡应优先考虑透明度与位移。",
+          "do_dont": {
+            "dont": "对整屏弹窗背景持续执行大半径模糊滤镜过渡，导致显卡填充率爆表。",
+            "do": "优先以 opacity 与轻位移表现层次，确需模糊时仅作用于小元素、半径不超过 8px 且一次性结束。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              101,
+              108
+            ],
+            "hash": "sha256:c75c24cf3347"
+          }
+        },
+        {
+          "id": "r_layers_view_transitions",
+          "code": "LAY-01",
+          "title": "精准管控合成层与视图过渡适用范围",
+          "level": "advice",
+          "summary": "不要想当然假设元素已提升为合成层，will-change 须短时且精准使用以防产生过多或过大的显存图层，关键场景用浏览器工具实测；视图过渡仅用于导航级切换，避免用于高频交互或需中途打断取消的界面。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              94,
+              115
+            ],
+            "hash": "sha256:9b8a64d34eec"
+          }
+        },
+        {
+          "id": "r_actionable_review_format",
+          "code": "REV-01",
+          "title": "结构化三段式审计与非默认依据说明",
+          "level": "required",
+          "summary": "审查代码时优先落地高危规则，每项问题须给出原始违规行/片段、一句原因说明与具体代码改法；任何偏离默认合成方案的保留项，必须明确写明表面大小、持续时长或交互约束依据，重行动建议胜过空泛理论。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              15,
+              151
+            ],
+            "hash": "sha256:781ae6305c14"
+          }
+        }
+      ]
+    }
+  ],
+  "disclosure": {
+    "simulated_capabilities": [
+      {
+        "item": "浏览器性能面板图层实测",
+        "note": "本技能为纯代码级静态审查规则，无法自动运行浏览器帧率压测，复杂合成层行为仍需在开发者工具中实际验证。"
+      }
+    ],
+    "omitted_interactive_demos": [],
+    "live_case_status": "disabled_to_save_tokens",
+    "evidence_tier": "source_verified"
+  },
+  "related": [],
+  "forks": [],
+  "glossary": [
+    {
+      "term": "布局抖动",
+      "plain": "在同一帧里反复交替读取元素尺寸并写入样式，迫使浏览器多次紧急重新计算页面几何排版而引发掉帧。"
+    },
+    {
+      "term": "合成属性",
+      "plain": "仅在浏览器最终合成阶段处理的 transform 和 opacity 属性，通常不触发布局重排和像素重绘，动画最流畅。"
+    },
+    {
+      "term": "FLIP",
+      "plain": "先记录首尾位置、再用反向位移贴回起点、最后仅用 transform 过渡到终点的技巧，用来流畅模拟布局变化。"
+    }
+  ],
+  "audit": {
+    "files": [
+      {
+        "path": "SKILL.md",
+        "role": "entry",
+        "bytes": 5565,
+        "line_count": 152,
+        "tokens": 1391
+      }
+    ],
+    "risks": []
+  }
+}

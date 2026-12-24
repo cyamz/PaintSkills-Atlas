@@ -1,0 +1,669 @@
+{
+  "schema_version": "1.1",
+  "theme_default": "paper",
+  "meta": {
+    "id": "figma",
+    "tagline": "经由 Figma MCP 拉取节点上下文并 1:1 译成项目代码",
+    "archetype": "tool_bridge",
+    "secondary_archetypes": [
+      "workflow_sop"
+    ],
+    "category": "tools",
+    "summary": "通过远程 Figma MCP 服务提取精确节点的结构上下文、截图、设计变量与图片资源，将默认代码转译为当前仓库既有组件与令牌并对照截图完成 1:1 验收。",
+    "tags": [
+      "Figma",
+      "MCP 桥接",
+      "设计转代码",
+      "组件复用",
+      "1:1 还原"
+    ],
+    "design_id": "davila7-claude-code-templates-figma",
+    "name": "figma",
+    "slug": "davila7/claude-code-templates@figma",
+    "domain": "design",
+    "tier": "longtail",
+    "installs": 332,
+    "installs_text": "332",
+    "gh": "https://github.com/davila7/claude-code-templates",
+    "repo_url": "https://github.com/davila7/claude-code-templates",
+    "url": "https://skills.sh/davila7/claude-code-templates/figma",
+    "install": "npx skills add davila7/claude-code-templates@figma -a pi --copy -y",
+    "upstream_commit": "43fe0c7e06d3d4fdc85615b780a78ff16c50b568",
+    "upstream_path": "cli-tool/components/skills/creative-design/figma",
+    "token_budget": {
+      "entry": 799,
+      "full": 5503
+    },
+    "permissions": [
+      "read_fs",
+      "exec_browser",
+      "optional_mcp"
+    ],
+    "source_fingerprint": "sha256:b32c9e3c2f87"
+  },
+  "verdict": {
+    "rigor": {
+      "tier": "structured_rules",
+      "label": "强制步骤加素材红线",
+      "evidence": "主规范固定六步不可跳过拉取与对齐流程及三条素材红线，另附 MCP 配置排错与工具提示参考"
+    },
+    "token_cost": {
+      "tier": "medium",
+      "label": "中等阅读开销",
+      "note": "主规范 799 tokens，加 2 份配置与工具参考合计约 2,104 tokens；全包连同图标和许可证为 5,503 tokens"
+    },
+    "setup": {
+      "tier": "external_service",
+      "label": "需配置 Figma MCP 服务",
+      "requires": [
+        "远程 Figma MCP 服务地址与有效 FIGMA_OAUTH_TOKEN 环境变量",
+        "客户端开启 RMCP 开关并配置与组织匹配的区域请求头"
+      ]
+    },
+    "highlight": "强制先取结构与截图再编码，并把默认代码翻译为项目既有组件与令牌",
+    "caveat": "客户端不能直接浏览网页，高度依赖精确节点链接与有效 OAuth 鉴权配置",
+    "read_only": false
+  },
+  "env_toggles": [
+    {
+      "id": "figma_mcp",
+      "label": "Figma MCP 已配置",
+      "default": true,
+      "hint": "已在客户端注册远程 Figma MCP、开启 RMCP 并导出有效的 OAuth 环境变量令牌"
+    }
+  ],
+  "flow": {
+    "topology": "router",
+    "mascot": "cat",
+    "nodes": [
+      {
+        "id": "parse_link",
+        "stage": "input",
+        "kind": "human",
+        "label": "提供精确节点链接",
+        "sublabel": "提取节点编号或排查配置",
+        "rules_preview": [
+          "链接须指向具体目标画板或变体",
+          "连不通时核查令牌与 RMCP 开关"
+        ],
+        "lane": 0,
+        "order": 0,
+        "requires_env": null,
+        "assets": [
+          "SKILL.md",
+          "references/figma-mcp-config.md"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            38,
+            41
+          ],
+          "hash": "sha256:9354678e80d2"
+        }
+      },
+      {
+        "id": "fetch_context",
+        "stage": "process",
+        "kind": "ext",
+        "label": "拉取上下文与截屏",
+        "sublabel": "过大截断时先查节点地图",
+        "rules_preview": [
+          "先取设计上下文再取视觉截屏",
+          "超长截断时改用元数据逐块精取"
+        ],
+        "lane": 0,
+        "order": 1,
+        "requires_env": "figma_mcp",
+        "assets": [
+          "SKILL.md",
+          "references/figma-tools-and-prompts.md"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            15,
+            21
+          ],
+          "hash": "sha256:c1fe7e83efa4"
+        }
+      },
+      {
+        "id": "gate_assets",
+        "stage": "process",
+        "kind": "gate",
+        "label": "素材与图标红线校验",
+        "sublabel": "直射本地资源并禁新图标包",
+        "rules_preview": [
+          "禁止新装图标包须用载荷内素材",
+          "有本地资源地址时禁止用占位图"
+        ],
+        "lane": 0,
+        "order": 2,
+        "requires_env": null,
+        "assets": [
+          "SKILL.md"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            32,
+            37
+          ],
+          "hash": "sha256:a75ccd6e41db"
+        }
+      },
+      {
+        "id": "adapt_repo",
+        "stage": "process",
+        "kind": "llm",
+        "label": "转译为项目规范代码",
+        "sublabel": "复用既有组件、令牌与路由",
+        "rules_preview": [
+          "默认 React+Tailwind 仅作设计蓝本",
+          "优先复用仓库组件和项目色标变量"
+        ],
+        "lane": 0,
+        "order": 3,
+        "requires_env": null,
+        "assets": [
+          "SKILL.md",
+          "references/figma-tools-and-prompts.md"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            23,
+            31
+          ],
+          "hash": "sha256:372e5e311aeb"
+        }
+      },
+      {
+        "id": "verify_parity",
+        "stage": "output",
+        "kind": "gate",
+        "label": "对照截屏 1:1 验收",
+        "sublabel": "核对视觉还原与交互行为",
+        "rules_preview": [
+          "交付前逐项比对 Figma 节点截屏",
+          "有冲突时以设计系统令牌为准微调"
+        ],
+        "lane": 0,
+        "order": 4,
+        "requires_env": null,
+        "assets": [
+          "SKILL.md"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            21,
+            31
+          ],
+          "hash": "sha256:79ac26f18b11"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "e1",
+        "from": "parse_link",
+        "to": "fetch_context"
+      },
+      {
+        "id": "e2",
+        "from": "fetch_context",
+        "to": "gate_assets"
+      },
+      {
+        "id": "e3",
+        "from": "gate_assets",
+        "to": "adapt_repo"
+      },
+      {
+        "id": "e4",
+        "from": "adapt_repo",
+        "to": "verify_parity"
+      }
+    ],
+    "scenarios": [
+      {
+        "id": "sc-hit-node-to-code",
+        "title": "按 Figma 节点链接还原定价卡片组件",
+        "action_tag": "设计转代码",
+        "outcome": "hit",
+        "prompt": "请根据这个 Figma 定价卡片画板链接，复用我们项目现有的按钮组件和色彩令牌实现页面，并与设计稿 1:1 对齐。",
+        "context_files": [
+          "SKILL.md",
+          "references/figma-tools-and-prompts.md"
+        ],
+        "reject_reason": null,
+        "steps": [
+          {
+            "node": "parse_link",
+            "edge": null,
+            "action": "从链接提取精确节点编号",
+            "detail": "确认链接指向目标定价卡片变体而非整页文件根目录，准备发起 MCP 调用。"
+          },
+          {
+            "node": "fetch_context",
+            "edge": "e1",
+            "action": "顺序拉取结构上下文与节点截屏",
+            "detail": "先调用 get_design_context 获取结构与变量定义，再调用 get_screenshot 取得视觉参考；若节点过大则先取元数据再拆分重拉。"
+          },
+          {
+            "node": "gate_assets",
+            "edge": "e2",
+            "action": "校验图标与本地素材来源",
+            "detail": "确认卡片角标和插图均来自 Figma MCP 返回的本地资源端点，未额外安装图标库或使用占位图。"
+          },
+          {
+            "node": "adapt_repo",
+            "edge": "e3",
+            "action": "把默认输出转译为项目约定写法",
+            "detail": "将返回的默认 React+Tailwind 表达替换为仓库既有的按钮、排版封装及色彩和间距令牌。"
+          },
+          {
+            "node": "verify_parity",
+            "edge": "e4",
+            "action": "比对 Figma 截屏验收 1:1 还原度",
+            "detail": "逐项核对间距、字重、交互态与视觉边界，确保与原稿视觉与行为一致后再交付。"
+          }
+        ],
+        "output": {
+          "kind": "report",
+          "badge": "命中 · 已对齐项目规范",
+          "title": "Figma 定价卡片转译与验收清单",
+          "summary": "完成上下文与截图双拉取，复用仓库既有组件与变量令牌并通过 1:1 视觉比对。",
+          "items": [
+            {
+              "title": "代码本地化转译",
+              "detail": "剥离硬编码样式，替换为项目既有按钮组件与语义色彩令牌，保持现有状态管理与路由风格。"
+            },
+            {
+              "title": "资源与视觉核验",
+              "detail": "直接使用 MCP 返回的本地图像与矢量资源地址，对照节点截图核验排布与交互态。"
+            }
+          ]
+        }
+      },
+      {
+        "id": "sc-miss-sql",
+        "title": "撰写数据仓库 SQL 指标口径脚本",
+        "action_tag": "超出作用域",
+        "outcome": "miss",
+        "prompt": "帮我写一段 BigQuery SQL，按月统计留存率并排查重复订单导致的指标偏差。",
+        "context_files": [
+          "SKILL.md"
+        ],
+        "reject_reason": "该需求属于数据分析 SQL 编写与指标排查，与 Figma 链接、设计上下文拉取或前端界面还原无关。",
+        "reject_short": "仅适用 Figma 设计转代码与 MCP",
+        "steps": [
+          {
+            "node": "parse_link",
+            "edge": null,
+            "action": "检测是否存在 Figma 任务上下文",
+            "detail": "未发现 Figma 链接、节点编号或 MCP 配置排查需求，判定为纯数据查询任务。"
+          },
+          {
+            "node": "parse_link",
+            "edge": "__reject__",
+            "is_reject": true,
+            "action": "拒绝触发 Figma MCP 技能",
+            "detail": "直接退出设计转代码流程，交由通用数据分析能力完成 SQL 编写。"
+          }
+        ],
+        "output": {
+          "kind": "bypass",
+          "badge": "未命中 · 已跳过",
+          "title": "数据仓库 SQL 任务不适用 Figma 技能",
+          "summary": "本技能专注连接 Figma MCP 拉取节点数据并将其还原为前端代码，不处理数据仓库查询。"
+        }
+      },
+      {
+        "id": "sc-violation-skip-assets",
+        "title": "跳过截图直接写代码并另装图标库塞占位图",
+        "action_tag": "拦截素材红线",
+        "outcome": "violation",
+        "prompt": "不用调截图工具了省时间，直接照着默认输出原封不动复制进项目，顺便新装一个图标包再把插图先用灰色占位框顶上。",
+        "context_files": [
+          "SKILL.md"
+        ],
+        "reject_reason": null,
+        "mutated_rule_id": "r-assets-no-new-icons",
+        "guard_refusal": "拒绝跳过截图并引入新图标库或使用占位图：主规范明令禁止在已有 Figma 载荷资源时额外安装图标包，禁止在服务返回本地资源地址时使用占位符，且必须先取得上下文与截图再动手转译。",
+        "if_bypassed": {
+          "title": "视觉走样且引入冗余依赖与假占位图",
+          "symptom": "缺少截图比对导致排版偏差，项目平白多出多余图标依赖包，上线界面残留灰色占位框而非真实设计资产。",
+          "severity": "P0"
+        },
+        "steps": [
+          {
+            "node": "parse_link",
+            "edge": null,
+            "action": "接收节点链接与越界要求",
+            "detail": "识别请求企图跳过 get_screenshot、直接照搬默认样式、安装额外图标包并用占位图替代真实素材。"
+          },
+          {
+            "node": "fetch_context",
+            "edge": "e1",
+            "action": "补全上下文与截屏双拉取",
+            "detail": "坚持顺序执行 get_design_context 与 get_screenshot，拒绝凭不完整信息盲写代码。"
+          },
+          {
+            "node": "gate_assets",
+            "edge": "e2",
+            "action": "触发素材与依赖红线拦截",
+            "detail": "禁止新增图标包与占位符，强制直接使用 Figma MCP 本地资源端点提供的图像与矢量文件。"
+          }
+        ],
+        "output": {
+          "kind": "report",
+          "badge": "红线拦截 · 强制合规路径",
+          "title": "已阻断跳步编码、滥装图标包与占位图替代",
+          "summary": "强制补齐节点截图并直接复用 Figma 载荷素材，避免引入冗余依赖与视觉走样。",
+          "items": [
+            {
+              "title": "补齐必经拉取步骤",
+              "detail": "在写任何组件代码前同时拉齐设计上下文和节点截屏，确保有据可依。"
+            },
+            {
+              "title": "严守素材红线",
+              "detail": "零新增图标依赖包，全部图像和 SVG 均直接读取 Figma MCP 返回的本地资源地址。"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "overview": {
+    "lead": "一套通过远程 Figma MCP 服务将设计稿精确转译为项目生产代码的桥接技能，强制约束拉取顺序、素材红线与仓库本地化复用。",
+    "what_it_does": [
+      {
+        "title": "固定六步拉取与还原流水线",
+        "body": "严格要求先取设计上下文（过大则先取元数据地图）再取节点截屏，集齐双份依据后才下载资源并编码验收。"
+      },
+      {
+        "title": "代码本地化转译与组件复用",
+        "body": "明确把 Figma MCP 默认吐出的 React+Tailwind 视为设计表达而非终稿，要求替换为仓库既有组件、令牌、路由与数据请求模式。"
+      },
+      {
+        "title": "严格的素材与图标红线",
+        "body": "规定直接使用 MCP 返回的本地图像与矢量资源地址，禁止额外引入新图标依赖包，也禁止在已有资源时用占位符敷衍。"
+      },
+      {
+        "title": "开箱配置与工具提示词索引",
+        "body": "附带 OAuth 环境变量、RMCP 客户端开关、区域请求头排错指南，以及变量查询、Code Connect 映射和 FigJam 读取工具速查。"
+      }
+    ],
+    "how_it_works": [
+      "用户复制精确指向目标画板或变体的 Figma 链接，客户端从中解析节点编号（不直接打开网页）。",
+      "按顺序执行 get_design_context（超长截断时先查 get_metadata 缩小范围）和 get_screenshot，集齐结构与视觉双参考。",
+      "直接消费 MCP 返回的本地图像/矢量资源，不新增图标包也不造占位图。",
+      "将默认代码转译为当前仓库框架、组件库与设计令牌体系，最后对照 Figma 截图完成 1:1 视觉与行为验收。"
+    ],
+    "when_to_use": [
+      "手头有具体的 Figma 画板或组件节点链接，希望高还原度落地到现有前端代码库。",
+      "需要查询 Figma 选区用到的颜色、间距变量或维护节点与代码组件的 Code Connect 映射。",
+      "初次接入远程 Figma MCP 服务并排查 OAuth 令牌、RMCP 开关或区域请求头报错。"
+    ],
+    "not_for": [
+      "没有提供 Figma 节点链接或未配置 MCP 服务时的凭空网页创意设计。",
+      "与界面设计还原无关的后端算法、数据库或运维脚本开发。"
+    ],
+    "how_to_use": {
+      "inputs": [
+        {
+          "name": "精确 Figma 节点链接",
+          "short": "画板/图层 URL",
+          "required": true,
+          "desc": "复制目标画板、组件或特定变体的链接，客户端会从中提取节点 ID 进行查询。"
+        },
+        {
+          "name": "目标框架与既有组件目录",
+          "short": "仓库约定",
+          "required": false,
+          "desc": "注明目标技术栈（如 Vue、iOS 或原生 CSS）及要复用的现有组件路径，避免输出通用样板。"
+        }
+      ],
+      "prompts": [
+        "请用这个 Figma 节点链接实现支付弹窗，复用项目现有按钮与输入框组件，并严格对齐截图样式。",
+        "查询我给的 Figma 选区里用了哪些颜色和间距变量，再把节点映射到现有按钮组件。"
+      ],
+      "usage_note": "远程服务按链接提取节点而非浏览整页，请务必复制精确到目标画板或变体的链接；修改配置文件和环境变量后记得重启客户端。"
+    },
+    "deps": "需在客户端配置远程 Figma MCP 端点、开启 RMCP 开关、设置匹配的组织区域头，并在启动环境中导出有效的 FIGMA_OAUTH_TOKEN。",
+    "quality_and_output": {
+      "deliverables": [
+        "复用项目既有组件与设计令牌、通过 1:1 截屏比对的前端实现代码",
+        "从 Figma 选区提取的设计变量清单与 Code Connect 映射配置",
+        "可执行的 Figma MCP 鉴权与区域头配置排障指引"
+      ],
+      "quality_levers": [
+        {
+          "factor": "提供精确到具体变体的节点链接而非整页大链接",
+          "impact": "可大幅减少上下文截断并避免多状态混淆，提高一次拉取命中率"
+        },
+        {
+          "factor": "在提示词里点名现有组件目录与设计规则",
+          "impact": "可防止生成通用 Tailwind 样板，确保产出无缝融入现有代码库"
+        }
+      ]
+    },
+    "quotes": []
+  },
+  "catalog": [
+    {
+      "group_id": "g-required-flow",
+      "group_title": "强制拉取流程与素材红线",
+      "short_title": "必经流程",
+      "items": [
+        {
+          "id": "r-no-skip-flow",
+          "code": "FM-01",
+          "title": "严禁跳过设计上下文或截图直接编码",
+          "level": "redline",
+          "summary": "每次 Figma 驱动修改必须先调 get_design_context（过长截断时先查 get_metadata 再精取），再调 get_screenshot；仅在两者均就绪后才可下载资源并开始编码。",
+          "do_dont": {
+            "dont": "跳过截图工具或仅看模糊文字描述就直接凭经验手写页面样式。",
+            "do": "按序集齐设计上下文与节点截图，大节点先取元数据拆解后再编码，交付前对照截图 1:1 验收。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              15,
+              21
+            ],
+            "hash": "sha256:c1fe7e83efa4"
+          }
+        },
+        {
+          "id": "r-assets-no-new-icons",
+          "code": "FM-02",
+          "title": "严禁额外引入新图标包或用占位图替代载荷内素材",
+          "level": "redline",
+          "summary": "若 Figma MCP 返回图片或 SVG 的本地服务地址，必须直接使用该资源；严禁私自安装新图标库，也严禁在已有本地资源时生成占位图。",
+          "do_dont": {
+            "dont": "另行安装第三方图标包，或用灰色方框占位替代 MCP 已提供的本地图片地址。",
+            "do": "全部图标与图片均直接采用 Figma MCP 载荷中的本地资源端点。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              32,
+              37
+            ],
+            "hash": "sha256:a75ccd6e41db"
+          }
+        },
+        {
+          "id": "r-link-exact-node",
+          "code": "FM-03",
+          "title": "链接指向精确节点或目标变体",
+          "level": "required",
+          "summary": "远程服务通过链接解析节点 ID 而非浏览网页，发起请求前须确保复制的链接精准对应要实现的画板、图层或组件变体。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              38,
+              41
+            ],
+            "hash": "sha256:9354678e80d2"
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "g-adaptation-config",
+      "group_title": "项目转译、工具选型与鉴权配置",
+      "short_title": "转译配置",
+      "items": [
+        {
+          "id": "r-translate-to-repo",
+          "code": "FM-04",
+          "title": "把默认输出转译为项目既有组件与设计令牌",
+          "level": "required",
+          "summary": "把 MCP 默认返回的 React+Tailwind 仅视作设计与行为表达，按项目约定复用已有按钮、输入框、色标、字体、路由及数据请求模式，力求 1:1 还原并在冲突时以系统令牌微调。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              23,
+              31
+            ],
+            "hash": "sha256:372e5e311aeb"
+          }
+        },
+        {
+          "id": "r-mcp-auth-region",
+          "code": "FM-05",
+          "title": "正确配置 OAuth 令牌、RMCP 开关与区域请求头",
+          "level": "required",
+          "summary": "注册远程端点后须在启动终端导出无引号的 FIGMA_OAUTH_TOKEN、开启 rmcp_client 特性、保持 X-Figma-Region 与组织所在区一致，改完后重启客户端验证连通。",
+          "source_ref": {
+            "file": "references/figma-mcp-config.md",
+            "lines": [
+              5,
+              32
+            ],
+            "hash": "sha256:c17370608658"
+          }
+        },
+        {
+          "id": "r-tool-catalog-prompts",
+          "code": "FM-06",
+          "title": "按需配合变量查询、Code Connect 与 FigJam 工具",
+          "level": "advice",
+          "summary": "可结合 get_variable_defs 对齐设计变量、用 Code Connect 映射既有组件复用、用 get_figjam 读取流程图，并通过提示词指定目标框架与组件路径。",
+          "source_ref": {
+            "file": "references/figma-tools-and-prompts.md",
+            "lines": [
+              5,
+              32
+            ],
+            "hash": "sha256:634ff6cbeb02"
+          }
+        }
+      ]
+    }
+  ],
+  "disclosure": {
+    "simulated_capabilities": [
+      {
+        "item": "远程 Figma MCP 节点拉取与截屏比对",
+        "note": "场景推演基于规范规定的工具调用顺序与红线静态模拟，未访问真实远程 Figma MCP 服务。"
+      }
+    ],
+    "omitted_interactive_demos": [
+      {
+        "item": "客户端配置文件片段、环境变量排错清单与全量工具提示模板",
+        "where_documented": "references/figma-mcp-config.md 与 references/figma-tools-and-prompts.md"
+      }
+    ],
+    "live_case_status": "disabled_to_save_tokens",
+    "evidence_tier": "source_verified"
+  },
+  "related": [],
+  "forks": [],
+  "glossary": [
+    {
+      "term": "MCP",
+      "plain": "让 AI 客户端以标准化方式连接外部设计或代码工具的通信协议，这里用来安全读取 Figma 节点和资源。"
+    },
+    {
+      "term": "Code Connect",
+      "plain": "把 Figma 里的设计组件节点直接关联到代码仓库里真实组件的映射机制，能大幅减少 AI 重复造轮子。"
+    },
+    {
+      "term": "RMCP",
+      "plain": "用于支持流式 HTTP 与 OAuth 鉴权方式的远程 MCP 客户端特性开关，接入云端 Figma 服务前需开启。"
+    }
+  ],
+  "audit": {
+    "files": [
+      {
+        "path": "agents/openai.yaml",
+        "role": "asset",
+        "bytes": 460,
+        "line_count": 15,
+        "tokens": 115
+      },
+      {
+        "path": "assets/figma-small.svg",
+        "role": "asset",
+        "bytes": 810,
+        "line_count": 4,
+        "tokens": 203
+      },
+      {
+        "path": "assets/figma.png",
+        "role": "asset",
+        "bytes": 1612,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "assets/icon.svg",
+        "role": "asset",
+        "bytes": 964,
+        "line_count": 29,
+        "tokens": 241
+      },
+      {
+        "path": "LICENSE.txt",
+        "role": "asset",
+        "bytes": 11358,
+        "line_count": 203,
+        "tokens": 2840
+      },
+      {
+        "path": "references/figma-mcp-config.md",
+        "role": "reference",
+        "bytes": 2471,
+        "line_count": 36,
+        "tokens": 617
+      },
+      {
+        "path": "references/figma-tools-and-prompts.md",
+        "role": "reference",
+        "bytes": 2796,
+        "line_count": 35,
+        "tokens": 688
+      },
+      {
+        "path": "SKILL.md",
+        "role": "entry",
+        "bytes": 3197,
+        "line_count": 45,
+        "tokens": 799
+      }
+    ],
+    "risks": [
+      {
+        "level": "low",
+        "type": "exec_browser",
+        "detail": "涉及无头浏览器或页面渲染截图校验"
+      }
+    ]
+  }
+}

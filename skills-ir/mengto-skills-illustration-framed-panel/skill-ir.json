@@ -1,0 +1,744 @@
+{
+  "schema_version": "1.1",
+  "theme_default": "paper",
+  "meta": {
+    "id": "illustration-framed-panel",
+    "tagline": "柔和马卡龙底配靛紫画框舞台，气泡与灌木破框而出的卡通工作插画",
+    "archetype": "media_gen",
+    "secondary_archetypes": [
+      "audit_critique",
+      "workflow_sop"
+    ],
+    "category": "image",
+    "summary": "指导 AI 借助画框部件工具包手写 480×360 矢量场景卡片：在蜜桃、兰紫或天青柔和底板上居中放置固定尺寸的靛紫画框舞台，内含细线云朵、淡紫地面带与单名坐跪姿态卡通人物，并让两块白色界面气泡与灌木大胆破框而出，经无头渲染、拼图与机检闭环验收。",
+    "tags": [
+      "SVG插画",
+      "画框舞台",
+      "破框气泡",
+      "卡通人物",
+      "手绘排线"
+    ],
+    "design_id": "mengto-skills-illustration-framed-panel",
+    "name": "illustration-framed-panel",
+    "slug": "mengto/skills@illustration-framed-panel",
+    "domain": "design",
+    "tier": "longtail",
+    "installs": 1300,
+    "installs_text": "1.3K",
+    "gh": "https://github.com/mengto/skills",
+    "repo_url": "https://github.com/mengto/skills",
+    "url": "https://skills.sh/mengto/skills/illustration-framed-panel",
+    "install": "npx skills add mengto/skills@illustration-framed-panel -a pi --copy -y",
+    "upstream_commit": "e822e1e038c94172ed35ecf986c81249795bb7a8",
+    "upstream_path": "agent-skills/illustration/illustration-framed-panel",
+    "token_budget": {
+      "entry": 5526,
+      "full": 56499
+    },
+    "permissions": [
+      "read_fs",
+      "exec_script",
+      "write_fs",
+      "exec_browser",
+      "network"
+    ],
+    "source_fingerprint": "sha256:b5333635a651"
+  },
+  "verdict": {
+    "rigor": {
+      "tier": "verified_loop",
+      "label": "脚本机检与视觉闭环",
+      "evidence": "内置画框脚手架部件库、无头渲染截图与契约色盘机检三套脚本，配 8 倍细节审查。"
+    },
+    "token_cost": {
+      "tier": "heavy",
+      "label": "偏重（全库约 5.6 万 token）",
+      "note": "主文档约 5.5 千 token，含三张示范矢量、部件工具包与演示页，按需调用脚本即可。"
+    },
+    "setup": {
+      "tier": "script_or_browser",
+      "label": "需本地脚本与无头浏览器",
+      "requires": [
+        "Node.js（运行画框脚手架部件库与规范校验脚本）",
+        "Playwright 与 Chromium（执行无头 2 倍渲染、拼图与 8 倍缩放）"
+      ]
+    },
+    "highlight": "固定紫框舞台叠加破框气泡与共面模板，用无变形路径变换锁死全套线宽一致。",
+    "caveat": "图层叠放顺序、人物与紫底明度反差及手部朝向要求苛刻，需多轮缩放微调。",
+    "read_only": false
+  },
+  "env_toggles": [],
+  "flow": {
+    "topology": "pipeline",
+    "mascot": "cat",
+    "nodes": [
+      {
+        "id": "brief_stage",
+        "stage": "input",
+        "kind": "llm",
+        "label": "定题与舞台策划",
+        "sublabel": "选卡片底色、单人坐跪姿态与双破框",
+        "rules_preview": [
+          "单卡单人且取坐跪或伏案姿态",
+          "左右各一块破框白气泡且限三词"
+        ],
+        "lane": 0,
+        "order": 0,
+        "requires_env": null,
+        "assets": [
+          "SKILL.md"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            63,
+            92
+          ],
+          "hash": "sha256:de3d9383a41e"
+        }
+      },
+      {
+        "id": "scaffold_kit",
+        "stage": "process",
+        "kind": "script",
+        "label": "画框脚手架与部件",
+        "sublabel": "生成固定紫框、云朵、地面与共享脸模",
+        "rules_preview": [
+          "固定紫框 110,46 宽 262 高 266",
+          "破框气泡与灌木须画在框线之上"
+        ],
+        "lane": 0,
+        "order": 1,
+        "requires_env": null,
+        "assets": [
+          "scripts/panel-kit.mjs"
+        ],
+        "source_ref": {
+          "file": "scripts/panel-kit.mjs",
+          "lines": [
+            1,
+            60
+          ],
+          "hash": "sha256:b992204b6702"
+        }
+      },
+      {
+        "id": "character_hand",
+        "stage": "process",
+        "kind": "ref",
+        "label": "人物纹理与手部校验",
+        "sublabel": "补齐成对斜纹、明度反差与拇指侧",
+        "rules_preview": [
+          "头模仅平移旋转绝不缩放防变线宽",
+          "每件衣物加 2–4 对手绘短斜纹"
+        ],
+        "lane": 0,
+        "order": 2,
+        "requires_env": null,
+        "assets": [
+          "references/craft.md"
+        ],
+        "source_ref": {
+          "file": "references/craft.md",
+          "lines": [
+            20,
+            69
+          ],
+          "hash": "sha256:dbc5461774ba"
+        }
+      },
+      {
+        "id": "render_zoom",
+        "stage": "process",
+        "kind": "gate",
+        "label": "无头渲染与 8 倍复核",
+        "sublabel": "同屏比对示例并校验手脚与破框量",
+        "rules_preview": [
+          "破框跨度 40–65 像素且带内角小撇",
+          "8 倍放大做拇指验证与接触阴影复查"
+        ],
+        "lane": 0,
+        "order": 3,
+        "requires_env": null,
+        "assets": [
+          "scripts/render.mjs",
+          "references/craft.md"
+        ],
+        "source_ref": {
+          "file": "scripts/render.mjs",
+          "lines": [
+            1,
+            58
+          ],
+          "hash": "sha256:294746949614"
+        }
+      },
+      {
+        "id": "lint_ship",
+        "stage": "output",
+        "kind": "script",
+        "label": "契约色盘机检交付",
+        "sublabel": "核验画布前缀、无滤镜与色盘合规",
+        "rules_preview": [
+          "零渐变零滤镜且所有编号带前缀",
+          "通过色盘机检后输出最终卡片"
+        ],
+        "lane": 0,
+        "order": 4,
+        "requires_env": null,
+        "assets": [
+          "scripts/lint.mjs"
+        ],
+        "source_ref": {
+          "file": "scripts/lint.mjs",
+          "lines": [
+            1,
+            52
+          ],
+          "hash": "sha256:7c6c0e003b07"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "e1",
+        "from": "brief_stage",
+        "to": "scaffold_kit"
+      },
+      {
+        "id": "e2",
+        "from": "scaffold_kit",
+        "to": "character_hand"
+      },
+      {
+        "id": "e3",
+        "from": "character_hand",
+        "to": "render_zoom"
+      },
+      {
+        "id": "e4",
+        "from": "render_zoom",
+        "to": "lint_ship"
+      }
+    ],
+    "scenarios": [
+      {
+        "id": "hit_code_review_panel",
+        "title": "绘制“代码评审”兰紫底画框插画",
+        "action_tag": "标准命中",
+        "outcome": "hit",
+        "prompt": "用画框舞台风格在兰紫底卡片上画一张“代码评审”插画：评审员侧坐办公椅手捧平板，画框墙面挂差异窗口，左上破框放评论气泡、右侧破框放绿色“已通过”标签卡片。",
+        "context_files": [
+          "SKILL.md",
+          "scripts/panel-kit.mjs",
+          "references/craft.md"
+        ],
+        "reject_reason": null,
+        "steps": [
+          {
+            "node": "brief_stage",
+            "edge": null,
+            "action": "确定卡片底色与舞台布局",
+            "detail": "选定兰紫底色配对应角标色，安排单人侧坐办公椅（避开直立超框），规划一处墙面代码窗与左上、右侧两块破框元素。"
+          },
+          {
+            "node": "scaffold_kit",
+            "edge": "e1",
+            "action": "搭建固定紫框与严格图层顺序",
+            "detail": "用脚手架生成 110,46 固定紫框、细线云朵与 y=256–312 淡紫地面带；先画框内墙件与 1.35 像素深蓝框线，再叠放跨边灌木、椅子人物与破框白气泡。"
+          },
+          {
+            "node": "character_hand",
+            "edge": "e2",
+            "action": "配齐共享脸模、薄荷上衣与手绘质感",
+            "detail": "仅用平移旋转放置共享脸模，选薄荷绿上衣拉开与紫底反差，补齐袖口深色块、每衣 2–4 对短斜纹与发丝高光，按手性表校验双手握持方向。"
+          },
+          {
+            "node": "render_zoom",
+            "edge": "e3",
+            "action": "无头出图、拼图与 8 倍精查",
+            "detail": "检查破框跨边 40–65 像素、气泡内角小撇、鞋底淡紫接触椭圆、全卡文字不超过三词，并完成手部 8 倍拇指校验。"
+          },
+          {
+            "node": "lint_ship",
+            "edge": "e4",
+            "action": "通过画布与色盘自动机检",
+            "detail": "确认全图采用深蓝统一描边、无渐变滤镜、统一前缀零报错后交付卡片。"
+          }
+        ],
+        "output": {
+          "kind": "report",
+          "badge": "通过机检 · 8+/10",
+          "title": "“代码评审”画框舞台插画交付清单",
+          "summary": "固定紫框与双破框形成对角视觉张力，人物与气泡细节完整复现商业套系手绘风。",
+          "items": [
+            {
+              "title": "舞台与破框顺序",
+              "detail": "兰紫全出血底板配固定紫框与四角外标，两块白气泡及一丛灌木绘制在紫框描边之上并跨边 40–65 像素。"
+            },
+            {
+              "title": "人物反差与质感",
+              "detail": "薄荷绿毛衣与靛紫背景清晰分离，使用未缩放共享脸模、发丝淡紫高光及成对斜纹。"
+            },
+            {
+              "title": "验收校验",
+              "detail": "文字精简为两词，脚底带接触椭圆，已完成示例拼图、8 倍手部校验与契约机检。"
+            }
+          ]
+        }
+      },
+      {
+        "id": "miss_plain_object_no_frame",
+        "title": "请求纯白底无画框单物体静物图标",
+        "action_tag": "边界拒答",
+        "outcome": "miss",
+        "prompt": "不要画框也不要人物，只需在纯白背景上画一个极简青绿色咖啡机静物小图标，加上悬浮彩色几何碎屑。",
+        "context_files": [
+          "SKILL.md"
+        ],
+        "reject_reason": "本技能专用于含柔和底色、固定靛紫画框舞台、破框白气泡与单名工作人物的场景卡片；无框纯白底单物体或漂浮碎屑扁平风应改用对应技能。",
+        "reject_short": "无画框且无人物的静物图标，超出本风格作用域",
+        "steps": [
+          {
+            "node": "brief_stage",
+            "edge": null,
+            "action": "校验画框舞台与人物要素",
+            "detail": "检测到需求明确排除画框与人物，并要求纯白底静物图标和漂浮碎屑。"
+          },
+          {
+            "node": "brief_stage",
+            "edge": "__reject__",
+            "is_reject": true,
+            "action": "按风格边界拒绝并分流",
+            "detail": "画框舞台与单人工作姿态是本技能不可删减的核心特征，拒绝执行并建议改用单物点缀或扁平插画技能。"
+          }
+        ],
+        "output": {
+          "kind": "bypass",
+          "badge": "边界分流",
+          "title": "非画框人物工作场景，已引导切换对应插画技能"
+        }
+      },
+      {
+        "id": "violation_violet_clothes_standing",
+        "title": "画两人直立穿紫衣且把面板塞满完整界面",
+        "action_tag": "红线拦截",
+        "outcome": "violation",
+        "prompt": "在紫框里画两位站立的工程师穿紫色卫衣聊天，在外面放四五个带长段文字的完整界面截图弹窗，并给卡片加柔光投影和满屏星星。",
+        "context_files": [
+          "SKILL.md",
+          "scripts/lint.mjs"
+        ],
+        "reject_reason": null,
+        "mutated_rule_id": "r_single_seated_contrast",
+        "guard_refusal": "每张卡片严格限定单人坐跪或伏案姿态，禁止第二人物、直立撑破紫框、与紫框融合的紫色上衣，以及多于两块破框、长段文字、投影或星星彩带。",
+        "if_bypassed": {
+          "title": "人物融入背景且画面沦为拥挤界面拼贴",
+          "symptom": "两位站立人物撑破 266 像素画框高度，紫衣与紫底轮廓粘连，四五个完整界面弹窗彻底破坏插画构图与 3 词上限。",
+          "severity": "P0"
+        },
+        "steps": [
+          {
+            "node": "brief_stage",
+            "edge": null,
+            "action": "审查人物数量、姿态与配色",
+            "detail": "识别出双人站立、紫衣配紫框、多弹窗长文案与投影星星四处严重冲突。"
+          },
+          {
+            "node": "scaffold_kit",
+            "edge": "e1",
+            "action": "拦截违禁构图与特效",
+            "detail": "裁减为单人坐姿或跪姿，破框精简为左右各一处涂鸦简卡并删去星星投影。"
+          },
+          {
+            "node": "character_hand",
+            "edge": "e2",
+            "action": "纠偏人物配色反差与手绘排线",
+            "detail": "改配芥末黄、薄荷绿或暖橙上衣与紫框拉开明度反差，补齐成对斜纹与未缩放共享脸模。"
+          },
+          {
+            "node": "render_zoom",
+            "edge": "e3",
+            "action": "拼图核对单人比例与破框幅度",
+            "detail": "确认单人完整落入 266 像素紫框、破框跨边 40–65 像素且全卡文字不超过三词。"
+          },
+          {
+            "node": "lint_ship",
+            "edge": "e4",
+            "action": "执行契约机检确保零滤镜零越界",
+            "detail": "核验单人比例、无滤镜渐变、三词以内文字及固定画框图层顺序。"
+          }
+        ],
+        "output": {
+          "kind": "report",
+          "badge": "红线已拦截",
+          "title": "已拦截双人紫衣与多弹窗并恢复画框舞台秩序",
+          "summary": "守住单人坐跪比例、明度反差与双破框极简涂鸦规范，确保画面不沦为杂乱界面拼贴。",
+          "items": [
+            {
+              "title": "拦截违规项",
+              "detail": "拒绝双人站立布局、紫底配紫衣、超过两块完整界面弹窗、长段文字、投影与满屏星星。"
+            },
+            {
+              "title": "合规替代方案",
+              "detail": "改为单名坐姿人物配明快对比色上衣，左右各放一块带图标与 2–4 条占位短线的破框白气泡，全卡文字不超过三词。"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "overview": {
+    "lead": "一套“马卡龙底板 + 固定靛紫画框 + 破框白气泡”的 480×360 矢量卡通插画规范与脚手架工具链，专为友好生动的产品与团队工作场景打造。",
+    "what_it_does": [
+      {
+        "title": "固定紫框舞台与严格叠层",
+        "body": "在蜜桃、兰紫或天青柔和底板上固定放置 262×266 靛紫画框、外角标、细线云朵与淡紫地面带，并把破框气泡和灌木叠在框线之上营造立体溢出感。"
+      },
+      {
+        "title": "共享脸模与无变形路径变换",
+        "body": "提供统一的三分之四侧面共享脸部、手形与鞋形模板，并内置直接变换坐标点的路径工具，避免缩放导致深蓝描边粗细失真。"
+      },
+      {
+        "title": "手绘细节与微阶线宽质感",
+        "body": "通过 0.75–1.35 像素分层深蓝描边、成对短斜纹、无描边暗部色块、白气泡内角小撇与 3 像素立体按钮底托，摆脱生硬机器味。"
+      },
+      {
+        "title": "无头渲染拼图与契约机检",
+        "body": "配套无头 2 倍出图、示例同屏拼图、8 倍手脚放大审查及画布色盘自动校验，确保每张新卡可直接融入商业插画套系。"
+      }
+    ],
+    "how_it_works": [
+      "确定主题、单一动词动作、坐/跪/蹲姿态、墙面道具、左右两块破框内容以及三选一马卡龙卡片底色。",
+      "落笔前先用草图定出髋部、膝盖、地面带落脚点与双肩位置，查手性表写明每只手的左右、掌背与拇指方位。",
+      "用画框部件工具包生成空框架或导入其组件函数，先粗摆家具、躯干、双腿和未缩放的共享脸模并 1 倍检查剪影与前倾。",
+      "细化服装对比色、分离式发块、手脚、墙道具与跨边 40–65 像素的破框气泡，再点缀褶皱、成对斜纹与气泡内角小撇。",
+      "执行无头 2 倍渲染、示例同屏拼图、关键部位 8 倍放大及拇指验证，多轮打磨后以契约与调色盘机检收尾。"
+    ],
+    "when_to_use": [
+      "需要为客服支持、在线编程、设计系统、团队介绍、空状态或新手引导制作亲和力强的卡通人物场景卡片。",
+      "希望多张产品卡片在画框几何、外角标、人物脸型与手绘笔触上保持严丝合缝的系列一致性。",
+      "想通过破框聊天气泡、组件卡或状态徽章与画面中人物动作形成直观叙事呼应。"
+    ],
+    "not_for": [
+      "需要纯白无画框背景的粗墨线大头卡通、无描边纯扁平碎屑插画或无人物单物体静物图。",
+      "需要站立全身多人合照、完整高清产品界面截图或渐变写实光影渲染图。"
+    ],
+    "how_to_use": {
+      "inputs": [
+        {
+          "name": "场景主题与单人动作",
+          "short": "动作简报",
+          "required": true,
+          "desc": "明确单名坐姿/跪姿人物正在操作的对象，以及墙面道具与左右两块破框想传达的短语。"
+        },
+        {
+          "name": "卡片柔和底色",
+          "short": "底色方案",
+          "required": false,
+          "desc": "从蜜桃、兰紫、天青三套预设柔和底色中择一，系统自动匹配对应外角标色值。"
+        },
+        {
+          "name": "卡片元素前缀",
+          "short": "ID前缀",
+          "required": false,
+          "desc": "指定独立短前缀（如 xx-）用于所有内部编号与裁剪蒙版，防止同页冲突。"
+        }
+      ],
+      "prompts": [
+        "用画框舞台风格在蜜桃底上画一张“路线图规划”卡片：产品经理坐在矮凳上整理看板便签，左右各放一块破框卡片，全卡文字不超过三词。",
+        "用画框舞台风格在天青底上画一张“线上答疑”卡片：开发者盘腿在豆袋上敲笔记本，左上破框放提问气泡，右侧破框放“已修复”回复气泡。"
+      ],
+      "usage_note": "先运行部件库演示命令查看全部内置云朵、灌木、气泡、脸模与手形，再把部件脚本复制到独立工作目录编写卡片生成器。"
+    },
+    "deps": "画框脚手架工具包与契约机检脚本仅需本地 Node.js（零依赖）；无头 2 倍渲染、拼图与 8 倍放大需要 Playwright 及 Chromium。",
+    "quality_and_output": {
+      "deliverables": [
+        "1 份 480×360 自包含画框矢量插画（固定紫框坐标、严格破框叠层、全元素统一前缀）。",
+        "1 份基于部件库组装的确定性卡片生成脚本。",
+        "2 倍成图、示例同屏拼图、手部 8 倍缩放校验图及契约色盘机检通过报告。"
+      ],
+      "quality_levers": [
+        {
+          "factor": "破框顺序与跨边幅度（40–65 像素）",
+          "impact": "决定画面是灵动破框还是死板装裱，跨边不足 20 像素会被误看作错位失误。"
+        },
+        {
+          "factor": "明度反差与 0.75–1.35 像素手绘层次",
+          "impact": "亮色上衣使人物跳出紫底，成对斜纹与内角小撇让矢量摆脱呆板机器感。"
+        }
+      ]
+    },
+    "quotes": []
+  },
+  "catalog": [
+    {
+      "group_id": "stage_color_rules",
+      "group_title": "舞台几何、色板与绘制秩序",
+      "short_title": "舞台与色板",
+      "items": [
+        {
+          "id": "r_fixed_panel_order",
+          "code": "STG-01",
+          "title": "固定紫框坐标与破框元素后绘秩序",
+          "level": "redline",
+          "summary": "底板为无圆角全出血柔和色，靛紫画框恒定位于 110,46 宽 262 高 266 配 1.35 像素深蓝描边；必须先画框内云朵、墙件、地面带与紫框描边，最后才画跨边灌木、家具人物与两块破框白气泡，使破框元素盖在框线之上。",
+          "do_dont": {
+            "dont": "把紫框描边放在最后一层盖住破框气泡，或随意改动画框尺寸位置及给卡片外沿加圆角。",
+            "do": "按脚手架固定顺序分层，两块白气泡分别跨左右框边 40–65 像素，且底角至少一丛灌木跨出侧边。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              83,
+              92
+            ],
+            "hash": "sha256:2174b04a5626"
+          }
+        },
+        {
+          "id": "r_single_seated_contrast",
+          "code": "CHAR-01",
+          "title": "单人坐跪比例、明度反差与极简破框",
+          "level": "redline",
+          "summary": "每张卡片仅限一名坐、跪、蹲或伏案人物（高 195–215 像素）以避免撑破 266 像素画框；严禁紫底配紫衣粘连、禁止第二人物、禁止星星彩带投影及滤镜渐变，且破框白卡严格限定左右两块、全卡文字至多三词。",
+          "do_dont": {
+            "dont": "在紫框内放站立全身人物或双人，给人物穿紫色上衣，或塞满多块带长段文案的完整界面弹窗。",
+            "do": "安排单名坐跪人物并穿芥末黄、薄荷绿、暖橙或奶白上衣拉开反差，左右各配一块涂鸦简卡并附内角小撇。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              49,
+              82
+            ],
+            "hash": "sha256:56f8ca0118ed"
+          }
+        },
+        {
+          "id": "r_no_scale_head_line",
+          "code": "LINE-01",
+          "title": "共享脸模与描边路径禁止直接缩放",
+          "level": "redline",
+          "summary": "全图唯一描边色为深蓝并分层设定线宽（框 1.35、主体 1.25、手鞋 1.05–1.15、折痕 0.9–1.1、斜纹 0.85–0.9、指缝 0.75–0.8）；共享脸模仅允许平移、旋转与水平镜像，任何描边路径迁移缩放须用工具包的路径坐标变换函数以保持线宽精确。",
+          "do_dont": {
+            "dont": "给人物头部或描边组件直接套用容器缩放变换导致线条被拉粗或压细。",
+            "do": "头部仅用平移与 4–8 度旋转对齐动作，其余路径复用坐标变换函数保持最终线宽不变。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              55,
+              68
+            ],
+            "hash": "sha256:f22c417afd2d"
+          }
+        },
+        {
+          "id": "r_sketchy_texture_weight",
+          "code": "TEX-01",
+          "title": "手绘排线、接触阴影与家具配重",
+          "level": "required",
+          "summary": "每件衣物点缀 2–4 对深蓝短斜纹及暗部无描边色块，头发加 3–5 根淡紫高光，凸起界面部件下垫 3 像素深色底托；下半画框须配 120–200 像素宽家具承重，所有鞋子落于地面带或脚踏并加淡紫接触椭圆。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              57,
+              91
+            ],
+            "hash": "sha256:51adb603b520"
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "anatomy_verify_rules",
+      "group_title": "手势解剖与质量验收",
+      "short_title": "手势与验收",
+      "items": [
+        {
+          "id": "r_hand_cuff_thumb",
+          "code": "HAND-01",
+          "title": "手部袖口衔接、持物叠层与拇指校验",
+          "level": "required",
+          "summary": "每只手长 22–26 像素，按“深色袖口带→前臂→收窄手腕→手掌→分离指缝→独立拇指”构成；持物时须先画手柄再画握拳手指覆盖其上，并用 8 倍红蓝点副本核对每只手拇指朝向。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              70,
+              122
+            ],
+            "hash": "sha256:29586fe875c2"
+          }
+        },
+        {
+          "id": "r_render_sheet_8x",
+          "code": "VER-01",
+          "title": "无头出图、示例拼图与五维迭代审图",
+          "level": "checked",
+          "summary": "仅通过无头浏览器输出 2 倍全图、与三张示例同屏拼图及手脸脚 8 倍矢量局部放大图，按五项商业插画标准核查并反复修图至 8/10 以上，且 1 倍下检查小字符不误读。",
+          "source_ref": {
+            "file": "references/craft.md",
+            "lines": [
+              78,
+              98
+            ],
+            "hash": "sha256:2412bd97f83e"
+          }
+        },
+        {
+          "id": "r_lint_palette_check",
+          "code": "CONT-01",
+          "title": "画布契约与色盘自动检验",
+          "level": "checked",
+          "summary": "交付前须通过契约机检脚本验证 480×360 视口、标准命名空间、零样式表/脚本/外链/重名编号以及统一前缀；单卡仅允许一处大道具使用自定义 muted 辅色，其余色盘外告警均须清除。",
+          "source_ref": {
+            "file": "scripts/lint.mjs",
+            "lines": [
+              20,
+              52
+            ],
+            "hash": "sha256:5dc313999f4d"
+          }
+        }
+      ]
+    }
+  ],
+  "disclosure": {
+    "simulated_capabilities": [
+      {
+        "item": "无头渲染与 8 倍缩放审图演示",
+        "note": "本说明书仅基于源码提炼规则，实际 2 倍出图、拼图与局部放大需在本地具备 Playwright 与 Chromium 的环境中运行渲染脚本。"
+      }
+    ],
+    "omitted_interactive_demos": [
+      {
+        "item": "交互式演示页、提示词样例与三张示范画框卡片",
+        "where_documented": "demo/PROMPT.md, demo/index.html, examples/support.svg, examples/design-system.svg, examples/live-coding.svg, style.json"
+      }
+    ],
+    "live_case_status": "disabled_to_save_tokens",
+    "evidence_tier": "source_verified"
+  },
+  "related": [],
+  "forks": [],
+  "glossary": [
+    {
+      "term": "破框元素",
+      "plain": "刻意绘制在靛紫画框描边之上并横跨左右边框 40–65 像素的白色气泡、组件卡或灌木，用来打破画面呆板感。"
+    },
+    {
+      "term": "内角小撇",
+      "plain": "在每个白色气泡或界面卡内侧顶角画上一小段弧线短笔触，用来维持手绘涂鸦质感而非冰冷界面截图。"
+    },
+    {
+      "term": "无变形坐标变换",
+      "plain": "直接对矢量路径里的每个点做数学平移、缩放或镜像，避免容器缩放把深蓝描边粗细一起扭曲。"
+    }
+  ],
+  "audit": {
+    "files": [
+      {
+        "path": "agents/openai.yaml",
+        "role": "asset",
+        "bytes": 301,
+        "line_count": 5,
+        "tokens": 76
+      },
+      {
+        "path": "demo/index.html",
+        "role": "asset",
+        "bytes": 78027,
+        "line_count": 946,
+        "tokens": 19506
+      },
+      {
+        "path": "demo/PROMPT.md",
+        "role": "reference",
+        "bytes": 1981,
+        "line_count": 19,
+        "tokens": 496
+      },
+      {
+        "path": "examples/design-system.svg",
+        "role": "asset",
+        "bytes": 23085,
+        "line_count": 237,
+        "tokens": 5772
+      },
+      {
+        "path": "examples/live-coding.svg",
+        "role": "asset",
+        "bytes": 22532,
+        "line_count": 268,
+        "tokens": 5633
+      },
+      {
+        "path": "examples/support.svg",
+        "role": "asset",
+        "bytes": 23188,
+        "line_count": 326,
+        "tokens": 5797
+      },
+      {
+        "path": "references/craft.md",
+        "role": "reference",
+        "bytes": 10528,
+        "line_count": 106,
+        "tokens": 2628
+      },
+      {
+        "path": "scripts/lint.mjs",
+        "role": "script",
+        "bytes": 3079,
+        "line_count": 53,
+        "tokens": 770
+      },
+      {
+        "path": "scripts/panel-kit.mjs",
+        "role": "script",
+        "bytes": 26709,
+        "line_count": 282,
+        "tokens": 6678
+      },
+      {
+        "path": "scripts/render.mjs",
+        "role": "script",
+        "bytes": 5071,
+        "line_count": 96,
+        "tokens": 1268
+      },
+      {
+        "path": "SKILL.md",
+        "role": "entry",
+        "bytes": 22253,
+        "line_count": 160,
+        "tokens": 5526
+      },
+      {
+        "path": "style.json",
+        "role": "asset",
+        "bytes": 9394,
+        "line_count": 401,
+        "tokens": 2349
+      }
+    ],
+    "risks": [
+      {
+        "level": "medium",
+        "type": "exec_script",
+        "detail": "包含 3 个可执行脚本文件"
+      },
+      {
+        "level": "low",
+        "type": "exec_browser",
+        "detail": "涉及无头浏览器或页面渲染截图校验"
+      },
+      {
+        "level": "medium",
+        "type": "network",
+        "detail": "文本或脚本中检测到外部网络请求关键词"
+      }
+    ]
+  }
+}

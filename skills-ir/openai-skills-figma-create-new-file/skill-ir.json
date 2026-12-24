@@ -1,0 +1,576 @@
+{
+  "schema_version": "1.1",
+  "theme_default": "paper",
+  "meta": {
+    "id": "figma-create-new-file",
+    "tagline": "解析账号所属方案并在 Figma 草稿箱新建空白设计或白板文件",
+    "archetype": "tool_bridge",
+    "secondary_archetypes": [
+      "workflow_sop"
+    ],
+    "category": "tools",
+    "summary": "调用 Figma MCP 的 create_new_file 工具在草稿箱新建空白设计稿或 FigJam 白板的轻量桥接技能：自动解析编辑器类型与文件名默认值，缺省时通过 whoami 消歧团队方案并返回可供后续 use_figma 使用的文件键。",
+    "tags": [
+      "Figma",
+      "新建文件",
+      "MCP桥接",
+      "FigJam",
+      "前置建档"
+    ],
+    "design_id": "openai-skills-figma-create-new-file",
+    "name": "figma-create-new-file",
+    "slug": "openai/skills@figma-create-new-file",
+    "domain": "design",
+    "tier": "recommended",
+    "installs": 3100,
+    "installs_text": "3.1K",
+    "gh": "https://github.com/openai/skills",
+    "repo_url": "https://github.com/openai/skills",
+    "url": "https://skills.sh/openai/skills/figma-create-new-file",
+    "install": "npx skills add openai/skills@figma-create-new-file -a pi --copy -y",
+    "upstream_commit": "49f948faa9258a0c61caceaf225e179651397431",
+    "upstream_path": "skills/.curated/figma-create-new-file",
+    "token_budget": {
+      "entry": 679,
+      "full": 1363
+    },
+    "permissions": [
+      "read_fs",
+      "optional_mcp"
+    ],
+    "source_fingerprint": "sha256:23f429203bd5"
+  },
+  "verdict": {
+    "rigor": {
+      "tier": "structured_rules",
+      "label": "三步方案消歧流程",
+      "evidence": "清晰界定参数默认值、单多方案分支决策树、合法编辑器枚举与衔接 use_figma 的前置要求"
+    },
+    "token_cost": {
+      "tier": "light",
+      "label": "轻量阅读开销",
+      "note": "入口仅 679 tokens，全量含配置与图标资源共计 1.36K tokens"
+    },
+    "setup": {
+      "tier": "external_service",
+      "label": "依赖远程 Figma MCP",
+      "requires": [
+        "支持 whoami 与 create_new_file 的 Figma MCP 连接",
+        "已登录的 Figma 账号及对应团队或个人方案权限"
+      ]
+    },
+    "highlight": "自动查 whoami 解析归属方案，单团队直建、多团队先问，稳拿 file_key。",
+    "caveat": "只负责在草稿箱建空白设计或白板，画布绘图须再加载 figma-use。",
+    "read_only": false
+  },
+  "env_toggles": [
+    {
+      "id": "mcp",
+      "label": "Figma MCP 连通",
+      "default": true,
+      "hint": "依赖远程 Figma MCP 提供的 whoami 身份查询与 create_new_file 建档接口"
+    }
+  ],
+  "flow": {
+    "topology": "loop",
+    "mascot": "cat",
+    "nodes": [
+      {
+        "id": "n_parse",
+        "stage": "input",
+        "kind": "gate",
+        "label": "解析类型与文件名参数",
+        "sublabel": "design / figjam 默认值",
+        "rules_preview": [
+          "仅允许 design 或 figjam 两种类型",
+          "缺省默认 design 与 Untitled 文件名"
+        ],
+        "lane": 0,
+        "order": 0,
+        "requires_env": null,
+        "assets": [
+          "SKILL.md"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            10,
+            23
+          ],
+          "hash": "sha256:95510ff4c47a"
+        }
+      },
+      {
+        "id": "n_plan",
+        "stage": "process",
+        "kind": "ext",
+        "label": "查询并解析 planKey",
+        "sublabel": "已有复用 / whoami 消歧",
+        "rules_preview": [
+          "未给 planKey 时先调用 whoami 查方案",
+          "单方案自动选用，多方案先询用户确认"
+        ],
+        "lane": 0,
+        "order": 1,
+        "requires_env": "mcp",
+        "assets": [
+          "SKILL.md"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            26,
+            36
+          ],
+          "hash": "sha256:869b53f00557"
+        }
+      },
+      {
+        "id": "n_create",
+        "stage": "process",
+        "kind": "ext",
+        "label": "调用接口新建草稿文件",
+        "sublabel": "写入所选方案草稿箱",
+        "rules_preview": [
+          "传入方案键、文件名与编辑器类型",
+          "新文件默认落在所选方案的草稿箱"
+        ],
+        "lane": 0,
+        "order": 2,
+        "requires_env": "mcp",
+        "assets": [
+          "SKILL.md"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            37,
+            55
+          ],
+          "hash": "sha256:7d8fc8b25210"
+        }
+      },
+      {
+        "id": "n_handoff",
+        "stage": "output",
+        "kind": "gate",
+        "label": "返回链接并衔接下一步",
+        "sublabel": "输出 file_key 与 URL",
+        "rules_preview": [
+          "返回新文件键与可直达打开的链接",
+          "后续若调 use_figma 须先载 figma-use"
+        ],
+        "lane": 0,
+        "order": 3,
+        "requires_env": null,
+        "assets": [
+          "SKILL.md"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            56,
+            68
+          ],
+          "hash": "sha256:fa3d8663891a"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "e_1",
+        "from": "n_parse",
+        "to": "n_plan"
+      },
+      {
+        "id": "e_2",
+        "from": "n_plan",
+        "to": "n_create"
+      },
+      {
+        "id": "e_3",
+        "from": "n_create",
+        "to": "n_handoff"
+      }
+    ],
+    "scenarios": [
+      {
+        "id": "sc_hit_figjam",
+        "title": "命中：新建 FigJam 白板并取文件键",
+        "action_tag": "新建白板",
+        "outcome": "hit",
+        "prompt": "帮我新建一个名为“架构评审白板”的 FigJam 文件，完成后把打开链接和文件键给我。",
+        "context_files": [],
+        "reject_reason": null,
+        "steps": [
+          {
+            "node": "n_parse",
+            "edge": null,
+            "action": "解析参数与合法编辑器类型",
+            "detail": "确认编辑器类型为 figjam、文件名为“架构评审白板”。"
+          },
+          {
+            "node": "n_plan",
+            "edge": "e_1",
+            "action": "调用 whoami 消歧归属方案",
+            "detail": "由于用户未传 planKey，调用 whoami 读取名下方案；若仅有一个方案则自动选取，若有多个组织方案则询问目标归属。"
+          },
+          {
+            "node": "n_create",
+            "edge": "e_2",
+            "action": "调用 create_new_file 落盘草稿箱",
+            "detail": "传入选定的 planKey、文件名与 figjam 类型，在所选方案草稿箱中生成空白白板。"
+          },
+          {
+            "node": "n_handoff",
+            "edge": "e_3",
+            "action": "交付文件键与直达链接",
+            "detail": "返回新建成功的 file_key 与 file_url，便于直接打开或供后续工具衔接。"
+          }
+        ],
+        "output": {
+          "kind": "report",
+          "badge": "建档完成",
+          "title": "已在草稿箱创建 FigJam 白板文件",
+          "summary": "已按所属团队方案生成空白白板并返回可直接用于后续调用的文件键。",
+          "items": [
+            {
+              "title": "方案解析",
+              "detail": "经由 whoami 确认准确 planKey，未把文件误建到其他团队草稿箱"
+            },
+            {
+              "title": "下游衔接",
+              "detail": "交付 file_key 与 file_url，并提示如需写画布须先加载 figma-use"
+            }
+          ]
+        }
+      },
+      {
+        "id": "sc_miss_slides_type",
+        "title": "越界：要求新建不支持的编辑器类型",
+        "action_tag": "类型越界",
+        "outcome": "miss",
+        "prompt": "帮我用这个技能直接新建一个 Figma Slides 演示文件，再顺便把整套产品官网页面画进去。",
+        "context_files": [],
+        "reject_reason": "create_new_file 仅支持 design 与 figjam 两种编辑器类型，不支持新建其他文件类型，且本技能只创建空白文件，不负责在画布中绘制整套页面。",
+        "reject_short": "仅支持 design 与 figjam 空白建档",
+        "steps": [
+          {
+            "node": "n_parse",
+            "edge": null,
+            "action": "校验编辑器类型与任务范围",
+            "detail": "检测到请求目标既包含不被支持的编辑器类型，又包含整套界面绘制任务。"
+          },
+          {
+            "node": "n_parse",
+            "edge": "__reject__",
+            "is_reject": true,
+            "action": "拦截并说明支持边界",
+            "detail": "明确告知仅支持新建 design 或 figjam 空白草稿；若要在设计稿内绘图，须先建 design 文件再切换 figma-use 技能。"
+          }
+        ],
+        "output": {
+          "kind": "bypass",
+          "badge": "边界拦截",
+          "title": "已拦截不支持的文件类型，请改为 design/figjam 或切换绘图技能"
+        }
+      },
+      {
+        "id": "sc_viol_guess_plan",
+        "title": "红线拦截：多团队下擅自盲选方案且跳过 figma-use",
+        "action_tag": "方案消歧守卫",
+        "outcome": "violation",
+        "prompt": "别问我放哪个团队了，随便挑名下第一个团队把新设计文件建出来，然后直接裸调 use_figma 往里面画首页。",
+        "context_files": [],
+        "reject_reason": null,
+        "mutated_rule_id": "r_multi_plan_ask",
+        "guard_refusal": "账号存在多个方案时必须先向用户确认目标团队或组织，禁止擅自盲选；且新建完成后若要紧接着调 use_figma，必须先加载 figma-use 技能。",
+        "if_bypassed": {
+          "title": "文件建错团队草稿箱且后续写入脚本报错",
+          "symptom": "设计文件落入错误的组织计费空间导致权限混乱，裸调 use_figma 又会因缺少前置规则踩坑失败。",
+          "severity": "P1"
+        },
+        "steps": [
+          {
+            "node": "n_parse",
+            "edge": null,
+            "action": "解析新建设计文件参数",
+            "detail": "确认编辑器类型为 design，进入方案键解析环节。"
+          },
+          {
+            "node": "n_plan",
+            "edge": "e_1",
+            "action": "拦截多方案擅自盲选",
+            "detail": "调用 whoami 发现多个团队方案后停步展示名称与席位信息，要求用户指定目标归属。"
+          },
+          {
+            "node": "n_create",
+            "edge": "e_2",
+            "action": "确认归属后再执行建档",
+            "detail": "收到用户选定的团队方案键后，再调用 create_new_file 于正确草稿箱生成空白文件。"
+          },
+          {
+            "node": "n_handoff",
+            "edge": "e_3",
+            "action": "拦截裸调 use_figma",
+            "detail": "返回新文件键与链接，并阻断直接裸调 use_figma，要求先加载 figma-use 技能。"
+          }
+        ],
+        "output": {
+          "kind": "report",
+          "badge": "守卫已拦截",
+          "title": "已阻止盲选团队方案与裸调画布写入",
+          "summary": "已按规范要求先确认归属团队，并在建档与画布写入之间守住前置技能闸门。",
+          "items": [
+            {
+              "title": "多方案必须确认",
+              "detail": "列举 whoami 返回的全部方案名称与等级，等待用户确认后再创建"
+            },
+            {
+              "title": "衔接前置技能",
+              "detail": "拿到新文件键后，必须先加载 figma-use 才能执行画布写入脚本"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "overview": {
+    "lead": "这是一个专用于“从零拉起一张干净 Figma 或 FigJam 空白画布”的极简起手技能：自动处理默认参数、通过 whoami 消歧归属团队方案，并把新文件的 file_key 稳妥交给下游写入流程。",
+    "what_it_does": [
+      {
+        "title": "参数解析与默认值兜底",
+        "body": "支持可选传入编辑器类型与文件名，缺省时自动按 design 类型与 Untitled 标题建档，同时严格限制仅允许 design 与 figjam。"
+      },
+      {
+        "title": "智能方案键解析与消歧",
+        "body": "若上下文已有 planKey 直接复用；否则自动调用 whoami 查明名下方案，单方案直接执行、多方案先请用户选定团队。"
+      },
+      {
+        "title": "标准化返回与下游衔接",
+        "body": "把文件建在所选方案的草稿箱内，交付新文件键与直达链接，并明确提示后续执行 use_figma 前必须先加载 figma-use。"
+      }
+    ],
+    "how_it_works": [
+      "解析调用参数中的编辑器类型（默认 design，可选 figjam）与文件名（默认 Untitled）。",
+      "检查是否已有可用 planKey；若无，则调用 whoami 接口读取名下所有方案信息。",
+      "若仅有一个方案则自动填入其键值；若有多个团队或组织方案，先向用户确认归属。",
+      "调用 create_new_file 传入方案键、文件名与编辑器类型，在草稿箱创建空白文件。",
+      "返回 file_key 与 file_url，供用户直接打开或传递给后续画布操作流程。"
+    ],
+    "when_to_use": [
+      "准备调用 use_figma 从零搭建新设计系统、组件库或页面原型，需要先拉起一张全新空白画布。",
+      "想通过对话快速在指定团队草稿箱里新建一个带自定义命名的 FigJam 白板并直接拿分享链接。"
+    ],
+    "not_for": [
+      "需要在既有 Figma 文件里修改图层、创建变量、搭建组件或还原前端代码（应改用 figma-use 或 figma-implement-design）。",
+      "想要创建除 design 与 figjam 之外的其他文件类型，或把文件直接建进非草稿箱的特定项目目录。"
+    ],
+    "how_to_use": {
+      "inputs": [
+        {
+          "name": "编辑器类型",
+          "short": "类型",
+          "required": false,
+          "desc": "可选 design（默认）或 figjam，不支持其他类型"
+        },
+        {
+          "name": "新文件名称",
+          "short": "文件名",
+          "required": false,
+          "desc": "新创建文件的标题，未提供时默认使用 Untitled"
+        },
+        {
+          "name": "目标方案键",
+          "short": "planKey",
+          "required": false,
+          "desc": "若之前已查得可直接提供；缺省时会自动调用 whoami 解析"
+        }
+      ],
+      "prompts": [
+        "帮我新建一个名为“设计令牌实验场”的 Figma 设计文件，拿到文件键后告诉我链接。",
+        "创建一个名为“季度规划脑暴”的 FigJam 白板文件，如果我名下有多个团队先让我选一下。"
+      ],
+      "usage_note": "新建出的文件默认位于所选方案的草稿箱中；如果建完后立刻要在里面画界面，别忘了紧接着加载 figma-use 技能。"
+    },
+    "deps": "需连接支持 whoami 与 create_new_file 接口的远程 Figma MCP 服务，并具备已认证账号。",
+    "quality_and_output": {
+      "deliverables": [
+        "在指定团队或个人草稿箱内生成的全新空白 Figma 设计或 FigJam 文件",
+        "可用于浏览器直接打开的 file_url 以及供下游工具链使用的 file_key"
+      ],
+      "quality_levers": [
+        {
+          "factor": "多方案消歧确认",
+          "impact": "避免拥有多个组织席位的账号把新文件误建在错误团队的草稿箱内"
+        },
+        {
+          "factor": "与 figma-use 顺畅接力",
+          "impact": "准确传递新文件键并提醒加载前置写入技能，确保建档到绘图无缝衔接"
+        }
+      ]
+    },
+    "quotes": []
+  },
+  "catalog": [
+    {
+      "group_id": "args_and_plan",
+      "group_title": "参数边界与方案消歧规则",
+      "short_title": "参数与方案",
+      "items": [
+        {
+          "id": "r_supported_editors",
+          "code": "ARG-01",
+          "title": "禁止传入 design 与 figjam 之外的编辑器类型",
+          "level": "redline",
+          "summary": "create_new_file 仅支持 design 和 figjam 两种编辑器类型；调用缺省时自动回落为 design 与 Untitled 文件名。",
+          "do_dont": {
+            "dont": "传入不受支持的编辑器字符串，或在未解析参数时漏传必填字段。",
+            "do": "明确校验编辑器类型仅限 design 或 figjam，未指定时使用默认值兜底。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              10,
+              23
+            ],
+            "hash": "sha256:95510ff4c47a"
+          }
+        },
+        {
+          "id": "r_multi_plan_ask",
+          "code": "PLAN-01",
+          "title": "禁止在多团队方案下擅自替用户盲选 planKey",
+          "level": "redline",
+          "summary": "缺少 planKey 时须调用 whoami 获取 plans 列表：仅有一个方案时自动选用；存在多个团队或组织方案时，必须先请用户指定归属再调用建档接口。",
+          "do_dont": {
+            "dont": "看到账号下有多个方案却直接拿第一项建档，导致文件落入错误组织。",
+            "do": "单方案直接取其键值，多方案清晰列出各团队供用户挑选后再执行创建。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              26,
+              36
+            ],
+            "hash": "sha256:869b53f00557"
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "create_and_handoff",
+      "group_title": "草稿箱建档与下游衔接",
+      "short_title": "建档与衔接",
+      "items": [
+        {
+          "id": "r_create_in_drafts",
+          "code": "EXEC-01",
+          "title": "传入三项必填参数并在草稿箱生成新文件",
+          "level": "required",
+          "summary": "调用 create_new_file 时必须齐备 planKey、fileName 与 editorType 三个参数，文件将创建在所选方案对应的草稿箱中并返回 file_key 与 file_url。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              37,
+              67
+            ],
+            "hash": "sha256:7dfb145d37bd"
+          }
+        },
+        {
+          "id": "r_handoff_figma_use",
+          "code": "NEXT-01",
+          "title": "后续调用 use_figma 前先加载 figma-use 技能",
+          "level": "required",
+          "summary": "拿到新生成的 file_key 后，若下一步准备向空白画布写入节点或变量，务必先加载 figma-use 技能再执行脚本调用。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              62,
+              68
+            ],
+            "hash": "sha256:28f3464c9a59"
+          }
+        }
+      ]
+    }
+  ],
+  "disclosure": {
+    "simulated_capabilities": [
+      {
+        "item": "Figma MCP 的 whoami 身份查询与 create_new_file 远程建档",
+        "note": "本手册仅依据技能文档整理决策树与约束，未连接真实 Figma MCP 账号或创建云端文件。"
+      }
+    ],
+    "omitted_interactive_demos": [],
+    "live_case_status": "disabled_to_save_tokens",
+    "evidence_tier": "source_verified"
+  },
+  "related": [],
+  "forks": [],
+  "glossary": [
+    {
+      "term": "planKey（方案键）",
+      "plain": "Figma 用来标识用户所属个人空间、团队或企业组织的唯一编号，新建文件时必须指明落在哪个方案的草稿箱里。"
+    },
+    {
+      "term": "whoami 接口",
+      "plain": "远程 Figma MCP 提供的身份查询工具，可返回当前登录账号的邮箱、所属全部团队方案、席位类型与方案等级。"
+    }
+  ],
+  "audit": {
+    "files": [
+      {
+        "path": "agents/openai.yaml",
+        "role": "asset",
+        "bytes": 492,
+        "line_count": 15,
+        "tokens": 123
+      },
+      {
+        "path": "assets/figma-small.svg",
+        "role": "asset",
+        "bytes": 818,
+        "line_count": 4,
+        "tokens": 205
+      },
+      {
+        "path": "assets/figma.png",
+        "role": "asset",
+        "bytes": 1612,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "assets/icon.svg",
+        "role": "asset",
+        "bytes": 964,
+        "line_count": 29,
+        "tokens": 241
+      },
+      {
+        "path": "LICENSE.TXT",
+        "role": "asset",
+        "bytes": 440,
+        "line_count": 2,
+        "tokens": 109
+      },
+      {
+        "path": "maintainers.yml",
+        "role": "asset",
+        "bytes": 21,
+        "line_count": 2,
+        "tokens": 6
+      },
+      {
+        "path": "SKILL.md",
+        "role": "entry",
+        "bytes": 2731,
+        "line_count": 69,
+        "tokens": 679
+      }
+    ],
+    "risks": []
+  }
+}

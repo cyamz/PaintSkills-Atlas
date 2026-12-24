@@ -1,0 +1,869 @@
+{
+  "schema_version": "1.1",
+  "theme_default": "paper",
+  "meta": {
+    "id": "figma-use",
+    "tagline": "调用 use_figma 写入画布前的强制前置规则与 API 指南",
+    "archetype": "tool_bridge",
+    "secondary_archetypes": [
+      "reference_kb",
+      "workflow_sop"
+    ],
+    "category": "tools",
+    "summary": "每次调用 use_figma 在 Figma 文件内执行插件 JavaScript 前必须加载的强制前置手册：涵盖 17 条核心红线、跨页重置机制、16 项起飞前检查、增量验图闭环与出错停机自纠流程，并附带 21 份深度参考资料。",
+    "tags": [
+      "Figma",
+      "Plugin API",
+      "画布写入",
+      "前置守卫",
+      "设计系统"
+    ],
+    "design_id": "openai-skills-figma-use",
+    "name": "figma-use",
+    "slug": "openai/skills@figma-use",
+    "domain": "design",
+    "tier": "recommended",
+    "installs": 3400,
+    "installs_text": "3.4K",
+    "gh": "https://github.com/openai/skills",
+    "repo_url": "https://github.com/openai/skills",
+    "url": "https://skills.sh/openai/skills/figma-use",
+    "install": "npx skills add openai/skills@figma-use -a pi --copy -y",
+    "upstream_commit": "49f948faa9258a0c61caceaf225e179651397431",
+    "upstream_path": "skills/.curated/figma-use",
+    "token_budget": {
+      "entry": 4430,
+      "full": 47430
+    },
+    "permissions": [
+      "read_fs",
+      "exec_browser",
+      "optional_mcp"
+    ],
+    "source_fingerprint": "sha256:afa9c4ae068a"
+  },
+  "verdict": {
+    "rigor": {
+      "tier": "verified_loop",
+      "label": "强制前置 + 增量双检",
+      "evidence": "设 17 条核心约束与 16 项起飞前清单，要求小步写入后交替调用元数据与截图核验，遇错立刻停机排查"
+    },
+    "token_cost": {
+      "tier": "heavy",
+      "label": "按需检索大型参考库",
+      "note": "入口约 4.4K tokens，附带 21 份插件模式与设计系统参考共 47.4K，应按任务类型按需检索加载"
+    },
+    "setup": {
+      "tier": "external_service",
+      "label": "依赖 Figma MCP 写入接口",
+      "requires": [
+        "支持 use_figma、get_metadata 与 get_screenshot 的 Figma MCP 服务",
+        "处于设计模式（figma）且可写入的目标文件键",
+        "调用 use_figma 时固定传入 skillNames 追踪参数"
+      ]
+    },
+    "highlight": "画布写入必经前置闸门，核心避坑铁律配增量双检大幅降低脚本失败。",
+    "caveat": "全量参考库达 47K tokens 须按需检索，且不支持 FigJam 便签类节点。",
+    "read_only": false
+  },
+  "env_toggles": [
+    {
+      "id": "mcp",
+      "label": "use_figma MCP 连通",
+      "default": true,
+      "hint": "需连接支持插件脚本执行的 Figma MCP，并配合元数据与截图接口做增量校验"
+    }
+  ],
+  "flow": {
+    "topology": "loop",
+    "mascot": "cat",
+    "nodes": [
+      {
+        "id": "n_inspect",
+        "stage": "input",
+        "kind": "ext",
+        "label": "先只读探查既有约定",
+        "sublabel": "页面 / 组件 / 变量命名",
+        "rules_preview": [
+          "新建前必先只读扫描文件既有结构",
+          "按任务按需检索对应插件参考文档"
+        ],
+        "lane": 0,
+        "order": 0,
+        "requires_env": "mcp",
+        "assets": [
+          "SKILL.md",
+          "references/working-with-design-systems/wwds.md"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            174,
+            212
+          ],
+          "hash": "sha256:33eed447df73"
+        }
+      },
+      {
+        "id": "n_preflight",
+        "stage": "process",
+        "kind": "gate",
+        "label": "起飞前十六项硬检",
+        "sublabel": "色域 / 字体 / 异步 / 返号",
+        "rules_preview": [
+          "颜色 0 到 1，先载字体，异步全加 await",
+          "顶层节点避开原点，必返回全部节点号"
+        ],
+        "lane": 0,
+        "order": 1,
+        "requires_env": null,
+        "assets": [
+          "references/gotchas.md"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            153,
+            173
+          ],
+          "hash": "sha256:b804718f45ef"
+        }
+      },
+      {
+        "id": "n_exec",
+        "stage": "process",
+        "kind": "ext",
+        "label": "小步执行画布脚本",
+        "sublabel": "一次一事 + 显式切页",
+        "rules_preview": [
+          "每步只做一件事，附带 skillNames 参数",
+          "跨调用默认回首页，需异步显式切页"
+        ],
+        "lane": 0,
+        "order": 2,
+        "requires_env": "mcp",
+        "assets": [
+          "SKILL.md"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            41,
+            97
+          ],
+          "hash": "sha256:032736f2ab0a"
+        }
+      },
+      {
+        "id": "n_validate",
+        "stage": "output",
+        "kind": "gate",
+        "label": "元数据与截图双校验",
+        "sublabel": "快查结构 + 节点验图",
+        "rules_preview": [
+          "常规用元数据查层级计数与坐标",
+          "里程碑拍截图排查文字裁切与重叠"
+        ],
+        "lane": 0,
+        "order": 3,
+        "requires_env": "mcp",
+        "assets": [
+          "references/validation-and-recovery.md"
+        ],
+        "source_ref": {
+          "file": "references/validation-and-recovery.md",
+          "lines": [
+            13,
+            56
+          ],
+          "hash": "sha256:b1aa07974b37"
+        }
+      },
+      {
+        "id": "n_recover",
+        "stage": "process",
+        "kind": "gate",
+        "label": "遇错停机诊断修复",
+        "sublabel": "严禁盲目立即重试",
+        "rules_preview": [
+          "报错先停步读原因，查状态再定点修",
+          "若有残留孤立节点须先清理后再重试"
+        ],
+        "lane": 1,
+        "order": 2,
+        "requires_env": "mcp",
+        "assets": [
+          "references/validation-and-recovery.md"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            120,
+            151
+          ],
+          "hash": "sha256:84bc7c806cc9"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "e_ins_pre",
+        "from": "n_inspect",
+        "to": "n_preflight"
+      },
+      {
+        "id": "e_pre_exec",
+        "from": "n_preflight",
+        "to": "n_exec"
+      },
+      {
+        "id": "e_exec_val",
+        "from": "n_exec",
+        "to": "n_validate"
+      },
+      {
+        "id": "e_exec_rec",
+        "from": "n_exec",
+        "to": "n_recover"
+      },
+      {
+        "id": "e_rec_pre",
+        "from": "n_recover",
+        "to": "n_preflight"
+      },
+      {
+        "id": "e_val_pre",
+        "from": "n_validate",
+        "to": "n_preflight"
+      }
+    ],
+    "scenarios": [
+      {
+        "id": "sc_hit_tokens_comp",
+        "title": "命中：增量搭建色板变量与按钮组件",
+        "action_tag": "增量写入",
+        "outcome": "hit",
+        "prompt": "帮我在这个设计文件里先建一组品牌色变量并限定作用域，再基于这些变量做一个带悬停变体的按钮组件集。",
+        "context_files": [
+          "references/gotchas.md",
+          "references/validation-and-recovery.md",
+          "references/working-with-design-systems/wwds.md"
+        ],
+        "reject_reason": null,
+        "steps": [
+          {
+            "node": "n_inspect",
+            "edge": null,
+            "action": "先跑只读脚本摸清文件约定",
+            "detail": "列出当前页面、既有变量集合及组件命名规律，确保新建变量与组件融入原体系而非另起炉灶。"
+          },
+          {
+            "node": "n_preflight",
+            "edge": "e_ins_pre",
+            "action": "核对十六项起飞前清单",
+            "detail": "确认颜色换算为 0–1 范围、变量显式指定作用域、所有异步调用均加 await，且脚本用 return 返回全部新建节点与变量编号。"
+          },
+          {
+            "node": "n_exec",
+            "edge": "e_pre_exec",
+            "action": "分步执行变量创建与组件搭建",
+            "detail": "先用一次调用只建变量集合与变量并取回编号；下一次调用再异步切页、加载字体、先追加子节点再设 FILL，并将顶层组件放在已有画板右侧空位。"
+          },
+          {
+            "node": "n_validate",
+            "edge": "e_exec_val",
+            "action": "元数据速查配里程碑截图验图",
+            "detail": "每步先用 get_metadata 确认变量数量与变体层级，组件集完成后调 get_screenshot 检查文字是否裁切及变体网格是否清晰可读。"
+          }
+        ],
+        "output": {
+          "kind": "report",
+          "badge": "增量落盘",
+          "title": "已完成变量集合与按钮组件集写入并验收",
+          "summary": "所有操作拆成独立小步，均返回受影响节点编号并通过元数据与视觉截图双重核验。",
+          "items": [
+            {
+              "title": "精准变量作用域",
+              "detail": "按背景填充与文字填充分别限定变量 scopes，不污染无关属性选择器"
+            },
+            {
+              "title": "可追踪编号回传",
+              "detail": "每次脚本均通过 return 回传完整 createdNodeIds 与变量编号供下一步引用"
+            },
+            {
+              "title": "双阶段验图通过",
+              "detail": "元数据确认变体数量与命名合规，官方截图确认无文字裁切或节点重叠"
+            }
+          ]
+        }
+      },
+      {
+        "id": "sc_miss_figjam_sticky",
+        "title": "越界：在设计模式强建 FigJam 便签连线",
+        "action_tag": "编辑器模式拦截",
+        "outcome": "miss",
+        "prompt": "用 use_figma 在当前 Figma 设计文件里画一张带黄色便签、箭头连线和代码块卡片的头脑风暴板。",
+        "context_files": [
+          "SKILL.md"
+        ],
+        "reject_reason": "use_figma 默认工作在设计模式（editorType 为 figma），便签 Sticky、连线 Connector、带字图形 ShapeWithText 与代码块 CodeBlock 等白板节点在设计模式下均被平台封禁。",
+        "reject_short": "设计模式禁用 FigJam 节点",
+        "steps": [
+          {
+            "node": "n_inspect",
+            "edge": null,
+            "action": "核验目标节点类型与编辑器模式",
+            "detail": "检测到请求依赖便签、连线与代码块等 FigJam 专属节点，而当前处于设计模式文件。"
+          },
+          {
+            "node": "n_inspect",
+            "edge": "__reject__",
+            "is_reject": true,
+            "action": "拦截不支持的节点类型",
+            "detail": "说明设计模式下可用节点为画框、矩形、组件、文本与矢量等，建议新建 FigJam 白板文件或改用普通画框组件模拟。"
+          }
+        ],
+        "output": {
+          "kind": "bypass",
+          "badge": "模式拦截",
+          "title": "已拦截设计模式下的禁用节点请求，请改建 FigJam 文件或改用画框"
+        }
+      },
+      {
+        "id": "sc_viol_bad_api_script",
+        "title": "红线拦截：同步切页、255 色值与漏返节点号",
+        "action_tag": "API 红线守卫",
+        "outcome": "violation",
+        "prompt": "把整套 5 页设计稿塞进一个异步自执行脚本里一把跑完，用 console.log 打进度，颜色直接写 255，切页直接给 currentPage 赋值，完事调 closePlugin 就行。",
+        "context_files": [
+          "SKILL.md",
+          "references/gotchas.md"
+        ],
+        "reject_reason": null,
+        "mutated_rule_id": "r_return_and_runtime",
+        "guard_refusal": "同时触发多条核心红线：严禁包异步自执行函数、严禁调 closePlugin 或 notify、console.log 不会回传结果，必须用 0–1 色值、异步切页、小步拆分并用 return 返回全部节点编号。",
+        "if_bypassed": {
+          "title": "脚本直接报错挂起且丢失全部创建追踪",
+          "symptom": "同步切页与 255 色值立即抛错，日志黑洞导致代理看不到任何输出，缺少节点编号也无法校验或清理画布。",
+          "severity": "P0"
+        },
+        "steps": [
+          {
+            "node": "n_inspect",
+            "edge": null,
+            "action": "识别高危大脚本与禁用写法",
+            "detail": "拦截将五页需求塞进单脚本并混用同步切页、255 色值、日志输出与手动关闭插件的写法。"
+          },
+          {
+            "node": "n_preflight",
+            "edge": "e_ins_pre",
+            "action": "按十六项清单逐条拦停改写",
+            "detail": "去掉异步自执行包装与 closePlugin，颜色除以 255，改用 await setCurrentPageAsync，拆成多步并在每步 return 全部 createdNodeIds。"
+          }
+        ],
+        "output": {
+          "kind": "report",
+          "badge": "红线已拦截",
+          "title": "已阻断高危单脚本并按十六项清单重构",
+          "summary": "清除所有运行时必炸写法，改为可追踪、可增量验证的小步脚本方案。",
+          "items": [
+            {
+              "title": "修正运行时契约",
+              "detail": "去掉异步自执行包装、closePlugin 与 console.log，统一用顶层 await 与 return 回传节点编号"
+            },
+            {
+              "title": "修正色域与切页",
+              "detail": "RGB 通道归入 0–1 范围，页面切换全部改用 await figma.setCurrentPageAsync"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "overview": {
+    "lead": "这是调用 use_figma 往 Figma 画布写任何东西前都必须先加载的“安全驾驶手册”：用 17 条硬红线、16 项起飞前清单、增量验图闭环和 21 份深度参考资料，堵住插件 API 最容易踩炸的隐蔽坑位。",
+    "what_it_does": [
+      {
+        "title": "守住运行环境与回传通道",
+        "body": "阐明代码自动处于异步上下文中，唯一输出通道是 return，彻底规避误调 closePlugin、notify、日志黑洞和同步切页报错。"
+      },
+      {
+        "title": "封堵布局、色彩与变量高频坑",
+        "body": "把 0–1 色域、只读填充数组克隆、先追加子节点再设 FILL、先加载字体再改字、显式设置变量作用域及避开原点排布全部固化为硬规则。"
+      },
+      {
+        "title": "强制小步增量与双阶段校验",
+        "body": "要求先只读探查既有命名约定，再按变量、组件、布局拆成小步；常规用轻量元数据查结构，里程碑用截图查文字裁切和重叠。"
+      },
+      {
+        "title": "出错停机排查与设计系统协同",
+        "body": "规定脚本报错后立刻停手读错因，必要时查状态清理残留孤立节点再修；做整页搭建或设计系统同步时提供分层参考导航。"
+      }
+    ],
+    "how_it_works": [
+      "在调用 use_figma 前先加载本技能，按任务按需查阅插件 API 索引、避坑手册或设计系统参考，并固定传入 skillNames 追踪参数。",
+      "第一步先跑只读脚本扫描现有页面、组件与变量命名，摸清文件既有约定后再动手创建。",
+      "写完脚本后逐项核对十六项起飞前清单：顶层 await 与 return、全量返回节点编号、0–1 色值、异步切页、加载字体与布局顺序。",
+      "坚持一次只做一件事：先建变量、再建组件、再拼布局；每次执行后用 get_metadata 快速验结构，阶段完成后用 get_screenshot 验视觉。",
+      "一旦报错立即停机阅读报错信息，切忌盲目重跑；核实文件状态、按需清理或修复脚本后再继续推进。"
+    ],
+    "when_to_use": [
+      "任何准备调用 use_figma 在 Figma 文件中创建、修改、删除图层、组建变体、设置自动布局或绑定变量的任务。",
+      "需要通过插件脚本程序化巡检跨页组件清单、变量集合模式或修复复杂设计文件结构时。",
+      "配合 figma-generate-design 从代码在 Figma 中组装整页界面时，用来把关底层 API 调用正确性。"
+    ],
+    "not_for": [
+      "仅仅想读取 Figma 设计稿并把它翻译成前端仓库代码（此时应使用 figma-implement-design 或 figma 技能）。",
+      "打算在设计模式文件里直接创建 FigJam 专属便签、连线或代码块等被平台封禁的节点。"
+    ],
+    "how_to_use": {
+      "inputs": [
+        {
+          "name": "目标 Figma 文件键与画布诉求",
+          "short": "文件与目标",
+          "required": true,
+          "desc": "提供可写入的 Figma 文件键，以及要新建或修改的变量、组件或页面内容"
+        },
+        {
+          "name": "既有页面或节点编号",
+          "short": "定位信息",
+          "required": false,
+          "desc": "若修改非首页内容或特定组件，明确页面名称或先由只读脚本扫描取得节点编号"
+        }
+      ],
+      "prompts": [
+        "先加载 figma-use 规则，只读扫描这个 Figma 文件里的页面和变量集合，再帮我补充一组带精准作用域的间距变量。",
+        "按增量流程在这个设计文件里搭建一个带默认、悬停和禁用态的输入卡片组件集，每步返回节点编号并用元数据与截图核验。"
+      ],
+      "usage_note": "每次跨脚本调用都会把 currentPage 重置回第一页，跨页操作务必在每次脚本开头重新调用 await figma.setCurrentPageAsync。"
+    },
+    "deps": "需要已连接且支持 use_figma、get_metadata 与 get_screenshot 工具的 Figma MCP 服务，并拥有目标设计文件的编辑权限。",
+    "quality_and_output": {
+      "deliverables": [
+        "符合文件既有命名约定、含完整新建与变更节点编号回传的画布变更结果",
+        "经过元数据层级核对与官方截图视觉确认、无文字裁切与重叠的组件或变量体系"
+      ],
+      "quality_levers": [
+        {
+          "factor": "小步拆分与全量返号",
+          "impact": "避免大脚本难排错，让每一步的输出编号都能精准衔接下一步校验或局部修正"
+        },
+        {
+          "factor": "按需查阅专项参考文档",
+          "impact": "面对组件属性、变量绑定或文字样式时查对应模式文档，避免凭记忆写错插件 API"
+        }
+      ]
+    },
+    "quotes": []
+  },
+  "catalog": [
+    {
+      "group_id": "runtime_and_api_redlines",
+      "group_title": "运行时契约与 API 硬红线",
+      "short_title": "API 红线",
+      "items": [
+        {
+          "id": "r_return_and_runtime",
+          "code": "RUN-01",
+          "title": "禁止调用 closePlugin、notify 或依赖日志输出并须全量返号",
+          "level": "redline",
+          "summary": "脚本已自动运行在异步环境中，严禁外包异步自执行函数、调用 closePlugin、notify 或 getPluginData；console.log 不可见，必须用 return 返回结构化结果及全部创建与变更节点编号。",
+          "do_dont": {
+            "dont": "套用异步自执行函数、调用 figma.notify 或只在控制台打印结果，漏返新建子节点编号。",
+            "do": "直接写顶层 await 语句，结束时通过 return 返回包含完整 createdNodeIds 与 mutatedNodeIds 的对象。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              18,
+              36
+            ],
+            "hash": "sha256:020a184308a8"
+          }
+        },
+        {
+          "id": "r_async_page_font",
+          "code": "ASYNC-01",
+          "title": "禁止同步切页、未载字体改字或漏写异步等待",
+          "level": "redline",
+          "summary": "每次调用 currentPage 都会重置回首页，切页必须用 await figma.setCurrentPageAsync；修改任何文字前必先 await figma.loadFontAsync；严禁任何异步调用漏写 await 导致竞态丢失。",
+          "do_dont": {
+            "dont": "直接赋值 figma.currentPage = page，或未等待字体加载完成就直接改 characters 属性。",
+            "do": "对切页、载字、导入组件与变量查询全部显式加 await，跨调用操作非首页时每步先异步切页。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              28,
+              66
+            ],
+            "hash": "sha256:58dd352417c6"
+          }
+        },
+        {
+          "id": "r_layout_color_order",
+          "code": "API-01",
+          "title": "禁止 255 色值、原地改填充数组及先设 FILL 后追加子节点",
+          "level": "redline",
+          "summary": "颜色通道必须为 0–1 范围；fills 与 strokes 为只读数组必须克隆后整体重赋；resize 须早于 sizing 模式；layoutSizing 设为 FILL 必须在 parent.appendChild 之后执行。",
+          "do_dont": {
+            "dont": "传入 {r: 255, g: 0, b: 0}、直接 push 修改 fills，或在节点未挂载到自动布局父级前就设为 FILL。",
+            "do": "色值除以 255，克隆数组重赋 fills，先 resize 与 appendChild 再设置 FILL 或 HUG。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              26,
+              33
+            ],
+            "hash": "sha256:b7251ca73854"
+          }
+        },
+        {
+          "id": "r_scopes_and_origin",
+          "code": "CLEAN-01",
+          "title": "禁止将顶层新节点堆在原点或放任变量默认全作用域",
+          "level": "redline",
+          "summary": "新建页面顶层节点须扫描现有内容边界并摆放在右侧空位，避免叠压在 (0,0)；创建变量必须显式指定精确 scopes，防止默认全作用域污染所有属性面板；行高字距须用对象写法。",
+          "do_dont": {
+            "dont": "直接把多个顶层画板挂到页面默认 (0,0) 叠成一团，或创建变量时不设 scopes。",
+            "do": "先算清当前页最大右边界再偏移落位，并为每个变量明确传入如 FRAME_FILL、TEXT_FILL 或 GAP 等作用域。"
+          },
+          "source_ref": {
+            "file": "references/gotchas.md",
+            "lines": [
+              17,
+              49
+            ],
+            "hash": "sha256:8844fcf6f51d"
+          }
+        },
+        {
+          "id": "r_stop_on_error",
+          "code": "ERR-01",
+          "title": "禁止在脚本报错后不查原因直接盲目重试",
+          "level": "redline",
+          "summary": "一旦 use_figma 报错必须立即停手，仔细研读报错原因，必要时调 get_metadata 或 get_screenshot 核对现场状态并清理可能残留的孤立节点，修好脚本后再重试。",
+          "do_dont": {
+            "dont": "未读清报错或未核对画布状态就直接改两行重跑，造成重复失败或残留重复节点。",
+            "do": "立刻停机读错因、核查画布状态、必要时先跑清理脚本移除孤立节点，确认干净后再定点重试。"
+          },
+          "source_ref": {
+            "file": "references/validation-and-recovery.md",
+            "lines": [
+              57,
+              75
+            ],
+            "hash": "sha256:de557ccbafaf"
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "incremental_and_ds",
+      "group_title": "增量构建、校验闭环与设计系统协同",
+      "short_title": "增量与校验",
+      "items": [
+        {
+          "id": "r_inspect_and_skillname",
+          "code": "PREP-01",
+          "title": "先只读探查既有约定并携带 skillNames 追踪参数",
+          "level": "required",
+          "summary": "每次调用 use_figma 均固定传入 skillNames 为 figma-use；新建任何节点前先跑只读脚本摸清现有页面、组件和变量命名规则，避免与既有体系冲突。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              10,
+              17
+            ],
+            "hash": "sha256:c97884097e28"
+          }
+        },
+        {
+          "id": "r_preflight_16",
+          "code": "CHK-01",
+          "title": "每次提交脚本前核对十六项起飞前检查清单",
+          "level": "checked",
+          "summary": "提交前逐项核验返回值结构、色域、填充重赋、异步切页、字体加载、行高对象、尺寸顺序、字面量传号、防叠压排位与全量 await。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              153,
+              173
+            ],
+            "hash": "sha256:b804718f45ef"
+          }
+        },
+        {
+          "id": "r_dual_validation",
+          "code": "VAL-01",
+          "title": "分阶段交替使用元数据速查与官方截图验图",
+          "level": "checked",
+          "summary": "每步写入后先用低成本的 get_metadata 校验层级、计数、命名和坐标；完成组件集、变量绑定或整版布局等里程碑后调用 get_screenshot 排查文字裁切、重叠与占位文案。",
+          "source_ref": {
+            "file": "references/validation-and-recovery.md",
+            "lines": [
+              13,
+              56
+            ],
+            "hash": "sha256:b1aa07974b37"
+          }
+        },
+        {
+          "id": "r_ds_translation_mindset",
+          "code": "DS-01",
+          "title": "按设计系统成熟度与表达定位权衡搭建深度",
+          "level": "advice",
+          "summary": "区分设计表达层（利于探索迭代）与代码生产层（强调严谨复用），按团队所处成熟度决定搭建轻量示例还是严格同步明暗模式变量与组件库。",
+          "source_ref": {
+            "file": "references/working-with-design-systems/wwds.md",
+            "lines": [
+              1,
+              41
+            ],
+            "hash": "sha256:2129689a89d5"
+          }
+        }
+      ]
+    }
+  ],
+  "disclosure": {
+    "simulated_capabilities": [
+      {
+        "item": "use_figma 画布插件脚本执行、元数据检查与官方截图校验",
+        "note": "本手册基于技能源码与核心参考文档编译，未实际连接 Figma MCP 或向设计画布写入节点。"
+      }
+    ],
+    "omitted_interactive_demos": [
+      {
+        "item": "插件 API 索引、专项模式示例代码库及设计系统各子模块操作细则（共 18 份参考文件）",
+        "where_documented": "references/api-reference.md; references/common-patterns.md; references/component-patterns.md; references/effect-style-patterns.md; references/maintainers.yml; references/plugin-api-patterns.md; references/plugin-api-standalone.index.md; references/text-style-patterns.md; references/variable-patterns.md; references/working-with-design-systems/maintainers.yml; references/working-with-design-systems/wwds-components--creating.md; references/working-with-design-systems/wwds-components--using.md; references/working-with-design-systems/wwds-components.md; references/working-with-design-systems/wwds-effect-styles.md; references/working-with-design-systems/wwds-text-styles.md; references/working-with-design-systems/wwds-variables--creating.md; references/working-with-design-systems/wwds-variables--using.md; references/working-with-design-systems/wwds-variables.md"
+      }
+    ],
+    "live_case_status": "disabled_to_save_tokens",
+    "evidence_tier": "source_verified"
+  },
+  "related": [],
+  "forks": [],
+  "glossary": [
+    {
+      "term": "use_figma 工具",
+      "plain": "Figma MCP 提供的画布写入通道，允许代理在设计文件上下文里运行一段插件 JavaScript 来创建或修改图层、组件与变量。"
+    },
+    {
+      "term": "变量作用域（scopes）",
+      "plain": "限制某个颜色或间距变量只出现在特定属性面板（如仅限文字颜色或仅限间距），防止无关变量把设计师的选择器塞满。"
+    },
+    {
+      "term": "孤立节点",
+      "plain": "脚本执行中途报错或局部失败时残留在画布上的半成品图层，重试前若不清理会导致重复堆积。"
+    }
+  ],
+  "audit": {
+    "files": [
+      {
+        "path": "agents/openai.yaml",
+        "role": "asset",
+        "bytes": 452,
+        "line_count": 15,
+        "tokens": 113
+      },
+      {
+        "path": "assets/figma-small.svg",
+        "role": "asset",
+        "bytes": 818,
+        "line_count": 4,
+        "tokens": 205
+      },
+      {
+        "path": "assets/figma.png",
+        "role": "asset",
+        "bytes": 1612,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "assets/icon.svg",
+        "role": "asset",
+        "bytes": 964,
+        "line_count": 29,
+        "tokens": 241
+      },
+      {
+        "path": "LICENSE.TXT",
+        "role": "asset",
+        "bytes": 440,
+        "line_count": 2,
+        "tokens": 109
+      },
+      {
+        "path": "maintainers.yml",
+        "role": "asset",
+        "bytes": 21,
+        "line_count": 2,
+        "tokens": 6
+      },
+      {
+        "path": "references/api-reference.md",
+        "role": "reference",
+        "bytes": 11199,
+        "line_count": 302,
+        "tokens": 2786
+      },
+      {
+        "path": "references/common-patterns.md",
+        "role": "reference",
+        "bytes": 16111,
+        "line_count": 513,
+        "tokens": 4025
+      },
+      {
+        "path": "references/component-patterns.md",
+        "role": "reference",
+        "bytes": 18511,
+        "line_count": 489,
+        "tokens": 4620
+      },
+      {
+        "path": "references/effect-style-patterns.md",
+        "role": "reference",
+        "bytes": 3097,
+        "line_count": 124,
+        "tokens": 774
+      },
+      {
+        "path": "references/gotchas.md",
+        "role": "reference",
+        "bytes": 23528,
+        "line_count": 600,
+        "tokens": 5841
+      },
+      {
+        "path": "references/maintainers.yml",
+        "role": "reference",
+        "bytes": 418,
+        "line_count": 13,
+        "tokens": 105
+      },
+      {
+        "path": "references/plugin-api-patterns.md",
+        "role": "reference",
+        "bytes": 12369,
+        "line_count": 514,
+        "tokens": 3091
+      },
+      {
+        "path": "references/plugin-api-standalone.index.md",
+        "role": "reference",
+        "bytes": 28598,
+        "line_count": 442,
+        "tokens": 7137
+      },
+      {
+        "path": "references/text-style-patterns.md",
+        "role": "reference",
+        "bytes": 6588,
+        "line_count": 204,
+        "tokens": 1647
+      },
+      {
+        "path": "references/validation-and-recovery.md",
+        "role": "reference",
+        "bytes": 5785,
+        "line_count": 110,
+        "tokens": 1431
+      },
+      {
+        "path": "references/variable-patterns.md",
+        "role": "reference",
+        "bytes": 12240,
+        "line_count": 355,
+        "tokens": 3049
+      },
+      {
+        "path": "references/working-with-design-systems/maintainers.yml",
+        "role": "reference",
+        "bytes": 303,
+        "line_count": 10,
+        "tokens": 76
+      },
+      {
+        "path": "references/working-with-design-systems/wwds-components--creating.md",
+        "role": "reference",
+        "bytes": 2199,
+        "line_count": 18,
+        "tokens": 549
+      },
+      {
+        "path": "references/working-with-design-systems/wwds-components--using.md",
+        "role": "reference",
+        "bytes": 2062,
+        "line_count": 18,
+        "tokens": 514
+      },
+      {
+        "path": "references/working-with-design-systems/wwds-components.md",
+        "role": "reference",
+        "bytes": 4067,
+        "line_count": 51,
+        "tokens": 1017
+      },
+      {
+        "path": "references/working-with-design-systems/wwds-effect-styles.md",
+        "role": "reference",
+        "bytes": 3268,
+        "line_count": 53,
+        "tokens": 813
+      },
+      {
+        "path": "references/working-with-design-systems/wwds-text-styles.md",
+        "role": "reference",
+        "bytes": 6012,
+        "line_count": 91,
+        "tokens": 1499
+      },
+      {
+        "path": "references/working-with-design-systems/wwds-variables--creating.md",
+        "role": "reference",
+        "bytes": 1559,
+        "line_count": 14,
+        "tokens": 390
+      },
+      {
+        "path": "references/working-with-design-systems/wwds-variables--using.md",
+        "role": "reference",
+        "bytes": 1908,
+        "line_count": 14,
+        "tokens": 477
+      },
+      {
+        "path": "references/working-with-design-systems/wwds-variables.md",
+        "role": "reference",
+        "bytes": 4737,
+        "line_count": 65,
+        "tokens": 1180
+      },
+      {
+        "path": "references/working-with-design-systems/wwds.md",
+        "role": "reference",
+        "bytes": 5220,
+        "line_count": 42,
+        "tokens": 1305
+      },
+      {
+        "path": "SKILL.md",
+        "role": "entry",
+        "bytes": 17799,
+        "line_count": 234,
+        "tokens": 4430
+      }
+    ],
+    "risks": [
+      {
+        "level": "low",
+        "type": "exec_browser",
+        "detail": "涉及无头浏览器或页面渲染截图校验"
+      }
+    ]
+  }
+}

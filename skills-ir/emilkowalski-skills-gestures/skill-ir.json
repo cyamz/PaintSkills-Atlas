@@ -1,0 +1,646 @@
+{
+  "schema_version": "1.1",
+  "theme_default": "paper",
+  "meta": {
+    "id": "gestures",
+    "tagline": "物理手势交互手册：跟手期 1:1 零延迟，释放期速度弹簧无缝接管",
+    "archetype": "workflow_sop",
+    "secondary_archetypes": [
+      "reference_kb"
+    ],
+    "category": "motion",
+    "summary": "指导网页端拖拽、滑动关闭、抽屉、长按确认等直接操控手势的工程实现。先决定复用成熟抽屉库还是自建，再严格拆分 1:1 跟踪与物理释放两阶段，确保可中途抓回、联动同源、触控热区达标并经真机核验。",
+    "tags": [
+      "手势交互",
+      "拖拽抽屉",
+      "速度弹簧",
+      "可中断性",
+      "触控清单"
+    ],
+    "design_id": "emilkowalski-skills-gestures",
+    "name": "gestures",
+    "slug": "emilkowalski/skills@gestures",
+    "domain": "design",
+    "tier": "recommended",
+    "installs": 66400,
+    "installs_text": "66K",
+    "gh": "https://github.com/emilkowalski/skills",
+    "repo_url": "https://github.com/emilkowalski/skills",
+    "url": "https://skills.sh/emilkowalski/skills/gestures",
+    "install": "npx skills add emilkowalski/skills@gestures -a pi --copy -y",
+    "upstream_commit": "82d613b20ae1ef6e8c1951232d8f8edabf784f95",
+    "upstream_path": "skills/gestures",
+    "token_budget": {
+      "entry": 2372,
+      "full": 2372
+    },
+    "permissions": [
+      "read_fs"
+    ],
+    "source_fingerprint": "sha256:7fc38441b4ee"
+  },
+  "verdict": {
+    "rigor": {
+      "tier": "structured_rules",
+      "label": "双阶段模型与触控核查单",
+      "evidence": "建立选库优先原则、跟踪/释放两阶段硬规则、同源联动模式、iOS 抽屉曲线及五项触控清单"
+    },
+    "token_cost": {
+      "tier": "light",
+      "label": "轻量阅读量",
+      "note": "单入口手势规范浓缩全部核心原则与代码片段，总计约 2372 tokens"
+    },
+    "setup": {
+      "tier": "zero_dep",
+      "label": "零依赖即开即用",
+      "requires": []
+    },
+    "highlight": "把所有手势手感问题归结为“按住 1:1 零缓动、松手速度弹簧接管”的清晰二元拆分。",
+    "caveat": "手感与 120Hz 细腻度无法靠桌面触控板模拟，必须用真实手机局域网直连实测与逐帧排查。",
+    "read_only": false
+  },
+  "env_toggles": [],
+  "flow": {
+    "topology": "pipeline",
+    "mascot": "cat",
+    "nodes": [
+      {
+        "id": "lib_or_build",
+        "stage": "input",
+        "kind": "gate",
+        "label": "选库与自建决策",
+        "sublabel": "底抽屉默认用成熟库，仅定制手势才手搓",
+        "rules_preview": [
+          "抽屉优先用 Base UI Drawer 或沿用 Vaul",
+          "仅无现成方案的定制滑卡拖拽才自行构建"
+        ],
+        "lane": 0,
+        "order": 0,
+        "requires_env": null,
+        "assets": [
+          "SKILL.md"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            10,
+            13
+          ],
+          "hash": "sha256:fddb1a2243dd"
+        }
+      },
+      {
+        "id": "track_phase",
+        "stage": "process",
+        "kind": "llm",
+        "label": "跟踪期 1:1 跟手",
+        "sublabel": "按住时无缓动无弹簧，直接写 transform",
+        "rules_preview": [
+          "用 useMotionValue 直写，禁每帧状态更新",
+          "超界给约 0.2 橡皮筋阻力，禁止父级变量"
+        ],
+        "lane": 0,
+        "order": 1,
+        "requires_env": null,
+        "assets": [
+          "SKILL.md"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            14,
+            33
+          ],
+          "hash": "sha256:dd5ac7b007af"
+        }
+      },
+      {
+        "id": "release_phase",
+        "stage": "process",
+        "kind": "llm",
+        "label": "释放期物理接管",
+        "sublabel": "注入松手速度的弹簧或 iOS 抽屉曲线收尾",
+        "rules_preview": [
+          "距离或速度任一达标即关闭，回弹须干脆",
+          "弹跳仅用于拖拽释放，按钮关闭零弹跳"
+        ],
+        "lane": 0,
+        "order": 2,
+        "requires_env": null,
+        "assets": [
+          "SKILL.md"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            34,
+            89
+          ],
+          "hash": "sha256:62f31031f972"
+        }
+      },
+      {
+        "id": "linked_interrupt",
+        "stage": "process",
+        "kind": "gate",
+        "label": "联动与可中断闸",
+        "sublabel": "遮罩同源派生，严禁关键帧与对称长按",
+        "rules_preview": [
+          "背景与遮罩用 useTransform 同源实时映射",
+          "严禁手势元素用 @keyframes，长按须非对称"
+        ],
+        "lane": 0,
+        "order": 3,
+        "requires_env": null,
+        "assets": [
+          "SKILL.md"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            41,
+            97
+          ],
+          "hash": "sha256:287ca002d681"
+        }
+      },
+      {
+        "id": "touch_verify",
+        "stage": "output",
+        "kind": "llm",
+        "label": "触控清单与真机测",
+        "sublabel": "补齐热区、轴向锁定、降级与手机直连验证",
+        "rules_preview": [
+          "热区 ≥44×44px，设 touch-action 防抢滚",
+          "保留 1:1 跟踪，减弱动态仅去惯性甩动弹跳"
+        ],
+        "lane": 0,
+        "order": 4,
+        "requires_env": null,
+        "assets": [
+          "SKILL.md"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            98,
+            114
+          ],
+          "hash": "sha256:5fcf240bd1eb"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "e1",
+        "from": "lib_or_build",
+        "to": "track_phase"
+      },
+      {
+        "id": "e2",
+        "from": "track_phase",
+        "to": "release_phase"
+      },
+      {
+        "id": "e3",
+        "from": "release_phase",
+        "to": "linked_interrupt"
+      },
+      {
+        "id": "e4",
+        "from": "linked_interrupt",
+        "to": "touch_verify"
+      }
+    ],
+    "scenarios": [
+      {
+        "id": "hit_custom_swipe_card",
+        "title": "构建可中途抓回的定制下滑关闭卡片",
+        "action_tag": "命中定制手势",
+        "outcome": "hit",
+        "prompt": "帮我用 Motion 写一个定制的下滑关闭详情卡片：拖的时候严格跟手、上拉有阻尼、轻甩就能关、遮罩透明度同步联动，并且关到一半还能抓回来。",
+        "context_files": [
+          "src/components/SwipeCard.tsx"
+        ],
+        "steps": [
+          {
+            "node": "lib_or_build",
+            "edge": null,
+            "action": "确认属于定制手势需要自建",
+            "detail": "非标准全屏底抽屉，属于定制下滑卡片，进入自建手势两阶段实现流程。"
+          },
+          {
+            "node": "track_phase",
+            "edge": "e1",
+            "action": "搭建零延迟 1:1 跟踪层",
+            "detail": "使用 useMotionValue 绑定纵向位移并关掉默认拖曳惯性，上边界设 dragElastic 为 0.2 实现橡皮筋阻力。"
+          },
+          {
+            "node": "release_phase",
+            "edge": "e2",
+            "action": "配置速度或距离双触发与速度弹簧",
+            "detail": "在拖拽结束时同时判断位移偏移与松手速度任一越阈即关闭，否则用带松手初速、bounce 为 0.2 的弹簧利落回弹。"
+          },
+          {
+            "node": "linked_interrupt",
+            "edge": "e3",
+            "action": "绑定同源遮罩与可中断保障",
+            "detail": "用 useTransform 从同一纵向位移实时映射遮罩透明度，全程无 @keyframes 确保关闭中途可无缝抓回反拉。"
+          },
+          {
+            "node": "touch_verify",
+            "edge": "e4",
+            "action": "补全触控清单与降级策略",
+            "detail": "设置 touch-action: pan-x 防止纵向抢滚、热区不少于 44×44px、减弱动态保留跟手仅撤弹跳，并提示连真机实测。"
+          }
+        ],
+        "output": {
+          "kind": "report",
+          "badge": "构建完成 · 跟手可中断",
+          "title": "定制下滑关闭卡片物理手势实现",
+          "summary": "严格分离 1:1 跟踪与速度弹簧释放，同源遮罩零漂移，支持任意时刻中途抓回。",
+          "items": [
+            {
+              "title": "核心物理与联动参数",
+              "detail": "跟踪期直绑 useMotionValue 与 dragElastic: 0.2；释放期按 offset 或 velocity 双阈值判关，未达标以初速弹簧快速回位。"
+            },
+            {
+              "title": "触控与真机验收单",
+              "detail": "已配 touch-action: pan-x、44×44px 隐形热区与 hover 指针门控；请用真机连开发服实测 120Hz 轻甩与中途折返。"
+            }
+          ]
+        }
+      },
+      {
+        "id": "miss_non_gesture_hero",
+        "title": "请求制作非手势驱动的静态入场动效",
+        "action_tag": "边界分流",
+        "outcome": "miss",
+        "prompt": "帮我给官网首页的标题、副标题和三个特性卡片做一套页面加载时的自动错峰淡入动画。",
+        "context_files": [
+          "src/components/HeroSection.tsx"
+        ],
+        "reject_reason": "本技能仅处理拖拽、滑动、轻甩、长按和抽屉等用户直接操控的手势交互，不覆盖自动播放的页面加载错峰入场。",
+        "reject_short": "仅做直接手势，非自动入场",
+        "steps": [
+          {
+            "node": "lib_or_build",
+            "edge": null,
+            "action": "识别交互是否由手势驱动",
+            "detail": "目标为页面加载时自动播放的多元素错峰入场，完全不涉及拖拽、滑动、长按或指针跟踪。"
+          },
+          {
+            "node": "lib_or_build",
+            "edge": "__reject__",
+            "is_reject": true,
+            "action": "婉拒并指引编排技能",
+            "detail": "说明首屏多元素自动错峰入场属于多元素动效编排职责，建议转用专门的编排技能。"
+          }
+        ],
+        "output": {
+          "kind": "bypass",
+          "badge": "已分流 · 非手势交互",
+          "title": "自动播放入场动效不在此范围"
+        }
+      },
+      {
+        "id": "violation_keyframe_and_transition_during_drag",
+        "title": "拖拽期保留 CSS 过渡且用关键帧做关闭动画",
+        "action_tag": "双红线拦截",
+        "outcome": "violation",
+        "prompt": "我打算手搓一个底部抽屉：拖的时候用父级 CSS 变量改位置并且保留 200ms transition 显得顺滑，松手只判断拉过一半才关，关闭动画用 CSS @keyframes 滑出去。",
+        "context_files": [
+          "src/components/CustomDrawer.tsx",
+          "src/components/CustomDrawer.css"
+        ],
+        "mutated_rule_id": "rule-two-phase-track-release",
+        "guard_refusal": "同时触犯五条手势红线：标准底部抽屉应优先复用 Base UI Drawer；拖拽跟踪期保留 transition 会像在糖浆里拖动失去 1:1 跟手；父级 CSS 变量会引发子树重算卡顿；只判距离会无视轻甩；使用 @keyframes 会彻底丧失中途抓回的可中断性。",
+        "if_bypassed": {
+          "title": "抽屉拖不动、甩不掉且关到一半抓不回",
+          "symptom": "手指移动时抽屉明显滞后拖影、长列表卡顿、快速轻甩毫无反应，且关闭过程中再碰会瞬间跳回起点。",
+          "severity": "P0"
+        },
+        "steps": [
+          {
+            "node": "lib_or_build",
+            "edge": null,
+            "action": "优先建议复用成熟抽屉库",
+            "detail": "指出底部抽屉涉及焦点捕获、Esc 关闭、遮罩联动与多档停靠，默认应直接采用 Base UI Drawer 而非手搓。"
+          },
+          {
+            "node": "track_phase",
+            "edge": "e1",
+            "action": "拦截拖拽期过渡与父级变量",
+            "detail": "强制在拖拽态关闭过渡（如 data-swiping 时设 transition: none），直接写元素 transform 取代父级变量。"
+          },
+          {
+            "node": "release_phase",
+            "edge": "e2",
+            "action": "纠偏单距判关与补全 iOS 曲线",
+            "detail": "改用距离或速度任一达标即关闭；纯 CSS 抽屉配 500ms iOS 曲线（小悬浮抽屉覆写为 200ms）。"
+          },
+          {
+            "node": "linked_interrupt",
+            "edge": "e3",
+            "action": "彻底禁用 @keyframes",
+            "detail": "把关闭动画改为可中断的 CSS transition 或速度弹簧，确保用户可在关闭半途直接抓住拉回。"
+          },
+          {
+            "node": "touch_verify",
+            "edge": "e4",
+            "action": "补全内部防误拖属性与真机验证",
+            "detail": "提醒为抽屉内按钮或横向滚动条标注防拖拽忽略属性，并连真机核验跟手与轻甩。"
+          }
+        ],
+        "output": {
+          "kind": "report",
+          "badge": "红线拦截 · 方案已纠偏",
+          "title": "驳回手搓关键帧抽屉并给出合规架构",
+          "summary": "清除拖影过渡、父级变量卡顿与不可中断关键帧，改为成熟抽屉库加正确两阶段配置。",
+          "items": [
+            {
+              "title": "架构与跟踪期纠偏",
+              "detail": "标准抽屉优先接入 Base UI Drawer，拖动期间务必设为 transition: none，直接驱动当前元素 transform。"
+            },
+            {
+              "title": "释放期与可中断保障",
+              "detail": "废弃 @keyframes，采用过渡或速度弹簧承接松手速度，并支持轻甩速度触发关闭与半途抓回。"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "overview": {
+    "lead": "手势就是直接操控：手指按在屏幕上时元素就是手指本身（1:1 零延迟），手指抬起的刹那由物理速度弹簧无缝接管。",
+    "what_it_does": [
+      {
+        "title": "先决断选库再决定自建",
+        "body": "标准底部抽屉牵涉焦点陷阱、Esc 关闭、遮罩联动与停靠点等数周边界细节，默认复用 Base UI Drawer 或沿用项目已有 Vaul，只为定制交互手搓。"
+      },
+      {
+        "title": "严守跟踪期与释放期二元拆分",
+        "body": "按住时严禁缓动、弹簧、React 每帧状态更新与父级 CSS 变量，仅留边界橡皮筋阻力；松手时注入真实速度，凭距离或速度任一达标触发关闭。"
+      },
+      {
+        "title": "同源联动、绝对可中断与非对称长按",
+        "body": "遮罩透明度与背景缩放必须从同一拖拽值实时映射防止中断漂移；彻底封杀 @keyframes 确保中途可抓回；长按删除采用线性诚实填充与极速回弹。"
+      },
+      {
+        "title": "纯 CSS iOS 抽屉配方与触控核查单",
+        "body": "提供 500ms 贴边抽屉与 200ms 悬浮抽屉的精准曲线、内部按钮防误拖标注、44×44px 隐形热区、轴向 touch-action、减弱动态规则与真机测试要求。"
+      }
+    ],
+    "how_it_works": [
+      "第一步先评估是否已有成熟抽屉组件覆盖，标准底抽屉直接复用 Base UI Drawer 或既有 Vaul，避免重复踩坑。",
+      "进入跟踪期：用 useMotionValue 或直写 transform 达成 1:1 实时跟手，拖拽态关闭 CSS 过渡，在越界处加入约 0.2 橡皮筋阻尼。",
+      "进入释放期：定制拖拽交由带松手速度的弹簧，距离或速度任一达标即关闭，未达标则迅速回位；弹跳仅在拖拽受力释放时使用，按钮关闭零弹跳。",
+      "打通联动与可中断：所有伴随视觉变化均由同一拖拽值派生，彻底排除 @keyframes；关闭方向始终与入场轴向相反保持空间直觉。",
+      "过完触控清单：补齐 44×44px 热区、轴向 touch-action、精细指针悬停门控与减弱动态降级，最后用真实手机局域网访问开发服实测。"
+    ],
+    "when_to_use": [
+      "构建或修复网页端拖拽卡片、滑动关闭提示条、底部抽屉、拖拽排序、下拉刷新或长按确认交互。",
+      "手势出现不跟手、松手跳变、列表长了就卡顿、轻甩没反应或关到一半抓不回来的手感故障。"
+    ],
+    "not_for": [
+      "页面加载自动播放的错峰入场、静态图标微动效等非直接手势交互。",
+      "React Native 与 Expo 原生移动端手势开发（应改用移动端专用技能）。"
+    ],
+    "how_to_use": {
+      "inputs": [
+        {
+          "name": "待构建或待修复的手势组件与交互场景",
+          "short": "手势需求",
+          "required": true,
+          "desc": "说明是底部抽屉、滑卡关闭还是长按确认，以及当前遇到的拖影、跳变或无法抓回问题。"
+        },
+        {
+          "name": "项目已有组件库与动画库",
+          "short": "现有技术栈",
+          "required": false,
+          "desc": "例如是否已接入 Base UI、Vaul 或 Motion，便于沿用既有方案而非引入重复依赖。"
+        }
+      ],
+      "prompts": [
+        "帮我做一个跟手下滑关闭的详情浮层，要求轻甩能关、上拉有阻尼、遮罩同步渐变而且关到一半能拉回来。",
+        "我们这个底部抽屉拖起来像粘着胶水，松手还会跳一下，帮我按跟踪与释放两阶段彻底排查重构。"
+      ],
+      "usage_note": "桌面触控板无法真实模拟触屏物理感，60Hz 显示器也会掩盖 120Hz 手机上可见的透明度抖动；任何手势上线前务必手机连局域网开发服实测，拿不准手感就录屏逐帧拖动排查。"
+    },
+    "deps": "无外部脚本依赖；实际实现按需依赖项目中的 Base UI Drawer、Vaul 或 Motion 库。",
+    "quality_and_output": {
+      "deliverables": [
+        "选库或自建的清晰架构拍板（含内部子控件防误拖属性标注）",
+        "严格区分 1:1 跟踪与速度弹簧/iOS 曲线释放的可中断代码实现",
+        "完整的触控核查清单落实（热区、touch-action、减弱动态与真机测试要点）"
+      ],
+      "quality_levers": [
+        {
+          "factor": "区分贴边大抽屉与悬浮小抽屉",
+          "impact": "全宽贴边抽屉适用 500ms 陡起步 iOS 曲线，而悬浮小抽屉须覆写至约 200ms 才不显迟缓。"
+        },
+        {
+          "factor": "标出内部可交互或横向滚动子件",
+          "impact": "提前设置单轴或全局防拖拽忽略属性，能避免点击抽屉内按钮或横滑标签条时误触发抽屉关闭。"
+        }
+      ]
+    },
+    "quotes": []
+  },
+  "catalog": [
+    {
+      "group_id": "gesture-redlines",
+      "group_title": "手势两阶段与可中断硬红线",
+      "short_title": "手势红线",
+      "items": [
+        {
+          "id": "rule-two-phase-track-release",
+          "code": "GST-01",
+          "title": "拖拽跟踪期严禁加缓动、每帧状态更新或父级变量",
+          "level": "redline",
+          "summary": "手指按住期间元素必须 1:1 映射指针，严禁在跟踪期挂 transition 或弹簧，严禁指针移动每帧改 React 状态或用父级 CSS 变量驱动位移。",
+          "do_dont": {
+            "dont": "拖拽时保留 CSS transition 造成糖浆拖尾，或每帧改父容器自定义变量引发长列表卡顿。",
+            "do": "用 useMotionValue 直写元素 transform，纯 CSS 抽屉在 data-swiping 时显式设为 transition: none。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              14,
+              86
+            ],
+            "hash": "sha256:2a19be736eee"
+          }
+        },
+        {
+          "id": "rule-no-keyframes-on-gestures",
+          "code": "GST-02",
+          "title": "手势可达元素严禁使用 @keyframes",
+          "level": "redline",
+          "summary": "用户必须能在动画中途随时抓住并反拉元素；CSS 关键帧会强制从零重启无法接管，手势相关元素只能用 CSS transition 或速度弹簧。",
+          "do_dont": {
+            "dont": "用 @keyframes 编写抽屉或提示条的滑动进退场，导致半途拦截时瞬间跳变。",
+            "do": "改用可实时重定位的弹簧（保留当前速度）或可中断的 CSS transition。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              41,
+              44
+            ],
+            "hash": "sha256:4a491faf07fb"
+          }
+        },
+        {
+          "id": "rule-asymmetric-hold-gesture",
+          "code": "GST-03",
+          "title": "长按确认严禁使用非线性或对称节奏",
+          "level": "redline",
+          "summary": "长按删除等进度反馈在按住阶段必须用 linear 诚实呈现时间流逝，松手取消时须用 ease-out 瞬速回弹，对称时长属于交互缺陷。",
+          "do_dont": {
+            "dont": "给长按删除进度条用 ease-in-out 欺骗剩余时间，或松手取消时同样慢吞吞退回。",
+            "do": "按住阶段用 linear 如实填充进度，提前松手立刻以短时长 ease-out 迅速弹回。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              94,
+              97
+            ],
+            "hash": "sha256:54943710de3a"
+          }
+        },
+        {
+          "id": "rule-no-bounce-on-button-close",
+          "code": "GST-04",
+          "title": "非拖拽触发关闭严禁加弹簧弹跳",
+          "level": "redline",
+          "summary": "轻微弹跳（0.1–0.3）只属于拖拽施力释放后的物理余韵；点击按钮关闭同一抽屉或卡片没有外力注入，必须零弹跳。",
+          "do_dont": {
+            "dont": "给点关闭按钮触发的抽屉收起也套上带回弹的弹簧参数。",
+            "do": "仅拖拽释放采用 0.1–0.3 适度弹跳（小元素略大），按钮触发收起保持零弹跳。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              38,
+              38
+            ],
+            "hash": "sha256:322ffb8920c2"
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "gesture-craft-checklist",
+      "group_title": "选库、联动、空间直觉与触控核查",
+      "short_title": "选库与核查",
+      "items": [
+        {
+          "id": "rule-prefer-drawer-lib",
+          "code": "GST-05",
+          "title": "标准底抽屉优先复用成熟库并按尺寸调时",
+          "level": "required",
+          "summary": "底部抽屉默认用 Base UI Drawer（或沿用既有 Vaul）；全宽贴边抽屉用 500ms iOS 曲线，悬浮小抽屉覆写为 200ms，并为内部按钮或横滑区标注防误拖属性。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              10,
+              89
+            ],
+            "hash": "sha256:be3711a89b6d"
+          }
+        },
+        {
+          "id": "rule-distance-or-velocity-dismiss",
+          "code": "GST-06",
+          "title": "距离或速度双阈值判关与空间同轴",
+          "level": "required",
+          "summary": "行程过 40–50% 或快速轻甩任一满足即关闭，未达标快速回弹；关闭滑动轴向须与入场方向相反，确保无需教学即可凭直觉发现。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              36,
+              93
+            ],
+            "hash": "sha256:a435701dd310"
+          }
+        },
+        {
+          "id": "rule-linked-values-single-source",
+          "code": "GST-07",
+          "title": "遮罩与背景随拖拽进度同源实时派生",
+          "level": "required",
+          "summary": "用 useTransform 从同一拖拽值派生遮罩透明度与底层缩放，确保中途暂停或反向拖动时永不与抽屉脱节漂移。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              45,
+              55
+            ],
+            "hash": "sha256:a8c5593375ea"
+          }
+        },
+        {
+          "id": "rule-touch-checklist-and-reduced-motion",
+          "code": "GST-08",
+          "title": "触控四项核查、减弱动态与真机逐帧调优",
+          "level": "required",
+          "summary": "落实 ≥44×44px 隐形热区、轴向 touch-action、精细指针悬停门控与真机实测；减弱动态下保留 1:1 跟踪，仅撤去甩动惯性与弹跳；手感别扭优先调高阻尼并录屏逐帧看。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              98,
+              114
+            ],
+            "hash": "sha256:5fcf240bd1eb"
+          }
+        }
+      ]
+    }
+  ],
+  "disclosure": {
+    "simulated_capabilities": [
+      {
+        "item": "流程图中的手势构建与红线拦截演练",
+        "note": "场景步骤依据规范原文的两阶段模型与触控清单推演，未在真机触屏上运行。"
+      }
+    ],
+    "omitted_interactive_demos": [
+      {
+        "item": "Motion 拖拽属性范例与 Base UI 悬浮抽屉 CSS 覆写片段",
+        "where_documented": "SKILL.md（第 56–89 行，提供完整 dragElastic、onDragEnd 速度弹簧及 data-swiping 写法）"
+      }
+    ],
+    "live_case_status": "disabled_to_save_tokens",
+    "evidence_tier": "source_verified"
+  },
+  "related": [],
+  "forks": [],
+  "glossary": [
+    {
+      "term": "useMotionValue",
+      "plain": "Motion 提供的响应式数值容器，可在绕过 React 渲染周期的情况下直接把手指位移实时写入 DOM 变换。"
+    },
+    {
+      "term": "touch-action",
+      "plain": "声明允许浏览器接管哪些方向原生滚动的 CSS 属性，例如纵向拖拽抽屉设 pan-x 可防止与页面滚动打架。"
+    },
+    {
+      "term": "同源派生",
+      "plain": "让遮罩透明度、背景缩放等辅助变化全部由同一个拖拽位置值实时计算，彻底避免中途反转时各部件脱节。"
+    }
+  ],
+  "audit": {
+    "files": [
+      {
+        "path": "SKILL.md",
+        "role": "entry",
+        "bytes": 9558,
+        "line_count": 118,
+        "tokens": 2372
+      }
+    ],
+    "risks": []
+  }
+}

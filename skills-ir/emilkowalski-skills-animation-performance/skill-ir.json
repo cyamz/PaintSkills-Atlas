@@ -1,0 +1,655 @@
+{
+  "schema_version": "1.1",
+  "theme_default": "paper",
+  "meta": {
+    "id": "animation-performance",
+    "tagline": "网页动效掉帧诊断室：锁死合成层属性、避开主线程阻塞与隐性陷阱",
+    "archetype": "audit_critique",
+    "secondary_archetypes": [
+      "workflow_sop"
+    ],
+    "category": "motion",
+    "summary": "专注网页动效帧预算与掉帧根因诊断。对照 16.7ms/8ms 帧预算，依次排查非合成属性、主线程繁忙、React 逐帧重渲染、父级继承变量重算风暴、Motion 简写版本陷阱与大半径模糊，按成本排序输出诊断报告。",
+    "tags": [
+      "动效性能",
+      "帧预算",
+      "合成层",
+      "主线程阻塞",
+      "掉帧诊断"
+    ],
+    "design_id": "emilkowalski-skills-animation-performance",
+    "name": "animation-performance",
+    "slug": "emilkowalski/skills@animation-performance",
+    "domain": "design",
+    "tier": "recommended",
+    "installs": 138800,
+    "installs_text": "139K",
+    "gh": "https://github.com/emilkowalski/skills",
+    "repo_url": "https://github.com/emilkowalski/skills",
+    "url": "https://skills.sh/emilkowalski/skills/animation-performance",
+    "install": "npx skills add emilkowalski/skills@animation-performance -a pi --copy -y",
+    "upstream_commit": "82d613b20ae1ef6e8c1951232d8f8edabf784f95",
+    "upstream_path": "skills/animation-performance",
+    "token_budget": {
+      "entry": 3516,
+      "full": 3516
+    },
+    "permissions": [
+      "read_fs",
+      "exec_browser"
+    ],
+    "source_fingerprint": "sha256:dbe7b3e2291c"
+  },
+  "verdict": {
+    "rigor": {
+      "tier": "structured_rules",
+      "label": "七阶根因树与症状速查",
+      "evidence": "内置五条硬规则、九类症状对照表、渲染管线三层成本模型及七阶诊断顺序"
+    },
+    "token_cost": {
+      "tier": "medium",
+      "label": "中等阅读量",
+      "note": "单入口诊断规范涵盖渲染管线、陷阱剖析与排查流程，总计约 3516 tokens"
+    },
+    "setup": {
+      "tier": "script_or_browser",
+      "label": "需浏览器录制确认",
+      "requires": [
+        "浏览器开发者工具性能面板与动画面板",
+        "真实中端手机远程调试（排查弱 GPU 与小显存瓶颈）"
+      ]
+    },
+    "highlight": "直击阴影重绘、父级变量重算风暴与版本差异等隐蔽掉帧陷阱，先定根因再给解法。",
+    "caveat": "默认诊断后即止步不自动改码，且严禁凭高性能笔记本肉眼判定流畅，须中端真机录制验证。",
+    "read_only": true
+  },
+  "env_toggles": [],
+  "flow": {
+    "topology": "pipeline",
+    "mascot": "cat",
+    "nodes": [
+      {
+        "id": "inventory_anim",
+        "stage": "input",
+        "kind": "llm",
+        "label": "盘点动效清单",
+        "sublabel": "列出驱动方式、实际属性与伴随负载",
+        "rules_preview": [
+          "展开 transition: all 与 Motion 简写",
+          "记录动画是否与路由切换或加载并发"
+        ],
+        "lane": 0,
+        "order": 0,
+        "requires_env": null,
+        "assets": [
+          "SKILL.md"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            184,
+            195
+          ],
+          "hash": "sha256:abfed75bf14f"
+        }
+      },
+      {
+        "id": "symptom_router",
+        "stage": "process",
+        "kind": "ref",
+        "label": "症状与帧预算对照",
+        "sublabel": "按 120Hz 下 8ms 帧预算初筛可疑方向",
+        "rules_preview": [
+          "对照九类常见卡顿症状速查表定位",
+          "以 120Hz 屏幕 8ms 而非 16.7ms 设标"
+        ],
+        "lane": 0,
+        "order": 1,
+        "requires_env": null,
+        "assets": [
+          "SKILL.md"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            39,
+            65
+          ],
+          "hash": "sha256:5efe2c63fe40"
+        }
+      },
+      {
+        "id": "root_cause_diag",
+        "stage": "process",
+        "kind": "filter",
+        "label": "七阶根因排查",
+        "sublabel": "先查布局重绘，再查主线程、变量与模糊",
+        "rules_preview": [
+          "先排查非合成属性与主线程长任务阻塞",
+          "再查 React 重渲染、父级变量与大模糊"
+        ],
+        "lane": 0,
+        "order": 2,
+        "requires_env": null,
+        "assets": [
+          "SKILL.md"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            196,
+            207
+          ],
+          "hash": "sha256:ac1c023a5207"
+        }
+      },
+      {
+        "id": "device_profile",
+        "stage": "process",
+        "kind": "gate",
+        "label": "真机录制复核闸",
+        "sublabel": "区分源码可判与必须真机录屏确认项",
+        "rules_preview": [
+          "绝不以高配笔记本流畅判定没有性能问题",
+          "仅确认抖动或掉帧后才最后加 will-change"
+        ],
+        "lane": 0,
+        "order": 3,
+        "requires_env": null,
+        "assets": [
+          "SKILL.md"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            35,
+            209
+          ],
+          "hash": "sha256:716178587b7c"
+        }
+      },
+      {
+        "id": "perf_report",
+        "stage": "output",
+        "kind": "llm",
+        "label": "按成本排序报告",
+        "sublabel": "布局先于重绘、忙主线程先于空闲输出",
+        "rules_preview": [
+          "逐项列明根因、改动前后对比与验证状态",
+          "输出诊断后即停止，获指令再动手修改"
+        ],
+        "lane": 0,
+        "order": 4,
+        "requires_env": null,
+        "assets": [
+          "SKILL.md"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            210,
+            223
+          ],
+          "hash": "sha256:42f5b883f07d"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "e1",
+        "from": "inventory_anim",
+        "to": "symptom_router"
+      },
+      {
+        "id": "e2",
+        "from": "symptom_router",
+        "to": "root_cause_diag"
+      },
+      {
+        "id": "e3",
+        "from": "root_cause_diag",
+        "to": "device_profile"
+      },
+      {
+        "id": "e4",
+        "from": "device_profile",
+        "to": "perf_report"
+      }
+    ],
+    "scenarios": [
+      {
+        "id": "hit_drawer_lag_css_var",
+        "title": "诊断列表越长拖拽越卡的抽屉掉帧",
+        "action_tag": "命中根因诊断",
+        "outcome": "hit",
+        "prompt": "我们的底部抽屉只动画了 transform，但在列表超过 20 项之后越拖越卡，完全没有 React 重渲染，帮我找找根因。",
+        "context_files": [
+          "src/components/Drawer.tsx",
+          "src/components/Drawer.css"
+        ],
+        "steps": [
+          {
+            "node": "inventory_anim",
+            "edge": null,
+            "action": "盘点抽屉拖拽驱动链路",
+            "detail": "记录抽屉由指针拖拽触发，样式通过设置父容器自定义变量驱动 translateY。"
+          },
+          {
+            "node": "symptom_router",
+            "edge": "e1",
+            "action": "匹配症状速查表",
+            "detail": "“列表越长拖拽越卡”直接对应继承 CSS 变量导致的后代样式重算风暴。"
+          },
+          {
+            "node": "root_cause_diag",
+            "edge": "e2",
+            "action": "锁定第四阶根因并复核其他项",
+            "detail": "确认自定义变量具备继承特性，每帧改动迫使全部子项重算样式；核实未触发 React 重渲染且无高半径模糊。"
+          },
+          {
+            "node": "device_profile",
+            "edge": "e3",
+            "action": "标注代码核实与真机复测边界",
+            "detail": "变量重算属代码即可确诊项，修复后的 120Hz 顺滑度标注为需中端手机远程录制确认。"
+          },
+          {
+            "node": "perf_report",
+            "edge": "e4",
+            "action": "按成本输出诊断报告并停步",
+            "detail": "给出定位行号、根因说明及“直接写元素 transform 取代父级变量”的对比建议，等待用户指令再修改。"
+          }
+        ],
+        "output": {
+          "kind": "report",
+          "badge": "诊断完成 · 已定根因",
+          "title": "抽屉拖拽随内容增多掉帧的根因报告",
+          "summary": "看似只用了合成属性 transform，实则因父级可继承 CSS 变量触发全子树样式重算。",
+          "items": [
+            {
+              "title": "根因定位：继承 CSS 变量重算风暴",
+              "detail": "每帧改写父容器自定义变量会波及所有后代节点；改为直接在被拖元素上写入 transform 即可隔离子树。"
+            },
+            {
+              "title": "验证状态标注",
+              "detail": "根因已从源码确认；改完后须连接中端真机用性能面板录帧，确认 8ms 帧预算内不再掉帧。"
+            }
+          ]
+        }
+      },
+      {
+        "id": "miss_choose_easing_or_rn",
+        "title": "询问缓动曲线美学或移动端双线程",
+        "action_tag": "职责分流",
+        "outcome": "miss",
+        "prompt": "帮我挑一个更有优雅质感的弹窗缓动曲线和时长，顺便决定要不要在键盘快捷键上加动画。",
+        "context_files": [
+          "src/components/Modal.css"
+        ],
+        "reject_reason": "本技能仅诊断网页动画为何掉帧并解决帧预算问题，不负责选缓动时长或判断动效该不该存在，也不处理移动端线程问题。",
+        "reject_short": "只查网页掉帧，不选缓动美学",
+        "steps": [
+          {
+            "node": "inventory_anim",
+            "edge": null,
+            "action": "识别用户诉求性质",
+            "detail": "发现用户关注的是视觉曲线选择与动效存在合理性，而非渲染掉帧或主线程卡顿。"
+          },
+          {
+            "node": "inventory_anim",
+            "edge": "__reject__",
+            "is_reject": true,
+            "action": "拒绝受理并指引分流",
+            "detail": "说明曲线选型与动效必要性审查请使用对应动效设计或审查技能，本技能仅回答“每一帧能否按时画完”。"
+          }
+        ],
+        "output": {
+          "kind": "bypass",
+          "badge": "已分流 · 非性能诊断",
+          "title": "曲线美学与去留判断不在此范围"
+        }
+      },
+      {
+        "id": "violation_sprinkle_will_change",
+        "title": "未查根因盲加 will-change 并保留布局动画",
+        "action_tag": "红线拦截",
+        "outcome": "violation",
+        "prompt": "这个卡片展开时动画 padding 和 box-shadow 有点卡，我直接给所有卡片加了 will-change: all 和 transition: all，在我电脑上看着挺顺的，能上线吗？",
+        "context_files": [
+          "src/components/Card.css"
+        ],
+        "mutated_rule_id": "rule-diagnose-before-will-change",
+        "guard_refusal": "同时触犯四条硬规则：未定位根因就乱加 will-change 且大面积提升图层浪费显存；transition: all 会意外动画布局属性；padding 与 box-shadow 分别触发布局与逐帧重绘；且绝不能以开发机流畅判定通过。",
+        "if_bypassed": {
+          "title": "中端手机显存暴涨且持续掉帧",
+          "symptom": "展开卡片时每帧触发布局重算与阴影重绘，同时大面积图层提升吃光移动设备 GPU 内存导致页面崩溃或剧烈卡顿。",
+          "severity": "P0"
+        },
+        "steps": [
+          {
+            "node": "inventory_anim",
+            "edge": null,
+            "action": "展开 transition: all 真实动画集合",
+            "detail": "拆解发现实际在逐帧驱动 padding 与 box-shadow，同时存在盲目添加的 will-change。"
+          },
+          {
+            "node": "symptom_router",
+            "edge": "e1",
+            "action": "对照渲染管线三层成本",
+            "detail": "判定 padding 触发最昂贵的布局+重绘+合成全管线，box-shadow 触发逐帧重绘。"
+          },
+          {
+            "node": "root_cause_diag",
+            "edge": "e2",
+            "action": "拦截盲加 will-change 与 transition: all",
+            "detail": "指出 will-change 无法修复布局重算或忙主线程；要求显式列属性、以 scale() 替代 padding、以 drop-shadow 谨慎替换或静态层淡入替代阴影动画。"
+          },
+          {
+            "node": "device_profile",
+            "edge": "e3",
+            "action": "驳回“开发机看着流畅”结论",
+            "detail": "明确开发机笔记本不代表真实硬件，要求修改后在中端手机远程性能面板实录确认。"
+          },
+          {
+            "node": "perf_report",
+            "edge": "e4",
+            "action": "输出分级成本整改诊断",
+            "detail": "按布局优先于重绘的成本顺序列出全部改动前后对比，并移除滥用的 will-change。"
+          }
+        ],
+        "output": {
+          "kind": "report",
+          "badge": "红线拦截 · 禁止带病上线",
+          "title": "驳回盲加 will-change 与布局属性过渡",
+          "summary": "直指布局与重绘两大高成本根因，清除无效图层提升与无界 transition: all。",
+          "items": [
+            {
+              "title": "P0 根因：布局与重绘属性过渡",
+              "detail": "移除 transition: all，用 scale() 替代 padding 变化，阴影改用静态阴影层透明度或经实测的 drop-shadow 滤镜。"
+            },
+            {
+              "title": "清除盲目 will-change 并补真机录帧",
+              "detail": "仅在真机录屏确认 1px 移位或昂贵重绘层时，才对单一动画元素精准添加 will-change: transform。"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "overview": {
+    "lead": "不聊美学、只盯帧率：以 120Hz 下 8ms 帧预算为红线，沿着渲染管线与线程模型定位网页动画掉帧的真实根因。",
+    "what_it_does": [
+      {
+        "title": "三层渲染管线精准降本",
+        "body": "把属性按“仅合成→重绘+合成→布局+重绘+合成”分级，教你用 scale/translate/opacity 与 drop-shadow 替代高成本布局与阴影重绘。"
+      },
+      {
+        "title": "厘清主线程与硬件加速边界",
+        "body": "区分 rAF 主线程循环与可离线加速的 CSS/WAAPI；点破导航或水合期间卡顿的根源，以及 Motion 14.2 前后简写属性的加速差异。"
+      },
+      {
+        "title": "揭露四类看似合规的隐形杀手",
+        "body": "精准揪出 React 逐帧 setState、父级继承 CSS 变量引发的全体后代样式重算风暴、超 20px 高开销模糊，以及滥用 will-change 的显存浪费。"
+      },
+      {
+        "title": "七阶根因顺序与成本排序报告",
+        "body": "先盘点驱动与属性，再按发生概率依次排查七类根因，最后按性能损耗从高到低输出带验证状态标注的诊断单，绝不盲改。"
+      }
+    ],
+    "how_it_works": [
+      "阶段一盘点：列出范围内所有动画元素、驱动引擎、展开后的真实属性，以及动画触发时页面正在执行的重载工作。",
+      "阶段二诊断：先查症状表，再依七阶顺序排查非合成属性、忙主线程并发、React 逐帧重渲染、父级继承变量、Motion 旧版简写、超大模糊半径与最后才考虑的 will-change。",
+      "核验边界：严格区分“从代码即可确诊的问题”与“必须用中端真机远程性能面板录屏确认的项”，拒绝拿高配电脑肉眼放行。",
+      "阶段三报告：按“布局先于重绘、忙主线程先于空闲”的成本顺序输出每条定位、根因与前后对比，随即停步等待用户指示再动手修改。"
+    ],
+    "when_to_use": [
+      "网页动画出现肉眼可见的卡顿、掉帧、闪烁、起止 1px 偏移，或在路由跳转与数据加载期间明显抽搐。",
+      "选型时拿不准该用 CSS、WAAPI 还是 JS 动画库，或不确定某个属性是否安全、该不该加 will-change。"
+    ],
+    "not_for": [
+      "挑选缓动曲线、定时长或评估产品需不需要某个动画。",
+      "排查 React Native 或 Expo 移动端双运行时卡顿问题。"
+    ],
+    "how_to_use": {
+      "inputs": [
+        {
+          "name": "卡顿现象与相关动画代码",
+          "short": "症状与源码",
+          "required": true,
+          "desc": "描述掉帧发生的时机（如切路由时、列表变长后或拖动瞬间），并贴出对应组件与样式代码。"
+        },
+        {
+          "name": "动画库版本与目标设备情况",
+          "short": "运行环境",
+          "required": false,
+          "desc": "如 Motion 版本号（是否 ≥14.2）及观察到卡顿的浏览器或手机型号，方便直击版本差异与 Safari 模糊瓶颈。"
+        }
+      ],
+      "prompts": [
+        "这个标签页指示器每次切换路由时都掉帧，帮我按帧预算排查根因并给出迁移方案。",
+        "列表变长以后侧边抽屉拖动越来越卡，帮我做一次完整的动效性能诊断并按损耗排序。"
+      ],
+      "usage_note": "默认只诊断不改码，看到报告后若确认无误再要求助手落地修改；桌面端 CPU 节流无法模拟弱 GPU 和小显存，关键修复务必连真实中端手机远程录制性能面板复核。"
+    },
+    "deps": "无本地脚本依赖；确认真实帧率与掉帧需配合浏览器开发者工具性能/动画面板及真实中端手机远程调试。",
+    "quality_and_output": {
+      "deliverables": [
+        "完整展开后的动画元素与驱动属性盘点表",
+        "按性能成本从高到低排列的根因诊断条目（含行号、根因、改动前后方案）",
+        "逐条标明“源码确诊”或“需真机录屏确认”的诚实验证状态"
+      ],
+      "quality_levers": [
+        {
+          "factor": "说明卡顿是否伴随页面繁忙任务",
+          "impact": "明确是否发生在路由跳转、接口请求或页面水合期间，能一眼判断需不需要从主线程迁往 CSS 或 WAAPI。"
+        },
+        {
+          "factor": "如实标注动画库与浏览器环境",
+          "impact": "区分 Motion 14.2 前后差异与 Safari 下大半径模糊开销，避免误判或漏诊。"
+        }
+      ]
+    },
+    "quotes": []
+  },
+  "catalog": [
+    {
+      "group_id": "perf-hard-redlines",
+      "group_title": "动效性能硬红线",
+      "short_title": "性能红线",
+      "items": [
+        {
+          "id": "rule-composite-only-default",
+          "code": "PRF-01",
+          "title": "严禁无故动画化布局属性与 transition: all",
+          "level": "redline",
+          "summary": "默认仅动画化 transform 与 opacity；严禁写 transition: all，也禁止在可用 scale/translate 实现时去动画化宽高、边距、定位或反复重绘的 box-shadow。",
+          "do_dont": {
+            "dont": "用 transition: all 动画化 padding、margin-left 或 box-shadow 导致全页每帧重排重绘。",
+            "do": "显式列出 transform 与 opacity，用 translate() 替代定位移动、scale() 替代尺寸伸缩。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              33,
+              98
+            ],
+            "hash": "sha256:2516cb7e0342"
+          }
+        },
+        {
+          "id": "rule-diagnose-before-will-change",
+          "code": "PRF-02",
+          "title": "未定根因严禁盲撒 will-change",
+          "level": "redline",
+          "summary": "每次修改前必须先指明对应哪条性能根因；will-change 只能作为观察到 1px 移位或实测掉帧后的最后手段，绝不挂在通配符或大容器上。",
+          "do_dont": {
+            "dont": "看到卡顿就顺手给整个容器加 will-change: transform 宣称修好。",
+            "do": "先沿七阶根因树排除布局、主线程与变量重算，仅在确有图层交接偏移时精准添加。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              29,
+              173
+            ],
+            "hash": "sha256:e734a8267c76"
+          }
+        },
+        {
+          "id": "rule-no-react-state-or-css-var-storm",
+          "code": "PRF-03",
+          "title": "严禁逐帧 setState 与父级继承变量驱动位移",
+          "level": "redline",
+          "summary": "禁止在 rAF、pointermove、scroll 或拖拽回调中调用 setState 逐帧重渲染，也禁止更新父级 CSS 变量驱动子元素 transform 引发全子树重算风暴。",
+          "do_dont": {
+            "dont": "在拖拽回调里 setY(nextY) 或不断更新父级 --swipe-amount 变量带动抽屉移动。",
+            "do": "直接写 ref.current.style.transform 或 Motion Value，把样式变更严格隔离在当前元素。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              127,
+              157
+            ],
+            "hash": "sha256:f5b30bc7fcaa"
+          }
+        },
+        {
+          "id": "rule-no-fast-laptop-verdict",
+          "code": "PRF-04",
+          "title": "严禁凭高配开发机肉眼判定流畅",
+          "level": "redline",
+          "summary": "高配笔记本会掩盖绝大多数掉帧问题；必须以 120Hz 下 8ms 预算和中端真机为准，并诚实标注哪些靠代码确认、哪些仍需真机录屏核实。",
+          "do_dont": {
+            "dont": "在旗舰电脑上看着没卡顿就直接给出“性能没问题”的结论。",
+            "do": "按 8ms 帧预算核查代码，并要求通过中端手机远程开发者工具性能面板录帧验证。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              28,
+              209
+            ],
+            "hash": "sha256:a1a639775aba"
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "thread-and-diagnosis",
+      "group_title": "线程分工、边界陷阱与诊断流程",
+      "short_title": "线程与诊断",
+      "items": [
+        {
+          "id": "rule-off-main-thread-when-busy",
+          "code": "PRF-05",
+          "title": "页面繁忙期动效迁移至 CSS 或 WAAPI",
+          "level": "required",
+          "summary": "与路由切换、数据拉取或水合同时播放的动画须迁至 CSS 过渡或 WAAPI 避免被主线程阻塞；Motion 14.2 之前需升级或改用完整 transform 字符串。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              100,
+              125
+            ],
+            "hash": "sha256:466a52a8b42e"
+          }
+        },
+        {
+          "id": "rule-correctness-and-blur-limit",
+          "code": "PRF-06",
+          "title": "正确性优先与动态模糊 20px 封顶",
+          "level": "required",
+          "summary": "不为了尽力而为的硬件加速牺牲正确性（未知尺寸仍坚持使用百分比 translate）；动态 filter: blur() 须控制在 20px 以内，交叉淡化用 2–5px 即可。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              37,
+              159
+            ],
+            "hash": "sha256:c98344505220"
+          }
+        },
+        {
+          "id": "rule-js-vs-css-split",
+          "code": "PRF-07",
+          "title": "CSS 与 JS 动画库的合理分工",
+          "level": "advice",
+          "summary": "不必盲目排斥 JS 动画：简单过渡与页面繁忙期动效交由 CSS/WAAPI，需要真实弹簧、共享布局、卸载退场或动量手势时选用 Motion 等动画库。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              174,
+              181
+            ],
+            "hash": "sha256:c175e773747b"
+          }
+        },
+        {
+          "id": "rule-cost-ordered-report",
+          "code": "PRF-08",
+          "title": "三阶段盘点诊断与按成本排序交付",
+          "level": "required",
+          "summary": "按“盘点清单→七阶排查→输出报告”执行，结果按布局优先于重绘、忙主线程优先于空闲排序，写明根因与验证状态后止步，待用户指令再修码。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              182,
+              223
+            ],
+            "hash": "sha256:e6b333ff8699"
+          }
+        }
+      ]
+    }
+  ],
+  "disclosure": {
+    "simulated_capabilities": [
+      {
+        "item": "流程图中的掉帧诊断与拦截演练",
+        "note": "场景推演基于规范原文的症状表与七阶排查法，未连接真实浏览器执行性能采样。"
+      }
+    ],
+    "omitted_interactive_demos": [
+      {
+        "item": "九类掉帧症状速查表与渲染管线成本降级对照表",
+        "where_documented": "SKILL.md（第 39–99 行，完整收录症状映射、渲染三阶段及属性降级替换方案）"
+      }
+    ],
+    "live_case_status": "disabled_to_save_tokens",
+    "evidence_tier": "source_verified"
+  },
+  "related": [],
+  "forks": [],
+  "glossary": [
+    {
+      "term": "帧预算",
+      "plain": "浏览器画完每一帧的可用时间：60fps 为 16.7ms，120Hz 高刷屏仅剩 8ms，超时就会出现肉眼掉帧。"
+    },
+    {
+      "term": "WAAPI",
+      "plain": "浏览器原生的网页动画接口，兼顾脚本动态控制能力与离线合成线程的硬件加速性能。"
+    },
+    {
+      "term": "样式重算风暴",
+      "plain": "修改父容器上的可继承 CSS 变量时，浏览器被迫每帧重新计算所有后代节点样式，列表越长越卡顿。"
+    }
+  ],
+  "audit": {
+    "files": [
+      {
+        "path": "SKILL.md",
+        "role": "entry",
+        "bytes": 14070,
+        "line_count": 227,
+        "tokens": 3516
+      }
+    ],
+    "risks": [
+      {
+        "level": "low",
+        "type": "exec_browser",
+        "detail": "涉及无头浏览器或页面渲染截图校验"
+      }
+    ]
+  }
+}

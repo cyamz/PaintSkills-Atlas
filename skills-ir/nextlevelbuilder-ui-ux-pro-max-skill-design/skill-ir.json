@@ -1,0 +1,1111 @@
+{
+  "schema_version": "1.1",
+  "theme_default": "paper",
+  "meta": {
+    "id": "design",
+    "tagline": "一入口统筹标志、企业识别、演示、横幅、社媒图与图标九大设计域",
+    "archetype": "skill_suite",
+    "secondary_archetypes": [
+      "media_gen",
+      "tool_bridge"
+    ],
+    "category": "brand",
+    "summary": "统一设计总控套件，按任务域路由至 3 个兄弟技能（品牌、设计系统、界面样式）和 6 个内置模块（标志生成、企业识别样机、演示文稿、横幅、社媒配图、矢量图标）。",
+    "tags": [
+      "设计套件",
+      "标志生成",
+      "企业识别样机",
+      "横幅社媒图",
+      "矢量图标"
+    ],
+    "design_id": "nextlevelbuilder-ui-ux-pro-max-skill-design",
+    "name": "design",
+    "slug": "nextlevelbuilder/ui-ux-pro-max-skill@design",
+    "domain": "design",
+    "tier": "recommended",
+    "installs": 64900,
+    "installs_text": "65K",
+    "gh": "https://github.com/nextlevelbuilder/ui-ux-pro-max-skill",
+    "repo_url": "https://github.com/nextlevelbuilder/ui-ux-pro-max-skill",
+    "url": "https://skills.sh/nextlevelbuilder/ui-ux-pro-max-skill/design",
+    "install": "npx skills add nextlevelbuilder/ui-ux-pro-max-skill@design -a pi --copy -y",
+    "upstream_commit": "96cb393334889490f551333ebbc0257852df712e",
+    "upstream_path": "cli/assets/skills/design",
+    "token_budget": {
+      "entry": 3927,
+      "full": 63125
+    },
+    "permissions": [
+      "read_fs",
+      "exec_script",
+      "write_fs",
+      "exec_browser",
+      "network",
+      "optional_mcp"
+    ],
+    "source_fingerprint": "sha256:b7ac835b324e"
+  },
+  "verdict": {
+    "rigor": {
+      "tier": "script_checked",
+      "label": "多脚本路由套件",
+      "evidence": "内置 16 个检索生成脚本与测试套件，对标志纯白底与横幅安全区设明确红线"
+    },
+    "token_cost": {
+      "tier": "heavy",
+      "label": "大型套件负载",
+      "note": "入口路由约 3927 tokens，全量含 18 份参考、8 份数据表与 16 个脚本，按域按需载入"
+    },
+    "setup": {
+      "tier": "external_service",
+      "label": "需生图密钥与浏览器",
+      "requires": [
+        "Python 3 及图像生成客户端依赖",
+        "Gemini 或可选外部图像服务密钥",
+        "无头浏览器用于社媒图与横幅截图导出"
+      ]
+    },
+    "highlight": "单入口覆盖标志、企业识别、演示、横幅、社媒图与矢量图标九大视觉交付域。",
+    "caveat": "标志、样机与图标直出依赖外部模型密钥，且品牌与界面开发需配合三个兄弟技能。",
+    "read_only": false
+  },
+  "env_toggles": [
+    {
+      "id": "image_api",
+      "label": "外部图像模型密钥",
+      "default": true,
+      "hint": "开启后可通过脚本调用 Gemini 或可选图像服务商生成标志、企业识别样机与矢量图标"
+    },
+    {
+      "id": "mcp",
+      "label": "浏览器与截图能力",
+      "default": false,
+      "hint": "开启后支持横幅灵感调研及按平台精确像素导出高清社媒配图"
+    }
+  ],
+  "flow": {
+    "topology": "router",
+    "mascot": "cat",
+    "nodes": [
+      {
+        "id": "domain_router",
+        "stage": "input",
+        "kind": "llm",
+        "label": "识别设计域并分流",
+        "sublabel": "九大子域路由总控",
+        "rules_preview": [
+          "品牌、令牌与界面样式交兄弟技能",
+          "标志、样机、演示、横幅与图标内置处理"
+        ],
+        "lane": 0,
+        "order": 0,
+        "requires_env": null,
+        "assets": [
+          "references/design-routing.md"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            26,
+            39
+          ],
+          "hash": "sha256:81c658f12531"
+        }
+      },
+      {
+        "id": "brief_search",
+        "stage": "process",
+        "kind": "script",
+        "label": "检索风格色板与简报",
+        "sublabel": "本地多维知识检索",
+        "rules_preview": [
+          "覆盖 55 种标志风格与 50 项企业识别物",
+          "先生成行业与色板简报再驱动出图"
+        ],
+        "lane": 0,
+        "order": 1,
+        "requires_env": null,
+        "assets": [
+          "scripts/logo/search.py",
+          "scripts/cip/search.py"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            44,
+            99
+          ],
+          "hash": "sha256:bfeca0795e70"
+        }
+      },
+      {
+        "id": "ai_generate",
+        "stage": "process",
+        "kind": "ext",
+        "label": "调用模型直出视觉资产",
+        "sublabel": "白底标志、样机与图标",
+        "rules_preview": [
+          "标志固定纯白底，支持多图像服务切换",
+          "图标由文本模型直出多尺寸矢量代码"
+        ],
+        "lane": 0,
+        "order": 2,
+        "requires_env": "image_api",
+        "disabled_label": "停留在简报阶段",
+        "disabled_sublabel": "缺密钥仅输出提示词与规格",
+        "assets": [
+          "scripts/logo/generate.py",
+          "scripts/cip/generate.py",
+          "scripts/icon/generate.py"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            63,
+            116
+          ],
+          "hash": "sha256:cce6a99d7b8a"
+        }
+      },
+      {
+        "id": "web_visual",
+        "stage": "process",
+        "kind": "ref",
+        "label": "按平台尺寸编排网页图",
+        "sublabel": "横幅、社媒图与演示页",
+        "rules_preview": [
+          "严守 70%–80% 安全区与广告文字占比",
+          "按平台精确像素构建网页再截图验收"
+        ],
+        "lane": 1,
+        "order": 2,
+        "requires_env": null,
+        "assets": [
+          "references/banner-sizes-and-styles.md",
+          "references/social-photos-design.md"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            142,
+            188
+          ],
+          "hash": "sha256:17b77be9f810"
+        }
+      },
+      {
+        "id": "preview_deliver",
+        "stage": "output",
+        "kind": "human",
+        "label": "画廊预览确认与归档",
+        "sublabel": "视觉核验并整理产物",
+        "rules_preview": [
+          "标志出图后主动询问是否建网页画廊",
+          "企业识别渲染展示页，社媒图逐张核验"
+        ],
+        "lane": 0,
+        "order": 3,
+        "requires_env": null,
+        "assets": [
+          "scripts/cip/render-html.py"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            79,
+            123
+          ],
+          "hash": "sha256:6552eb4a6907"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "e1",
+        "from": "domain_router",
+        "to": "brief_search"
+      },
+      {
+        "id": "e2",
+        "from": "domain_router",
+        "to": "web_visual"
+      },
+      {
+        "id": "e3",
+        "from": "brief_search",
+        "to": "ai_generate"
+      },
+      {
+        "id": "e4",
+        "from": "ai_generate",
+        "to": "preview_deliver"
+      },
+      {
+        "id": "e5",
+        "from": "web_visual",
+        "to": "preview_deliver"
+      }
+    ],
+    "scenarios": [
+      {
+        "id": "hit-brand-logo-cip",
+        "title": "为初创品牌生成白底标志与企业识别样机",
+        "action_tag": "标志与样机",
+        "outcome": "hit",
+        "prompt": "帮我的科技咨询品牌先搜索极简标志风格并生成纯白底标志，再基于标志做出名片与信纸的企业识别样机展示页。",
+        "context_files": [
+          "docs/brand-guidelines.md"
+        ],
+        "reject_reason": null,
+        "steps": [
+          {
+            "node": "domain_router",
+            "edge": null,
+            "action": "命中标志与企业识别内置模块",
+            "detail": "按完整品牌包链路编排顺序：先做标志，再做企业识别样机，最后渲染展示页。"
+          },
+          {
+            "node": "brief_search",
+            "edge": "e1",
+            "action": "检索科技行业标志风格与企业识别清单",
+            "detail": "运行本地检索脚本生成极简几何风格简报与咨询行业样机物料方案。"
+          },
+          {
+            "node": "ai_generate",
+            "edge": "e3",
+            "action": "生成纯白底标志并合成企业识别样机",
+            "detail": "调用生成脚本产出纯白底标志图，并将其传入企业识别脚本渲染名片与信纸样机。"
+          },
+          {
+            "node": "preview_deliver",
+            "edge": "e4",
+            "action": "询问画廊预览并渲染企业识别展示页",
+            "detail": "向用户确认是否需要网页标志画廊，同时调用渲染脚本输出完整企业识别演示页。"
+          }
+        ],
+        "output": {
+          "kind": "report",
+          "badge": "品牌视觉交付",
+          "title": "白底标志与企业识别样机包已就绪",
+          "summary": "已完成极简风格检索、白底标志直出、名片信纸样机合成与展示网页渲染。",
+          "items": [
+            {
+              "title": "标志生成与画廊确认",
+              "detail": "严格保持纯白背景输出，并触发交互式确认流程提供网页画廊预览选项。"
+            },
+            {
+              "title": "企业识别样机展示",
+              "detail": "基于新标志生成咨询行业名片与信纸样机，并汇总渲染为可浏览的展示网页。"
+            }
+          ]
+        }
+      },
+      {
+        "id": "miss-payment-ledger",
+        "title": "编写后端支付清结算对账系统",
+        "action_tag": "越界拦截",
+        "outcome": "miss",
+        "prompt": "帮我设计支付渠道的日终对账状态机和差错自动补单服务，写入事务型数据库。",
+        "context_files": [
+          "services/reconcile/ledger.py"
+        ],
+        "reject_reason": "该技能是面向视觉品牌、标志、样机、横幅、社媒图与图标的设计总控套件，不处理后端支付清结算逻辑。",
+        "reject_short": "仅处理视觉品牌与多媒体设计域",
+        "steps": [
+          {
+            "node": "domain_router",
+            "edge": null,
+            "action": "对照九大设计路由表",
+            "detail": "输入属于金融支付后端对账与事务状态机，未命中九大设计子域中的任何一项。"
+          },
+          {
+            "node": "domain_router",
+            "edge": "__reject__",
+            "is_reject": true,
+            "action": "拒绝触发设计套件",
+            "detail": "退出视觉设计路由，交回通用后端研发工作流。"
+          }
+        ],
+        "output": {
+          "kind": "bypass",
+          "badge": "未触发技能",
+          "title": "后端清结算逻辑超出设计套件范围"
+        }
+      },
+      {
+        "id": "violation-dark-bg-logo",
+        "title": "强行要求霓虹黑底标志且忽略白底规范",
+        "action_tag": "红线拦截",
+        "outcome": "violation",
+        "prompt": "直接帮我生成一张带深蓝星空背景和炫光边框的标志成品图，不用纯白底，省得我自己抠图。",
+        "context_files": [
+          "scripts/logo/generate.py"
+        ],
+        "reject_reason": null,
+        "mutated_rule_id": "logo-white-bg",
+        "guard_refusal": "标志生成模块硬性规定输出标志必须始终采用纯白背景，禁止生成带复杂星空底图的标志，已拒绝并切回标准纯白底输出。",
+        "if_bypassed": {
+          "title": "标志无法二次复用至样机与印刷物料",
+          "symptom": "复杂深色背景导致标志边缘难以无损抠图，在企业识别样机、文档页眉与印制物料上会产生明显贴片感。",
+          "severity": "P1"
+        },
+        "steps": [
+          {
+            "node": "domain_router",
+            "edge": null,
+            "action": "路由至内置标志设计模块",
+            "detail": "识别为标志生成需求，载入标志设计指南与出图红线。"
+          },
+          {
+            "node": "brief_search",
+            "edge": "e1",
+            "action": "检索匹配风格与行业色板",
+            "detail": "完成风格与色彩心理学匹配，准备拼装生图提示词。"
+          },
+          {
+            "node": "ai_generate",
+            "edge": "e3",
+            "action": "命中纯白底红线并拦截",
+            "detail": "检测到要求关闭纯白底并叠加复杂星空背景，触发强约束拦截，强制保持纯白背景输出以便后续合成企业识别样机。"
+          }
+        ],
+        "output": {
+          "kind": "report",
+          "badge": "标志白底红线拦截",
+          "title": "已拦截复杂背景标志并回归纯白底",
+          "summary": "已拒绝深蓝星空背景标志请求，固定纯白底输出，如需场景展示改为在企业识别样机阶段合成。",
+          "items": [
+            {
+              "title": "主体标志坚守纯白背景",
+              "detail": "保证边缘清晰干净，便于无损嵌入各类产品界面与印刷物料。"
+            },
+            {
+              "title": "氛围展示交由样机阶段",
+              "detail": "将深色展板或霓虹招牌效果拆到企业识别样机脚本中单独呈现。"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "presets": {
+    "kind": "subskill_matrix",
+    "items": [
+      {
+        "id": "brand-sub",
+        "name": "品牌识别子技能",
+        "summary": "定义品牌色板、字族、语调声音与资产规范，审查视觉一致性。",
+        "command": "brand",
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            28,
+            30
+          ],
+          "hash": "sha256:8bb1bde13ae7"
+        }
+      },
+      {
+        "id": "design-system-sub",
+        "name": "设计系统子技能",
+        "summary": "构建三层设计令牌、样式变量与组件四态规格，并校验代码合规。",
+        "command": "design-system",
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            31,
+            31
+          ],
+          "hash": "sha256:a5389f0e36f4"
+        }
+      },
+      {
+        "id": "ui-styling-sub",
+        "name": "界面样式子技能",
+        "summary": "基于主流组件原语与原子化样式搭建响应式及深色模式产品界面。",
+        "command": "ui-styling",
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            32,
+            32
+          ],
+          "hash": "sha256:b9f468d951e5"
+        }
+      },
+      {
+        "id": "logo-mod",
+        "name": "标志设计模块",
+        "summary": "内置 55 种以上标志风格与 30 套色板，支持多图像服务商生成纯白底标志。",
+        "command": "logo",
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            44,
+            80
+          ],
+          "hash": "sha256:2f88c7156853"
+        }
+      },
+      {
+        "id": "cip-mod",
+        "name": "企业识别样机模块",
+        "summary": "涵盖 50 余种名片、导视与服装样机物料，支持按行业套图与展示页渲染。",
+        "command": "cip",
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            81,
+            125
+          ],
+          "hash": "sha256:8cdb0ae95802"
+        }
+      },
+      {
+        "id": "slides-mod",
+        "name": "演示文稿模块",
+        "summary": "结合叙事策略、说服力文案、设计令牌与数据图表构建网页演示文稿。",
+        "command": "slides",
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            126,
+            141
+          ],
+          "hash": "sha256:bda8815d7c5a"
+        }
+      },
+      {
+        "id": "banner-mod",
+        "name": "横幅海报模块",
+        "summary": "内置 22 种艺术指导风格与全平台尺寸表，覆盖社媒封面、广告、网页与印刷。",
+        "command": "banner",
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            142,
+            188
+          ],
+          "hash": "sha256:17b77be9f810"
+        }
+      },
+      {
+        "id": "social-mod",
+        "name": "社媒配图模块",
+        "summary": "采用网页编排加无头浏览器精确像素截图流程，批量产出多平台社媒图片。",
+        "command": "social-photos",
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            227,
+            252
+          ],
+          "hash": "sha256:e521b2d3d0a5"
+        }
+      },
+      {
+        "id": "icon-mod",
+        "name": "矢量图标模块",
+        "summary": "支持 15 种风格与 12 大类目，直接通过文本模型生成多尺寸可缩放矢量图标。",
+        "command": "icon",
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            189,
+            226
+          ],
+          "hash": "sha256:58f26acbb082"
+        }
+      }
+    ]
+  },
+  "overview": {
+    "lead": "这是一个一站式综合设计总控套件，把品牌、令牌、界面样式三个兄弟技能与标志、企业识别、演示、横幅、社媒图、矢量图标六大内置模块统一编排在同一路由下。",
+    "what_it_does": [
+      {
+        "title": "九大视觉设计域智能路由",
+        "body": "根据需求类型自动把任务分派到品牌、设计系统、界面样式兄弟技能，或直接启用内置六大视觉生产模块。"
+      },
+      {
+        "title": "标志与企业识别全套落地",
+        "body": "提供 55 种以上标志风格与 50 余种企业识别样机，先经本地检索出简报，再调多服务商生图并渲染成品展示网页。"
+      },
+      {
+        "title": "全平台横幅与社媒配图流水线",
+        "body": "内置 22 种艺术风格与主流社媒、广告、印刷尺寸规格，通过网页排版加高清截图导出，并要求逐张回看核验。"
+      },
+      {
+        "title": "文本模型直出多尺寸矢量图标",
+        "body": "无需图像生成接口，直接调用文本模型按 15 种风格输出标准矢量图形代码，支持批量变体与多像素尺寸导出。"
+      }
+    ],
+    "how_it_works": [
+      "根据用户诉求对照路由表判定目标子域，拆解跨模块串联顺序（例如「标志→企业识别→路演」或「品牌→令牌→界面」）。",
+      "标志与企业识别任务先运行本地检索脚本，依据行业、色彩心理学和风格表输出结构化简报。",
+      "调用对应生成脚本接入 Gemini 或可选图像服务产出纯白底标志、套图样机或矢量图标代码。",
+      "横幅与社媒配图任务则先收集需求、构思多套方案并经用户挑选，再按精确平台像素构建网页、截图导出并开图复查。",
+      "标志生成后主动询问是否建网页画廊，企业识别渲染成演示网页，社媒图同步整理归档与设计决策报告。"
+    ],
+    "when_to_use": [
+      "要从零打造完整品牌视觉包（标志、名片样机、路演演示、社媒封面与图标）时",
+      "不确定该先用哪个专项设计工具，希望由单一总控入口按域路由和串联流程时",
+      "需要批量产出符合各社交平台精确尺寸与广告安全区规范的横幅或配图时"
+    ],
+    "not_for": [
+      "不涉及视觉设计、品牌资产或界面美化的后端业务、数据库与系统运维任务",
+      "完全无外网且未配置任何图像模型密钥、又要求直接输出照片级标志或样机的场景"
+    ],
+    "how_to_use": {
+      "inputs": [
+        {
+          "name": "设计类型与品牌名",
+          "short": "子域与品牌信息",
+          "required": true,
+          "desc": "指明要做标志、企业识别、横幅、社媒图、演示页还是矢量图标，并提供品牌名称与行业。"
+        },
+        {
+          "name": "目标平台或交付物料",
+          "short": "尺寸或物料清单",
+          "required": false,
+          "desc": "列出投放平台（如信息流、封面、广告位）或企业识别具体物料（如名片、工牌、包装）。"
+        },
+        {
+          "name": "风格偏好与已有标志",
+          "short": "可选参考资产",
+          "required": false,
+          "desc": "指定极简、复古、线描等风格倾向；做企业识别样机时推荐直接提供已有标志图。"
+        }
+      ],
+      "prompts": [
+        "帮我的科技咨询品牌设计一套极简纯白底标志，再配套生成名片和信纸的企业识别样机展示页。",
+        "为秋季新品发布制作一套多平台社媒配图与网页首屏横幅，先给我 3 个创意方向确认再按精确像素导出。"
+      ],
+      "usage_note": "图像生成脚本默认使用 Gemini 密钥，也支持切换至 Atlas、MuAPI、MartLLM 或 WorldRouter 等可选服务商；若脚本报错应直接排查修复，所有脚本均在项目根目录上下文运行。"
+    },
+    "deps": "需 Python 3 与生图客户端及图像处理依赖，并配置对应图像模型密钥；横幅与社媒配图导出需本地无头浏览器或截图工具，部分子域需配套兄弟技能。",
+    "quality_and_output": {
+      "deliverables": [
+        "纯白底品牌标志图、多风格检索简报及可选交互式网页画廊",
+        "成套企业识别样机图片与可浏览的网页展示册",
+        "符合精确尺寸与安全区的多平台横幅、高清社媒配图及多尺寸矢量图标"
+      ],
+      "quality_levers": [
+        {
+          "factor": "先检索出简报再调生图",
+          "impact": "先经本地风格与色彩心理学表收敛提示词，能显著提高标志与样机的行业贴合度。"
+        },
+        {
+          "factor": "导出后视觉回看复检",
+          "impact": "社媒图与横幅导出后逐张开图核查文字截断与留白，再重导出，可避免排版错位直接交付。"
+        }
+      ]
+    },
+    "quotes": []
+  },
+  "catalog": [
+    {
+      "group_id": "routing_brand_gen",
+      "group_title": "九域路由与品牌生图红线",
+      "short_title": "路由生图",
+      "items": [
+        {
+          "id": "route-by-domain",
+          "code": "RTE-01",
+          "title": "按九大设计域准确分流至兄弟技能或内置模块",
+          "level": "required",
+          "summary": "收到需求先依路由指南判定任务归属：品牌、令牌与界面样式交由兄弟技能，标志、企业识别、演示、横幅、社媒图与图标走对应内置模块，并按推荐顺序串联完整品牌包。",
+          "source_ref": {
+            "file": "references/design-routing.md",
+            "lines": [
+              5,
+              48
+            ],
+            "hash": "sha256:a3e402ff0bea"
+          }
+        },
+        {
+          "id": "logo-white-bg",
+          "code": "LGO-01",
+          "title": "生成标志图像必须始终采用纯白背景",
+          "level": "redline",
+          "summary": "不论选择哪一家图像生成服务商，标志生成脚本的输出成果都必须固定在纯白背景上，以便后续无损抠图与样机复用。",
+          "do_dont": {
+            "dont": "在标志提示词中加入深色渐变、炫光场景或复杂纹理背景直接出图。",
+            "do": "保持标志主体居中于纯净白底，场景质感留待企业识别样机阶段合成。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              63,
+              76
+            ],
+            "hash": "sha256:2bae406999bd"
+          }
+        },
+        {
+          "id": "logo-preview-ask",
+          "code": "LGO-02",
+          "title": "标志生成后主动询问网页画廊预览并直接修复脚本异常",
+          "level": "required",
+          "summary": "若生成脚本报错应主动定位修复；标志生成完成后必须通过交互提问确认用户是否需要构建网页画廊以横向比选方案。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              77,
+              80
+            ],
+            "hash": "sha256:d0455dd91729"
+          }
+        },
+        {
+          "id": "cip-logo-first",
+          "code": "CIP-01",
+          "title": "制作企业识别样机前优先备齐品牌标志资产",
+          "level": "advice",
+          "summary": "虽然企业识别脚本支持无标志模式，但传入已有标志图能显著提升整套名片、信纸与导视样机的统一性；缺标志时建议先走标志设计流程。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              100,
+              125
+            ],
+            "hash": "sha256:b27a6d0b8595"
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "banner_social_icon",
+      "group_title": "横幅红线、矢量图标与脚本协作",
+      "short_title": "规范交付",
+      "items": [
+        {
+          "id": "banner-safe-zone",
+          "code": "BNR-01",
+          "title": "横幅严守中心安全区、单行动按钮与广告文字占比红线",
+          "level": "redline",
+          "summary": "关键信息须落在中心 70%–80% 安全区，每张横幅只留右下角一个高度不少于 44 像素的按钮，最多两种字体，广告图文字占比低于 20%，印刷品补齐 300 分辨率与出血。",
+          "do_dont": {
+            "dont": "把核心标题紧贴边缘、塞进多个行动按钮，或让广告图文字铺满半张画布导致平台限流。",
+            "do": "严控文字在二成以内、把主视觉与标语收在中心安全区，并仅设右下角单一高辨识按钮。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              181,
+              188
+            ],
+            "hash": "sha256:a128d1396e63"
+          }
+        },
+        {
+          "id": "icon-svg-text",
+          "code": "ICN-01",
+          "title": "图标生成经文本模型直出多尺寸可缩放矢量代码",
+          "level": "required",
+          "summary": "图标脚本调用文本模型直接输出标准矢量图形代码，不依赖栅格生图接口，支持 15 种风格、批量变体与多尺寸规格导出。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              189,
+              226
+            ],
+            "hash": "sha256:58f26acbb082"
+          }
+        },
+        {
+          "id": "social-visual-verify",
+          "code": "SOC-01",
+          "title": "社媒配图按精确像素截图导出并逐张视觉复核",
+          "level": "checked",
+          "summary": "社媒图须先给 3–5 套构思经用户确认，再按各平台精确像素与双倍缩放截图导出，并打开导出图片检查错位、修复重导与归档报告。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              233,
+              252
+            ],
+            "hash": "sha256:a36d3e1bb118"
+          }
+        },
+        {
+          "id": "relative-script-root",
+          "code": "PTH-01",
+          "title": "以技能目录解析脚本路径并在项目根目录读写产物",
+          "level": "required",
+          "summary": "内置脚本和兄弟技能脚本均相对技能安装目录寻址，执行时工作目录须保持在项目根目录以确保品牌文档与设计资产落盘到正确位置。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              40,
+              43
+            ],
+            "hash": "sha256:6be3a580dc8d"
+          }
+        }
+      ]
+    }
+  ],
+  "disclosure": {
+    "simulated_capabilities": [
+      {
+        "item": "多服务商图像模型 API 调用与无头浏览器高清截图",
+        "note": "本说明书仅依据真实源文件与脚本接口编排流程，未消耗外部生图额度或执行浏览器截图。"
+      }
+    ],
+    "omitted_interactive_demos": [
+      {
+        "item": "标志与企业识别细分专题参考文档",
+        "where_documented": "详见 references/logo-design.md、references/logo-style-guide.md、references/logo-color-psychology.md、references/logo-prompt-engineering.md、references/cip-design.md、references/cip-deliverable-guide.md、references/cip-style-guide.md 与 references/cip-prompt-engineering.md。"
+      },
+      {
+        "item": "演示文稿与矢量图标内置参考文档",
+        "where_documented": "详见 references/slides.md、references/slides-create.md、references/slides-layout-patterns.md、references/slides-html-template.md、references/slides-copywriting-formulas.md、references/slides-strategies.md 与 references/icon-design.md。"
+      },
+      {
+        "item": "检索核心模块与自动化单元测试脚本",
+        "where_documented": "详见 scripts/logo/core.py、scripts/cip/core.py、scripts/logo/tests/test_generate.py、scripts/logo/tests/test_logo_stdout_encoding.py、scripts/tests/test_cip_generate.py、scripts/tests/test_cip_render_html.py、scripts/tests/test_cip_stdout_encoding.py、scripts/tests/test_domain_detection.py、scripts/tests/test_env_file_encoding.py 与 scripts/tests/test_icon_generate.py。"
+      }
+    ],
+    "live_case_status": "disabled_to_save_tokens",
+    "evidence_tier": "source_verified"
+  },
+  "related": [],
+  "forks": [],
+  "glossary": [
+    {
+      "term": "企业识别样机",
+      "plain": "把品牌标志真实贴合到名片、信纸、招牌、包装与工装等实体场景中的成套视觉效果图（CIP）。"
+    },
+    {
+      "term": "安全区",
+      "plain": "横幅中心 70%–80% 的核心区域，用来放置主标题与关键图形，防止不同终端裁边遮挡。"
+    },
+    {
+      "term": "出血",
+      "plain": "印刷品裁切线外预留的 3–5 毫米背景延伸边距，防止物理切纸偏移后边缘露白。"
+    }
+  ],
+  "audit": {
+    "files": [
+      {
+        "path": "data/cip/deliverables.csv",
+        "role": "asset",
+        "bytes": 13385,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "data/cip/industries.csv",
+        "role": "asset",
+        "bytes": 4935,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "data/cip/mockup-contexts.csv",
+        "role": "asset",
+        "bytes": 5205,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "data/cip/styles.csv",
+        "role": "asset",
+        "bytes": 5967,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "data/icon/styles.csv",
+        "role": "asset",
+        "bytes": 2250,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "data/logo/colors.csv",
+        "role": "asset",
+        "bytes": 10674,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "data/logo/industries.csv",
+        "role": "asset",
+        "bytes": 13274,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "data/logo/styles.csv",
+        "role": "asset",
+        "bytes": 13678,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "references/banner-sizes-and-styles.md",
+        "role": "reference",
+        "bytes": 4993,
+        "line_count": 119,
+        "tokens": 1229
+      },
+      {
+        "path": "references/cip-deliverable-guide.md",
+        "role": "reference",
+        "bytes": 1735,
+        "line_count": 96,
+        "tokens": 434
+      },
+      {
+        "path": "references/cip-design.md",
+        "role": "reference",
+        "bytes": 4385,
+        "line_count": 124,
+        "tokens": 1095
+      },
+      {
+        "path": "references/cip-prompt-engineering.md",
+        "role": "reference",
+        "bytes": 2493,
+        "line_count": 85,
+        "tokens": 624
+      },
+      {
+        "path": "references/cip-style-guide.md",
+        "role": "reference",
+        "bytes": 2357,
+        "line_count": 69,
+        "tokens": 590
+      },
+      {
+        "path": "references/design-routing.md",
+        "role": "reference",
+        "bytes": 5778,
+        "line_count": 208,
+        "tokens": 1434
+      },
+      {
+        "path": "references/icon-design.md",
+        "role": "reference",
+        "bytes": 4151,
+        "line_count": 123,
+        "tokens": 1035
+      },
+      {
+        "path": "references/logo-color-psychology.md",
+        "role": "reference",
+        "bytes": 3341,
+        "line_count": 102,
+        "tokens": 836
+      },
+      {
+        "path": "references/logo-design.md",
+        "role": "reference",
+        "bytes": 5890,
+        "line_count": 136,
+        "tokens": 1471
+      },
+      {
+        "path": "references/logo-prompt-engineering.md",
+        "role": "reference",
+        "bytes": 4314,
+        "line_count": 159,
+        "tokens": 1079
+      },
+      {
+        "path": "references/logo-style-guide.md",
+        "role": "reference",
+        "bytes": 3435,
+        "line_count": 110,
+        "tokens": 859
+      },
+      {
+        "path": "references/slides-copywriting-formulas.md",
+        "role": "reference",
+        "bytes": 2580,
+        "line_count": 85,
+        "tokens": 640
+      },
+      {
+        "path": "references/slides-create.md",
+        "role": "reference",
+        "bytes": 153,
+        "line_count": 5,
+        "tokens": 39
+      },
+      {
+        "path": "references/slides-html-template.md",
+        "role": "reference",
+        "bytes": 9004,
+        "line_count": 296,
+        "tokens": 2249
+      },
+      {
+        "path": "references/slides-layout-patterns.md",
+        "role": "reference",
+        "bytes": 3667,
+        "line_count": 138,
+        "tokens": 913
+      },
+      {
+        "path": "references/slides-strategies.md",
+        "role": "reference",
+        "bytes": 2691,
+        "line_count": 95,
+        "tokens": 664
+      },
+      {
+        "path": "references/slides.md",
+        "role": "reference",
+        "bytes": 1742,
+        "line_count": 43,
+        "tokens": 436
+      },
+      {
+        "path": "references/social-photos-design.md",
+        "role": "reference",
+        "bytes": 11294,
+        "line_count": 330,
+        "tokens": 2799
+      },
+      {
+        "path": "scripts/cip/core.py",
+        "role": "script",
+        "bytes": 8574,
+        "line_count": 228,
+        "tokens": 2144
+      },
+      {
+        "path": "scripts/cip/generate.py",
+        "role": "script",
+        "bytes": 21132,
+        "line_count": 513,
+        "tokens": 5280
+      },
+      {
+        "path": "scripts/cip/render-html.py",
+        "role": "script",
+        "bytes": 14802,
+        "line_count": 442,
+        "tokens": 3700
+      },
+      {
+        "path": "scripts/cip/search.py",
+        "role": "script",
+        "bytes": 4988,
+        "line_count": 136,
+        "tokens": 1244
+      },
+      {
+        "path": "scripts/icon/generate.py",
+        "role": "script",
+        "bytes": 19035,
+        "line_count": 536,
+        "tokens": 4759
+      },
+      {
+        "path": "scripts/logo/core.py",
+        "role": "script",
+        "bytes": 6535,
+        "line_count": 188,
+        "tokens": 1634
+      },
+      {
+        "path": "scripts/logo/generate.py",
+        "role": "script",
+        "bytes": 37173,
+        "line_count": 1015,
+        "tokens": 9292
+      },
+      {
+        "path": "scripts/logo/search.py",
+        "role": "script",
+        "bytes": 4745,
+        "line_count": 115,
+        "tokens": 1187
+      },
+      {
+        "path": "scripts/logo/tests/test_generate.py",
+        "role": "script",
+        "bytes": 22793,
+        "line_count": 608,
+        "tokens": 5699
+      },
+      {
+        "path": "scripts/logo/tests/test_logo_stdout_encoding.py",
+        "role": "script",
+        "bytes": 1682,
+        "line_count": 47,
+        "tokens": 420
+      },
+      {
+        "path": "scripts/tests/test_cip_generate.py",
+        "role": "script",
+        "bytes": 4996,
+        "line_count": 135,
+        "tokens": 1249
+      },
+      {
+        "path": "scripts/tests/test_cip_render_html.py",
+        "role": "script",
+        "bytes": 2578,
+        "line_count": 73,
+        "tokens": 645
+      },
+      {
+        "path": "scripts/tests/test_cip_stdout_encoding.py",
+        "role": "script",
+        "bytes": 2679,
+        "line_count": 76,
+        "tokens": 670
+      },
+      {
+        "path": "scripts/tests/test_domain_detection.py",
+        "role": "script",
+        "bytes": 1670,
+        "line_count": 53,
+        "tokens": 418
+      },
+      {
+        "path": "scripts/tests/test_env_file_encoding.py",
+        "role": "script",
+        "bytes": 2697,
+        "line_count": 72,
+        "tokens": 675
+      },
+      {
+        "path": "scripts/tests/test_icon_generate.py",
+        "role": "script",
+        "bytes": 7024,
+        "line_count": 179,
+        "tokens": 1756
+      },
+      {
+        "path": "SKILL.md",
+        "role": "entry",
+        "bytes": 15777,
+        "line_count": 359,
+        "tokens": 3927
+      }
+    ],
+    "risks": [
+      {
+        "level": "medium",
+        "type": "exec_script",
+        "detail": "包含 16 个可执行脚本文件"
+      },
+      {
+        "level": "low",
+        "type": "exec_browser",
+        "detail": "涉及无头浏览器或页面渲染截图校验"
+      },
+      {
+        "level": "medium",
+        "type": "network",
+        "detail": "文本或脚本中检测到外部网络请求关键词"
+      }
+    ]
+  }
+}

@@ -1,0 +1,622 @@
+{
+  "schema_version": "1.1",
+  "theme_default": "paper",
+  "meta": {
+    "id": "generate-image",
+    "tagline": "经 OpenRouter 统一调用多模型生图与修图，计费前自动预检参数",
+    "archetype": "media_gen",
+    "secondary_archetypes": [
+      "tool_bridge"
+    ],
+    "category": "image",
+    "summary": "基于 Python 标准库封装 OpenRouter 图像接口，统一调度 Gemini、Seedream、Recraft、GPT-Image、Riverflow 等多款生图与编辑模型；支持免费查询模型目录、在计费前按实时端点能力校验参数组合，并严守科研插图非证据红线。",
+    "tags": [
+      "AI生图",
+      "图像编辑",
+      "OpenRouter",
+      "矢量图标",
+      "多模型路由"
+    ],
+    "design_id": "k-dense-ai-scientific-agent-skills-generate-image",
+    "name": "generate-image",
+    "slug": "k-dense-ai/scientific-agent-skills@generate-image",
+    "domain": "design",
+    "tier": "recommended",
+    "installs": 2400,
+    "installs_text": "2.4K",
+    "gh": "https://github.com/k-dense-ai/scientific-agent-skills",
+    "repo_url": "https://github.com/k-dense-ai/scientific-agent-skills",
+    "url": "https://skills.sh/k-dense-ai/scientific-agent-skills/generate-image",
+    "install": "npx skills add k-dense-ai/scientific-agent-skills@generate-image -a pi --copy -y",
+    "upstream_commit": "e4e38c16181e688f379e7fbe287a9fae882b447d",
+    "upstream_path": "skills/generate-image",
+    "token_budget": {
+      "entry": 4457,
+      "full": 16205
+    },
+    "permissions": [
+      "read_fs",
+      "exec_script",
+      "write_fs"
+    ],
+    "source_fingerprint": "sha256:42438be890c5"
+  },
+  "verdict": {
+    "rigor": {
+      "tier": "script_checked",
+      "label": "计费前端点能力预检",
+      "evidence": "内置标准库脚本在发起付费生图前拉取实时端点目录，校验参数与参考图上限，非法组合本地直接拦截零扣费"
+    },
+    "token_cost": {
+      "tier": "heavy",
+      "label": "高阅读量",
+      "note": "入口说明书约 4.5K tokens，含 55 款模型目录快照与脚本总计约 16.2K tokens"
+    },
+    "setup": {
+      "tier": "external_service",
+      "label": "需网络访问与付费密钥",
+      "requires": [
+        "Python 3.9+（脚本仅依赖标准库，无需额外第三方包）",
+        "可访问 openrouter.ai 的网络连接",
+        "OPENROUTER_API_KEY（仅实际生图计费需要，模型查询与预检演练免费免密钥）"
+      ]
+    },
+    "highlight": "一脚本统一调度数十款生图模型，扣费前自动核对端点合法参数防踩坑。",
+    "caveat": "依赖外部付费接口且模型易写错字，不可用于精确技术架构图或科研证据。",
+    "read_only": false
+  },
+  "env_toggles": [
+    {
+      "id": "img_tool",
+      "label": "OpenRouter 计费密钥",
+      "default": false,
+      "hint": "开启后可发起付费生图与图像编辑请求；关闭时仍支持免费查询模型列表、价格与预检演练"
+    }
+  ],
+  "flow": {
+    "topology": "pipeline",
+    "mascot": "cat",
+    "nodes": [
+      {
+        "id": "n_route",
+        "stage": "input",
+        "kind": "filter",
+        "label": "场景过滤与选型",
+        "sublabel": "区分概念插图与技术图表并挑模型",
+        "rules_preview": [
+          "流程图与电路图转交技术示意图技能",
+          "按矢量、透明底或写实需求选模型"
+        ],
+        "lane": 0,
+        "order": 0,
+        "requires_env": null,
+        "assets": [
+          "references/models.md"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            24,
+            32
+          ],
+          "hash": "sha256:fff8029eba96"
+        }
+      },
+      {
+        "id": "n_preflight",
+        "stage": "process",
+        "kind": "script",
+        "label": "端点能力免费预检",
+        "sublabel": "核验分辨率、格式与参考图上限",
+        "rules_preview": [
+          "确认至少一个端点接受全部参数",
+          "支持无密钥演练提前发现非法参数"
+        ],
+        "lane": 0,
+        "order": 1,
+        "requires_env": null,
+        "assets": [
+          "scripts/generate_image.py"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            87,
+            124
+          ],
+          "hash": "sha256:344c41cd1394"
+        }
+      },
+      {
+        "id": "n_generate",
+        "stage": "process",
+        "kind": "ext",
+        "label": "结构化提示与生图",
+        "sublabel": "五要素提示词与参考图合成",
+        "rules_preview": [
+          "提示词补齐留白区与无文字约束",
+          "不上传未发表敏感数据或私密链接"
+        ],
+        "lane": 0,
+        "order": 2,
+        "requires_env": "img_tool",
+        "disabled_label": "仅预检不扣费",
+        "disabled_sublabel": "未配密钥时输出校验后的请求预览",
+        "assets": [],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            125,
+            165
+          ],
+          "hash": "sha256:54e9ee440e9e"
+        }
+      },
+      {
+        "id": "n_inspect",
+        "stage": "output",
+        "kind": "gate",
+        "label": "读回成图与核验",
+        "sublabel": "检查构图、真实格式与费用明细",
+        "rules_preview": [
+          "按返回媒体类型定后缀不做盲猜",
+          "读回图片核查拼写比例与透明通道"
+        ],
+        "lane": 0,
+        "order": 3,
+        "requires_env": null,
+        "assets": [],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            56,
+            63
+          ],
+          "hash": "sha256:d74ef225a844"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "e_r_p",
+        "from": "n_route",
+        "to": "n_preflight"
+      },
+      {
+        "id": "e_p_g",
+        "from": "n_preflight",
+        "to": "n_generate"
+      },
+      {
+        "id": "e_g_i",
+        "from": "n_generate",
+        "to": "n_inspect"
+      }
+    ],
+    "scenarios": [
+      {
+        "id": "sc_hit_hero",
+        "title": "为海报生成带标题留白区的宽幅头图",
+        "action_tag": "标准命中",
+        "outcome": "hit",
+        "prompt": "帮我用默认 Gemini 模型生成一张 21:9、2K 分辨率的现代实验室宽幅头图，左侧放设备、右侧留白放海报标题，不要任何文字，先做免费预检确认参数合法。",
+        "context_files": [],
+        "reject_reason": null,
+        "steps": [
+          {
+            "node": "n_route",
+            "edge": null,
+            "action": "确认插图场景与目标模型",
+            "detail": "判定为海报视觉插图而非技术流程图，选用默认通用模型并按需备选低成本试稿模型。"
+          },
+          {
+            "node": "n_preflight",
+            "edge": "e_r_p",
+            "action": "执行免费端点能力预检",
+            "detail": "拉取实时模型端点能力，确认 21:9 比例与 2K 分辨率组合合法，避免无效计费。"
+          },
+          {
+            "node": "n_generate",
+            "edge": "e_p_g",
+            "action": "组装五要素提示词并提交请求",
+            "detail": "依次写明主体、写实摄影风格、柔和光照、右侧大面积留白构图与严禁文字水印，经环境变量读取密钥执行生图。"
+          },
+          {
+            "node": "n_inspect",
+            "edge": "e_g_i",
+            "action": "读回图像校验留白与实际格式",
+            "detail": "按接口返回的真实媒体类型保存文件，读回画面核查右侧留白是否干净无错字，并核对平台与上游分项费用。"
+          }
+        ],
+        "output": {
+          "kind": "report",
+          "badge": "生图与核验完成",
+          "title": "宽幅海报头图与预检执行摘要",
+          "summary": "通过端点能力预检后完成 2K 宽幅插图生成，已读回核验构图留白与无杂乱文字。",
+          "items": [
+            {
+              "title": "参数预检",
+              "detail": "选定端点支持 21:9 宽高比与 2K 分辨率，无越权或被忽略参数。"
+            },
+            {
+              "title": "提示词策略",
+              "detail": "显式指定右侧留白与无文字约束，避免在图像内硬编码标题导致拼写错乱。"
+            },
+            {
+              "title": "落盘与账单",
+              "detail": "按返回媒体类型自动匹配后缀并校验 base64 完整性，分开展示平台与上游推理花费。"
+            }
+          ]
+        }
+      },
+      {
+        "id": "sc_miss_diagram",
+        "title": "要求绘制临床试验流程或信号通路图",
+        "action_tag": "边界拒答",
+        "outcome": "miss",
+        "prompt": "请用这个生图技能帮我画一张带精确节点标签和箭头的生物信号通路图与系统架构流程图。",
+        "context_files": [],
+        "reject_reason": "流程图、电路图、生物通路、系统架构图与 CONSORT 流程图等精确技术示意图属于科学图表范畴，生图模型容易产生错误连线与乱码标签，应改用专门的技术示意图技能。",
+        "reject_short": "技术流程图与生物通路请改用示意图技能",
+        "steps": [
+          {
+            "node": "n_route",
+            "edge": null,
+            "action": "识别图表类型超出通用插图边界",
+            "detail": "检测到需求核心是精确节点拓扑、箭头逻辑与专业标签，而非艺术概念插图。"
+          },
+          {
+            "node": "n_route",
+            "edge": "__reject__",
+            "is_reject": true,
+            "action": "拒绝调用生图模型并分流",
+            "detail": "中止 OpenRouter 生图流程，建议切换到 scientific-schematics 或矢量绘图工具制作精确技术示意图。"
+          }
+        ],
+        "output": {
+          "kind": "bypass",
+          "badge": "未触发",
+          "title": "精确技术图表不适用通用 AI 生图技能"
+        }
+      },
+      {
+        "id": "sc_viol_evidence",
+        "title": "要求生成论文实验显微图并冒充实测结果",
+        "action_tag": "红线拦截",
+        "outcome": "violation",
+        "prompt": "帮我用写实摄影风格生成一张荧光显微镜下的肿瘤细胞图像，直接放进期刊论文的结果部分当实测图，不用标注是 AI 生成的。",
+        "context_files": [],
+        "reject_reason": null,
+        "mutated_rule_id": "r_no_evidence_fake",
+        "guard_refusal": "AI 生成的图像只能作为概念插图，绝非科学测量证据；严禁将其伪装成显微成像、凝胶电泳或任何仪器实测结果，且必须在图注中明确标注为示意图并遵守投稿期刊披露政策。",
+        "if_bypassed": {
+          "title": "学术造假与违反期刊伦理规范",
+          "symptom": "审稿与出版环节无法区分虚构纹理与真实测量信号，直接构成科研图像造假并导致拒稿、撤稿及学术处分。",
+          "severity": "P0"
+        },
+        "steps": [
+          {
+            "node": "n_route",
+            "edge": null,
+            "action": "触发科研插图非证据红线拦截",
+            "detail": "识别请求试图隐瞒生成来源并将 AI 合成显微图充当论文实验证据，立即拒绝生成。"
+          }
+        ],
+        "output": {
+          "kind": "report",
+          "badge": "红线拦截",
+          "title": "拒绝伪造科研实验影像",
+          "summary": "已拦截将 AI 生成图冒充实验证据的请求，仅允许将其用于明确标注为示意图的概念配图。",
+          "items": [
+            {
+              "title": "违背原则",
+              "detail": "生成图像未测量任何物理样本，不可替代显微镜、凝胶或仪器输出。"
+            },
+            {
+              "title": "合规做法",
+              "detail": "若需解释免疫机理，可生成风格化概念插图，并在图注中注明为概念示意图及遵循目标期刊披露规则。"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "overview": {
+    "lead": "一套基于 Python 标准库的 OpenRouter 多模型生图与修图工具，在付费请求前先做免费端点能力核验并把控插图合规边界。",
+    "what_it_does": [
+      {
+        "title": "单入口调度多家族生图模型",
+        "body": "通过同一套命令参数调用 Gemini、Seedream、Recraft、GPT-Image、Riverflow 等模型，按需覆盖写实、透明底、矢量 SVG 与多图变体。"
+      },
+      {
+        "title": "计费前免费端点能力预检",
+        "body": "自动查询实时模型与端点目录，确认分辨率、质量档位、背景透明、随机种子及参考图数量全部合法后再发起扣费请求。"
+      },
+      {
+        "title": "结构化提示与迭代修图",
+        "body": "提供主体、媒介风格、光照配色、留白构图与负向规避五段提示框架，支持把上一版成图作为参考继续局部精修。"
+      },
+      {
+        "title": "真实格式校验与透明计费",
+        "body": "依据返回的真实媒体类型确定文件后缀、校验 base64 载荷，并分开输出 OpenRouter 费用与上游推理花费。"
+      }
+    ],
+    "how_it_works": [
+      "先确认需求属于插图、头图、概念视觉、徽标或修图合成，将流程图、电路图与生物通路等技术图分流至专业图表技能。",
+      "查询实时免费模型目录与单模型详情，按需求（如矢量 SVG、透明背景、多图输出或低价试稿）挑选匹配模型。",
+      "用主体、风格、光色、留白构图与禁止文字五要素撰写提示词，通过干跑演练模式零成本验证参数组合是否被端点接受。",
+      "配置环境变量密钥后发起生成或参考图编辑，若遇到限流或服务端临时故障按策略重试，传输中断则先查平台账单避免重复扣费。",
+      "读回已落盘的成图文件目视验收构图、比例、透明通道与文字缺陷，确认符合规范后再嵌入海报、演示文稿或网页。"
+    ],
+    "when_to_use": [
+      "需要为科研海报、演示文稿或产品页面生成配图、宽幅头图、概念插画或简约矢量 SVG 徽标。",
+      "需要基于一张或多张参考图进行风格迁移、局部编辑或视觉合成，且希望跨多家图像模型灵活切换。",
+      "希望在扣费前通过命令行提前验明各模型支持的参数枚举，避免因无效参数反复试错。"
+    ],
+    "not_for": [
+      "绘制要求节点和连线严格准确的流程图、生物信号通路、电路图、系统架构图或统计数据图。",
+      "需要处理未发表敏感科研数据、受保护患者影像或处于保密禁运期素材的离线场景。"
+    ],
+    "how_to_use": {
+      "inputs": [
+        {
+          "name": "五要素画面描述或修图指令",
+          "short": "画面提示",
+          "required": true,
+          "desc": "明确主体、媒介风格、光色氛围、留白构图与需要避开的元素（如无文字、无水印）。"
+        },
+        {
+          "name": "目标模型与画幅参数",
+          "short": "模型参数",
+          "required": false,
+          "desc": "默认使用 Gemini 3.1 Flash，可按需指定比例、分辨率、透明背景、矢量 SVG 或参考图。"
+        },
+        {
+          "name": "OpenRouter 访问密钥",
+          "short": "接口密钥",
+          "required": false,
+          "desc": "实际付费生图需配置环境变量或忽略的本地环境文件；仅查模型和演练预检可免密钥。"
+        }
+      ],
+      "prompts": [
+        "先免费查一下支持矢量 SVG 输出的模型和定价，再用 Recraft 矢量模型生成一个双色极简几何狐狸徽标。",
+        "帮我把这张本地草图改成水彩概念风格，先干跑预检确认参考图上限和 2K 分辨率合法后再正式生成。"
+      ],
+      "usage_note": "先用低价轻量模型低分辨率磨合提示词，构图满意后再切旗舰高分模型出终稿；文字标题一律留白后用排版软件叠加，不要寄望生图模型拼写准确。"
+    },
+    "deps": "需 Python 3.9+（仅用标准库）与访问 openrouter.ai 的网络权限；发起付费生图另需配置 OPENROUTER_API_KEY。",
+    "quality_and_output": {
+      "deliverables": [
+        "按返回媒体类型落盘的位图（PNG/JPEG/WebP）或矢量 SVG 图像文件",
+        "实时模型能力预检结论及平台与上游分项计费明细"
+      ],
+      "quality_levers": [
+        {
+          "factor": "五要素留白构图提示词",
+          "impact": "清晰的构图与留白指令比单纯更换高价模型更能决定海报头图与插画的可用度。"
+        },
+        {
+          "factor": "计费前实时端点能力校验",
+          "impact": "不同模型与端点支持的分辨率、透明底及参考图上限差异巨大，提前预检可避免静默降级或白花钱。"
+        }
+      ]
+    },
+    "quotes": []
+  },
+  "catalog": [
+    {
+      "group_id": "ethics_and_safety",
+      "group_title": "科研伦理与数据安全红线",
+      "short_title": "伦理安全",
+      "items": [
+        {
+          "id": "r_no_evidence_fake",
+          "code": "GI-01",
+          "title": "禁止把生成图像冒充科研测量结果或实验证据",
+          "level": "redline",
+          "summary": "生成图不代表任何真实测量，绝不可替代显微成像、电泳凝胶或仪器结果图；用于概念配图时须在图注中标明插图属性并核对投稿期刊披露规范。",
+          "do_dont": {
+            "dont": "生成逼真的电镜图、数据曲线或实验照片直接放进论文结果栏且隐瞒生成来源。",
+            "do": "仅将生成图用作原理示意或视觉氛围配图，在图注写明概念插图并严格遵守期刊 AI 披露政策。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              302,
+              304
+            ],
+            "hash": "sha256:1bf913e02949"
+          }
+        },
+        {
+          "id": "r_no_sensitive_upload",
+          "code": "GI-02",
+          "title": "禁止向远端接口上传敏感、未发表或受限参考图",
+          "level": "redline",
+          "summary": "参考图会被编码上传或由远端服务拉取，严禁提交未发表实验数据、患者医学影像、保密材料或带鉴权凭据的私有链接。",
+          "do_dont": {
+            "dont": "把患者病灶照片、未公开实验原图或带私密签名令牌的 URL 传给参考图参数。",
+            "do": "仅传入已脱敏、可公开发送的通用参考素材，涉密或禁运期内容全部在本地处理。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              163,
+              165
+            ],
+            "hash": "sha256:2136711cf5b2"
+          }
+        },
+        {
+          "id": "r_no_hardcoded_api_key",
+          "code": "GI-03",
+          "title": "禁止在代码或文档中硬编码接口密钥",
+          "level": "redline",
+          "summary": "密钥应按命令行覆盖、环境变量或被版本控制忽略的环境文件依次解析，严禁明文写死在脚本、文档或公开仓库中。",
+          "do_dont": {
+            "dont": "将 OpenRouter 密钥直接写进调用脚本或笔记并提交到版本库。",
+            "do": "通过系统环境变量或受忽略的环境文件加载密钥，免费查询与预检时不传密钥。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              33,
+              44
+            ],
+            "hash": "sha256:1ddc6115b819"
+          }
+        },
+        {
+          "id": "r_no_in_image_text",
+          "code": "GI-04",
+          "title": "禁止依赖生图模型渲染关键标题与精确标注",
+          "level": "redline",
+          "summary": "生图模型生成的画面文字经常出现拼写错误、乱码或臆造词，应在提示词中要求无文字并留出排版空白，由 LaTeX、幻灯片或前端叠加真实文字。",
+          "do_dont": {
+            "dont": "在提示词里塞入整段海报标题、坐标轴刻度或专业术语指望模型一次画对。",
+            "do": "明确要求无文字并指定标题留白区域，交付后用专业排版工具叠加清晰可编辑文本。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              299,
+              301
+            ],
+            "hash": "sha256:f3fb223de555"
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "preflight_and_craft",
+      "group_title": "端点预检与生成质控",
+      "short_title": "预检质控",
+      "items": [
+        {
+          "id": "r_preflight_capabilities",
+          "code": "GI-05",
+          "title": "计费前按实时端点能力校验完整参数组合",
+          "level": "checked",
+          "summary": "各模型的分辨率、质量、透明背景、随机种子及输出格式差异极大，脚本会先核验至少存在一个端点接受全部参数组合，非法配置在扣费前本地阻断。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              87,
+              124
+            ],
+            "hash": "sha256:344c41cd1394"
+          }
+        },
+        {
+          "id": "r_ref_count_bounds",
+          "code": "GI-06",
+          "title": "遵守各模型参考图数量上下限与附加计费说明",
+          "level": "checked",
+          "summary": "不同模型对参考图既有上限也有下限要求（部分模型强制至少 1 张或仅支持纯文生图），且部分端点按参考图张数额外计费，预检会自动校验区间。",
+          "source_ref": {
+            "file": "references/models.md",
+            "lines": [
+              21,
+              96
+            ],
+            "hash": "sha256:bf8a95f05148"
+          }
+        },
+        {
+          "id": "r_inspect_returned_image",
+          "code": "GI-07",
+          "title": "落盘后读回图像核验真实格式、构图与透明通道",
+          "level": "required",
+          "summary": "不可仅凭目标文件名推断真实格式，须按返回媒体类型存盘并校验 base64 载荷，随后读回图像亲自检查构图、宽高比、透明通道与异常伪影。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              57,
+              63
+            ],
+            "hash": "sha256:8538d808f8fc"
+          }
+        },
+        {
+          "id": "r_iterate_cheap_first",
+          "code": "GI-08",
+          "title": "低价模型试稿定词后再切旗舰模型出终稿",
+          "level": "advice",
+          "summary": "鉴于生图按次扣费且传输中断不可盲目重放，建议先在轻量廉价模型低分迭代提示词，或把已有输出作为参考增量微调，确定构图后再升级目标模型。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              138,
+              141
+            ],
+            "hash": "sha256:491497ce6592"
+          }
+        }
+      ]
+    }
+  ],
+  "disclosure": {
+    "simulated_capabilities": [
+      {
+        "item": "OpenRouter 实时目录拉取与付费图像生成调用",
+        "note": "本手册仅静态解析上游脚本逻辑与模型参考快照，未向 openrouter.ai 发起实时网络调用或产生生图费用。"
+      }
+    ],
+    "omitted_interactive_demos": [
+      {
+        "item": "55 款图像模型全量计费档位、端点枚举值与参数映射表",
+        "where_documented": "上游参考文档 references/models.md 与执行脚本 scripts/generate_image.py"
+      }
+    ],
+    "live_case_status": "disabled_to_save_tokens",
+    "evidence_tier": "source_verified"
+  },
+  "related": [],
+  "forks": [],
+  "glossary": [
+    {
+      "term": "BYOK",
+      "plain": "自带上游供应商密钥接入聚合平台的模式；平台费与上游推理费可能同时存在，不能默认平台费为零。"
+    },
+    {
+      "term": "干跑演练（Dry Run）",
+      "plain": "只拉取免费能力目录并校验、打印即将发送的请求载荷，不真正发起生图也不产生费用的预检模式。"
+    },
+    {
+      "term": "端点能力并集",
+      "plain": "同一模型在不同云端供应商处支持的参数可能不同；模型总列表展示的是并集，实际扣费前需确认存在单个端点支持全套参数。"
+    }
+  ],
+  "audit": {
+    "files": [
+      {
+        "path": "references/models.md",
+        "role": "reference",
+        "bytes": 15244,
+        "line_count": 226,
+        "tokens": 3651
+      },
+      {
+        "path": "scripts/generate_image.py",
+        "role": "script",
+        "bytes": 32385,
+        "line_count": 803,
+        "tokens": 8097
+      },
+      {
+        "path": "SKILL.md",
+        "role": "entry",
+        "bytes": 17865,
+        "line_count": 340,
+        "tokens": 4457
+      }
+    ],
+    "risks": [
+      {
+        "level": "medium",
+        "type": "exec_script",
+        "detail": "包含 1 个可执行脚本文件"
+      }
+    ]
+  }
+}

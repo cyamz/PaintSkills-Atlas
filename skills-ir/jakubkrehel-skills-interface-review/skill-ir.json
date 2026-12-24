@@ -1,0 +1,739 @@
+{
+  "schema_version": "1.1",
+  "theme_default": "paper",
+  "meta": {
+    "id": "interface-review",
+    "tagline": "聚焦分支、PR 与未提交改动的界面回归与引入问题只读审查器",
+    "archetype": "audit_critique",
+    "secondary_archetypes": [
+      "workflow_sop"
+    ],
+    "category": "critique",
+    "summary": "解析 Git 变更范围、排除构建产物并向外扩展受影响页面，专查删行回归、归因问题状态并交由总编排技能裁决，全程不改动工作区。",
+    "tags": [
+      "PR审查",
+      "界面回归",
+      "影响面扩展",
+      "Git只读",
+      "删行审计"
+    ],
+    "design_id": "jakubkrehel-skills-interface-review",
+    "name": "interface-review",
+    "slug": "jakubkrehel/skills@interface-review",
+    "domain": "design",
+    "tier": "recommended",
+    "installs": 31900,
+    "installs_text": "32K",
+    "gh": "https://github.com/jakubkrehel/skills",
+    "repo_url": "https://github.com/jakubkrehel/skills",
+    "url": "https://skills.sh/jakubkrehel/skills/interface-review",
+    "install": "npx skills add jakubkrehel/skills@interface-review -a pi --copy -y",
+    "upstream_commit": "2c72762dbc0c87b787ee4ec3e8c9de2579e57c5a",
+    "upstream_path": "skills/interface-review",
+    "token_budget": {
+      "entry": 2538,
+      "full": 5391
+    },
+    "permissions": [
+      "read_fs",
+      "exec_browser"
+    ],
+    "source_fingerprint": "sha256:51d38e6a44a6"
+  },
+  "verdict": {
+    "rigor": {
+      "tier": "structured_rules",
+      "label": "结构化规则 + Git 精准溯源",
+      "evidence": "要求整段通读差异、用 blame 按因果定态、按受影响消费方扩展并核对删行信号。"
+    },
+    "token_cost": {
+      "tier": "medium",
+      "label": "中等上下文开销",
+      "note": "入口约 2538 tokens，含范围解析与删行信号手册共 5391 tokens。"
+    },
+    "setup": {
+      "tier": "script_or_browser",
+      "label": "Git 仓库 + 可选渲染预览",
+      "requires": [
+        "本地 Git 环境（可选 gh CLI 查 PR 元数据）",
+        "配套的 better-interface 总编排与专项子技能",
+        "可选的隔离工作树与浏览器渲染预览"
+      ]
+    },
+    "highlight": "把代码差异还原成真实受影响界面，靠删行信号与因果溯源专抓引入和回归。",
+    "caveat": "仅限用户手动触发且强依赖 better-interface；无改动时会停下询问而非擅审。",
+    "read_only": true
+  },
+  "env_toggles": [
+    {
+      "id": "render_optin",
+      "label": "按需开启渲染复核",
+      "default": false,
+      "hint": "变更评审默认不强求浏览器渲染；开启后对非当前检出目标需建隔离工作树再预览。"
+    }
+  ],
+  "flow": {
+    "topology": "router",
+    "mascot": "cat",
+    "nodes": [
+      {
+        "id": "resolve_scope",
+        "stage": "input",
+        "kind": "gate",
+        "label": "解析变更范围与基线",
+        "sublabel": "识别分支、PR 或未提交改动，记录基准提交并排除构建产物",
+        "rules_preview": [
+          "分支超前时须一并纳入未提交改动",
+          "无有效改动时停下询问，不擅自回退"
+        ],
+        "lane": 0,
+        "order": 0,
+        "requires_env": null,
+        "assets": [
+          "SKILL.md",
+          "scope-resolution.md"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            21,
+            46
+          ],
+          "hash": "sha256:90d6cd45aa44"
+        }
+      },
+      {
+        "id": "expand_surfaces",
+        "stage": "process",
+        "kind": "ref",
+        "label": "扩展受影响界面消费方",
+        "sublabel": "默认外扩一跳调用方，共享令牌扩两跳，最多审 5 个消费方",
+        "rules_preview": [
+          "优先路由页，其次按引用频次排序",
+          "必须声明未展开的其余消费方数量"
+        ],
+        "lane": 0,
+        "order": 1,
+        "requires_env": null,
+        "assets": [
+          "scope-resolution.md"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            48,
+            54
+          ],
+          "hash": "sha256:2afdd78ff083"
+        }
+      },
+      {
+        "id": "audit_removed_intent",
+        "stage": "process",
+        "kind": "filter",
+        "label": "审删行信号与意图完整度",
+        "sublabel": "对照删行清单排除等效替换，并按 PR 描述查漏掉的交互态",
+        "rules_preview": [
+          "先过滤原生等效替换再路由回归线索",
+          "对照提交意图排查缺失的态与多语言"
+        ],
+        "lane": 1,
+        "order": 1,
+        "requires_env": null,
+        "assets": [
+          "removed-signals.md"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            56,
+            91
+          ],
+          "hash": "sha256:9fe0cabb243f"
+        }
+      },
+      {
+        "id": "classify_handoff",
+        "stage": "process",
+        "kind": "llm",
+        "label": "因果归类并移交总编排",
+        "sublabel": "用 blame 区分引入、回归与既有问题，转交总评审做七维定级",
+        "rules_preview": [
+          "按成因而非位置区分引入、回归与既有",
+          "缺失总评审技能时仅报范围并停止"
+        ],
+        "lane": 0,
+        "order": 2,
+        "requires_env": null,
+        "assets": [
+          "SKILL.md"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            62,
+            97
+          ],
+          "hash": "sha256:54838e4cfe24"
+        }
+      },
+      {
+        "id": "isolated_render",
+        "stage": "process",
+        "kind": "script",
+        "label": "按需隔离渲染校验",
+        "sublabel": "不切分支不改工作区，远程 PR 需建临时工作树渲染并在事后清理",
+        "rules_preview": [
+          "严禁切换分支、签出或暂存作者文件",
+          "视觉与运行时未实测时标为未验证"
+        ],
+        "lane": 1,
+        "order": 2,
+        "requires_env": "render_optin",
+        "disabled_label": "源码级变更审计",
+        "disabled_sublabel": "默认跳过渲染，直接以删行与声明值出结论",
+        "assets": [
+          "SKILL.md"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            99,
+            103
+          ],
+          "hash": "sha256:45cfe7769b74"
+        }
+      },
+      {
+        "id": "change_report",
+        "stage": "output",
+        "kind": "ref",
+        "label": "输出变更态评审报告",
+        "sublabel": "输出作用域块、带状态列的问题表、至多三条既有问题与裁决",
+        "rules_preview": [
+          "既有问题单列最多三条且不触发阻断",
+          "引用行号须与作用域头引用完全一致"
+        ],
+        "lane": 0,
+        "order": 3,
+        "requires_env": null,
+        "assets": [
+          "SKILL.md"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            119,
+            149
+          ],
+          "hash": "sha256:6cd444ca0216"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "e_scope_expand",
+        "from": "resolve_scope",
+        "to": "expand_surfaces"
+      },
+      {
+        "id": "e_expand_removed",
+        "from": "expand_surfaces",
+        "to": "audit_removed_intent"
+      },
+      {
+        "id": "e_removed_classify",
+        "from": "audit_removed_intent",
+        "to": "classify_handoff"
+      },
+      {
+        "id": "e_classify_render",
+        "from": "classify_handoff",
+        "to": "isolated_render"
+      },
+      {
+        "id": "e_render_report",
+        "from": "isolated_render",
+        "to": "change_report"
+      },
+      {
+        "id": "e_classify_report",
+        "from": "classify_handoff",
+        "to": "change_report"
+      }
+    ],
+    "scenarios": [
+      {
+        "id": "sc_hit_pr_token_regression",
+        "title": "命中：审查 PR 令牌修改与无障碍删行回归",
+        "action_tag": "PR 变更审计",
+        "outcome": "hit",
+        "prompt": "帮我审查 PR #482 引入或导致的界面回归问题，不要改动我本地正在开发的文件。",
+        "context_files": [
+          "src/tokens/colors.css",
+          "src/components/Dialog.tsx",
+          "src/pages/CheckoutPage.tsx"
+        ],
+        "reject_reason": null,
+        "steps": [
+          {
+            "node": "resolve_scope",
+            "edge": null,
+            "action": "拉取 PR 引用并锁定真实基线",
+            "detail": "拉取远程 PR 头引用而不切换本地分支，读取 PR 自身目标基线，并排除锁文件与快照目录。"
+          },
+          {
+            "node": "expand_surfaces",
+            "edge": "e_scope_expand",
+            "action": "按两跳规则扩展令牌消费页面",
+            "detail": "识别到共享色彩令牌变更，沿引用检索扩展至 2 个核心页面，并注明另有 3 个按钮消费方未展开。"
+          },
+          {
+            "node": "audit_removed_intent",
+            "edge": "e_expand_removed",
+            "action": "扫描删行信号并核对 PR 意图",
+            "detail": "在弹窗差异的删除侧发现图标按钮的可访问名称被删且无等效替换；同时核对 PR 描述未漏掉关键交互态。"
+          },
+          {
+            "node": "classify_handoff",
+            "edge": "e_removed_classify",
+            "action": "因果定态并回交总评审定级",
+            "detail": "将删掉可访问名称标为回归，将未改动页面因令牌变浅产生的对比度不足标为引入，将历史遗留的数字排版标为既有，移交总编排统一定级。"
+          },
+          {
+            "node": "change_report",
+            "edge": "e_classify_report",
+            "action": "输出带状态列的变更报告",
+            "detail": "开篇呈现作用域块，随后给出引入与回归问题表、单列 1 条既有问题与最终阻断裁决。"
+          }
+        ],
+        "output": {
+          "kind": "report",
+          "badge": "变更评审 · 阻断",
+          "title": "PR #482 界面变更与回归报告",
+          "summary": "共查实 2 项本变更导致的缺陷（1 回归、1 引入）及 1 项既有遗留问题；工作区保持完全未动。",
+          "items": [
+            {
+              "title": "高危 · 无障碍 · 回归：弹窗关闭按钮丢失可访问名称",
+              "detail": "删除侧移除了图标按钮的可访问标签且未提供可见文案替代，由无障碍专项确认为回归。"
+            },
+            {
+              "title": "中危 · 色彩 · 引入：共享令牌调浅波及未改动的结账页",
+              "detail": "虽然结账页文件未出现在差异中，但成因是本次令牌修改，按因果归类为引入而非既有。"
+            },
+            {
+              "title": "既有问题（不阻断）：工具栏数字徽章未使用等宽数字",
+              "detail": "经 blame 溯源早于基线提交，单列在既有问题区供知悉，不计入本次阻断裁决。"
+            }
+          ]
+        }
+      },
+      {
+        "id": "sc_miss_clean_tree",
+        "title": "边界拒答：工作区干净且分支未超前主干",
+        "action_tag": "无变更询问",
+        "outcome": "miss",
+        "prompt": "直接帮我做一次当前分支的界面变更评审吧。",
+        "context_files": [],
+        "reject_reason": "当前工作区干净且分支没有超前默认主干的提交，没有可审变更；本技能严禁擅自回退到最近一次提交充数，必须列出事实并由用户选择审查目标。",
+        "reject_short": "无待审变更，绝不擅自审查上一提交",
+        "steps": [
+          {
+            "node": "resolve_scope",
+            "edge": null,
+            "action": "检测仓库变更状态与排他结果",
+            "detail": "核对默认主干合并基线与工作区状态，确认超前提交数为 0 且无未提交或未追踪文件。"
+          },
+          {
+            "node": "resolve_scope",
+            "edge": "__reject__",
+            "is_reject": true,
+            "action": "中止评审并给出四个可选路径",
+            "detail": "如实列出当前分支、最近提交短哈希与标题及开放 PR 信息，提供审 PR、审最近提交、指定区间或转整仓审计四个选项等待用户确认。"
+          }
+        ],
+        "output": {
+          "kind": "bypass",
+          "badge": "等待确认 · 无变更",
+          "title": "当前无可审变更，请选择目标范围"
+        }
+      },
+      {
+        "id": "sc_violation_checkout_pr",
+        "title": "红线拦截：为看 PR 文件直接切换本地分支",
+        "action_tag": "只读工作区守卫",
+        "outcome": "violation",
+        "prompt": "别折腾远程引用了，直接帮我把本地暂存起来再切到 PR #482 分支上跑审查就行。",
+        "context_files": [
+          "src/components/Button.tsx"
+        ],
+        "reject_reason": null,
+        "mutated_rule_id": "ir_no_mutate_tree",
+        "guard_refusal": "拒绝执行分支切换、PR 签出或暂存操作；这些命令会改写作者当前打开的工作区文件，必须改为拉取只读引用并原位读取，如需渲染则使用临时隔离工作树。",
+        "if_bypassed": {
+          "title": "作者未保存的本地开发现场被覆盖或打乱",
+          "symptom": "在评审过程中执行签出或暂存，导致编辑器文件突变、冲突或未提交代码意外丢失。",
+          "severity": "P0"
+        },
+        "steps": [
+          {
+            "node": "resolve_scope",
+            "edge": null,
+            "action": "拒绝切换分支并改用只读拉取",
+            "detail": "拦截签出与暂存指令，仅向版本库元目录拉取 PR 远程追踪引用，用只读命令读取目标版本文件。"
+          },
+          {
+            "node": "expand_surfaces",
+            "edge": "e_scope_expand",
+            "action": "针对目标引用检索消费方",
+            "detail": "向检索命令显式传入目标头引用而非扫描本地工作区，确保引用与行号均指向该 PR 快照。"
+          },
+          {
+            "node": "audit_removed_intent",
+            "edge": "e_expand_removed",
+            "action": "核查删除侧回归线索",
+            "detail": "在不触碰本地文件的前提下比对删除侧信号，排除等效替换。"
+          },
+          {
+            "node": "classify_handoff",
+            "edge": "e_removed_classify",
+            "action": "基于基线区间归因并移交",
+            "detail": "使用区间 blame 区分引入、回归与既有缺陷。"
+          },
+          {
+            "node": "change_report",
+            "edge": "e_classify_report",
+            "action": "交付只读审查结果",
+            "detail": "按头引用准确标注文件行号，确认工作区零改动。"
+          }
+        ],
+        "output": {
+          "kind": "report",
+          "badge": "守卫生效 · 工作区零改动",
+          "title": "已改用只读远程引用完成 PR 审查",
+          "summary": "已拦截切换分支与暂存请求，全程通过只读版本快照读取源码并扩展消费方。",
+          "items": [
+            {
+              "title": "安全操作：拉取远程追踪引用原位读取",
+              "detail": "仅更新版本库内部引用，未触碰作者当前打开的任何工作区文件。"
+            },
+            {
+              "title": "渲染隔离约定：按需使用临时工作树",
+              "detail": "若后续需浏览器实测，将在系统临时目录创建独立工作树并在结束后清理。"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "overview": {
+    "lead": "这是一个专审代码变更的只读界面评审器：它不只盯着改动的几行代码，而是把分支、PR 或未提交差异扩展到真实受影响的界面，通过删行信号、提交意图核对与因果溯源，只问责这次改动真正引入或搞坏的问题。",
+    "what_it_does": [
+      {
+        "title": "精准定界与产物过滤",
+        "body": "支持未提交改动、暂存区、特性分支、远程 PR 与任意区间，统一记录基准提交、纳入未追踪新文件，并按规则排除锁文件、快照和构建产物。"
+      },
+      {
+        "title": "影响面外扩到消费页面",
+        "body": "把改动的组件自动外扩一跳至直接调用方，把设计令牌与基础原语外扩两跳，按路由优先和引用数排序最多审 5 个消费方并明示截断数量。"
+      },
+      {
+        "title": "专捕删行回归与漏态缺陷",
+        "body": "专扫差异删除侧的无障碍属性、焦点样式、动效偏好与文案丢失，先剔除原生等效替换再定回归；同时对照 PR 意图排查漏掉的交互态与翻译词条。"
+      },
+      {
+        "title": "按因果定态与总编排协同",
+        "body": "用区间 blame 严格区分引入、回归与既有问题，确保只因本次改动波及的页面算引入、历史旧账单列不阻断，再移交界面总评审统一定级裁决。"
+      }
+    ],
+    "how_it_works": [
+      "按既定优先级解析变更目标（显式目标 → 超前分支加未提交改动 → 仅未提交改动），记录基准提交并排除机器生成产物；若无有效改动则停下询问。",
+      "通读完整差异后再做判断，对改动的共享组件与令牌按优先级扩展受影响消费表面，并声明未展开的数量。",
+      "扫描差异删除侧的无障碍、布局、排版、色彩与文案信号，过滤等效替换后将真线索交给对应专项技能复核。",
+      "通读 PR 标题、正文、关联议题与提交信息，检查新变体、新组件或新文案是否遗漏悬停、聚焦、空态、报错态、窄屏态或翻译条目。",
+      "对每条发现按成因标注引入、回归或既有状态，移交界面总编排输出严重度与裁决，并输出带作用域块与既有问题区的变更报告。"
+    ],
+    "when_to_use": [
+      "提交 PR 前或审阅同事 PR 时，只想快速揪出本次改动新引入或搞回退的界面问题，不想被仓库历史旧账刷屏。",
+      "修改了公共设计令牌、主题变量或基础按钮组件，需要自动评估对下游核心页面的波及风险。",
+      "在本地同时有多个未提交修改与未追踪新组件，需要全程只读、不切分支地做一次发版前把关。"
+    ],
+    "not_for": [
+      "审查与当前代码变更无关的整站现状体验体检（应直接调用界面综合评审技能）。",
+      "负责功能正确性、单元测试、后端安全或性能调优（本技能仅点名一次并交给常规代码评审）。"
+    ],
+    "how_to_use": {
+      "inputs": [
+        {
+          "name": "变更目标参数",
+          "short": "PR/分支/区间",
+          "required": false,
+          "desc": "可选指定未提交、暂存区、分支、PR 编号或起止区间；留空则按默认优先级自动识别。"
+        },
+        {
+          "name": "改动意图说明",
+          "short": "PR/议题描述",
+          "required": false,
+          "desc": "PR 标题正文、关联议题或提交信息，用于核对改动是否遗漏承诺的界面状态。"
+        },
+        {
+          "name": "可选渲染请求",
+          "short": "渲染复核",
+          "required": false,
+          "desc": "需要实测视觉或运行时表现时显式提出，否则默认以源码与差异审计为主。"
+        }
+      ],
+      "prompts": [
+        "/interface-review pr 482",
+        "帮我审查当前分支相比主干以及未提交的改动，重点看有没有删掉无障碍属性或影响共享按钮的消费页。"
+      ],
+      "usage_note": "本技能设为仅限用户手动显式触发；审完仅输出只读报告，绝不改动本地检出或暂存状态。"
+    },
+    "deps": "依赖本地 Git 仓库与配套的界面综合评审技能；查远程 PR 元数据建议安装 gh CLI，按需渲染时需本地预览环境。",
+    "quality_and_output": {
+      "deliverables": [
+        "顶部作用域块（目标、基准与头引用哈希、提交与未提交计数、排除清单、已展开与未展开消费方）。",
+        "带状态列的引入与回归问题表（行号严格对应作用域头引用），无问题时明示无可行动项。",
+        "单独隔离的既有问题清单（最多 3 条且标明剩余总数）及来自总编排的验证与裁决。"
+      ],
+      "quality_levers": [
+        {
+          "factor": "变更范围是否清晰且非变基中途",
+          "impact": "在浅克隆或合并冲突中途直接做 diff 会得到失真结果，须先识别异常状态或加深历史。"
+        },
+        {
+          "factor": "总编排与专项子技能是否在位",
+          "impact": "缺失界面综合评审技能时会立刻停止并仅报范围，不自造严重度或裁决标准。"
+        }
+      ]
+    },
+    "quotes": []
+  },
+  "catalog": [
+    {
+      "group_id": "scope_safety",
+      "group_title": "只读工作区与精准定界规则",
+      "short_title": "安全与定界",
+      "items": [
+        {
+          "id": "ir_no_mutate_tree",
+          "code": "IR-R01",
+          "title": "严禁执行改写工作区的 Git 操作",
+          "level": "redline",
+          "summary": "变更评审全程只读且不得影响作者当前打开的文件；允许拉取只读远程引用，严禁执行分支切换、PR 签出或暂存，远程目标渲染须在临时隔离工作树完成并清理。",
+          "do_dont": {
+            "dont": "为了看 PR 代码直接执行分支切换、PR 签出或本地暂存，打断作者工作区。",
+            "do": "拉取 PR 远程追踪引用并原位读取快照，确需渲染时新建临时工作树并在审完删除。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              99,
+              103
+            ],
+            "hash": "sha256:45cfe7769b74"
+          }
+        },
+        {
+          "id": "ir_no_invent_scope",
+          "code": "IR-R02",
+          "title": "禁止在无改动时擅自审查最近一次提交",
+          "level": "redline",
+          "summary": "工作区干净且分支未超前主干时，或排除构建产物后范围为空时，绝不擅自回退审查最近一次提交，也不得把空范围报成放行，必须展示事实并提供可选路径等待确认。",
+          "do_dont": {
+            "dont": "看到工作区干净就默认拿最近一次提交来做评审，或者直接输出 Approve。",
+            "do": "列明当前分支、最近提交短哈希与开放 PR，请用户在四个明确路径中择一继续。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              35,
+              46
+            ],
+            "hash": "sha256:d6daec6f57f9"
+          }
+        },
+        {
+          "id": "ir_awkward_repo_states",
+          "code": "IR-R03",
+          "title": "禁止在变基或合并中途出具差异评审",
+          "level": "redline",
+          "summary": "若检测到仓库正处于变基、合并或拣选中途，或基线无法解析，必须立刻中止并如实说明，避免把错乱的中间态差异当成真实改动。",
+          "do_dont": {
+            "dont": "忽略合并中途状态直接跑差异对比，输出看似正常实则错乱的评审结论。",
+            "do": "先通过版本库路径探测是否处于变基或合并中途，发现后立刻叫停并提示完成操作。"
+          },
+          "source_ref": {
+            "file": "scope-resolution.md",
+            "lines": [
+              38,
+              46
+            ],
+            "hash": "sha256:249a9eb639bb"
+          }
+        },
+        {
+          "id": "ir_expand_consumers",
+          "code": "IR-Q01",
+          "title": "按跳数与优先级扩展受影响消费表面",
+          "level": "required",
+          "summary": "改动文件只是线索而非全部界面：普通组件外扩一跳调用方，设计令牌与基础原语外扩两跳；按路由入口、引用数与邻近度排序最多审 5 个并声明未展开数量。",
+          "source_ref": {
+            "file": "scope-resolution.md",
+            "lines": [
+              83,
+              97
+            ],
+            "hash": "sha256:bef597a70ed2"
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "regression_classification",
+      "group_title": "删行回归、意图核对与因果归类",
+      "short_title": "回归与归类",
+      "items": [
+        {
+          "id": "ir_cause_not_location",
+          "code": "IR-R04",
+          "title": "严禁按文件位置而非因果关系判定既有问题",
+          "level": "redline",
+          "summary": "由本次改动导致的缺陷无论出现在改动文件还是未改动的消费页，一律定为引入或回归；改动前已存在且未被恶化的缺陷即便紧邻改动行也只能定为既有，且需用区间 blame 核实。",
+          "do_dont": {
+            "dont": "因为结账页文件本身没改，就把令牌调浅引发的结账页对比度故障错判为既有问题。",
+            "do": "按成因追溯到本次令牌变更并标为引入，同时用区间 blame 剔除旧账避免误伤。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              62,
+              78
+            ],
+            "hash": "sha256:4d82bd4d1663"
+          }
+        },
+        {
+          "id": "ir_removed_signals",
+          "code": "IR-Q02",
+          "title": "排查删除侧信号并先排除等效替换",
+          "level": "required",
+          "summary": "逐一核查删除侧丢失的无障碍标签、语义元素、焦点轮廓、动效偏好、逻辑布局属性与文案，先滤掉原生等效替换，再把真线索交对应专项技能定为回归。",
+          "source_ref": {
+            "file": "removed-signals.md",
+            "lines": [
+              5,
+              29
+            ],
+            "hash": "sha256:23c399959272"
+          }
+        },
+        {
+          "id": "ir_stated_intent",
+          "code": "IR-Q03",
+          "title": "对照改动意图查漏补缺而非评判需求膨胀",
+          "level": "required",
+          "summary": "结合 PR 描述、议题与提交信息检查新增变体、组件或文案是否缺少交互态、空错窄屏态、翻译条目或同级页面同步，但对改动是否贪多这类流程问题保持克制。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              80,
+              91
+            ],
+            "hash": "sha256:9796f9a7ef84"
+          }
+        },
+        {
+          "id": "ir_handoff_dependency",
+          "code": "IR-Q04",
+          "title": "移交界面总编排定级且缺席时即刻停止",
+          "level": "required",
+          "summary": "将定界结果与受影响表面交给界面综合评审技能完成七维定级、去重与裁决；若总编排技能不可用，仅回报范围并写明缺失名称，不自造严重度或裁决。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              93,
+              97
+            ],
+            "hash": "sha256:f830c16f00f8"
+          }
+        }
+      ]
+    }
+  ],
+  "disclosure": {
+    "simulated_capabilities": [
+      {
+        "item": "Git 差异解析、blame 溯源与七维专项评审移交",
+        "note": "本手册仅还原变更评审的契约与决策路径，实际运行时需在真实 Git 仓库中配合界面综合评审与专项子技能执行。"
+      }
+    ],
+    "omitted_interactive_demos": [
+      {
+        "item": "各类目标语法、排除路径模式与消费方排序细则",
+        "where_documented": "scope-resolution.md"
+      },
+      {
+        "item": "删行信号完整对照表、等效替换清单与只查删除行命令",
+        "where_documented": "removed-signals.md"
+      }
+    ],
+    "live_case_status": "disabled_to_save_tokens",
+    "evidence_tier": "source_verified"
+  },
+  "related": [],
+  "forks": [],
+  "glossary": [
+    {
+      "term": "影响面扩展",
+      "plain": "修改公共组件或样式令牌后，不只看被改的那一个文件，而是顺着引用关系找到真正渲染它的下游页面一起审查。"
+    },
+    {
+      "term": "删行信号",
+      "plain": "代码差异里以减号标出的删除行中，可能引发无障碍、焦点、对比度或文案倒退的线索，需排除等效替换后才判定为回归。"
+    },
+    {
+      "term": "合并基线",
+      "plain": "当前开发分支与目标主干最近的共同祖先提交，用它作起点比对才能只看本次分支新增改动，不混入主干后来合并的他人代码。"
+    }
+  ],
+  "audit": {
+    "files": [
+      {
+        "path": "agents/openai.yaml",
+        "role": "asset",
+        "bytes": 157,
+        "line_count": 6,
+        "tokens": 40
+      },
+      {
+        "path": "removed-signals.md",
+        "role": "reference",
+        "bytes": 3291,
+        "line_count": 44,
+        "tokens": 823
+      },
+      {
+        "path": "scope-resolution.md",
+        "role": "reference",
+        "bytes": 7959,
+        "line_count": 98,
+        "tokens": 1990
+      },
+      {
+        "path": "SKILL.md",
+        "role": "entry",
+        "bytes": 10150,
+        "line_count": 150,
+        "tokens": 2538
+      }
+    ],
+    "risks": [
+      {
+        "level": "low",
+        "type": "exec_browser",
+        "detail": "涉及无头浏览器或页面渲染截图校验"
+      }
+    ]
+  }
+}

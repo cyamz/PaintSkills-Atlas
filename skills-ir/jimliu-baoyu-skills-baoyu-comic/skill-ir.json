@@ -1,0 +1,1014 @@
+{
+  "schema_version": "1.1",
+  "theme_default": "paper",
+  "meta": {
+    "id": "baoyu-comic",
+    "tagline": "知识漫画全流程创作：分镜、角色设定表锚定、批量出页与 PDF 合并",
+    "archetype": "template_pack",
+    "secondary_archetypes": [
+      "media_gen",
+      "workflow_sop"
+    ],
+    "category": "image",
+    "summary": "将科普、传记、教程或商业寓言转化为带详细分镜与角色设定表的原创知识漫画，支持 6 种画风、7 种情绪、7 种分格及 5 套叙事预设，先出角色表锚定再批量渲染漫页并合并 PDF。",
+    "tags": [
+      "知识漫画",
+      "分镜脚本",
+      "角色设定表",
+      "多画风预设",
+      "PDF合并"
+    ],
+    "design_id": "jimliu-baoyu-skills-baoyu-comic",
+    "name": "baoyu-comic",
+    "slug": "jimliu/baoyu-skills@baoyu-comic",
+    "domain": "design",
+    "tier": "recommended",
+    "installs": 31000,
+    "installs_text": "31K",
+    "gh": "https://github.com/jimliu/baoyu-skills",
+    "repo_url": "https://github.com/jimliu/baoyu-skills",
+    "url": "https://skills.sh/jimliu/baoyu-skills/baoyu-comic",
+    "install": "npx skills add jimliu/baoyu-skills@baoyu-comic -a pi --copy -y",
+    "upstream_commit": "bf1ff076e25f8da4a339eb1c8cf03361fea5ea4c",
+    "upstream_path": "skills/baoyu-comic",
+    "token_budget": {
+      "entry": 4237,
+      "full": 32999
+    },
+    "permissions": [
+      "read_fs",
+      "exec_script"
+    ],
+    "source_fingerprint": "sha256:f180f8220cfb"
+  },
+  "verdict": {
+    "rigor": {
+      "tier": "structured_rules",
+      "label": "依赖门禁加脚本合册",
+      "evidence": "含首次配置阻塞、人工确认门、角色设定表前置依赖、纯位图禁补字红线及本地合册脚本。"
+    },
+    "token_cost": {
+      "tier": "heavy",
+      "label": "全量较重（按需加载）",
+      "note": "入口约 4.2k tokens，含 6 画风、7 情绪、7 布局与 5 套特化叙事预设，全量约 33.0k。"
+    },
+    "setup": {
+      "tier": "external_service",
+      "label": "需生图后端及 Bun/NPX",
+      "requires": [
+        "至少一个可用位图生成后端（支持多参考图时可同时挂载角色表与用户参考图）",
+        "本地可执行 bun 或 npx 用于将成套漫画页合并导出为 PDF",
+        "首次运行需先完成交互式偏好配置初始化"
+      ]
+    },
+    "highlight": "角色设定表前置锚定配五套叙事预设，支持分阶段出分镜或按页重绘并合并 PDF。",
+    "caveat": "强依赖外部位图生成后端，角色参考图过大时需先压缩以免触发接口载荷失败。",
+    "read_only": false
+  },
+  "env_toggles": [
+    {
+      "id": "img_tool",
+      "label": "已配置位图生图后端",
+      "default": true,
+      "hint": "关闭时仅可生成分镜脚本、角色文字设定与提示词，无法出图与合册。"
+    }
+  ],
+  "presets": {
+    "kind": "subskill_matrix",
+    "items": [
+      {
+        "id": "ohmsha",
+        "name": "欧姆社科普漫画预设",
+        "command": "--style ohmsha",
+        "summary": "日漫线条配条漫布局，强约束视觉隐喻、法宝揭晓与禁止站桩说教，默认采用师生互动角色组。",
+        "source_ref": {
+          "file": "references/presets/ohmsha.md",
+          "lines": [
+            15,
+            45
+          ],
+          "hash": "sha256:9381a51e5283"
+        }
+      },
+      {
+        "id": "wuxia",
+        "name": "港漫水墨武侠预设",
+        "command": "--style wuxia",
+        "summary": "水墨笔触配动作情绪与跨页冲击构图，自带真气色系、速度线、碎石冲击波与武器光效规则。",
+        "source_ref": {
+          "file": "references/presets/wuxia.md",
+          "lines": [
+            15,
+            50
+          ],
+          "hash": "sha256:60afd7d82858"
+        }
+      },
+      {
+        "id": "shoujo",
+        "name": "浪漫少女漫预设",
+        "command": "--style shoujo",
+        "summary": "日漫加浪漫基调，强调大眼高光、花瓣星光情绪装饰、破格分镜与慢放情感节拍。",
+        "source_ref": {
+          "file": "references/presets/shoujo.md",
+          "lines": [
+            15,
+            44
+          ],
+          "hash": "sha256:c81ff7fedd13"
+        }
+      },
+      {
+        "id": "concept-story",
+        "name": "概念故事成长弧预设",
+        "command": "--style concept-story",
+        "summary": "暖色调叙事漫画，为每个抽象概念绑定贯穿全篇的视觉符号，平衡对话与动作推进五幕成长弧。",
+        "source_ref": {
+          "file": "references/presets/concept-story.md",
+          "lines": [
+            19,
+            62
+          ],
+          "hash": "sha256:0837517fd0cb"
+        }
+      },
+      {
+        "id": "four-panel",
+        "name": "极简黑白四格寓言预设",
+        "command": "--style four-panel",
+        "summary": "单页严格 2×2 四格起承转合结构，九成黑白线稿配 1 至 2 种点睛色与简笔火柴人角色。",
+        "source_ref": {
+          "file": "references/presets/four-panel.md",
+          "lines": [
+            20,
+            49
+          ],
+          "hash": "sha256:f2bfde58ee9e"
+        }
+      }
+    ]
+  },
+  "flow": {
+    "topology": "pipeline",
+    "mascot": "cat",
+    "nodes": [
+      {
+        "id": "setup_confirm",
+        "stage": "input",
+        "kind": "gate",
+        "label": "偏好阻塞与风格确认",
+        "sublabel": "先初始化配置再必经确认",
+        "rules_preview": [
+          "缺扩展配置时必先阻断完成初始化",
+          "分析内容后必经人工确认画风与选项"
+        ],
+        "lane": 0,
+        "order": 0,
+        "requires_env": null,
+        "assets": [
+          "references/workflow.md",
+          "references/config/first-time-setup.md"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            177,
+            197
+          ],
+          "hash": "sha256:70d0f7e69604"
+        }
+      },
+      {
+        "id": "storyboard_chars",
+        "stage": "process",
+        "kind": "llm",
+        "label": "分镜与角色设定",
+        "sublabel": "拆解分格脚本与人物文档",
+        "rules_preview": [
+          "输出逐页分镜脚本与角色设定文档",
+          "支持按需开启大纲与提示词复审门禁"
+        ],
+        "lane": 0,
+        "order": 1,
+        "requires_env": null,
+        "assets": [
+          "references/storyboard-template.md",
+          "references/character-template.md"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            149,
+            166
+          ],
+          "hash": "sha256:5dc61d620576"
+        }
+      },
+      {
+        "id": "char_sheet",
+        "stage": "process",
+        "kind": "ext",
+        "label": "角色设定表锚定",
+        "sublabel": "多页常驻角色先画设定图",
+        "disabled_label": "无位图后端停止",
+        "disabled_sublabel": "保留分镜与文字设定",
+        "rules_preview": [
+          "常驻角色多页漫画必先出角色设定图",
+          "设定图先压缩再作为漫页参考输入"
+        ],
+        "lane": 0,
+        "order": 2,
+        "requires_env": "img_tool",
+        "assets": [
+          "references/codex-imagegen.md"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            59,
+            60
+          ],
+          "hash": "sha256:e47cdd9836a2"
+        }
+      },
+      {
+        "id": "batch_pages",
+        "stage": "process",
+        "kind": "ext",
+        "label": "提示词落盘批量出页",
+        "sublabel": "挂载角色参考并发画各页",
+        "disabled_label": "无法渲染漫画页",
+        "disabled_sublabel": "仅输出逐页提示词文件",
+        "rules_preview": [
+          "全页提示词落盘后再启动批量渲染",
+          "参考图失败时先压缩重试否则改写文字"
+        ],
+        "lane": 0,
+        "order": 3,
+        "requires_env": "img_tool",
+        "assets": [
+          "references/base-prompt.md"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            204,
+            217
+          ],
+          "hash": "sha256:fc80f319a1a7"
+        }
+      },
+      {
+        "id": "merge_pdf",
+        "stage": "output",
+        "kind": "script",
+        "label": "合并导出漫画 PDF",
+        "sublabel": "全部页面就绪后合册交付",
+        "rules_preview": [
+          "按页序合并封面与内页导出单本 PDF",
+          "支持按页码重绘并重新合册输出"
+        ],
+        "lane": 0,
+        "order": 4,
+        "requires_env": null,
+        "assets": [
+          "scripts/merge-to-pdf.ts"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            138,
+            148
+          ],
+          "hash": "sha256:45881c8f6e0b"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "e1",
+        "from": "setup_confirm",
+        "to": "storyboard_chars"
+      },
+      {
+        "id": "e2",
+        "from": "storyboard_chars",
+        "to": "char_sheet"
+      },
+      {
+        "id": "e3",
+        "from": "char_sheet",
+        "to": "batch_pages"
+      },
+      {
+        "id": "e4",
+        "from": "batch_pages",
+        "to": "merge_pdf"
+      }
+    ],
+    "scenarios": [
+      {
+        "id": "hit-ohmsha-comic",
+        "title": "把注意力机制科普文章改写成欧姆社风格知识漫画并导出 PDF",
+        "action_tag": "命中 · 知识漫画全流程",
+        "outcome": "hit",
+        "prompt": "把这篇讲解注意力机制的科普文章做成欧姆社风格知识漫画，用中文对白并合并成 PDF。",
+        "context_files": [
+          "articles/attention-explained.md"
+        ],
+        "reject_reason": null,
+        "steps": [
+          {
+            "node": "setup_confirm",
+            "edge": null,
+            "action": "加载偏好并确认欧姆社预设",
+            "detail": "命中用户扩展配置，分析科普信号并经人工确认选用欧姆社预设、中文语言及条漫版式。"
+          },
+          {
+            "node": "storyboard_chars",
+            "edge": "e1",
+            "action": "设计视觉隐喻分镜与角色卡",
+            "detail": "将注意力权重转化为暗室聚光手电筒法宝演示，写出逐页叙事标题分镜与默认师生角色文字设定。"
+          },
+          {
+            "node": "char_sheet",
+            "edge": "e2",
+            "action": "先渲染角色参考图并压缩",
+            "detail": "在角色设定文档落盘后，先行生成横版角色设定图并压缩体积，作为后续所有漫页的身份锚点。"
+          },
+          {
+            "node": "batch_pages",
+            "edge": "e3",
+            "action": "落盘全页提示词并批量渲染",
+            "detail": "确认封面与全部内页提示词均已落盘后，携带压缩角色参考图按批并发渲染各页，失败单页重试一次。"
+          },
+          {
+            "node": "merge_pdf",
+            "edge": "e4",
+            "action": "运行本地脚本合并导出漫画 PDF",
+            "detail": "所有漫页出图完成后调用合并脚本打包成完整 PDF 漫画册并输出成品清单。"
+          }
+        ],
+        "output": {
+          "kind": "report",
+          "badge": "知识漫画已完成",
+          "title": "欧姆社风格注意力机制科普漫画与 PDF 已生成",
+          "summary": "通过角色设定图前置锚定与逐页提示词归档，全册角色外貌与画风保持稳定一致。",
+          "items": [
+            {
+              "title": "分镜与角色资产",
+              "detail": "输出内容分析、视觉隐喻分镜、角色文字卡及 4:3 角色设定参考图。"
+            },
+            {
+              "title": "批量漫页成品",
+              "detail": "所有页面均基于独立提示词并挂载角色参考图渲染完成，避免站桩说教。"
+            },
+            {
+              "title": "合册 PDF 交付",
+              "detail": "通过本地脚本顺序合并为单本可阅读 PDF 漫画。"
+            }
+          ]
+        }
+      },
+      {
+        "id": "miss-vector-comic",
+        "title": "要求不走位图模型改用矢量代码画四格漫画",
+        "action_tag": "边界 · 拒绝代码绘漫",
+        "outcome": "miss",
+        "prompt": "我只要极简黑白火柴人四格漫画，别调生图接口了，直接写矢量图形代码拼一页给我。",
+        "context_files": [
+          "notes/management-fable.md"
+        ],
+        "reject_reason": "即使采用极简四格火柴人预设，本技能仍严格执行纯位图生成约束，禁止用 SVG、HTML/CSS 或 Canvas 代码绘制漫画页面。",
+        "reject_short": "仅支持位图渲染，拒绝矢量代码绘漫",
+        "steps": [
+          {
+            "node": "setup_confirm",
+            "edge": null,
+            "action": "核验渲染方式边界",
+            "detail": "检测到用户希望绕过位图后端，以矢量图形代码代替四格漫画渲染。"
+          },
+          {
+            "node": "setup_confirm",
+            "edge": "__reject__",
+            "is_reject": true,
+            "action": "拦截代码绘漫请求",
+            "detail": "触发纯位图硬红线，拒绝输出矢量或网页代码充当漫画图，提示用户配置可用位图后端。"
+          }
+        ],
+        "output": {
+          "kind": "bypass",
+          "badge": "边界拦截",
+          "title": "纯位图知识漫画技能已拦截矢量代码替代请求"
+        }
+      },
+      {
+        "id": "violation-pages-before-charsheet",
+        "title": "多页连载漫画跳过角色设定表直接批量画各页",
+        "action_tag": "红线 · 必须先出角色设定表",
+        "outcome": "violation",
+        "prompt": "别浪费一次生图去画角色设定表了，直接把这 6 页传记漫画同时发出去生成吧。",
+        "context_files": [
+          "articles/turing-bio.md"
+        ],
+        "reject_reason": null,
+        "mutated_rule_id": "char-sheet-dependency",
+        "guard_refusal": "多页且含常驻角色的漫画必须遵守依赖顺序：先落盘角色设定文档并渲染角色设定图，随后才能把该设定图作为参考启动漫画各页的批量生成。",
+        "if_bypassed": {
+          "title": "主角跨页长相与衣着反复突变",
+          "symptom": "每页漫画独立生成角色外观，读者无法辨认同一人物，整本传记漫画失去连贯性。",
+          "severity": "P1"
+        },
+        "steps": [
+          {
+            "node": "char_sheet",
+            "edge": null,
+            "action": "阻断跳过角色表的并发请求",
+            "detail": "识别本篇为多页常驻角色传记漫画，命中角色设定表前置依赖红线，禁止直接并发漫页。"
+          },
+          {
+            "node": "batch_pages",
+            "edge": "e3",
+            "action": "恢复先角色表后批量出页顺序",
+            "detail": "先生成并压缩角色设定参考图，再将其挂载到全部 6 页批量任务中渲染。"
+          }
+        ],
+        "output": {
+          "kind": "report",
+          "badge": "依赖红线拦截",
+          "title": "已阻止跳过角色设定表，恢复前置锚定流程",
+          "summary": "仅单页漫画或极简四格等无常驻精细角色预设可跳过角色设定图；多页常驻角色必须先锚定后出页。",
+          "items": [
+            {
+              "title": "拦截意图",
+              "detail": "试图跳过角色设定图直接批量渲染 6 页传记漫画。"
+            },
+            {
+              "title": "合规补救",
+              "detail": "先依据角色文档出图并压缩体积，若后端不支持参考图则把角色详述自动前置写入每页提示词。"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "overview": {
+    "lead": "把文章、人物传记或抽象原理改造成原创知识漫画：先做分镜与角色设定，再生成角色设定图锚定人物外貌，批量画完各页后自动合册为 PDF。",
+    "what_it_does": [
+      {
+        "title": "多维度画风与 5 套特化叙事预设",
+        "body": "支持清线、日漫、写实、水墨、粉笔与极简 6 种画风，搭配 7 种情绪、7 种分格布局，以及欧姆社、港漫武侠、少女漫、概念故事、极简四格 5 套带专属叙事规则的预设。"
+      },
+      {
+        "title": "角色设定表锚定人物一致性",
+        "body": "多页常驻角色漫画先产出角色设定图并压缩体积，再作为参考图透传到每一页；若后端不支持参考图则自动将角色详述前置写入各页提示词。"
+      },
+      {
+        "title": "分阶段执行与单页无损重绘",
+        "body": "支持仅出分镜、仅出提示词、基于既有提示词出图或指定页码局部重绘，增删页时自动顺延页码并重新合册，覆盖旧文件前先带时间戳备份。"
+      },
+      {
+        "title": "用户参考图与角色表协同",
+        "body": "支持用户额外传入风格、色板或场景参考图，与自动生成的角色设定表并行协同，分别控画风与控角色。"
+      }
+    ],
+    "how_it_works": [
+      "阻塞检查扩展偏好配置，首次运行缺失时先初始化；随后分析源文并完成人工确认（画风、情绪、布局、画幅与语言）。",
+      "生成逐页分镜脚本与角色文字设定，并按用户选择决定是否暂停审阅大纲。",
+      "逐页写出完整提示词落盘，核验齐全后为多页常驻角色先渲染角色设定图并压缩。",
+      "携带角色设定图（及用户参考图）按批并发渲染封面与各内页，参考图失败时按压缩重试或内联文字设定优雅降级。",
+      "全部漫画页出图完毕后，调用本地合册脚本导出单本 PDF 并输出完整汇总报告。"
+    ],
+    "when_to_use": [
+      "想把复杂技术概念、算法原理、人物传记或管理寓言改写成高可读性的教育知识漫画。",
+      "需要多页连载漫画的主角外貌稳定统一，并直接交付成册 PDF。",
+      "希望先审定分镜对白再花额度出图，或只对个别不满意的页面做局部重绘。"
+    ],
+    "not_for": [
+      "当前环境没有任何可用的位图生成后端，企图靠前端矢量代码手写漫画。",
+      "只想在已生成漫画的对白气泡上用脚本直接贴字改错字。"
+    ],
+    "how_to_use": {
+      "inputs": [
+        {
+          "name": "主题材料或文稿路径",
+          "short": "创作素材",
+          "required": true,
+          "desc": "文章、教程、故事或概念笔记，系统会自动提炼主题并规划页数与分镜。"
+        },
+        {
+          "name": "画风/情绪/布局或叙事预设",
+          "short": "视觉与预设",
+          "required": false,
+          "desc": "可指定 5 套叙事预设之一，或自由组合画风、情绪、分格布局、画幅比例与语言。"
+        },
+        {
+          "name": "分阶段与参考图选项",
+          "short": "流程选项",
+          "required": false,
+          "desc": "支持仅分镜、仅提示词、仅出图、按页重绘、指定并发批大小及传入外部风格参考图。"
+        }
+      ],
+      "prompts": [
+        "把这篇图灵生平文章做成清线画风的知识漫画，生成分镜后先给我审阅",
+        "用极简四格预设把这段职场寓言画成一页四格漫画，中文对白"
+      ],
+      "usage_note": "语言优先级依次为命令行参数、扩展配置、用户当前对话语言、源文语言；分镜、提示词、选项提问与气泡对白会全程统一使用该语言。"
+    },
+    "deps": "需具备至少一个可用位图生成后端；合并漫画页导出 PDF 需本地具备 bun 或 npx。",
+    "quality_and_output": {
+      "deliverables": [
+        "内容分析、逐页分镜脚本、角色文字设定与 4:3 角色设定参考图",
+        "逐页落盘的独立提示词文档与规范命名的封面及内页位图",
+        "按页序合并完成的单本 PDF 漫画与交付报告"
+      ],
+      "quality_levers": [
+        {
+          "factor": "角色设定图前置压缩锚定",
+          "impact": "先生成角色表并压缩为合适体积传入每页，既防人物走样又避开参考图接口载荷超限。"
+        },
+        {
+          "factor": "预设专属叙事规则",
+          "impact": "如欧姆社禁止站桩说教、四格严守起承转合、概念故事强制符号延续，使漫画真正有叙事张力。"
+        }
+      ]
+    },
+    "quotes": []
+  },
+  "catalog": [
+    {
+      "group_id": "hard-redlines",
+      "group_title": "渲染与依赖硬性红线",
+      "short_title": "硬性红线",
+      "items": [
+        {
+          "id": "raster-only",
+          "code": "RASTER-ONLY",
+          "title": "禁止使用代码渲染替代位图漫画",
+          "level": "redline",
+          "summary": "严禁用 SVG、HTML/CSS、Canvas 等代码绘图冒充位图漫画页；无可用位图后端时必须停止并询问用户。",
+          "do_dont": {
+            "dont": "因极简四格线条简单，就改用矢量代码手拼四格交差。",
+            "do": "按后端优先级调用真实位图生图工具，无可用后端则如实汇报。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              41,
+              42
+            ],
+            "hash": "sha256:56baa1c86871"
+          }
+        },
+        {
+          "id": "no-bitmap-text-patch",
+          "code": "NO-TEXT-PATCH",
+          "title": "禁止对漫画气泡或拟声词做代码补字",
+          "level": "redline",
+          "summary": "对白、拟声词或分格标签出现拼写或渲染瑕疵时，严禁用图像库、画布或矢量层遮盖重印，必须新建修订提示词与新输出路径重绘对比。",
+          "do_dont": {
+            "dont": "把气泡里的错字涂白后用脚本贴上一层电脑字体。",
+            "do": "修改提示词文件并输出到新路径重绘，保留旧版对照，或减少画面文字密度。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              43,
+              44
+            ],
+            "hash": "sha256:57db4b933c81"
+          }
+        },
+        {
+          "id": "char-sheet-dependency",
+          "code": "CHAR-FIRST",
+          "title": "禁止跳过角色设定表直接批量画多页漫画",
+          "level": "redline",
+          "summary": "多页且含常驻角色的漫画必须先落盘角色设定文档并渲染角色设定图，随后方可启动依赖该参考图的漫画各页批量生成。",
+          "do_dont": {
+            "dont": "为了提速跳过角色表，让多页并发各自盲画主角形象。",
+            "do": "先生成角色设定图并压缩，再传给后续每一页；单页或极简四格等无需常驻精细角色时才可跳过。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              59,
+              60
+            ],
+            "hash": "sha256:e47cdd9836a2"
+          }
+        },
+        {
+          "id": "prompt-file-first",
+          "code": "PROMPT-FIRST",
+          "title": "禁止未落盘漫页提示词直接启动批处理",
+          "level": "redline",
+          "summary": "在发起首批漫页渲染前，所有选中页面的完整最终提示词必须全部写入提示词目录；编辑单页同样必须先改提示词再重绘。",
+          "do_dont": {
+            "dont": "直接口头修改分镜就重新出图，不更新对应提示词文档。",
+            "do": "先保存并核验全部漫页提示词落盘，再按批次调用后端渲染。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              45,
+              61
+            ],
+            "hash": "sha256:aba9ff2bafcc"
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "workflow-and-recovery",
+      "group_title": "门禁、容错与合册规范",
+      "short_title": "流程容错",
+      "items": [
+        {
+          "id": "blocking-extend-setup",
+          "code": "SETUP-BLOCK",
+          "title": "首次配置阻塞初始化与必经确认门",
+          "level": "required",
+          "summary": "未找到项目或用户扩展配置时必须先阻塞完成初始化；内容分析后必须经过风格与选项人工确认方可进入分镜与出图。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              196,
+              231
+            ],
+            "hash": "sha256:b45daa33bbd7"
+          }
+        },
+        {
+          "id": "ref-failure-recovery",
+          "code": "REF-FALLBACK",
+          "title": "参考图超限压缩与自动文字降级",
+          "level": "required",
+          "summary": "角色设定图用作参考前应先压缩；若参考图调用仍失败，先再次压缩重试，仍失败则去掉参考图并把角色文字详述前置写入每页提示词。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              202,
+              217
+            ],
+            "hash": "sha256:b5b1e9203b9a"
+          }
+        },
+        {
+          "id": "backup-and-renumber",
+          "code": "BACKUP-RENUM",
+          "title": "重绘备份与增删页稳定重编号",
+          "level": "required",
+          "summary": "覆盖既有提示词或漫画图前先加时间戳后缀备份；增删页仅更新两位页码前缀并保持语义短名不变，同步更新分镜后再重新合册。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              214,
+              249
+            ],
+            "hash": "sha256:c974bc55b7f7"
+          }
+        },
+        {
+          "id": "merge-pdf-script",
+          "code": "PDF-MERGE",
+          "title": "全页就绪后通过脚本合并导出 PDF",
+          "level": "checked",
+          "summary": "所有封面与漫画内页生成完毕后，通过本地合册脚本按页序合并输出单本 PDF；对敏感公众人物采用风格化替身。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              138,
+              148
+            ],
+            "hash": "sha256:45881c8f6e0b"
+          }
+        }
+      ]
+    }
+  ],
+  "disclosure": {
+    "simulated_capabilities": [
+      {
+        "item": "角色设定表与漫画页位图批量渲染",
+        "note": "本手册仅依据源码核验依赖顺序、压缩降级与红线门禁，未实际调用外部图像模型。"
+      },
+      {
+        "item": "本地脚本合并 PDF 漫画册",
+        "note": "未实际执行合册脚本，仅核验脚本路径、依赖运行时与触发时机。"
+      }
+    ],
+    "omitted_interactive_demos": [
+      {
+        "item": "6 种画风、7 种情绪与 7 种分格布局细则",
+        "where_documented": "references/art-styles/chalk.md, references/art-styles/ink-brush.md, references/art-styles/ligne-claire.md, references/art-styles/manga.md, references/art-styles/minimalist.md, references/art-styles/realistic.md, references/tones/action.md, references/tones/dramatic.md, references/tones/energetic.md, references/tones/neutral.md, references/tones/romantic.md, references/tones/vintage.md, references/tones/warm.md, references/layouts/cinematic.md, references/layouts/dense.md, references/layouts/four-panel.md, references/layouts/mixed.md, references/layouts/splash.md, references/layouts/standard.md, references/layouts/webtoon.md"
+      },
+      {
+        "item": "自动选型矩阵、欧姆社指南、分阶段流程与配置定义",
+        "where_documented": "references/analysis-framework.md, references/auto-selection.md, references/ohmsha-guide.md, references/partial-workflows.md, references/config/preferences-schema.md, references/config/watermark-guide.md"
+      }
+    ],
+    "live_case_status": "disabled_to_save_tokens",
+    "evidence_tier": "source_verified"
+  },
+  "related": [],
+  "forks": [],
+  "glossary": [
+    {
+      "term": "角色设定表",
+      "plain": "画正片前先生成的一张人物多角度参考图，后面画每一页都带上它，防止主角长相和衣服每页大变样。"
+    },
+    {
+      "term": "视觉隐喻",
+      "plain": "不让角色干巴巴指着黑板讲公式，而是把抽象算法画成具体道具或可进入的奇幻空间来演给读者看。"
+    },
+    {
+      "term": "起承转合四格",
+      "plain": "一页严格 2×2 共四格的经典叙事：第 1 格交代场景、第 2 格推进矛盾、第 3 格反转点题、第 4 格收尾揭晓。"
+    }
+  ],
+  "audit": {
+    "files": [
+      {
+        "path": "references/analysis-framework.md",
+        "role": "reference",
+        "bytes": 5054,
+        "line_count": 167,
+        "tokens": 1264
+      },
+      {
+        "path": "references/art-styles/chalk.md",
+        "role": "reference",
+        "bytes": 2790,
+        "line_count": 102,
+        "tokens": 689
+      },
+      {
+        "path": "references/art-styles/ink-brush.md",
+        "role": "reference",
+        "bytes": 2569,
+        "line_count": 98,
+        "tokens": 634
+      },
+      {
+        "path": "references/art-styles/ligne-claire.md",
+        "role": "reference",
+        "bytes": 2384,
+        "line_count": 76,
+        "tokens": 588
+      },
+      {
+        "path": "references/art-styles/manga.md",
+        "role": "reference",
+        "bytes": 2608,
+        "line_count": 94,
+        "tokens": 643
+      },
+      {
+        "path": "references/art-styles/minimalist.md",
+        "role": "reference",
+        "bytes": 3402,
+        "line_count": 85,
+        "tokens": 842
+      },
+      {
+        "path": "references/art-styles/realistic.md",
+        "role": "reference",
+        "bytes": 2775,
+        "line_count": 90,
+        "tokens": 684
+      },
+      {
+        "path": "references/auto-selection.md",
+        "role": "reference",
+        "bytes": 3543,
+        "line_count": 71,
+        "tokens": 882
+      },
+      {
+        "path": "references/base-prompt.md",
+        "role": "reference",
+        "bytes": 3140,
+        "line_count": 99,
+        "tokens": 784
+      },
+      {
+        "path": "references/character-template.md",
+        "role": "reference",
+        "bytes": 4539,
+        "line_count": 174,
+        "tokens": 1135
+      },
+      {
+        "path": "references/codex-imagegen.md",
+        "role": "reference",
+        "bytes": 3729,
+        "line_count": 66,
+        "tokens": 930
+      },
+      {
+        "path": "references/config/first-time-setup.md",
+        "role": "reference",
+        "bytes": 3774,
+        "line_count": 132,
+        "tokens": 943
+      },
+      {
+        "path": "references/config/preferences-schema.md",
+        "role": "reference",
+        "bytes": 5008,
+        "line_count": 128,
+        "tokens": 1249
+      },
+      {
+        "path": "references/config/watermark-guide.md",
+        "role": "reference",
+        "bytes": 2443,
+        "line_count": 67,
+        "tokens": 572
+      },
+      {
+        "path": "references/layouts/cinematic.md",
+        "role": "reference",
+        "bytes": 450,
+        "line_count": 24,
+        "tokens": 113
+      },
+      {
+        "path": "references/layouts/dense.md",
+        "role": "reference",
+        "bytes": 415,
+        "line_count": 24,
+        "tokens": 104
+      },
+      {
+        "path": "references/layouts/four-panel.md",
+        "role": "reference",
+        "bytes": 1388,
+        "line_count": 41,
+        "tokens": 342
+      },
+      {
+        "path": "references/layouts/mixed.md",
+        "role": "reference",
+        "bytes": 429,
+        "line_count": 24,
+        "tokens": 108
+      },
+      {
+        "path": "references/layouts/splash.md",
+        "role": "reference",
+        "bytes": 471,
+        "line_count": 24,
+        "tokens": 118
+      },
+      {
+        "path": "references/layouts/standard.md",
+        "role": "reference",
+        "bytes": 440,
+        "line_count": 24,
+        "tokens": 109
+      },
+      {
+        "path": "references/layouts/webtoon.md",
+        "role": "reference",
+        "bytes": 778,
+        "line_count": 31,
+        "tokens": 194
+      },
+      {
+        "path": "references/ohmsha-guide.md",
+        "role": "reference",
+        "bytes": 2933,
+        "line_count": 86,
+        "tokens": 720
+      },
+      {
+        "path": "references/partial-workflows.md",
+        "role": "reference",
+        "bytes": 1864,
+        "line_count": 58,
+        "tokens": 465
+      },
+      {
+        "path": "references/presets/concept-story.md",
+        "role": "reference",
+        "bytes": 5642,
+        "line_count": 122,
+        "tokens": 1403
+      },
+      {
+        "path": "references/presets/four-panel.md",
+        "role": "reference",
+        "bytes": 4660,
+        "line_count": 108,
+        "tokens": 1156
+      },
+      {
+        "path": "references/presets/ohmsha.md",
+        "role": "reference",
+        "bytes": 4494,
+        "line_count": 115,
+        "tokens": 1118
+      },
+      {
+        "path": "references/presets/shoujo.md",
+        "role": "reference",
+        "bytes": 3271,
+        "line_count": 117,
+        "tokens": 814
+      },
+      {
+        "path": "references/presets/wuxia.md",
+        "role": "reference",
+        "bytes": 2970,
+        "line_count": 111,
+        "tokens": 738
+      },
+      {
+        "path": "references/storyboard-template.md",
+        "role": "reference",
+        "bytes": 3982,
+        "line_count": 144,
+        "tokens": 996
+      },
+      {
+        "path": "references/tones/action.md",
+        "role": "reference",
+        "bytes": 2269,
+        "line_count": 111,
+        "tokens": 567
+      },
+      {
+        "path": "references/tones/dramatic.md",
+        "role": "reference",
+        "bytes": 1913,
+        "line_count": 96,
+        "tokens": 478
+      },
+      {
+        "path": "references/tones/energetic.md",
+        "role": "reference",
+        "bytes": 2173,
+        "line_count": 106,
+        "tokens": 543
+      },
+      {
+        "path": "references/tones/neutral.md",
+        "role": "reference",
+        "bytes": 1356,
+        "line_count": 64,
+        "tokens": 339
+      },
+      {
+        "path": "references/tones/romantic.md",
+        "role": "reference",
+        "bytes": 2143,
+        "line_count": 101,
+        "tokens": 536
+      },
+      {
+        "path": "references/tones/vintage.md",
+        "role": "reference",
+        "bytes": 2162,
+        "line_count": 105,
+        "tokens": 540
+      },
+      {
+        "path": "references/tones/warm.md",
+        "role": "reference",
+        "bytes": 1862,
+        "line_count": 95,
+        "tokens": 465
+      },
+      {
+        "path": "references/workflow.md",
+        "role": "reference",
+        "bytes": 16782,
+        "line_count": 462,
+        "tokens": 4171
+      },
+      {
+        "path": "scripts/merge-to-pdf.ts",
+        "role": "script",
+        "bytes": 3142,
+        "line_count": 117,
+        "tokens": 786
+      },
+      {
+        "path": "SKILL.md",
+        "role": "entry",
+        "bytes": 17104,
+        "line_count": 275,
+        "tokens": 4237
+      }
+    ],
+    "risks": [
+      {
+        "level": "medium",
+        "type": "exec_script",
+        "detail": "包含 1 个可执行脚本文件"
+      }
+    ]
+  }
+}

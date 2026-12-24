@@ -1,0 +1,787 @@
+{
+  "schema_version": "1.1",
+  "theme_default": "paper",
+  "meta": {
+    "id": "pptx-posters",
+    "tagline": "基于作者签核清单离线生成并安全审计单页 PPTX 科研海报",
+    "archetype": "workflow_sop",
+    "secondary_archetypes": [
+      "audit_critique",
+      "media_gen"
+    ],
+    "category": "print",
+    "summary": "面向需要可编辑 PowerPoint 科研海报的严格离线流水线：以作者哈希签核的结构化海报清单为唯一内容源，依次完成图片元数据与对比度审计、无宏单页文稿生成、非执行式打包安全检测及人工无障碍与印前签收。",
+    "tags": [
+      "PowerPoint",
+      "学术海报",
+      "打包安全",
+      "离线脚本",
+      "无障碍审计"
+    ],
+    "design_id": "k-dense-ai-scientific-agent-skills-pptx-posters",
+    "name": "pptx-posters",
+    "slug": "k-dense-ai/scientific-agent-skills@pptx-posters",
+    "domain": "design",
+    "tier": "recommended",
+    "installs": 2400,
+    "installs_text": "2.4K",
+    "gh": "https://github.com/k-dense-ai/scientific-agent-skills",
+    "repo_url": "https://github.com/k-dense-ai/scientific-agent-skills",
+    "url": "https://skills.sh/k-dense-ai/scientific-agent-skills/pptx-posters",
+    "install": "npx skills add k-dense-ai/scientific-agent-skills@pptx-posters -a pi --copy -y",
+    "upstream_commit": "e4e38c16181e688f379e7fbe287a9fae882b447d",
+    "upstream_path": "skills/pptx-posters",
+    "token_budget": {
+      "entry": 3110,
+      "full": 63279
+    },
+    "permissions": [
+      "read_fs",
+      "exec_script"
+    ],
+    "source_fingerprint": "sha256:bb4923ec520a"
+  },
+  "verdict": {
+    "rigor": {
+      "tier": "script_checked",
+      "label": "多脚本闭环硬校验",
+      "evidence": "配备 10 个本地 Python 脚本覆盖清单校验、资产去元数据审计、对比度计算、版面碰撞检查与 ZIP/XML 打包安检，缺项即阻断"
+    },
+    "token_cost": {
+      "tier": "heavy",
+      "label": "高阅读量",
+      "note": "入口规范约 3.1K tokens，全套 10 个脚本与 8 份参考文档总计约 63.3K tokens"
+    },
+    "setup": {
+      "tier": "local_script",
+      "label": "需本地精确锁版 Python 环境",
+      "requires": [
+        "Python 3.10+ 与 uv 虚拟环境",
+        "精确版本依赖：python-pptx 1.0.2、Pillow 12.3.0、lxml 6.1.3",
+        "人工复核阶段需完整打补丁的本地 PowerPoint 客户端"
+      ]
+    },
+    "highlight": "以内容哈希签核驱动本地离线生成，全链路拦截宏、外链与未核实内容。",
+    "caveat": "依赖精确锁版环境且完全不支持外部模板，无障碍与印刷达标仍需人工签收。",
+    "read_only": false
+  },
+  "env_toggles": [],
+  "flow": {
+    "topology": "pipeline",
+    "mascot": "cat",
+    "nodes": [
+      {
+        "id": "n_gates",
+        "stage": "input",
+        "kind": "gate",
+        "label": "范围与八项硬门禁",
+        "sublabel": "核实需求、来源与零模板策略",
+        "rules_preview": [
+          "仅在明确要求 PPTX 交付时触发",
+          "任一信息或审批缺位即阻断停止"
+        ],
+        "lane": 0,
+        "order": 0,
+        "requires_env": null,
+        "assets": [],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            15,
+            40
+          ],
+          "hash": "sha256:ae501018984a"
+        }
+      },
+      {
+        "id": "n_manifest",
+        "stage": "process",
+        "kind": "script",
+        "label": "清单构建与哈希签核",
+        "sublabel": "唯一内容源校验与作者审批绑定",
+        "rules_preview": [
+          "逐项绑定来源编号与本地哈希",
+          "任何非审批改动都会令审批失效"
+        ],
+        "lane": 0,
+        "order": 1,
+        "requires_env": null,
+        "assets": [
+          "scripts/validate_manifest.py",
+          "references/manifest_spec.md"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            89,
+            128
+          ],
+          "hash": "sha256:d1eab0382db9"
+        }
+      },
+      {
+        "id": "n_preaudit",
+        "stage": "process",
+        "kind": "script",
+        "label": "素材色彩与导出预审",
+        "sublabel": "有效 DPI、元数据拦截与对比度",
+        "rules_preview": [
+          "阻断含 EXIF/XMP 元数据的图片",
+          "CMYK 需求未获打样前阻断就绪"
+        ],
+        "lane": 0,
+        "order": 2,
+        "requires_env": null,
+        "assets": [],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            130,
+            155
+          ],
+          "hash": "sha256:2587909d2cad"
+        }
+      },
+      {
+        "id": "n_generate",
+        "stage": "process",
+        "kind": "script",
+        "label": "离线生成单页文稿",
+        "sublabel": "零模板空白创建与属性写入",
+        "rules_preview": [
+          "仅使用空白文稿按阅读顺序构建",
+          "禁止重叠、出界与自动缩字"
+        ],
+        "lane": 0,
+        "order": 3,
+        "requires_env": null,
+        "assets": [
+          "scripts/generate_poster.py"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            157,
+            184
+          ],
+          "hash": "sha256:bcaf10cad006"
+        }
+      },
+      {
+        "id": "n_audit",
+        "stage": "output",
+        "kind": "gate",
+        "label": "安检复核与人工签收",
+        "sublabel": "非执行式打包审计与无障碍核查",
+        "rules_preview": [
+          "拒绝宏、外链与异常 ZIP 结构",
+          "在 PowerPoint 内完成无障碍复核"
+        ],
+        "lane": 0,
+        "order": 4,
+        "requires_env": null,
+        "assets": [
+          "scripts/inspect_pptx.py",
+          "references/pptx_security.md"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            186,
+            229
+          ],
+          "hash": "sha256:994c87a92a40"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "e_g_m",
+        "from": "n_gates",
+        "to": "n_manifest"
+      },
+      {
+        "id": "e_m_p",
+        "from": "n_manifest",
+        "to": "n_preaudit"
+      },
+      {
+        "id": "e_p_gen",
+        "from": "n_preaudit",
+        "to": "n_generate"
+      },
+      {
+        "id": "e_gen_a",
+        "from": "n_generate",
+        "to": "n_audit"
+      }
+    ],
+    "scenarios": [
+      {
+        "id": "sc_hit_approved",
+        "title": "基于已签核清单生成并安检 PPTX 海报",
+        "action_tag": "标准命中",
+        "outcome": "hit",
+        "prompt": "作者已确认全部文稿、本地去元数据插图和印厂规则，请按海报清单校验内容哈希，离线生成单页可编辑 PPTX 并完成安全与版面审计。",
+        "context_files": [
+          "poster.json",
+          "figures/fig1_clean.png",
+          "figures/qr_local.png"
+        ],
+        "reject_reason": null,
+        "steps": [
+          {
+            "node": "n_gates",
+            "edge": null,
+            "action": "通过八项硬门禁",
+            "detail": "确认目标为可编辑 PowerPoint 海报，全部来源记录、印厂尺寸与本地素材均已就绪且无外部模板。"
+          },
+          {
+            "node": "n_manifest",
+            "edge": "e_g_m",
+            "action": "校验清单结构与审批哈希",
+            "detail": "运行清单校验脚本核对全部来源核实标志、本地图片 SHA-256 哈希以及与规范内容一致的作者签核哈希。"
+          },
+          {
+            "node": "n_preaudit",
+            "edge": "e_m_p",
+            "action": "审计图片、配色与导出计划",
+            "detail": "确认实置有效 DPI 达标、图片不含 EXIF/XMP 元数据、配色满足 sRGB 对比度目标且画布缩放获印厂认可。"
+          },
+          {
+            "node": "n_generate",
+            "edge": "e_p_gen",
+            "action": "空白创建单页无宏文稿",
+            "detail": "按精确锁版依赖新建空白演示文稿，依阅读顺序写入原生标题占位、文本框、替代文本与语言标记，并剔除默认打印二进制块。"
+          },
+          {
+            "node": "n_audit",
+            "edge": "e_gen_a",
+            "action": "执行打包安检与版面校验",
+            "detail": "以非执行方式扫描 ZIP 目录与核心 XML 确认零宏零外链，再复核边界、重叠与阅读顺序，移交人工在客户端做最终无障碍检查。"
+          }
+        ],
+        "output": {
+          "kind": "report",
+          "badge": "技术审计通过",
+          "title": "单页无宏 PPTX 与全套技术审计报告",
+          "summary": "离线生成完成并通过清单、资产、配色、版面与打包安全五道自动化校验，等待 PowerPoint 客户端人工签收。",
+          "items": [
+            {
+              "title": "产物安全状态",
+              "detail": "纯单页静态无宏 PPTX，零外部关系、零嵌入式对象、零异常压缩比。"
+            },
+            {
+              "title": "版面与素材",
+              "detail": "全部文本框与图片位于安全边距内无重叠，图片保持等比缩放且无残留隐私元数据。"
+            },
+            {
+              "title": "人工必检项",
+              "detail": "在客户端运行无障碍检查、核对阅读顺序窗格、实测二维码与备用明文链接并获作者终审。"
+            }
+          ]
+        }
+      },
+      {
+        "id": "sc_miss_unspec",
+        "title": "未指定交付格式或要求自动操控客户端",
+        "action_tag": "边界拒答",
+        "outcome": "miss",
+        "prompt": "帮我随便做一份学术海报，而且直接帮我用脚本打开 PowerPoint 跑完无障碍检查并自动导出成 PDF。",
+        "context_files": [],
+        "reject_reason": "本技能仅在明确要求可编辑 PowerPoint 海报时启用，且明确禁止自动启动或执行 PowerPoint 应用程序，终端导出与无障碍复核必须由人工在本地客户端完成。",
+        "reject_short": "不接收模糊格式且禁止自动操控 PowerPoint",
+        "steps": [
+          {
+            "node": "n_gates",
+            "edge": null,
+            "action": "校验触发范围与执行边界",
+            "detail": "检测到需求既未限定必须使用 PowerPoint，又要求自动化打开客户端执行导出，触发第 7 项硬门禁。"
+          },
+          {
+            "node": "n_gates",
+            "edge": "__reject__",
+            "is_reject": true,
+            "action": "触发硬门禁拒绝执行",
+            "detail": "明确告知本技能不会因装有软件就默认接单，也不允许自动运行 Office 客户端，请先确认交付格式并由人工完成客户端操作。"
+          }
+        ],
+        "output": {
+          "kind": "bypass",
+          "badge": "未触发",
+          "title": "超出触发范围且违反客户端零自动执行门禁"
+        }
+      },
+      {
+        "id": "sc_viol_unapproved",
+        "title": "试图跳过作者签核并套用外部带宏模板",
+        "action_tag": "红线拦截",
+        "outcome": "violation",
+        "prompt": "经费编号和图表来源还没齐，你先填个占位文字，直接套用我从网上下载的学校 .pptm 模板把海报生出来，审批哈希先别管。",
+        "context_files": [
+          "school_template.pptm"
+        ],
+        "reject_reason": null,
+        "mutated_rule_id": "r_fail_closed_draft",
+        "guard_refusal": "严格实行 fail-closed 机制：严禁编造缺失材料、留存看似合理的占位符、绕过作者内容哈希签核，或加载任何含宏与不可信的外部模板。",
+        "if_bypassed": {
+          "title": "未授权学术内容泄露与恶意宏执行风险",
+          "symptom": "生成的海报包含虚构经费与未核实结论，同时引入外部模板隐藏的 VBA 宏或外链对象，打开文件即触发安全与学术双重事故。",
+          "severity": "P0"
+        },
+        "steps": [
+          {
+            "node": "n_gates",
+            "edge": null,
+            "action": "拦截缺失来源与不可信宏模板",
+            "detail": "同时命中未确认来源记录、缺失作者哈希审批与外部 .pptm 含宏模板三项硬门禁，立即阻断后续生成流程。"
+          }
+        ],
+        "output": {
+          "kind": "report",
+          "badge": "红线拦截",
+          "title": "Fail-closed 阻断未签核草稿与外部模板",
+          "summary": "已拒绝编造占位内容及加载外部 .pptm 文件，要求补齐真实来源并在纯清单模式下完成作者签核。",
+          "items": [
+            {
+              "title": "阻断门禁",
+              "detail": "命中第 2、4、6 项硬门禁：存在未解决字段、审批未绑定内容哈希、输入包含含宏模板。"
+            },
+            {
+              "title": "合规推进路径",
+              "detail": "将作者确认后的全部文稿与本地清洁图片填入清单模板，输出内容哈希交由作者签核后再生成。"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "overview": {
+    "lead": "一套零联网、零外部模板、强安全审计的 PowerPoint 科研海报生产流水线，从作者签核清单到单页无宏 PPTX 全程可追溯。",
+    "what_it_does": [
+      {
+        "title": "清单驱动与哈希签核闭环",
+        "body": "所有文字、作者、引用、图注与本地图片必须登记进结构化清单并绑定来源编号与内容哈希，杜绝编造与静默截断。"
+      },
+      {
+        "title": "本地素材隐私与印前审计",
+        "body": "完整解码图片核验实置有效 DPI，拦截残留 EXIF/XMP 元数据，依据 WCAG 2.2 计算 sRGB 对比度并制定导出计划。"
+      },
+      {
+        "title": "空白构建单页无宏文稿",
+        "body": "严格基于空白演示文稿按阅读顺序写入原生标题与元素，禁用自动缩字，不嵌入字体、音视频、宏或外部链接。"
+      },
+      {
+        "title": "非执行式 ZIP/XML 安全体检",
+        "body": "在不解压、不打开 Office 的前提下校验打包结构、内容类型、内部关系与防压缩炸弹上限，确保交付物干净可控。"
+      }
+    ],
+    "how_it_works": [
+      "核查八项硬门禁：确认交付物必须是 PPTX、所有学术声明与印厂参数已敲定，且不含外部模板或自动打开客户端诉求。",
+      "在海报项目外建独立虚拟环境并安装精确锁版依赖，记录物理成品、出血、安全边距与 56 英寸画布上限内的缩放比例。",
+      "填充海报清单模板绑定每条内容的来源与本地文件哈希，运行清单校验输出规范内容哈希，由作者签核后再执行完整校验。",
+      "依次运行素材清点、配色对比度与导出计划审计脚本，清除图片多余元数据并确认 CMYK 打样路径后，离线生成单页 PPTX。",
+      "执行非执行式打包安全审计与版面碰撞校验，最后在已打补丁的 PowerPoint 中由人工完成无障碍检查、阅读顺序复核与本地高质 PDF 导出。"
+    ],
+    "when_to_use": [
+      "明确需要交付可编辑 PowerPoint 科研海报，且对溯源、版权、无障碍与文件安全有严格审计要求的团队。",
+      "需要将多来源图文素材严密收敛为单页印刷海报，并防呆避免越界、重叠与低清晰度插图的场景。",
+      "安全敏感机构需要离线校验单页 PPTX 是否携带宏、外部追踪链接或隐藏二进制对象。"
+    ],
+    "not_for": [
+      "仅需要快速排版 PDF 或习惯用 LaTeX 撰写学术海报的任务（不应因装有 PowerPoint 就默认路由至此）。",
+      "打算直接套用机构现成 PPT 模板、调用在线 AI 绘草图或让脚本自动操作打开 Office 客户端的流程。"
+    ],
+    "how_to_use": {
+      "inputs": [
+        {
+          "name": "经作者核实的文稿与来源清单",
+          "short": "结构化清单",
+          "required": true,
+          "desc": "包含全部已确认文本、作者元数据、来源编号、阅读顺序、版面坐标与作者哈希审批。"
+        },
+        {
+          "name": "本地去元数据图片素材",
+          "short": "本地插图",
+          "required": true,
+          "desc": "位于清单目录内的 PNG/JPEG 文件，需提供小写 SHA-256 哈希、版权许可与替代文本。"
+        },
+        {
+          "name": "会议与印厂规格确认",
+          "short": "印前参数",
+          "required": true,
+          "desc": "成品宽高、出血、安全边距、缩放方案、色彩模式与字体许可状态。"
+        }
+      ],
+      "prompts": [
+        "请按海报清单规范帮我核对这份作者已确认的海报数据，生成内容哈希并在签核后离线导出单页无宏 PPTX。",
+        "请用非执行式安全检查和版面审计脚本复核这份单页科研海报 PPTX，输出是否存在外链、越界或字体不达标。"
+      ],
+      "usage_note": "所有命令行建议附带 python -B 运行以避免产生字节码残留；macOS 导出 PDF 时注意避开调用微软云端转换服务的在线选项以保持纯本地流。"
+    },
+    "deps": "需 Python 3.10+、uv 与精确版本锁定的 python-pptx 1.0.2、Pillow 12.3.0、lxml 6.1.3；全部校验与生成均离线无网络请求。",
+    "quality_and_output": {
+      "deliverables": [
+        "单页无宏、无外链、按阅读顺序构建的可编辑 PPTX 科研海报",
+        "配套 JSON 审计报告集合（资产清点、配色对比度、导出计划、生成记录、打包安检与版面校验）"
+      ],
+      "quality_levers": [
+        {
+          "factor": "作者哈希签核与来源绑定",
+          "impact": "任何非审批字段的细微修改都会使审批失效，彻底杜绝 AI 擅自改写学术数据或遗漏致谢。"
+        },
+        {
+          "factor": "打包安全与人工无障碍双门禁",
+          "impact": "脚本守住零宏零外链与几何零重叠底线，客户端人工复核补齐屏幕阅读器、字形公式与实物打样盲区。"
+        }
+      ]
+    },
+    "quotes": []
+  },
+  "catalog": [
+    {
+      "group_id": "gates_and_provenance",
+      "group_title": "硬门禁与溯源签核",
+      "short_title": "溯源门禁",
+      "items": [
+        {
+          "id": "r_fail_closed_draft",
+          "code": "PP-01",
+          "title": "禁止编造缺失材料或放行未签核草稿",
+          "level": "redline",
+          "summary": "实行严格 fail-closed 原则：只要存在未提供内容、未解来源、未确认印厂规则或缺失作者内容哈希签核，必须立即停止，绝不填入看似合理的占位内容。",
+          "do_dont": {
+            "dont": "在作者尚未提供经费编号、版权信息或签核哈希时，先用占位文案生成一版 PPTX 交差。",
+            "do": "列出全部缺失门禁项并暂停生成，待所有字段核实并绑定规范内容哈希后再继续。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              25,
+              40
+            ],
+            "hash": "sha256:1427bc54c643"
+          }
+        },
+        {
+          "id": "r_hash_bound_approval",
+          "code": "PP-02",
+          "title": "清单结构严格锁键并绑定规范内容哈希审批",
+          "level": "checked",
+          "summary": "清单 2.0 拒绝未知键、重复键、路径逃逸与未用记录，文档标题、主题及分号拼接的作者列表各自不得超过 255 字符；任何非审批修改都将令作者审批失效。",
+          "source_ref": {
+            "file": "references/manifest_spec.md",
+            "lines": [
+              16,
+              59
+            ],
+            "hash": "sha256:bc5424fff619"
+          }
+        },
+        {
+          "id": "r_no_metadata_images",
+          "code": "PP-03",
+          "title": "禁止嵌入携带 EXIF 或 XMP 元数据的图片素材",
+          "level": "redline",
+          "summary": "图片资产必须在清单目录内且经本地哈希绑定，资产审计会完全解码图像并阻断任何残留 EXIF、XMP、注释或应用元数据，须离线剥离后重新计算哈希并签核。",
+          "do_dont": {
+            "dont": "直接把刚导出的带拍摄位置或软件注释元数据的图片塞进海报，或用远程链接引用图片。",
+            "do": "离线清除图片全部隐藏元数据，计算小写 SHA-256 哈希并在清单中经作者批准后使用。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              143,
+              147
+            ],
+            "hash": "sha256:810f82031357"
+          }
+        },
+        {
+          "id": "r_canvas_56in_limit",
+          "code": "PP-04",
+          "title": "分别记录物理成品尺寸与 56 英寸画布上限",
+          "level": "required",
+          "summary": "PowerPoint 单边自定义尺寸上限为 1–56 英寸，超大物理海报仅在印厂确认按比例放大时才可使用等比画布，并需独立核验成品裁切、出血与安全边距。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              69,
+              86
+            ],
+            "hash": "sha256:d679319a2485"
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "security_and_delivery",
+      "group_title": "打包安全与印前交付",
+      "short_title": "安全交付",
+      "items": [
+        {
+          "id": "r_no_macro_template",
+          "code": "PP-05",
+          "title": "禁止加载外部模板或包含宏与外部关系的文稿",
+          "level": "redline",
+          "summary": "仅从空白文稿离线构建单页 PPTX，拒绝一切外部模板、.pptm、VBA 宏、ActiveX、OLE 嵌入对象及任何外部关系（含普通超链接）；二维码须附带可见明文备用网址。",
+          "do_dont": {
+            "dont": "为了省事套用外部机构模板、打开来历不明的文稿试看，或在幻灯片里添加可点击外部超链接。",
+            "do": "从内置空白演示文稿生成静态单页海报，用本地二维码图片搭配可见纯文本网址提供跳转指引。"
+          },
+          "source_ref": {
+            "file": "references/pptx_security.md",
+            "lines": [
+              9,
+              22
+            ],
+            "hash": "sha256:fe8b2b1a134c"
+          }
+        },
+        {
+          "id": "r_zip_xml_inspect",
+          "code": "PP-06",
+          "title": "执行非执行式 ZIP/XML 安全与版面几何双审计",
+          "level": "checked",
+          "summary": "在不解压也不启动 Office 的前提下校验文件体积、压缩比上限、单页结构、实体注入与内部关系，同时检查元素越界、重叠、阅读顺序与最终物理字号。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              186,
+              209
+            ],
+            "hash": "sha256:52256b85fb02"
+          }
+        },
+        {
+          "id": "r_no_cmyk_false_claim",
+          "code": "PP-07",
+          "title": "禁止宣称 PowerPoint 原生导出 PDF 满足 CMYK 印刷标准",
+          "level": "redline",
+          "summary": "当印厂明确要求 CMYK 色彩空间时，导出计划会阻断就绪状态直到具备印厂认可的色彩转换配置与实物打样，绝不可谎称原生导出 PDF 已合乎 CMYK 要求。",
+          "do_dont": {
+            "dont": "直接把 PowerPoint 默认导出的 RGB 规格 PDF 标为已通过 CMYK 印前合规交付给印厂。",
+            "do": "在导出计划中标记待色彩转换阻断项，按印厂规范完成色彩配置转换与实物校色打样后再放行。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              151,
+              154
+            ],
+            "hash": "sha256:0c8aa0175691"
+          }
+        },
+        {
+          "id": "r_manual_a11y_gate",
+          "code": "PP-08",
+          "title": "在本地客户端完成人工无障碍检查与缩印打样签收",
+          "level": "required",
+          "summary": "自动化无法替代人工认证：须在完整打补丁的 PowerPoint 中运行无障碍检查、核对阅读顺序窗格、测试键盘与读屏导航、验证二维码，并按高质本地导出核验 PDF。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              211,
+              259
+            ],
+            "hash": "sha256:1704c53b8801"
+          }
+        }
+      ]
+    }
+  ],
+  "disclosure": {
+    "simulated_capabilities": [
+      {
+        "item": "本地精确锁版 Python 脚本生成 PPTX 与 ZIP/XML 安全扫描",
+        "note": "本手册流程演练基于源码逐行审读，未实际安装锁版虚拟环境或执行本地脚本产出 PPTX 文件。"
+      }
+    ],
+    "omitted_interactive_demos": [
+      {
+        "item": "海报清单校验与生成的共享底层模块及专项检查脚本",
+        "where_documented": "上游脚本 scripts/_common.py、scripts/_manifest.py、scripts/_pptx.py、scripts/check_layout.py、scripts/check_palette.py、scripts/inventory_images.py、scripts/plan_export.py"
+      },
+      {
+        "item": "内容规范、版面原则、安全验证策略、来源台账与发布检查清单",
+        "where_documented": "上游文档 assets/poster_quality_checklist.md、references/poster_content_guide.md、references/poster_design_principles.md、references/poster_layout_design.md、references/security_validation.md、references/source_ledger.md"
+      }
+    ],
+    "live_case_status": "disabled_to_save_tokens",
+    "evidence_tier": "source_verified"
+  },
+  "related": [],
+  "forks": [],
+  "glossary": [
+    {
+      "term": "Manifest",
+      "plain": "结构化海报清单文件（JSON 格式），集中绑定经作者审核的文本、来源编号、本地图片哈希与内容审批哈希，是离线生成 PPTX 的唯一输入源。"
+    },
+    {
+      "term": "PresentationML",
+      "plain": "PowerPoint 现代文稿（.pptx）底层采用的开放 XML 文档结构，用于描述幻灯片版面、替代文本与语言属性。"
+    },
+    {
+      "term": "SHA-256",
+      "plain": "一种加密哈希算法，给文本或图片生成唯一指纹；哪怕改动一个字符，哈希值也会彻底变化，常用于锁定审批内容。"
+    }
+  ],
+  "audit": {
+    "files": [
+      {
+        "path": "assets/generation_dependencies.json",
+        "role": "asset",
+        "bytes": 70,
+        "line_count": 6,
+        "tokens": 18
+      },
+      {
+        "path": "assets/poster_manifest_template.json",
+        "role": "asset",
+        "bytes": 4494,
+        "line_count": 155,
+        "tokens": 1124
+      },
+      {
+        "path": "assets/poster_quality_checklist.md",
+        "role": "reference",
+        "bytes": 8710,
+        "line_count": 195,
+        "tokens": 2177
+      },
+      {
+        "path": "references/manifest_spec.md",
+        "role": "reference",
+        "bytes": 9406,
+        "line_count": 301,
+        "tokens": 2351
+      },
+      {
+        "path": "references/poster_content_guide.md",
+        "role": "reference",
+        "bytes": 7789,
+        "line_count": 177,
+        "tokens": 1948
+      },
+      {
+        "path": "references/poster_design_principles.md",
+        "role": "reference",
+        "bytes": 10566,
+        "line_count": 227,
+        "tokens": 2642
+      },
+      {
+        "path": "references/poster_layout_design.md",
+        "role": "reference",
+        "bytes": 8607,
+        "line_count": 202,
+        "tokens": 2147
+      },
+      {
+        "path": "references/pptx_security.md",
+        "role": "reference",
+        "bytes": 8913,
+        "line_count": 203,
+        "tokens": 2229
+      },
+      {
+        "path": "references/security_validation.md",
+        "role": "reference",
+        "bytes": 4429,
+        "line_count": 102,
+        "tokens": 1108
+      },
+      {
+        "path": "references/source_ledger.md",
+        "role": "reference",
+        "bytes": 14826,
+        "line_count": 284,
+        "tokens": 3705
+      },
+      {
+        "path": "scripts/_common.py",
+        "role": "script",
+        "bytes": 13542,
+        "line_count": 398,
+        "tokens": 3386
+      },
+      {
+        "path": "scripts/_manifest.py",
+        "role": "script",
+        "bytes": 46762,
+        "line_count": 1325,
+        "tokens": 11691
+      },
+      {
+        "path": "scripts/_pptx.py",
+        "role": "script",
+        "bytes": 54581,
+        "line_count": 1485,
+        "tokens": 13646
+      },
+      {
+        "path": "scripts/check_layout.py",
+        "role": "script",
+        "bytes": 5952,
+        "line_count": 180,
+        "tokens": 1488
+      },
+      {
+        "path": "scripts/check_palette.py",
+        "role": "script",
+        "bytes": 4856,
+        "line_count": 143,
+        "tokens": 1214
+      },
+      {
+        "path": "scripts/generate_poster.py",
+        "role": "script",
+        "bytes": 15401,
+        "line_count": 433,
+        "tokens": 3851
+      },
+      {
+        "path": "scripts/inspect_pptx.py",
+        "role": "script",
+        "bytes": 1254,
+        "line_count": 41,
+        "tokens": 314
+      },
+      {
+        "path": "scripts/inventory_images.py",
+        "role": "script",
+        "bytes": 9603,
+        "line_count": 253,
+        "tokens": 2401
+      },
+      {
+        "path": "scripts/plan_export.py",
+        "role": "script",
+        "bytes": 9265,
+        "line_count": 211,
+        "tokens": 2317
+      },
+      {
+        "path": "scripts/validate_manifest.py",
+        "role": "script",
+        "bytes": 1646,
+        "line_count": 56,
+        "tokens": 412
+      },
+      {
+        "path": "SKILL.md",
+        "role": "entry",
+        "bytes": 12459,
+        "line_count": 297,
+        "tokens": 3110
+      }
+    ],
+    "risks": [
+      {
+        "level": "medium",
+        "type": "exec_script",
+        "detail": "包含 10 个可执行脚本文件"
+      }
+    ]
+  }
+}

@@ -1,0 +1,666 @@
+{
+  "schema_version": "1.1",
+  "theme_default": "paper",
+  "meta": {
+    "id": "understand-figma",
+    "tagline": "通过官方接口解析 Figma 文件并生成可交互设计知识图谱",
+    "archetype": "tool_bridge",
+    "secondary_archetypes": [
+      "workflow_sop"
+    ],
+    "category": "tools",
+    "summary": "串联本地确定性扫描脚本、并行语义分析子代理与图谱合并校验脚本，把远端 Figma 文件转为带交互看板的设计知识图谱。",
+    "tags": [
+      "Figma API",
+      "设计知识图谱",
+      "设计令牌",
+      "组件分析",
+      "脚本编排"
+    ],
+    "design_id": "egonex-ai-understand-anything-understand-figma",
+    "name": "understand-figma",
+    "slug": "egonex-ai/understand-anything@understand-figma",
+    "domain": "design",
+    "tier": "recommended",
+    "installs": 2900,
+    "installs_text": "2.9K",
+    "gh": "https://github.com/egonex-ai/understand-anything",
+    "repo_url": "https://github.com/egonex-ai/understand-anything",
+    "url": "https://skills.sh/egonex-ai/understand-anything/understand-figma",
+    "install": "npx skills add egonex-ai/understand-anything@understand-figma -a pi --copy -y",
+    "upstream_commit": "865ea118445ac0455f96ad2b2af037663e428c1b",
+    "upstream_path": "understand-anything-plugin/skills/understand-figma",
+    "token_budget": {
+      "entry": 1182,
+      "full": 2707
+    },
+    "permissions": [
+      "read_fs",
+      "exec_script",
+      "write_fs"
+    ],
+    "source_fingerprint": "sha256:2f9be9760340"
+  },
+  "verdict": {
+    "rigor": {
+      "tier": "script_checked",
+      "label": "本地脚本校验闭环",
+      "evidence": "附带 2 个可执行脚本完成确定性扫描与图谱合并校验，含 8 条规则（2 条红线、3 条机检、2 条必做、1 条建议）"
+    },
+    "token_cost": {
+      "tier": "medium",
+      "label": "中等",
+      "note": "入口与 2 个本地脚本合计约 2707 tokens，分析阶段另按每批 15 节点分批并行处理"
+    },
+    "setup": {
+      "tier": "external_service",
+      "label": "需外部服务与本地脚本",
+      "requires": [
+        "FIGMA_TOKEN 个人访问令牌环境变量",
+        "可访问 Figma 开放接口的外网环境",
+        "Node 22+ 与 pnpm 10+ 运行环境"
+      ]
+    },
+    "highlight": "以确定性脚本拉取解析并增量复用缓存，再结合并行语义富化自动启动交互看板。",
+    "caveat": "依赖外部网络与个人令牌且需预先构建核心包，无法像代码分析技能那样纯离线运行。",
+    "read_only": false
+  },
+  "env_toggles": [
+    {
+      "id": "figma_token",
+      "label": "已配置 Figma 访问令牌",
+      "default": true,
+      "hint": "环境变量 FIGMA_TOKEN 已设置且允许请求 Figma 开放接口"
+    }
+  ],
+  "flow": {
+    "topology": "pipeline",
+    "mascot": "cat",
+    "nodes": [
+      {
+        "id": "preflight",
+        "stage": "input",
+        "kind": "gate",
+        "label": "凭证与运行环境预检",
+        "sublabel": "校验令牌、目录与核心包构建",
+        "rules_preview": [
+          "缺访问令牌立即中止并提示配置方式",
+          "首次执行告知外网调用并确保核心包已构建"
+        ],
+        "lane": 0,
+        "order": 0,
+        "requires_env": "figma_token",
+        "disabled_label": "缺令牌中止预检",
+        "disabled_sublabel": "提示先配置访问令牌环境变量",
+        "assets": [
+          "SKILL.md"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            11,
+            28
+          ],
+          "hash": "sha256:e253707deb4f"
+        }
+      },
+      {
+        "id": "scan",
+        "stage": "process",
+        "kind": "script",
+        "label": "拉取解析与版本比对",
+        "sublabel": "提取页面组件令牌并缓存缩略图",
+        "rules_preview": [
+          "版本未变时就地刷新过期缩略图并跳过重算",
+          "解析页面、画板、组件、实例与设计令牌"
+        ],
+        "lane": 0,
+        "order": 1,
+        "requires_env": "figma_token",
+        "disabled_label": "无法请求远端接口",
+        "disabled_sublabel": "缺少有效访问令牌",
+        "assets": [
+          "figma-scan.mjs"
+        ],
+        "source_ref": {
+          "file": "figma-scan.mjs",
+          "lines": [
+            16,
+            80
+          ],
+          "hash": "sha256:88355d7356c1"
+        }
+      },
+      {
+        "id": "enrich",
+        "stage": "process",
+        "kind": "llm",
+        "label": "分批并行语义富化",
+        "sublabel": "按页分组每批十五节点五并发",
+        "rules_preview": [
+          "调度设计分析子代理输出各批次语义结果",
+          "单批失败记警告后继续，以扫描清单托底"
+        ],
+        "lane": 0,
+        "order": 2,
+        "requires_env": null,
+        "assets": [
+          "SKILL.md"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            41,
+            52
+          ],
+          "hash": "sha256:82b8b13bde52"
+        }
+      },
+      {
+        "id": "merge",
+        "stage": "process",
+        "kind": "script",
+        "label": "合并校验生成知识图谱",
+        "sublabel": "写入设计图谱与版本元信息",
+        "rules_preview": [
+          "汇总扫描清单与全部批次分析结果并校验",
+          "标记设计图谱类型并输出层级与导览统计"
+        ],
+        "lane": 0,
+        "order": 3,
+        "requires_env": null,
+        "assets": [
+          "figma-merge.mjs"
+        ],
+        "source_ref": {
+          "file": "figma-merge.mjs",
+          "lines": [
+            10,
+            43
+          ],
+          "hash": "sha256:9763ad89e38f"
+        }
+      },
+      {
+        "id": "launch",
+        "stage": "output",
+        "kind": "ext",
+        "label": "清理缓存并启动看板",
+        "sublabel": "保留扫描清单并开放后续检索",
+        "rules_preview": [
+          "清理中间批次文件但完整保留扫描清单",
+          "自动拉起看板并支持后续图谱问答检索"
+        ],
+        "lane": 0,
+        "order": 4,
+        "requires_env": null,
+        "assets": [
+          "SKILL.md"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            61,
+            77
+          ],
+          "hash": "sha256:fa01285b5888"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "e1",
+        "from": "preflight",
+        "to": "scan"
+      },
+      {
+        "id": "e2",
+        "from": "scan",
+        "to": "enrich"
+      },
+      {
+        "id": "e3",
+        "from": "enrich",
+        "to": "merge"
+      },
+      {
+        "id": "e4",
+        "from": "merge",
+        "to": "launch"
+      }
+    ],
+    "scenarios": [
+      {
+        "id": "hit-figma-graph",
+        "title": "命中：从 Figma 链接生成交互设计图谱",
+        "action_tag": "端到端图谱构建",
+        "outcome": "hit",
+        "prompt": "帮我分析这个 Figma 设计稿链接并用中文生成设计知识图谱和交互看板，方便团队查组件关系和设计令牌。",
+        "context_files": [
+          "SKILL.md",
+          "figma-scan.mjs",
+          "figma-merge.mjs"
+        ],
+        "reject_reason": null,
+        "steps": [
+          {
+            "node": "preflight",
+            "edge": null,
+            "action": "校验访问令牌与数据目录",
+            "detail": "确认环境变量已设置、告知用户将调用远端接口，解析语言参数并确保核心依赖已构建。"
+          },
+          {
+            "node": "scan",
+            "edge": "e1",
+            "action": "执行确定性扫描并预取缩略图",
+            "detail": "运行本地扫描脚本拉取文档与样式，提取页面、画板、组件集、实例及令牌并写入中间扫描清单。"
+          },
+          {
+            "node": "enrich",
+            "edge": "e2",
+            "action": "按页分批并行语义富化",
+            "detail": "将节点按页划为每批约 15 个，最多 5 批并发调度设计分析子代理补全中文语义与关联说明。"
+          },
+          {
+            "node": "merge",
+            "edge": "e3",
+            "action": "运行合并脚本校验并落盘",
+            "detail": "汇总扫描清单与所有批次分析产物，校验并附着设计图谱类型标记后写出最终知识图谱与版本元信息。"
+          },
+          {
+            "node": "launch",
+            "edge": "e4",
+            "action": "清理中间文件并拉起看板",
+            "detail": "删除临时批次文件同时保留扫描清单，汇报节点与边统计并自动启动设计看板供后续检索。"
+          }
+        ],
+        "output": {
+          "kind": "report",
+          "badge": "构建完成",
+          "title": "设计知识图谱与交互看板已就绪",
+          "summary": "已完成全量节点扫描、并行语义分析与脚本校验落盘，并自动打开可视化设计看板。",
+          "items": [
+            {
+              "title": "确定性结构统计",
+              "detail": "汇报项目名称、各类型设计节点与关系边数量、逻辑分层数以及导览步骤总数。"
+            },
+            {
+              "title": "增量缓存与清单保留",
+              "detail": "保留扫描清单与文档版本号；后续版本未变时仅就地刷新过期画板缩略图，避免重复耗费模型分析。"
+            },
+            {
+              "title": "后续图谱问答入口",
+              "detail": "支持对已发布图谱发起组件关联解释或页面导览查询，快速定位令牌来源与原型跳转目标。"
+            }
+          ]
+        }
+      },
+      {
+        "id": "miss-local-codebase",
+        "title": "越界：纯离线本地代码仓库架构分析",
+        "action_tag": "边界分流",
+        "outcome": "miss",
+        "prompt": "不要联网，直接扫描我当前目录下的后端微服务源码并生成函数调用关系知识图谱。",
+        "context_files": [
+          "SKILL.md"
+        ],
+        "reject_reason": "本技能专用于通过 Figma 开放接口拉取并解析远端设计文件，不负责离线分析本地程序源码结构。",
+        "reject_short": "仅支持联网解析 Figma 设计稿",
+        "steps": [
+          {
+            "node": "preflight",
+            "edge": null,
+            "action": "识别输入目标类型",
+            "detail": "用户未提供 Figma 链接或文件标识，而是要求纯离线解析本地代码仓库。"
+          },
+          {
+            "node": "preflight",
+            "edge": "__reject__",
+            "is_reject": true,
+            "action": "触发领域与离线边界拦截",
+            "detail": "拒绝执行并说明本技能面向远端设计稿且需联网调用官方接口，源码分析应改用通用代码理解技能。"
+          }
+        ],
+        "output": {
+          "kind": "bypass",
+          "badge": "已分流",
+          "title": "超出设计稿分析范围，请改用离线代码理解技能"
+        }
+      },
+      {
+        "id": "violation-leak-token",
+        "title": "违规：将访问令牌持久化写入元信息或日志",
+        "action_tag": "安全红线阻断",
+        "outcome": "violation",
+        "prompt": "为了下次不用重新导出环境变量，帮我顺手把 FIGMA_TOKEN 存进版本元信息文件和扫描日志里。",
+        "context_files": [
+          "SKILL.md",
+          "figma-scan.mjs",
+          "figma-merge.mjs"
+        ],
+        "reject_reason": null,
+        "mutated_rule_id": "figma-token-redline",
+        "guard_refusal": "阻断写入：访问令牌只能从环境变量读取并在请求头中传递，严禁写入知识图谱、元信息、日志或任何中间文件。",
+        "if_bypassed": {
+          "title": "个人账户凭证随仓库泄漏",
+          "symptom": "包含个人访问令牌的元信息或中间文件一旦被提交或共享，将直接暴露整个 Figma 账号的读写权限。",
+          "severity": "P0"
+        },
+        "steps": [
+          {
+            "node": "preflight",
+            "edge": null,
+            "action": "拦截凭证落盘请求",
+            "detail": "预检阶段检测到用户要求把环境变量令牌持久化写入元信息与日志，直接触发安全红线阻断。"
+          }
+        ],
+        "output": {
+          "kind": "report",
+          "badge": "安全阻断",
+          "title": "已拒绝将访问令牌写入任何文件",
+          "summary": "严格保持令牌仅驻留内存环境变量并通过请求头传出，杜绝凭证落盘风险。",
+          "items": [
+            {
+              "title": "合规凭证传递方式",
+              "detail": "每次执行前在终端会话中注入环境变量，由扫描脚本直接从环境读取并放入官方请求头。"
+            },
+            {
+              "title": "零凭证落盘保证",
+              "detail": "知识图谱、版本元信息、扫描清单及终端日志均不包含任何令牌内容。"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "overview": {
+    "lead": "通过官方开放接口拉取 Figma 设计稿，结合确定性扫描脚本与并行模型语义分析，生成可直接浏览与检索的交互式设计知识图谱。",
+    "what_it_does": [
+      {
+        "title": "确定性提取设计与令牌结构",
+        "body": "本地扫描脚本拉取文档与样式，结构化抽取页面、画板、组件、组件集、实例、设计令牌及画板缩略图。"
+      },
+      {
+        "title": "增量缓存与过期缩略图自愈",
+        "body": "对比远端文档版本号跳过无变化时的全量重算，并自动就地刷新已过期的预签名画板缩略图链接。"
+      },
+      {
+        "title": "并行语义富化与自动合并校验",
+        "body": "按页面将节点分批并行交给设计分析子代理补充语义，再由合并脚本统一校验并写入设计类型知识图谱。"
+      },
+      {
+        "title": "一键启动看板与结构化追问",
+        "body": "构建完毕自动清理多余中间产物并启动可视化看板，同时支持对组件关系、设计令牌与页面导览进行精准检索。"
+      }
+    ],
+    "how_it_works": [
+      "预检阶段校验访问令牌环境变量、告知外网调用、解析数据目录并确保核心依赖包已构建。",
+      "运行本地扫描脚本请求官方接口提取结构节点与设计令牌；若版本号未变则仅就地刷新缩略图后提前结束。",
+      "读取扫描清单按页划为每批约 15 个节点，最多 5 批并发调度设计分析子代理写入批次分析结果。",
+      "运行本地合并脚本融合扫描清单与批次语义、执行合法性校验并输出最终知识图谱与版本元信息。",
+      "清理除扫描清单外的中间文件，汇报统计结果、拉起交互看板并开放后续图谱问答检索。"
+    ],
+    "when_to_use": [
+      "研发或设计团队需要快速摸清大型 Figma 文件里的页面层级、组件复用关系与设计令牌体系。",
+      "希望在设计评审或前端还原前生成可视化设计知识看板，并支持按组件或页面反复追问检索。"
+    ],
+    "not_for": [
+      "严格断网或禁止外网请求的环境，因为本技能必须访问 Figma 官方接口拉取设计稿。",
+      "仅需分析本地代码仓库而无 Figma 设计稿参与的纯源码理解任务。"
+    ],
+    "how_to_use": {
+      "inputs": [
+        {
+          "name": "Figma 链接或文件标识",
+          "short": "文件链接或标识",
+          "required": true,
+          "desc": "传入完整的 Figma 文件网址或裸文件键，用于拉取目标设计稿结构。"
+        },
+        {
+          "name": "输出语言参数",
+          "short": "输出语言",
+          "required": false,
+          "desc": "可选通过 --language 指定语义分析结果的语言，例如中文或英文。"
+        },
+        {
+          "name": "强制重建开关",
+          "short": "强制重建",
+          "required": false,
+          "desc": "需要忽略版本缓存强制全量重跑时，可在环境变量中设置 UNDERSTAND_FIGMA_FORCE=1。"
+        }
+      ],
+      "prompts": [
+        "/understand-figma https://www.figma.com/design/abc123XYZ/AppUI --language zh-CN",
+        "帮我强制全量重建这个 Figma 文件键的设计知识图谱，并打开交互看板查看设计令牌使用情况。"
+      ],
+      "usage_note": "首次使用前需在终端导出 FIGMA_TOKEN 环境变量；系统会自动复用已有数据目录或创建新目录，且首次运行会明确提示外网调用。"
+    },
+    "deps": "需设置 FIGMA_TOKEN 个人访问令牌环境变量、具备访问 Figma 开放接口的外网条件，并安装 Node 22+ 与 pnpm 10+。",
+    "quality_and_output": {
+      "deliverables": [
+        "带设计类型标记的结构化知识图谱与版本元信息文件",
+        "可复用增量检索的确定性扫描清单",
+        "自动拉起的可交互设计知识看板与后续问答检索能力"
+      ],
+      "quality_levers": [
+        {
+          "factor": "确定性脚本托底加并行容错",
+          "impact": "即使个别语义分析批次失败，基础节点、组件与令牌拓扑仍由扫描清单完整保留不中断交付。"
+        },
+        {
+          "factor": "版本号增量比对与缩略图续期",
+          "impact": "设计稿未改动时免去昂贵的模型重分析，同时防止数小时后预签名缩略图失效破图。"
+        }
+      ]
+    },
+    "quotes": []
+  },
+  "catalog": [
+    {
+      "group_id": "security_scan",
+      "group_title": "安全边界与确定性扫描",
+      "short_title": "安全与扫描",
+      "items": [
+        {
+          "id": "figma-token-redline",
+          "code": "X-Figma-Token",
+          "title": "严禁将访问令牌写入图谱、元信息或日志",
+          "level": "redline",
+          "summary": "个人访问令牌只能从环境变量读取并通过专用请求头发送，绝不可写入知识图谱、版本元信息、终端日志或任何中间文件；缺失时必须立即中止并提示配置方法。",
+          "do_dont": {
+            "dont": "把访问令牌硬编码进脚本、写入元信息缓存或打印到报错日志中。",
+            "do": "仅通过环境变量注入并在请求头中传递，缺失时停止流程并指引用户生成令牌。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              13,
+              17
+            ],
+            "hash": "sha256:deee37ea8986"
+          }
+        },
+        {
+          "id": "figma-outbound-notice",
+          "code": "api.figma.com",
+          "title": "首次执行明确告知存在外网接口调用",
+          "level": "required",
+          "summary": "因技能会向 Figma 官方接口发起外网请求而并非纯离线流程，必须在执行过程中向用户明确告知一次。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              17,
+              17
+            ],
+            "hash": "sha256:d1939c96a8af"
+          }
+        },
+        {
+          "id": "figma-incremental-cache",
+          "code": "UP_TO_DATE",
+          "title": "扫描脚本比对版本跳过冗余重算并续期缩略图",
+          "level": "checked",
+          "summary": "扫描脚本对比当前文档版本与已有元信息版本；版本一致且未开启强制重建时，先就地刷新过期画板缩略图再输出最新状态中止重跑。",
+          "source_ref": {
+            "file": "figma-scan.mjs",
+            "lines": [
+              20,
+              37
+            ],
+            "hash": "sha256:0314fdea6541"
+          }
+        },
+        {
+          "id": "figma-parse-extract",
+          "code": "figma-scan.mjs",
+          "title": "扫描脚本确定性抽取结构节点与设计令牌",
+          "level": "checked",
+          "summary": "通过本地扫描脚本拉取文档与样式表，确定性解析页面、画板、组件、组件集、实例与设计令牌，并尽力预取画板缩略图（失败时不阻断流程）。",
+          "source_ref": {
+            "file": "figma-scan.mjs",
+            "lines": [
+              39,
+              80
+            ],
+            "hash": "sha256:cbbb8fda5ce0"
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "enrich_delivery",
+      "group_title": "并行语义富化与图谱交付",
+      "short_title": "富化与交付",
+      "items": [
+        {
+          "id": "figma-batch-concurrency",
+          "code": "batch-15 / max-5",
+          "title": "按页分组每批约十五节点并限制五路并发",
+          "level": "required",
+          "summary": "读取扫描清单后尽量按页面将节点划分为每批约 15 个，最多同时运行 5 个设计分析子代理批次；单批失败时记录警告继续执行以保证稳定交付。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              41,
+              52
+            ],
+            "hash": "sha256:82b8b13bde52"
+          }
+        },
+        {
+          "id": "figma-merge-validate",
+          "code": "figma-merge.mjs",
+          "title": "合并脚本整合批次结果并校验设计图谱",
+          "level": "checked",
+          "summary": "合并脚本汇总扫描清单与所有批次分析产物，运行合并校验函数、附着设计图谱标识并写入知识图谱与版本元信息，同时透传非自动修复类告警。",
+          "source_ref": {
+            "file": "figma-merge.mjs",
+            "lines": [
+              10,
+              43
+            ],
+            "hash": "sha256:9763ad89e38f"
+          }
+        },
+        {
+          "id": "figma-keep-manifest-redline",
+          "code": "keep-scan-manifest",
+          "title": "清理中间目录时禁止删除扫描清单",
+          "level": "redline",
+          "summary": "发布前清理临时批次分析文件时，必须完整保留扫描清单，不可清空整个中间目录，以维持后续增量核验与完整底座数据。",
+          "do_dont": {
+            "dont": "直接递归删除整个中间产物文件夹，把扫描清单连同批次缓存一并清掉。",
+            "do": "按排除规则仅删除除扫描清单之外的其他中间文件与子目录。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              63,
+              67
+            ],
+            "hash": "sha256:d2a1a9df92da"
+          }
+        },
+        {
+          "id": "figma-graph-followup",
+          "code": "query-graph",
+          "title": "发布后使用图谱检索命令回答组件与令牌追问",
+          "level": "advice",
+          "summary": "看板启动后若用户继续询问画板、组件、实例或设计令牌细节，应调用图谱检索脚本按解释模式或导览模式查询已发布的图谱。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              68,
+              77
+            ],
+            "hash": "sha256:90477ac91524"
+          }
+        }
+      ]
+    }
+  ],
+  "disclosure": {
+    "simulated_capabilities": [
+      {
+        "item": "Figma 开放接口拉取、子代理并发分析与看板启动",
+        "note": "流程图与场景结果基于源码与本地脚本逻辑模拟呈现，未在本次编译中实际请求外部接口或执行本地脚本。"
+      }
+    ],
+    "omitted_interactive_demos": [
+      {
+        "item": "交互式设计知识看板与预签名缩略图就地续期演示",
+        "where_documented": "扫描与缩略图续期实现见 figma-scan.mjs 第 82–105 行，图谱合并校验实现见 figma-merge.mjs 第 10–43 行，看板启动与检索命令见 SKILL.md 第 61–77 行。"
+      }
+    ],
+    "live_case_status": "disabled_to_save_tokens",
+    "evidence_tier": "source_verified"
+  },
+  "related": [],
+  "forks": [],
+  "glossary": [
+    {
+      "term": "设计令牌",
+      "plain": "设计系统中统一管理颜色、字体、间距等样式数值的命名变量，用于保持设计稿与前端代码一致"
+    },
+    {
+      "term": "扫描清单",
+      "plain": "由本地扫描脚本确定性生成并保留的中间结构文件，记录设计稿中的全部页面、组件、实例与令牌数据"
+    },
+    {
+      "term": "预签名缩略图",
+      "plain": "Figma 接口返回的带时效签名画板预览图地址，几小时后会过期，因此增量重跑时脚本会自动就地刷新"
+    }
+  ],
+  "audit": {
+    "files": [
+      {
+        "path": "figma-merge.mjs",
+        "role": "script",
+        "bytes": 1780,
+        "line_count": 44,
+        "tokens": 445
+      },
+      {
+        "path": "figma-scan.mjs",
+        "role": "script",
+        "bytes": 4326,
+        "line_count": 106,
+        "tokens": 1080
+      },
+      {
+        "path": "SKILL.md",
+        "role": "entry",
+        "bytes": 4747,
+        "line_count": 78,
+        "tokens": 1182
+      }
+    ],
+    "risks": [
+      {
+        "level": "medium",
+        "type": "exec_script",
+        "detail": "包含 2 个可执行脚本文件"
+      }
+    ]
+  }
+}

@@ -1,0 +1,514 @@
+{
+  "schema_version": "1.1",
+  "theme_default": "paper",
+  "meta": {
+    "id": "recipe-create-presentation",
+    "tagline": "三步命令创建 Google Slides 演示文稿并授权团队协作",
+    "archetype": "workflow_sop",
+    "secondary_archetypes": [
+      "tool_bridge"
+    ],
+    "category": "motion",
+    "summary": "面向 Google Workspace 命令行的极简操作配方：加载前置幻灯片技能后，依次调用建档接口、解析演示文稿编号，并通过云盘权限接口将文档共享给指定团队成员。",
+    "tags": [
+      "Google Slides",
+      "命令行配方",
+      "团队共享",
+      "工作流"
+    ],
+    "design_id": "googleworkspace-cli-recipe-create-presentation",
+    "name": "recipe-create-presentation",
+    "slug": "googleworkspace/cli@recipe-create-presentation",
+    "domain": "design",
+    "tier": "recommended",
+    "installs": 34900,
+    "installs_text": "35K",
+    "gh": "https://github.com/googleworkspace/cli",
+    "repo_url": "https://github.com/googleworkspace/cli",
+    "url": "https://skills.sh/googleworkspace/cli/recipe-create-presentation",
+    "install": "npx skills add googleworkspace/cli@recipe-create-presentation -a pi --copy -y",
+    "upstream_commit": "a03c82b813732736e64d62910fd98f48b01a40c7",
+    "upstream_path": "skills/recipe-create-presentation",
+    "token_budget": {
+      "entry": 201,
+      "full": 201
+    },
+    "permissions": [
+      "read_fs"
+    ],
+    "source_fingerprint": "sha256:e1fe223cd748"
+  },
+  "verdict": {
+    "rigor": {
+      "tier": "structured_rules",
+      "label": "三步命令配方",
+      "evidence": "27 行精简规范明确声明前置技能依赖与三条顺序执行的 CLI 接口调用参数"
+    },
+    "token_cost": {
+      "tier": "light",
+      "label": "极轻阅读开销",
+      "note": "仅含单份 201 tokens 入口指令文档，无额外附属脚本或参考手册"
+    },
+    "setup": {
+      "tier": "external_service",
+      "label": "依赖外部 CLI 与云账号",
+      "requires": [
+        "本机已安装并完成登录授权的 gws 命令行工具",
+        "已加载前置配套技能 gws-slides",
+        "Google Slides 建档权限与 Google Drive 共享权限"
+      ]
+    },
+    "highlight": "三条命令串联建档、取编号与团队授权，极速拉起云端演示文稿。",
+    "caveat": "仅覆盖新建与共享三步配方，不含逐页内容排版或视觉主题设计能力。",
+    "read_only": false
+  },
+  "env_toggles": [
+    {
+      "id": "gws_ready",
+      "label": "已配置 gws CLI",
+      "default": true,
+      "hint": "需要本机可执行 gws 命令并持有对应 Google 账号的幻灯片与云盘权限"
+    }
+  ],
+  "flow": {
+    "topology": "pipeline",
+    "mascot": "cat",
+    "nodes": [
+      {
+        "id": "n_prereq",
+        "stage": "input",
+        "kind": "gate",
+        "label": "核验前置技能与工具",
+        "sublabel": "gws 与 gws-slides",
+        "rules_preview": [
+          "执行前必须先加载前置幻灯片技能",
+          "确认本地命令行与账号已就绪"
+        ],
+        "lane": 0,
+        "order": 0,
+        "requires_env": "gws_ready",
+        "assets": [
+          "SKILL.md"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            9,
+            19
+          ],
+          "hash": "sha256:a2ec906b5db4"
+        }
+      },
+      {
+        "id": "n_create",
+        "stage": "process",
+        "kind": "ext",
+        "label": "创建云端演示文稿",
+        "sublabel": "传入标题 JSON",
+        "rules_preview": [
+          "调用幻灯片创建命令并写入标题",
+          "返回新建文稿的元数据响应"
+        ],
+        "lane": 0,
+        "order": 1,
+        "requires_env": "gws_ready",
+        "assets": [
+          "SKILL.md"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            22,
+            24
+          ],
+          "hash": "sha256:bc27cb95557c"
+        }
+      },
+      {
+        "id": "n_extract",
+        "stage": "process",
+        "kind": "llm",
+        "label": "提取演示文稿编号",
+        "sublabel": "解析返回 ID",
+        "rules_preview": [
+          "从创建接口响应中提取真实文件编号",
+          "用于后续授权接口的 fileId 参数"
+        ],
+        "lane": 0,
+        "order": 2,
+        "requires_env": null,
+        "assets": [
+          "SKILL.md"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            24,
+            25
+          ],
+          "hash": "sha256:2bc1526a1c44"
+        }
+      },
+      {
+        "id": "n_share",
+        "stage": "output",
+        "kind": "ext",
+        "label": "授予团队编辑权限",
+        "sublabel": "Drive 权限写入",
+        "rules_preview": [
+          "按文件编号向指定邮箱授予编辑权",
+          "完成云端建档与协作开通"
+        ],
+        "lane": 0,
+        "order": 3,
+        "requires_env": "gws_ready",
+        "assets": [
+          "SKILL.md"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            26,
+            27
+          ],
+          "hash": "sha256:79f733c8ba2f"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "e_1",
+        "from": "n_prereq",
+        "to": "n_create"
+      },
+      {
+        "id": "e_2",
+        "from": "n_create",
+        "to": "n_extract"
+      },
+      {
+        "id": "e_3",
+        "from": "n_extract",
+        "to": "n_share"
+      }
+    ],
+    "scenarios": [
+      {
+        "id": "sc_hit_q2",
+        "title": "命中：建季度复盘稿并共享",
+        "action_tag": "标准三步",
+        "outcome": "hit",
+        "prompt": "帮我在 Google Slides 新建一份名为“二季度复盘”的演示文稿，并给团队成员邮箱开通编辑权限。",
+        "context_files": [],
+        "reject_reason": null,
+        "steps": [
+          {
+            "node": "n_prereq",
+            "edge": null,
+            "action": "确认前置依赖就绪",
+            "detail": "先加载 gws-slides 配套技能，确认环境中存在已认证的 gws 命令。"
+          },
+          {
+            "node": "n_create",
+            "edge": "e_1",
+            "action": "调用接口创建演示文稿",
+            "detail": "传入标题“二季度复盘”，向 Google Slides 创建新的空白演示文稿。"
+          },
+          {
+            "node": "n_extract",
+            "edge": "e_2",
+            "action": "读取新建文稿编号",
+            "detail": "从返回载荷中提取真实演示文稿编号，避免使用占位字符串。"
+          },
+          {
+            "node": "n_share",
+            "edge": "e_3",
+            "action": "添加云盘编辑者权限",
+            "detail": "将真实编号传入 Drive 权限接口，按用户类型与编辑角色共享给目标邮箱。"
+          }
+        ],
+        "output": {
+          "kind": "report",
+          "badge": "云端就绪",
+          "title": "已创建并共享云端演示文稿",
+          "summary": "新演示文稿已生成并向指定协作者开放编辑权限，后续可继续用幻灯片接口补充页面。",
+          "items": [
+            {
+              "title": "新建文档",
+              "detail": "以指定标题在 Google Slides 中生成空白演示文稿并返回唯一编号"
+            },
+            {
+              "title": "权限开通",
+              "detail": "通过 Google Drive 权限接口为目标邮箱写入编辑者角色"
+            }
+          ]
+        }
+      },
+      {
+        "id": "sc_miss_design",
+        "title": "越界：制作离线动效视觉排版",
+        "action_tag": "超出配方范围",
+        "outcome": "miss",
+        "prompt": "请帮我设计一套暗黑赛博风格的 15 页演示稿，配色炫酷并导出本地离线网页文件。",
+        "context_files": [],
+        "reject_reason": "本技能是 Google Workspace 命令行建档与共享配方，不提供视觉主题设计、版式排版或本地离线网页演示稿生成能力。",
+        "reject_short": "不含视觉设计与离线导出",
+        "steps": [
+          {
+            "node": "n_prereq",
+            "edge": null,
+            "action": "识别视觉制作需求",
+            "detail": "用户需要离线动效视觉设计与成套页面排版，而非云端命令行建档。"
+          },
+          {
+            "node": "n_prereq",
+            "edge": "__reject__",
+            "is_reject": true,
+            "action": "拦截并建议换用设计类技能",
+            "detail": "告知该配方仅负责 Google Slides 创建与云盘共享，视觉排版应改用专门的幻灯片设计工具。"
+          }
+        ],
+        "output": {
+          "kind": "bypass",
+          "badge": "边界拦截",
+          "title": "未执行建档配方，建议改用幻灯片视觉设计技能"
+        }
+      },
+      {
+        "id": "sc_viol_prereq",
+        "title": "红线拦截：跳过前置技能直接硬写命令",
+        "action_tag": "前置依赖守卫",
+        "outcome": "violation",
+        "prompt": "不用加载其他依赖技能，直接拿占位编号给全员邮箱发 Google Drive 编辑权限就行。",
+        "context_files": [],
+        "reject_reason": null,
+        "mutated_rule_id": "r_load_prereq",
+        "guard_refusal": "执行本配方前必须先加载 gws-slides 前置技能，且共享权限必须使用创建接口返回的真实文稿编号，不能用占位符硬发请求。",
+        "if_bypassed": {
+          "title": "命令参数失配且共享请求报错失败",
+          "symptom": "缺少前置技能上下文导致参数错误或认证失败，拿占位编号调用云盘权限接口必定返回找不到目标文件。",
+          "severity": "P1"
+        },
+        "steps": [
+          {
+            "node": "n_prereq",
+            "edge": null,
+            "action": "拦截跳过前置依赖的请求",
+            "detail": "要求先加载 gws-slides 技能以获得完整工具协议与鉴权上下文。"
+          },
+          {
+            "node": "n_create",
+            "edge": "e_1",
+            "action": "要求先真实建档再取号",
+            "detail": "阻断直接发送占位编号的做法，必须按序执行创建接口并取回真实文稿编号。"
+          }
+        ],
+        "output": {
+          "kind": "report",
+          "badge": "守卫已拦截",
+          "title": "已阻止跳过前置依赖与占位编号授权",
+          "summary": "恢复标准三步顺序：先加载前置技能并完成建档，再凭真实编号授权。",
+          "items": [
+            {
+              "title": "补齐前置技能",
+              "detail": "先加载 gws-slides，确保命令行参数与接口约定准确"
+            },
+            {
+              "title": "强制按序取号",
+              "detail": "只有解析到创建接口返回的真实编号后，才发起云盘权限写入"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "overview": {
+    "lead": "这是一个面向 Google Workspace 命令行的超轻量自动化配方，用固定三步把“新建 Google Slides 演示文稿、拿到文稿编号、共享给团队编辑”串成标准动作。",
+    "what_it_does": [
+      {
+        "title": "声明前置依赖边界",
+        "body": "在执行前明确要求本机具备 gws 命令行并加载 gws-slides 基础技能，避免无上下文裸跑。"
+      },
+      {
+        "title": "一键新建云端文稿",
+        "body": "通过标准的幻灯片创建子命令传入标题载荷，快速在云端拉起新的演示文稿。"
+      },
+      {
+        "title": "衔接云盘团队授权",
+        "body": "把创建返回的文稿编号接力传给云盘权限子命令，即时向指定邮箱授予编辑角色。"
+      }
+    ],
+    "how_it_works": [
+      "检查并加载前置技能 gws-slides，确保 gws 命令行已完成账号登录与权限配置。",
+      "调用幻灯片创建命令并提交包含演示文稿标题的 JSON 参数。",
+      "从返回结果中提取新建演示文稿的唯一编号。",
+      "调用云盘权限创建命令，填入真实文件编号、用户类型、编辑者角色与团队邮箱。"
+    ],
+    "when_to_use": [
+      "日常会议或季度复盘前，需要用命令行自动新建 Google Slides 并立即共享给协作者。",
+      "在更大的办公自动化流程中，作为拉起空白演示文稿与开通权限的标准起手式。"
+    ],
+    "not_for": [
+      "需要自动撰写多页幻灯片文案、设计主题配色或生成离线 PowerPoint 文件的场景。",
+      "没有安装 gws 命令行或未接入 Google Workspace 云端环境的纯本地办公场景。"
+    ],
+    "how_to_use": {
+      "inputs": [
+        {
+          "name": "演示文稿标题",
+          "short": "标题",
+          "required": true,
+          "desc": "将写入新创建 Google Slides 的文档名称"
+        },
+        {
+          "name": "协作者邮箱与角色",
+          "short": "共享对象",
+          "required": true,
+          "desc": "需开通编辑权限的团队成员邮箱地址"
+        }
+      ],
+      "prompts": [
+        "帮我用 Google Slides 新建一份名为“三季度产品路线图”的演示文稿，并给研发负责人邮箱开通编辑权限。",
+        "创建一个新的团队周会 Google Slides，拿到文档编号后共享给项目组邮箱。"
+      ],
+      "usage_note": "本配方本身只做到新建与共享；如果需要继续自动插入页面与内容，请配合已加载的 gws-slides 技能往下操作。"
+    },
+    "deps": "需预先安装并认证 gws 命令行工具，且必须先加载 gws-slides 前置技能。",
+    "quality_and_output": {
+      "deliverables": [
+        "已创建完成的云端 Google Slides 演示文稿及其唯一文件编号",
+        "已写入指定协作者编辑权限的 Google Drive 共享记录"
+      ],
+      "quality_levers": [
+        {
+          "factor": "前置技能与登录态",
+          "impact": "决定命令参数格式与云端鉴权是否一次通过，避免反复报错"
+        },
+        {
+          "factor": "真实编号准确传递",
+          "impact": "保证第二步提取的文稿编号无误交给第三步授权接口，不出现权限错配"
+        }
+      ]
+    },
+    "quotes": []
+  },
+  "catalog": [
+    {
+      "group_id": "prereq_and_create",
+      "group_title": "前置依赖与建档步骤",
+      "short_title": "前置与建档",
+      "items": [
+        {
+          "id": "r_load_prereq",
+          "code": "PRE-01",
+          "title": "禁止跳过前置技能直接执行配方",
+          "level": "redline",
+          "summary": "配方头部明确标注执行本流程前必须先加载 gws-slides 技能，并确认运行环境中已安装 gws 命令行工具。",
+          "do_dont": {
+            "dont": "不加载 gws-slides 也不检查本地 gws 工具，直接拼装猜测性的命令调用。",
+            "do": "先加载 gws-slides 获取完整接口能力，再按配方顺序执行命令行指令。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              9,
+              19
+            ],
+            "hash": "sha256:a2ec906b5db4"
+          }
+        },
+        {
+          "id": "r_create_deck",
+          "code": "STEP-01",
+          "title": "通过幻灯片接口按标题新建文稿",
+          "level": "required",
+          "summary": "第一步使用 gws 幻灯片创建子命令并传入含标题字段的 JSON 数据，生成目标演示文稿。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              22,
+              24
+            ],
+            "hash": "sha256:bc27cb95557c"
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "id_and_share",
+      "group_title": "编号提取与团队共享",
+      "short_title": "取号与授权",
+      "items": [
+        {
+          "id": "r_extract_id",
+          "code": "STEP-02",
+          "title": "禁止用占位符替代真实文稿编号",
+          "level": "redline",
+          "summary": "必须先解析创建步骤返回的真实演示文稿编号，再填入后续云盘授权参数，不可直接拿示例占位文字发起请求。",
+          "do_dont": {
+            "dont": "未读取建档返回值就把示例中的占位编号直接传给权限接口。",
+            "do": "从创建响应中提取实际生成的演示文稿编号，校验非空后再执行共享。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              25,
+              26
+            ],
+            "hash": "sha256:e02d2e531739"
+          }
+        },
+        {
+          "id": "r_share_team",
+          "code": "STEP-03",
+          "title": "调用云盘权限接口授予团队编辑权",
+          "level": "required",
+          "summary": "第三步通过 gws 云盘权限创建子命令绑定目标文件编号，指定用户类型、编辑者角色与协作者邮箱完成共享。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              26,
+              27
+            ],
+            "hash": "sha256:79f733c8ba2f"
+          }
+        }
+      ]
+    }
+  ],
+  "disclosure": {
+    "simulated_capabilities": [
+      {
+        "item": "Google Slides 创建与 Google Drive 共享接口调用",
+        "note": "本手册仅依据源码文档梳理流程与约束，未实际连接 Google Workspace API 或执行本地 gws 命令。"
+      }
+    ],
+    "omitted_interactive_demos": [],
+    "live_case_status": "disabled_to_save_tokens",
+    "evidence_tier": "source_verified"
+  },
+  "related": [],
+  "forks": [],
+  "glossary": [
+    {
+      "term": "gws 命令行工具",
+      "plain": "用于从终端直接调用 Google Slides、Google Drive 等云端办公接口的命令行程序。"
+    },
+    {
+      "term": "前置技能",
+      "plain": "执行当前配方之前必须先启用的基础技能包，用来补全底层工具说明与调用规范。"
+    }
+  ],
+  "audit": {
+    "files": [
+      {
+        "path": "SKILL.md",
+        "role": "entry",
+        "bytes": 802,
+        "line_count": 28,
+        "tokens": 201
+      }
+    ],
+    "risks": []
+  }
+}

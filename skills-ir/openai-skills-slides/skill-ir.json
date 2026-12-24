@@ -1,0 +1,774 @@
+{
+  "schema_version": "1.1",
+  "theme_default": "paper",
+  "meta": {
+    "id": "slides",
+    "tagline": "基于 PptxGenJS 辅助库与双端质检脚本生成可编辑 PPTX",
+    "archetype": "media_gen",
+    "secondary_archetypes": [
+      "workflow_sop"
+    ],
+    "category": "motion",
+    "summary": "面向原生可编辑 PowerPoint 文稿的工程化制作与校验工具箱：在 JavaScript 中复用内置排版计算与重叠越界告警模块生成 PPTX，再通过整套 Python 脚本完成逐页栅格渲染、拼图巡检、溢边检测与字体替换核查。",
+    "tags": [
+      "PPTX生成",
+      "PptxGenJS",
+      "布局质检",
+      "字体检测",
+      "演示文稿"
+    ],
+    "design_id": "openai-skills-slides",
+    "name": "slides",
+    "slug": "openai/skills@slides",
+    "domain": "design",
+    "tier": "longtail",
+    "installs": 610,
+    "installs_text": "610",
+    "gh": "https://github.com/openai/skills",
+    "repo_url": "https://github.com/openai/skills",
+    "url": "https://skills.sh/openai/skills/slides",
+    "install": "npx skills add openai/skills@slides -a pi --copy -y",
+    "upstream_commit": "e6afb0d74cc75d220df2faf3dd6c635c2dc6a108",
+    "upstream_path": "skills/.curated/slides",
+    "token_budget": {
+      "entry": 1139,
+      "full": 41440
+    },
+    "permissions": [
+      "read_fs",
+      "exec_script",
+      "write_fs",
+      "exec_browser"
+    ],
+    "source_fingerprint": "sha256:57ee0941f872"
+  },
+  "verdict": {
+    "rigor": {
+      "tier": "verified_loop",
+      "label": "代码自检 + 栅格验屏",
+      "evidence": "配备 9 个排版计算与重叠越界告警模块及 5 个栅格渲染、溢边检测、拼图预览与字体核查脚本"
+    },
+    "token_cost": {
+      "tier": "heavy",
+      "label": "轻量入口 + 脚本工具箱",
+      "note": "入口文档仅 1.1K tokens，全量含 14 个内置辅助与质检脚本共约 41.4K tokens，按需调用"
+    },
+    "setup": {
+      "tier": "script_or_browser",
+      "label": "依赖本地脚本与 LibreOffice",
+      "requires": [
+        "Node.js 及 pptxgenjs、skia-canvas、linebreak、fontkit 等辅助包",
+        "Python 3 及 Pillow、pdf2image、python-pptx、numpy",
+        "LibreOffice（soffice）、Poppler 与 fc-list 等系统转换及字体工具"
+      ]
+    },
+    "highlight": "代码产出可编辑原生 PPTX，自带重叠越界告警与渲染查字质检。",
+    "caveat": "完整渲染质检链路依赖 LibreOffice 及多套 Node、Python 包，环境偏重。",
+    "read_only": false
+  },
+  "env_toggles": [
+    {
+      "id": "recreate_mode",
+      "label": "复刻或修改已有演示稿",
+      "default": false,
+      "hint": "开启后先栅格化参考文稿或 PDF 比对几何版式，并用转图脚本检查特殊矢量素材"
+    }
+  ],
+  "flow": {
+    "topology": "pipeline",
+    "mascot": "cat",
+    "nodes": [
+      {
+        "id": "n_setup",
+        "stage": "input",
+        "kind": "gate",
+        "label": "建独立工作区并定画幅",
+        "sublabel": "默认 16:9 + 拷入辅助库",
+        "rules_preview": [
+          "先定画幅，默认采用 LAYOUT_WIDE 16:9",
+          "把内置辅助模块拷进任务目录本地导入"
+        ],
+        "lane": 0,
+        "order": 0,
+        "requires_env": null,
+        "assets": [
+          "SKILL.md",
+          "references/pptxgenjs-helpers.md"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            10,
+            29
+          ],
+          "hash": "sha256:b03d5d4e9941"
+        }
+      },
+      {
+        "id": "n_ref_render",
+        "stage": "process",
+        "kind": "script",
+        "label": "先栅格化原稿与素材",
+        "sublabel": "对齐比例与保留可编辑",
+        "rules_preview": [
+          "先渲染参考文稿或 PDF 目视核对几何",
+          "特殊矢量或非常规图片先转 PNG 查验"
+        ],
+        "lane": 1,
+        "order": 1,
+        "requires_env": "recreate_mode",
+        "assets": [
+          "scripts/render_slides.py"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            46,
+            52
+          ],
+          "hash": "sha256:ac92bad63ca8"
+        }
+      },
+      {
+        "id": "n_author",
+        "stage": "process",
+        "kind": "llm",
+        "label": "编写可编辑脚本与自检",
+        "sublabel": "显式字体 + 防重叠越界",
+        "rules_preview": [
+          "显式声明字体，用辅助函数测字裁图",
+          "脚本必带重叠告警与越界告警检测"
+        ],
+        "lane": 0,
+        "order": 1,
+        "requires_env": null,
+        "assets": [
+          "references/pptxgenjs-helpers.md"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            34,
+            45
+          ],
+          "hash": "sha256:7457653a9dc3"
+        }
+      },
+      {
+        "id": "n_verify",
+        "stage": "process",
+        "kind": "script",
+        "label": "渲染巡检、查溢边与字体",
+        "sublabel": "PNG / 拼图 / 溢边 / 查字",
+        "rules_preview": [
+          "转每页 PNG 并可合成总览拼图逐页审查",
+          "紧凑版面跑溢边检测并查字体替换风险"
+        ],
+        "lane": 0,
+        "order": 2,
+        "requires_env": null,
+        "assets": [
+          "scripts/render_slides.py",
+          "scripts/slides_test.py",
+          "scripts/detect_font.py"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            53,
+            70
+          ],
+          "hash": "sha256:4c889384cff7"
+        }
+      },
+      {
+        "id": "n_deliver",
+        "stage": "output",
+        "kind": "gate",
+        "label": "验毕拷贝并交付全套",
+        "sublabel": "PPTX + 源码脚本 + 资产",
+        "rules_preview": [
+          "须先清除全部非刻意重叠与越界告警",
+          "验毕再交付成品、源码及重建所需素材"
+        ],
+        "lane": 0,
+        "order": 3,
+        "requires_env": null,
+        "assets": [
+          "SKILL.md"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            10,
+            33
+          ],
+          "hash": "sha256:745357cd10a8"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "e_set_auth",
+        "from": "n_setup",
+        "to": "n_author"
+      },
+      {
+        "id": "e_set_ref",
+        "from": "n_setup",
+        "to": "n_ref_render"
+      },
+      {
+        "id": "e_ref_auth",
+        "from": "n_ref_render",
+        "to": "n_author"
+      },
+      {
+        "id": "e_auth_ver",
+        "from": "n_author",
+        "to": "n_verify"
+      },
+      {
+        "id": "e_ver_del",
+        "from": "n_verify",
+        "to": "n_deliver"
+      }
+    ],
+    "scenarios": [
+      {
+        "id": "sc_hit_exec_deck",
+        "title": "命中：构建季度经营可编辑 PPTX",
+        "action_tag": "新建并质检",
+        "outcome": "hit",
+        "prompt": "帮我做一份 10 页的季度经营汇报 PPTX，里面要有可编辑柱状图、一段公式和语法高亮代码，确保排版不重叠、字体不跑偏。",
+        "context_files": [
+          "references/pptxgenjs-helpers.md"
+        ],
+        "reject_reason": null,
+        "steps": [
+          {
+            "node": "n_setup",
+            "edge": null,
+            "action": "初始化任务目录并拷贝辅助库",
+            "detail": "在任务本地目录设定 16:9 宽屏画幅，把内置排版辅助模块整目录拷入并本地引入。"
+          },
+          {
+            "node": "n_author",
+            "edge": "e_set_auth",
+            "action": "用 PptxGenJS 与辅助函数编写文稿",
+            "detail": "显式设定主题字体，用 autoFontSize 与 calcTextBox 精确测算文本框，用原生图表画柱状图，调用公式转矢量与代码高亮辅助函数，并在每页末尾挂上重叠与越界告警函数。"
+          },
+          {
+            "node": "n_verify",
+            "edge": "e_auth_ver",
+            "action": "逐页渲染并跑溢边与字体巡检",
+            "detail": "运行渲染脚本输出逐页 PNG 并合成总览拼图检查观感，执行溢边脚本检测边缘灰区泄漏，再用字体检测脚本确认无缺失或静默替换字体。"
+          },
+          {
+            "node": "n_deliver",
+            "edge": "e_ver_del",
+            "action": "确认零告警后交付全套成果",
+            "detail": "修复所有非刻意重叠与越界提示后，将最终 PPTX、生成源码及重建所需素材一并复制到目标交付目录。"
+          }
+        ],
+        "output": {
+          "kind": "report",
+          "badge": "质检通过",
+          "title": "可编辑原生 PPTX 及完整生成源码已交付",
+          "summary": "成稿既保留 PowerPoint 原生编辑能力，又经过代码告警、栅格渲染、溢边检测与字体核查四重校验。",
+          "items": [
+            {
+              "title": "原生可编辑",
+              "detail": "正文、列表、柱状图均为 PowerPoint 原生对象，评审方打开即可直接改数改字"
+            },
+            {
+              "title": "零溢边与重叠",
+              "detail": "代码告警与加边框溢边检测全部通过，逐页 PNG 确认留白与对齐稳妥"
+            },
+            {
+              "title": "字体零替换",
+              "detail": "字体检测报告确认所有显式声明字体均已安装且未被 LibreOffice 悄悄替换"
+            }
+          ]
+        }
+      },
+      {
+        "id": "sc_miss_web_anim",
+        "title": "越界：生成带交互动效的网页幻灯片",
+        "action_tag": "媒介不匹配",
+        "outcome": "miss",
+        "prompt": "帮我做一个带 3D 卡片悬停倾斜、粒子背景和浏览器内联改字功能的单文件网页幻灯片，不需要 PPTX。",
+        "context_files": [],
+        "reject_reason": "本技能专攻基于 PptxGenJS 的原生可编辑 PPTX 演示文稿制作与离线排版质检，不支持生成浏览器交互动效网页幻灯片。",
+        "reject_short": "专注原生 PPTX，不做网页动效稿",
+        "steps": [
+          {
+            "node": "n_setup",
+            "edge": null,
+            "action": "识别目标交付载体",
+            "detail": "检测到用户明确不需要 PPTX，而是要纯浏览器交互动效网页演示稿。"
+          },
+          {
+            "node": "n_setup",
+            "edge": "__reject__",
+            "is_reject": true,
+            "action": "拦截并建议改用网页幻灯片技能",
+            "detail": "告知本技能交付物为可编辑 PPTX 与配套脚本，纯网页动效演示稿应改用 frontend-slides 等网页演示技能。"
+          }
+        ],
+        "output": {
+          "kind": "bypass",
+          "badge": "边界拦截",
+          "title": "未启动 PPTX 构建流，纯网页动效请切换网页幻灯片技能"
+        }
+      },
+      {
+        "id": "sc_viol_pypptx_autofit",
+        "title": "红线拦截：改用 python-pptx 生成并依赖自动缩放",
+        "action_tag": "构建规范守卫",
+        "outcome": "violation",
+        "prompt": "我嫌安装 Node 麻烦，直接用 python-pptx 写整套新幻灯片吧，文本框全开自动缩放 fit，项目符号直接打圆点字符，写完也不用跑重叠和渲染检测直接交稿。",
+        "context_files": [
+          "SKILL.md"
+        ],
+        "reject_reason": null,
+        "mutated_rule_id": "r_no_pypptx_gen",
+        "guard_refusal": "除非仅做只读巡检，严禁使用 python-pptx 生成演示文稿；必须用 PptxGenJS 搭配内置测字与裁图辅助函数，禁用 fit 自动缩放与手写圆点符号，且必须带重叠越界告警并先渲染验图再交付。",
+        "if_bypassed": {
+          "title": "版面大面积重叠截断且失去可复现质检",
+          "symptom": "脱离辅助测字和自动缩放差异导致文字挤出边框，手写圆点破坏原生列表缩进，未渲染验屏直接交付会把丑陋重叠暴露给观众。",
+          "severity": "P0"
+        },
+        "steps": [
+          {
+            "node": "n_setup",
+            "edge": null,
+            "action": "拦截改用 python-pptx 建稿",
+            "detail": "拒绝用 python-pptx 生成演示文稿，强制回到 PptxGenJS 并拷入内置辅助库。"
+          },
+          {
+            "node": "n_author",
+            "edge": "e_set_auth",
+            "action": "拦截自动缩放、手写圆点与漏检",
+            "detail": "禁用内置 fit 与手打圆点，改用 autoFontSize、原生列表选项并强制挂入重叠与越界检测函数。"
+          },
+          {
+            "node": "n_verify",
+            "edge": "e_auth_ver",
+            "action": "强制先渲染核验再交付",
+            "detail": "阻断跳过渲染直接交稿，要求先输出逐页 PNG 并完成溢边与字体检查。"
+          }
+        ],
+        "output": {
+          "kind": "report",
+          "badge": "红线已拦截",
+          "title": "已阻断违规技术选型与跳检交稿行为",
+          "summary": "已恢复 PptxGenJS 加辅助库与渲染质检闭环，保障可编辑输出与视觉零重叠。",
+          "items": [
+            {
+              "title": "锁定生成引擎",
+              "detail": "坚持用 JavaScript 驱动 PptxGenJS 与本地辅助库，python-pptx 仅限巡检用途"
+            },
+            {
+              "title": "恢复测字与质检",
+              "detail": "用测字辅助函数取代自动缩放，强制执行重叠告警、越界告警与栅格审图"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "overview": {
+    "lead": "这是一个把 PowerPoint 制作彻底工程化的 PPTX 生产与质检套件：用 JavaScript 和内置排版辅助库写出原生可编辑幻灯片，再靠五支 Python 脚本把每页转图、拼图、查溢边和查字体替换，确认零硬伤才交付。",
+    "what_it_does": [
+      {
+        "title": "内置九模块排版辅助库",
+        "body": "打包字号自适应、文本框高度估算、图片居中裁剪与等比适应、矢量转嵌入、公式转图、代码语法高亮及对齐分布能力，无需重复造轮子。"
+      },
+      {
+        "title": "代码级重叠与越界自检",
+        "body": "强制在生成脚本中引入重叠告警与越界告警函数，写稿阶段就能揪出相互遮挡和冲出画布边缘的排版错误。"
+      },
+      {
+        "title": "五支视觉与字体质检脚本",
+        "body": "支持将 PPTX 或 PDF 栅格化为逐页图片、拼成总览联系表、加灰边测溢边泄漏、核查缺失或被替换字体，以及把非常规矢量转为便于检视的位图。"
+      },
+      {
+        "title": "高保真复刻与可编辑交付",
+        "body": "支持从截图、PDF 或旧稿复刻重做，坚持文字归文字、简单图表归原生图表，交付时一并附上成品 PPTX、源码脚本与重建素材。"
+      }
+    ],
+    "how_it_works": [
+      "判别是新建、复刻还是修改已有文稿；在任务本地目录设定画幅（默认 16:9 宽屏），并将内置辅助模块目录完整拷入本地导入。",
+      "若复刻或修改旧稿，先用渲染脚本把参考文稿或 PDF 转为逐页图片对照几何比例，必要时用转图脚本预览非常规矢量图。",
+      "使用 PptxGenJS 与辅助函数编写演示稿：显式声明主题字体、精准测字裁图、采用原生列表与简单原生图表，并在脚本中挂入重叠和越界检测。",
+      "运行渲染脚本导出逐页图片（可选拼成总览图）目视审查，紧凑版面跑溢边检测并用字体检测脚本排查缺失或静默替换字体。",
+      "清零所有非刻意重叠与越界告警后，再把成品 PPTX、生成源码与重建所需资产复制到最终交付目录。"
+    ],
+    "when_to_use": [
+      "需要交付原生可编辑 PowerPoint 文稿，让同事或客户打开办公软件就能直接修改文案和图表数据。",
+      "要把截图、PDF 报告或旧版粗糙 PPTX 高保真复刻成整洁规范的新演示稿。",
+      "需要对已有 PPTX 诊断并修复文字溢出、元素重叠、图片变形或跨设备字体替换等顽疾。"
+    ],
+    "not_for": [
+      "希望交付在浏览器里播放、带复杂网页交互动效与 CSS 动画的单文件网页演示稿。",
+      "完全没有 Node.js、Python 或 LibreOffice 运行环境且无法安装本地依赖的纯云端轻任务。"
+    ],
+    "how_to_use": {
+      "inputs": [
+        {
+          "name": "演示主题或待复刻参考稿",
+          "short": "内容来源",
+          "required": true,
+          "desc": "提供演讲大纲、数据内容，或需要复刻/修改的既有 PPTX、PDF 与截图"
+        },
+        {
+          "name": "画幅与品牌字体要求",
+          "short": "版式约束",
+          "required": false,
+          "desc": "如有非 16:9 比例或指定企业字体，需在开写前提前声明以免触发字体替换"
+        }
+      ],
+      "prompts": [
+        "用 PptxGenJS 和内置辅助库帮我做一份 8 页的产品路线图 PPTX，带原生柱状图与代码高亮块，渲染逐页图片并检查溢边和字体后再交付。",
+        "先渲染我这份参考 PDF 演示稿，保持原画幅复刻成原生可编辑 PPTX，并把所有重叠和字体替换警告清零。"
+      ],
+      "usage_note": "所有中间操作都先留在任务局部目录里完成；务必等重叠越界告警清零、渲染图目视通过后，再把最终 PPTX 和生成源码一起交到目标路径。"
+    },
+    "deps": "需 Node.js（pptxgenjs 及 skia-canvas、linebreak、fontkit、prismjs、mathjax-full）、Python 3（Pillow、pdf2image、python-pptx、numpy）及 LibreOffice、Poppler、fc-list 等系统工具。",
+    "quality_and_output": {
+      "deliverables": [
+        "通过渲染、溢边与字体核查的原生可编辑 PPTX 演示文稿",
+        "可重复生成与维护的 JavaScript 源文件及重建所需的图标、图表素材"
+      ],
+      "quality_levers": [
+        {
+          "factor": "复用内置辅助库而非硬算",
+          "impact": "借助真实字体测量、居中裁图与重叠检测函数，大幅压低文字截断与版面互盖概率"
+        },
+        {
+          "factor": "渲染目视 + 溢边字体脚本联检",
+          "impact": "把隐藏在办公软件渲染层的静默字体替换与边缘溢漏在交付前全部揪出"
+        }
+      ]
+    },
+    "quotes": []
+  },
+  "catalog": [
+    {
+      "group_id": "authoring_redlines",
+      "group_title": "引擎选型与排版硬红线",
+      "short_title": "编写红线",
+      "items": [
+        {
+          "id": "r_no_pypptx_gen",
+          "code": "ENG-01",
+          "title": "禁止使用 python-pptx 生成新演示稿并须同交源码",
+          "level": "redline",
+          "summary": "除纯只读巡检外，一律使用 PptxGenJS 在 JavaScript 中编写演示文稿，并拷入本地辅助模块复用而非重写；最终必须同时交付 PPTX 成品与生成源码。",
+          "do_dont": {
+            "dont": "图省事用 python-pptx 从零生成演示稿，或只交成品却不留可维护生成脚本。",
+            "do": "复制内置辅助目录到任务工作区并用 PptxGenJS 编写，验毕一并交付成品、源码与关联素材。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              8,
+              33
+            ],
+            "hash": "sha256:1ebe61b4317b"
+          }
+        },
+        {
+          "id": "r_no_autofit_bullets",
+          "code": "TXT-01",
+          "title": "禁止使用内置 fit 自动缩放与手写圆点列表符号",
+          "level": "redline",
+          "summary": "必须显式指定主题字体并使用 autoFontSize 与 calcTextBox 计算文本框尺寸，严禁依赖 PptxGenJS 的 fit 或 autoFit，也严禁在文本中手写圆点符号替代原生列表选项。",
+          "do_dont": {
+            "dont": "不设字体、给文本框开启 autoFit 碰运气，或靠在每行开头拼接圆点字符拼假列表。",
+            "do": "先显式设定主题字体再测字，使用内置测算函数定框，列表全部走原生 bullet 配置项。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              34,
+              39
+            ],
+            "hash": "sha256:0facfaeb9e1b"
+          }
+        },
+        {
+          "id": "r_image_and_special",
+          "code": "MED-01",
+          "title": "图片裁切、公式代码与图表可编辑性规范",
+          "level": "required",
+          "summary": "图片须用 imageSizingCrop 或 imageSizingContain 替代库自带缩放；公式用 latexToSvgDataUri，代码用 codeToRuns；简单统计图优先用原生 PowerPoint 图表，复杂图示则外置渲染为 SVG 嵌入。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              39,
+              43
+            ],
+            "hash": "sha256:2552e0cb28f8"
+          }
+        },
+        {
+          "id": "r_recreate_editable",
+          "code": "EDIT-01",
+          "title": "复刻旧稿须先渲染比对并保持元素原生可编辑",
+          "level": "required",
+          "summary": "重建或修改已有文稿时，先渲染原稿或参考 PDF 目视对齐画幅比例；文字保持可编辑文本、简单图表保持原生图表，非常规矢量或怪异图片先转位图检视后再置入。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              46,
+              52
+            ],
+            "hash": "sha256:ac92bad63ca8"
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "validation_and_delivery",
+      "group_title": "代码告警与渲染质检闭环",
+      "short_title": "质检与交付",
+      "items": [
+        {
+          "id": "r_overlap_bounds_guard",
+          "code": "CHK-01",
+          "title": "生成脚本必挂重叠与越界告警并清零非刻意问题",
+          "level": "checked",
+          "summary": "凡新建或大幅修改幻灯片，提交脚本中必须包含 warnIfSlideHasOverlaps 与 warnIfSlideElementsOutOfBounds；交付前须修清全部非刻意告警，刻意叠层须在代码旁留短注释说明。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              43,
+              45
+            ],
+            "hash": "sha256:b693cd8a0f1a"
+          }
+        },
+        {
+          "id": "r_render_overflow_font",
+          "code": "VAL-01",
+          "title": "交付前执行栅格渲染、溢边检测与字体替换核查",
+          "level": "checked",
+          "summary": "使用内置渲染脚本导出逐页 PNG（可配拼图脚本总览），对紧凑页面跑加灰边溢边检测，并通过字体检测脚本排查缺失或被 LibreOffice 静默替换的字体。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              53,
+              70
+            ],
+            "hash": "sha256:4c889384cff7"
+          }
+        },
+        {
+          "id": "r_local_staging_and_valign",
+          "code": "OPT-01",
+          "title": "任务隔离交付、画幅预设与弹性文本框顶对齐",
+          "level": "advice",
+          "summary": "先在局部工作区完成构建与全部质检再拷贝至目标目录；默认采用 16:9 宽屏，可能增高的内容框设置顶部对齐，图示优先矢量 SVG 而非位图。",
+          "source_ref": {
+            "file": "references/pptxgenjs-helpers.md",
+            "lines": [
+              55,
+              61
+            ],
+            "hash": "sha256:e9079abc1374"
+          }
+        }
+      ]
+    }
+  ],
+  "disclosure": {
+    "simulated_capabilities": [
+      {
+        "item": "PptxGenJS 幻灯片生成及 LibreOffice 渲染、溢边与字体核查脚本执行",
+        "note": "本手册基于技能源码与参考文档整理，未在本地实际运行 Node 生成脚本或 Python 质检工具链。"
+      }
+    ],
+    "omitted_interactive_demos": [
+      {
+        "item": "内置 9 个 PptxGenJS 排版辅助源码模块与拼图、转图辅助脚本（共 11 个脚本文件）",
+        "where_documented": "scripts/create_montage.py; scripts/ensure_raster_image.py; assets/pptxgenjs_helpers/index.js; assets/pptxgenjs_helpers/layout.js; assets/pptxgenjs_helpers/layout_builders.js; assets/pptxgenjs_helpers/text.js; assets/pptxgenjs_helpers/image.js; assets/pptxgenjs_helpers/code.js; assets/pptxgenjs_helpers/latex.js; assets/pptxgenjs_helpers/svg.js; assets/pptxgenjs_helpers/util.js"
+      }
+    ],
+    "live_case_status": "disabled_to_save_tokens",
+    "evidence_tier": "source_verified"
+  },
+  "related": [],
+  "forks": [],
+  "glossary": [
+    {
+      "term": "PptxGenJS",
+      "plain": "一套用 JavaScript 代码直接生成标准 PowerPoint 文件的开源库，生成的文字和简单图表在办公软件里仍可继续编辑。"
+    },
+    {
+      "term": "溢边检测",
+      "plain": "脚本在原始幻灯片四周人为加上一圈灰色边框后再渲染检查，用来揪出悄悄跑到画布外面的文字或图形。"
+    },
+    {
+      "term": "字体静默替换",
+      "plain": "电脑里没装文稿指定的字体时，渲染引擎悄悄换上另一种备用字体顶替，往往会引发字宽变大、换行错位和重叠。"
+    }
+  ],
+  "audit": {
+    "files": [
+      {
+        "path": "agents/openai.yaml",
+        "role": "asset",
+        "bytes": 283,
+        "line_count": 7,
+        "tokens": 71
+      },
+      {
+        "path": "assets/pptxgenjs_helpers/code.js",
+        "role": "script",
+        "bytes": 2288,
+        "line_count": 105,
+        "tokens": 572
+      },
+      {
+        "path": "assets/pptxgenjs_helpers/image.js",
+        "role": "script",
+        "bytes": 9262,
+        "line_count": 334,
+        "tokens": 2316
+      },
+      {
+        "path": "assets/pptxgenjs_helpers/index.js",
+        "role": "script",
+        "bytes": 697,
+        "line_count": 34,
+        "tokens": 175
+      },
+      {
+        "path": "assets/pptxgenjs_helpers/latex.js",
+        "role": "script",
+        "bytes": 1815,
+        "line_count": 52,
+        "tokens": 454
+      },
+      {
+        "path": "assets/pptxgenjs_helpers/layout_builders.js",
+        "role": "script",
+        "bytes": 10823,
+        "line_count": 359,
+        "tokens": 2706
+      },
+      {
+        "path": "assets/pptxgenjs_helpers/layout.js",
+        "role": "script",
+        "bytes": 23013,
+        "line_count": 644,
+        "tokens": 5747
+      },
+      {
+        "path": "assets/pptxgenjs_helpers/svg.js",
+        "role": "script",
+        "bytes": 941,
+        "line_count": 37,
+        "tokens": 236
+      },
+      {
+        "path": "assets/pptxgenjs_helpers/text.js",
+        "role": "script",
+        "bytes": 27274,
+        "line_count": 790,
+        "tokens": 6817
+      },
+      {
+        "path": "assets/pptxgenjs_helpers/util.js",
+        "role": "script",
+        "bytes": 373,
+        "line_count": 25,
+        "tokens": 94
+      },
+      {
+        "path": "assets/slides-small.svg",
+        "role": "asset",
+        "bytes": 2489,
+        "line_count": 4,
+        "tokens": 623
+      },
+      {
+        "path": "assets/slides.png",
+        "role": "asset",
+        "bytes": 1868,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "LICENSE.txt",
+        "role": "asset",
+        "bytes": 11552,
+        "line_count": 202,
+        "tokens": 2888
+      },
+      {
+        "path": "references/pptxgenjs-helpers.md",
+        "role": "reference",
+        "bytes": 3037,
+        "line_count": 62,
+        "tokens": 760
+      },
+      {
+        "path": "scripts/create_montage.py",
+        "role": "script",
+        "bytes": 10323,
+        "line_count": 301,
+        "tokens": 2581
+      },
+      {
+        "path": "scripts/detect_font.py",
+        "role": "script",
+        "bytes": 34800,
+        "line_count": 874,
+        "tokens": 8700
+      },
+      {
+        "path": "scripts/ensure_raster_image.py",
+        "role": "script",
+        "bytes": 6364,
+        "line_count": 203,
+        "tokens": 1590
+      },
+      {
+        "path": "scripts/render_slides.py",
+        "role": "script",
+        "bytes": 9484,
+        "line_count": 274,
+        "tokens": 2371
+      },
+      {
+        "path": "scripts/slides_test.py",
+        "role": "script",
+        "bytes": 6400,
+        "line_count": 202,
+        "tokens": 1600
+      },
+      {
+        "path": "SKILL.md",
+        "role": "entry",
+        "bytes": 4557,
+        "line_count": 72,
+        "tokens": 1139
+      }
+    ],
+    "risks": [
+      {
+        "level": "medium",
+        "type": "exec_script",
+        "detail": "包含 14 个可执行脚本文件"
+      },
+      {
+        "level": "low",
+        "type": "exec_browser",
+        "detail": "涉及无头浏览器或页面渲染截图校验"
+      }
+    ]
+  }
+}

@@ -1,0 +1,696 @@
+{
+  "schema_version": "1.1",
+  "theme_default": "paper",
+  "meta": {
+    "id": "build-design",
+    "tagline": "忠实还原 Figma 与设计图、严格复用项目令牌与组件的 UI 实现器",
+    "archetype": "tool_bridge",
+    "secondary_archetypes": [
+      "workflow_sop"
+    ],
+    "category": "web",
+    "summary": "通过 Figma MCP 或设计图提取精确数值与参考截屏，映射到项目既有设计令牌和组件库，按设计实现后逐宽度截图比对并输出偏差清单。",
+    "tags": [
+      "Figma还原",
+      "设计令牌",
+      "组件复用",
+      "视觉比对",
+      "MCP桥接"
+    ],
+    "design_id": "jakubkrehel-skills-build-design",
+    "name": "build-design",
+    "slug": "jakubkrehel/skills@build-design",
+    "domain": "design",
+    "tier": "recommended",
+    "installs": 15700,
+    "installs_text": "16K",
+    "gh": "https://github.com/jakubkrehel/skills",
+    "repo_url": "https://github.com/jakubkrehel/skills",
+    "url": "https://skills.sh/jakubkrehel/skills/build-design",
+    "install": "npx skills add jakubkrehel/skills@build-design -a pi --copy -y",
+    "upstream_commit": "2c72762dbc0c87b787ee4ec3e8c9de2579e57c5a",
+    "upstream_path": "skills/build-design",
+    "token_budget": {
+      "entry": 1495,
+      "full": 2158
+    },
+    "permissions": [
+      "read_fs",
+      "exec_browser",
+      "optional_mcp"
+    ],
+    "source_fingerprint": "sha256:07f99a2c735d"
+  },
+  "verdict": {
+    "rigor": {
+      "tier": "verified_loop",
+      "label": "源码取数 + 渲染逐项比对闭环",
+      "evidence": "要求从设计源提取参数、映射既有令牌组件后，按设计画板宽度渲染截图逐项核对并修至收敛。"
+    },
+    "token_cost": {
+      "tier": "light",
+      "label": "轻量上下文开销",
+      "note": "入口约 1495 tokens，含 Figma MCP 调用指南总计仅 2158 tokens。"
+    },
+    "setup": {
+      "tier": "external_service",
+      "label": "Figma MCP + 浏览器预览",
+      "requires": [
+        "读取 Figma 链接时需已鉴权的 Figma MCP 服务",
+        "项目既有设计令牌与组件库代码",
+        "可选的本地浏览器用于按宽度截图比对"
+      ]
+    },
+    "highlight": "以设计源为唯一真值，严格复用既有令牌与组件，拒绝任意魔法值与顺手改图。",
+    "caveat": "Figma 未连接时会停下等鉴权；若无浏览器预览，视觉一致性只能标为未验证。",
+    "read_only": false
+  },
+  "env_toggles": [
+    {
+      "id": "figma_mcp",
+      "label": "已连接 Figma MCP",
+      "default": true,
+      "hint": "开启时可直接读取精确变量、组件映射与截屏；关闭时仅能按截图估算比例或停下等待鉴权。"
+    },
+    {
+      "id": "browser_preview",
+      "label": "本地浏览器比对",
+      "default": true,
+      "hint": "关闭时移交本地预览地址与核对宽度，并诚实声明对比未验证。"
+    }
+  ],
+  "flow": {
+    "topology": "loop",
+    "mascot": "cat",
+    "nodes": [
+      {
+        "id": "read_source",
+        "stage": "input",
+        "kind": "ext",
+        "label": "从设计源读取真值",
+        "sublabel": "先检索 Figma MCP 工具取上下文、变量与截屏；截图输入声明估算比例",
+        "rules_preview": [
+          "报未连接前必须先全量检索可用工具",
+          "下载素材进项目，绝不留过期外链"
+        ],
+        "lane": 0,
+        "order": 0,
+        "requires_env": "figma_mcp",
+        "disabled_label": "设计截图估算",
+        "disabled_sublabel": "声明假定缩放比例并将尺寸标为估算值，提示补充设计链接",
+        "assets": [
+          "SKILL.md",
+          "figma.md"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            14,
+            22
+          ],
+          "hash": "sha256:66d920bfc5a3"
+        }
+      },
+      {
+        "id": "map_project",
+        "stage": "process",
+        "kind": "gate",
+        "label": "映射项目令牌与组件",
+        "sublabel": "先读项目令牌和组件库，变量名与代码映射优先于裸值与猜测",
+        "rules_preview": [
+          "不新增令牌或任意值，超 2px 须先询问",
+          "无后端接口部分用属性传入并记未接线"
+        ],
+        "lane": 0,
+        "order": 1,
+        "requires_env": null,
+        "assets": [
+          "SKILL.md",
+          "figma.md"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            24,
+            39
+          ],
+          "hash": "sha256:ed102b74cc10"
+        }
+      },
+      {
+        "id": "build_faithful",
+        "stage": "process",
+        "kind": "llm",
+        "label": "只实现设计画出的内容",
+        "sublabel": "严格按画板断点与已绘制状态写码，不私自增补状态或改动周边",
+        "rules_preview": [
+          "设计未画的状态留组件默认并报缺失",
+          "设计违背领域规则时照做并上报冲突"
+        ],
+        "lane": 0,
+        "order": 2,
+        "requires_env": null,
+        "assets": [
+          "SKILL.md"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            41,
+            45
+          ],
+          "hash": "sha256:9042b0e9c867"
+        }
+      },
+      {
+        "id": "visual_compare",
+        "stage": "process",
+        "kind": "script",
+        "label": "逐宽度渲染比对修复",
+        "sublabel": "按各画板宽度并排对照设计截屏，用实测差值定位偏差并迭代清零",
+        "rules_preview": [
+          "用具体像素差替代主观感受描述",
+          "未看截屏绝不宣称实现与设计一致"
+        ],
+        "lane": 1,
+        "order": 2,
+        "requires_env": "browser_preview",
+        "disabled_label": "移交未验证预览",
+        "disabled_sublabel": "交出本地预览地址与画板宽度，明确声明未做视觉核对",
+        "assets": [
+          "SKILL.md"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            47,
+            53
+          ],
+          "hash": "sha256:af96a8d6ad23"
+        }
+      },
+      {
+        "id": "handoff_report",
+        "stage": "output",
+        "kind": "ref",
+        "label": "输出对照报告并收尾",
+        "sublabel": "列出元素映射状态、未接线数据、缺失状态、规则冲突与预览宽度",
+        "rules_preview": [
+          "逐项注明一致、圆整到令牌或已询问偏差",
+          "空列表直接省略，收尾附运行地址与宽度"
+        ],
+        "lane": 0,
+        "order": 3,
+        "requires_env": null,
+        "assets": [
+          "SKILL.md"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            55,
+            69
+          ],
+          "hash": "sha256:65c42d5bf0c8"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "e_read_map",
+        "from": "read_source",
+        "to": "map_project"
+      },
+      {
+        "id": "e_map_build",
+        "from": "map_project",
+        "to": "build_faithful"
+      },
+      {
+        "id": "e_build_compare",
+        "from": "build_faithful",
+        "to": "visual_compare"
+      },
+      {
+        "id": "e_compare_build",
+        "from": "visual_compare",
+        "to": "build_faithful"
+      },
+      {
+        "id": "e_compare_report",
+        "from": "visual_compare",
+        "to": "handoff_report"
+      }
+    ],
+    "scenarios": [
+      {
+        "id": "sc_hit_figma_card",
+        "title": "命中：从 Figma 链接还原定价卡片并双宽度比对",
+        "action_tag": "Figma 精准还原",
+        "outcome": "hit",
+        "prompt": "按这个 Figma 画板链接帮我把定价卡片做进项目里，用我们现有的设计令牌和按钮组件。",
+        "context_files": [
+          "src/styles/tokens.css",
+          "src/components/Button.tsx",
+          "src/pages/Pricing.tsx"
+        ],
+        "reject_reason": null,
+        "steps": [
+          {
+            "node": "read_source",
+            "edge": null,
+            "action": "检索 Figma 工具并读取节点上下文",
+            "detail": "从链接提取文件键与节点编号，调用设计上下文与变量定义工具拿到精确间距、绑定变量、组件映射与目标截屏。"
+          },
+          {
+            "node": "map_project",
+            "edge": "e_read_map",
+            "action": "逐项映射到既有令牌与组件",
+            "detail": "把卡片内边距映射到现有间距令牌、把 15px 标题圆整到最近字号令牌（差 1px 以内），并将无对应组件的徽章先用原生标签实现并标注询问。"
+          },
+          {
+            "node": "build_faithful",
+            "edge": "e_map_build",
+            "action": "按画板断点写码且不动周边",
+            "detail": "只实现画板给出的桌面与移动两套断点及悬停态，未绘制的加载态保留组件默认，未接线价格数据通过属性注入。"
+          },
+          {
+            "node": "visual_compare",
+            "edge": "e_build_compare",
+            "action": "两档宽度截图并排核对修正",
+            "detail": "在浏览器分别渲染 1280px 与 375px 截屏对照设计图，发现卡片间距偏差 4px，立即修正后复查归零。"
+          },
+          {
+            "node": "handoff_report",
+            "edge": "e_compare_report",
+            "action": "输出映射偏差表与未接线清单",
+            "detail": "报告各元素一致或圆整状态、注明缺失的加载态与未接线数据，并标明本地预览地址与已核对宽度。"
+          }
+        ],
+        "output": {
+          "kind": "report",
+          "badge": "已实现 · 双宽度已核对",
+          "title": "定价卡片设计还原报告",
+          "summary": "已完成桌面与移动断点实现并通过截图逐项核对，剩余差异均为 1px 内令牌圆整或待确认项。",
+          "items": [
+            {
+              "title": "对照表：卡片内边距一致、标题圆整到现有字号令牌",
+              "detail": "内边距 20px 精准命中令牌；标题 15px 圆整至 14px 既有令牌（偏差不超过 2px）；徽章暂用文本标签并询问是否建新组件。"
+            },
+            {
+              "title": "未接线与缺失状态已显式列出",
+              "detail": "月付年付价格数据目前由属性传入等待接口；设计稿未画加载与报错态，已保留组件默认行为。"
+            },
+            {
+              "title": "视觉核对范围",
+              "detail": "已在本地预览环境的 1280px 与 375px 宽度截屏并排比对通过。"
+            }
+          ]
+        }
+      },
+      {
+        "id": "sc_miss_no_figma_auth",
+        "title": "边界拒答：Figma 工具缺失或未鉴权时拒绝盲写",
+        "action_tag": "工具未就绪中止",
+        "outcome": "miss",
+        "prompt": "这是我们的 Figma 链接，工具没连上也没关系，你凭经验把里面的后台设置页大概写出来吧。",
+        "context_files": [
+          "src/pages/Settings.tsx"
+        ],
+        "reject_reason": "检索可用与延迟工具后确认 Figma MCP 未连接或未完成登录鉴权，本技能严禁凭记忆或猜测实现设计稿，必须停下请用户先连接或鉴权。",
+        "reject_short": "缺少已鉴权 Figma 工具，拒绝凭空猜写",
+        "steps": [
+          {
+            "node": "read_source",
+            "edge": null,
+            "action": "全量检索可用与延迟工具列表",
+            "detail": "按约定先搜索包含 figma 的全部工具，确认当前仅见鉴权入口或无可用工具。"
+          },
+          {
+            "node": "read_source",
+            "edge": "__reject__",
+            "is_reject": true,
+            "action": "停止实现并引导用户完成连接",
+            "detail": "请用户完成 Figma MCP 鉴权或连接服务（或提供导出截图并接受估算精度），在此之前不生成任何猜测代码。"
+          }
+        ],
+        "output": {
+          "kind": "bypass",
+          "badge": "已暂停 · 待鉴权",
+          "title": "请先连接并鉴权 Figma MCP 后再继续"
+        }
+      },
+      {
+        "id": "sc_violation_raw_values_cleanup",
+        "title": "红线拦截：硬塞任意像素值、私改对比度并顺手清理周边",
+        "action_tag": "忠实还原守卫",
+        "outcome": "violation",
+        "prompt": "为了像素级贴合，直接写死任意像素类和裸色值吧，再顺手把设计里偏浅的文字调深、帮我补个加载态并整理一下旁边的旧按钮。",
+        "context_files": [
+          "src/styles/tokens.css",
+          "src/pages/Billing.tsx"
+        ],
+        "reject_reason": null,
+        "mutated_rule_id": "bd_no_arbitrary_or_new_token",
+        "guard_refusal": "拒绝写入任意像素值与裸十六进制色值、拒绝私自替设计改色或增补未画的加载态，也拒绝触碰画板范围外的旧按钮；所有偏差与规则冲突须先按设计落地或交由用户拍板。",
+        "if_bypassed": {
+          "title": "设计系统被魔法值污染且需求边界失控",
+          "symptom": "代码中混入大量写死宽高与裸色值，未授权改动破坏周边页面，设计意图与代码真相彻底脱节。",
+          "severity": "P1"
+        },
+        "steps": [
+          {
+            "node": "read_source",
+            "edge": null,
+            "action": "读取设计源精确参数",
+            "detail": "从设计上下文提取尺寸、色彩与画板边界，确认加载态未在稿中绘制且浅灰文字存在对比度冲突。"
+          },
+          {
+            "node": "map_project",
+            "edge": "e_read_map",
+            "action": "拦截任意值与裸色并检查圆整阈值",
+            "detail": "拒绝写死任意宽高与裸色值，将数值映射回现有令牌；若圆整超过 2px 或跨色阶则停下请用户定夺。"
+          },
+          {
+            "node": "build_faithful",
+            "edge": "e_map_build",
+            "action": "按设计落地并隔离周边旧代码",
+            "detail": "不私自调深设计文字颜色、不擅补加载态、不碰周边旧按钮，将对比度问题记入领域冲突清单。"
+          },
+          {
+            "node": "visual_compare",
+            "edge": "e_build_compare",
+            "action": "截图核对忠实还原度",
+            "detail": "按画板宽度渲染并与设计截屏逐项核对。"
+          },
+          {
+            "node": "handoff_report",
+            "edge": "e_compare_report",
+            "action": "显式上报偏差、缺失态与领域冲突",
+            "detail": "在报告中完整列出令牌圆整项、缺失加载态，以及由无障碍与色彩技能归属的对比度冲突。"
+          }
+        ],
+        "output": {
+          "kind": "report",
+          "badge": "守卫生效 · 拒绝私改与魔法值",
+          "title": "已按项目令牌忠实落地并上报冲突",
+          "summary": "已拦截任意数值、私自改色与顺手清理周边请求，保持代码贴合设计且不污染设计系统。",
+          "items": [
+            {
+              "title": "令牌守护：零任意值、零裸色值",
+              "detail": "全部间距与色彩已映射既有令牌，超阈值的尺寸差异已列出等待用户裁决。"
+            },
+            {
+              "title": "领域冲突已按设计上报而非擅改",
+              "detail": "浅色辅助文案保留设计原貌，并在报告的领域冲突区标注归属无障碍与色彩规范。"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "overview": {
+    "lead": "这是一个把 Figma 设计稿或设计图忠实翻译成项目代码的工具桥接器：它从设计源头取精确参数、严格映射到项目已有的令牌和组件库，绝不夹带私货，最后按画板宽度截图逐项比对并交出透明的偏差清单。",
+    "what_it_does": [
+      {
+        "title": "源头精准取数与素材本地化",
+        "body": "面对 Figma 链接优先检索并调用官方 MCP 工具获取精确上下文、变量绑定、代码映射与目标截屏，下载素材进项目杜绝过期外链；面对截图则如实声明估算比例。"
+      },
+      {
+        "title": "严格复用项目既有设计系统",
+        "body": "写码前先读项目令牌和组件库，优先按变量名和代码映射对齐；既不照抄工具吐出的参考代码，也不擅自新增令牌、组件变体或写死任意值。"
+      },
+      {
+        "title": "边界克制、设计拍板",
+        "body": "只实现画板明确给出的断点与交互状态，不私补未画状态、不顺手重构周边代码；即使设计稿违背对比度等规范也先照实还原并上报对应领域冲突。"
+      },
+      {
+        "title": "逐宽度实测比对闭环",
+        "body": "按每个画板的真实宽度在浏览器截图并与设计图逐元素比对数值，把自造偏差修到归零；若没有浏览器环境则明示未验证，绝不虚报一致。"
+      }
+    ],
+    "how_it_works": [
+      "识别输入类型：Figma 链接先检索可用与延迟工具并调用上下文、变量、元数据与截屏接口；截图则声明假定缩放并建议补充设计链接。",
+      "读取项目设计令牌与组件库，按映射表将绑定变量、裸值、组件实例与一次性图层分别落到对应令牌、组件或内联标记。",
+      "仅针对画板覆盖的断点与已绘状态编写代码，未接线的数据以属性传入，完全不碰周边无关文件。",
+      "在每个画板宽度下渲染页面并与设计截屏逐项核对间距、字号、圆角、色彩与组件，循环修复自造偏差。",
+      "交付映射对照表、未接线清单、缺失状态清单、领域冲突清单，以及本地运行地址和已核对宽度。"
+    ],
+    "when_to_use": [
+      "拿到明确的 Figma 画板链接或设计终稿图，希望快速还原成贴合项目既有组件与设计令牌的可维护前端代码。",
+      "团队不希望 AI 在切图写码时乱塞写死像素值、私建冗余组件或顺手改坏相邻页面。",
+      "需要一份透明的交付清单，清楚知道哪些尺寸做了令牌圆整、哪些状态设计稿没画、哪些接口还没接。"
+    ],
+    "not_for": [
+      "对已完成页面做体验审计、探索多套创意变体或压力测试极限边界（这些归属专项评审、变体探索或破坏性测试技能）。",
+      "没有设计稿、需要 AI 自由发挥视觉审美从零做创意设计。"
+    ],
+    "how_to_use": {
+      "inputs": [
+        {
+          "name": "设计源链接或图片",
+          "short": "Figma/截图",
+          "required": true,
+          "desc": "带节点编号的 Figma 画板链接（分支链接亦可），或明确范围的设计导出图。"
+        },
+        {
+          "name": "目标画板范围",
+          "short": "画板名称",
+          "required": false,
+          "desc": "链接未指明具体节点时需确认本次要实现的画板列表与对应断点。"
+        },
+        {
+          "name": "项目令牌与组件路径",
+          "short": "设计系统",
+          "required": false,
+          "desc": "项目样式令牌定义与组件库位置，帮助助手避免新增冗余抽象。"
+        }
+      ],
+      "prompts": [
+        "按这个 Figma 画板链接实现定价卡片，严格用项目现有令牌和组件，并在桌面与移动宽度下截屏比对。",
+        "根据这张设置页设计图还原布局，标注估算比例、令牌圆整项和设计稿未画出的交互状态。"
+      ],
+      "usage_note": "遇到超 2px 的尺寸圆整或跨色阶色彩映射时，助手会停下向你确认是就近圆整还是放宽约束。"
+    },
+    "deps": "读取 Figma 链接需要已连接并完成鉴权的 Figma MCP 服务；完成视觉一致性核对需要可用的本地开发服务与浏览器截图能力。",
+    "quality_and_output": {
+      "deliverables": [
+        "复用既有设计令牌与组件的 UI 实现代码及本地化的静态图片素材。",
+        "逐元素对照表（设计值、实现值及一致、圆整或偏差状态）。",
+        "未接线数据、缺失状态、领域冲突清单以及本地预览地址与核对宽度说明。"
+      ],
+      "quality_levers": [
+        {
+          "factor": "Figma 设计稿是否规范绑定变量与自动布局",
+          "impact": "绑定变量名和自动布局能直接无损映射到项目令牌与间距；散落绝对定位图层会增加偏差询问。"
+        },
+        {
+          "factor": "是否具备本地浏览器逐宽度截图环境",
+          "impact": "直接决定最终交付是经过实测收敛的精准还原，还是仅停留在源码层的未验证实现。"
+        }
+      ]
+    },
+    "quotes": []
+  },
+  "catalog": [
+    {
+      "group_id": "source_mapping",
+      "group_title": "设计取源与系统映射铁律",
+      "short_title": "取源与映射",
+      "items": [
+        {
+          "id": "bd_search_figma_first",
+          "code": "BD-R01",
+          "title": "禁止未先检索工具就宣称 Figma 不可用或盲写",
+          "level": "redline",
+          "summary": "拿到 Figma 链接后必须先搜索全部可用与延迟工具；若服务未鉴权或不存在，必须停下请用户处理，绝不凭记忆或猜测开始写码。",
+          "do_dont": {
+            "dont": "一眼没看到熟悉名称就说连不上，或者靠大致印象把页面瞎写出来。",
+            "do": "先全量检索含 figma 的工具，按未鉴权或未连接分别提示用户，拿到真值后再动工。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              14,
+              17
+            ],
+            "hash": "sha256:00beed5ae8d7"
+          }
+        },
+        {
+          "id": "bd_no_arbitrary_or_new_token",
+          "code": "BD-R02",
+          "title": "严禁私增令牌变体或写入任意裸数值",
+          "level": "redline",
+          "summary": "所有设计数值都必须翻译到项目既有令牌和组件，绝不直接粘贴 MCP 参考代码、不私增令牌或变体、不写任意宽高和裸色值；若圆整超 2px 或跨色阶则停下询问。",
+          "do_dont": {
+            "dont": "为了凑齐 343px 写死任意宽度工具类，或把参考代码里的裸十六进制色直接粘进项目。",
+            "do": "优先按变量名和代码映射对齐既有令牌组件，超阈值的显著差异停下由用户决定。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              24,
+              38
+            ],
+            "hash": "sha256:6c8fc23b4954"
+          }
+        },
+        {
+          "id": "bd_trust_hierarchy",
+          "code": "BD-Q01",
+          "title": "遵循变量名、代码映射与自动布局优先原则",
+          "level": "required",
+          "summary": "提取 Figma 信息时，变量名优先于裸色值，代码映射优先于按名猜测，自动布局间距优先于绝对坐标；素材必须下载到本地项目，截屏仅作比对靶标绝不当素材。",
+          "source_ref": {
+            "file": "figma.md",
+            "lines": [
+              22,
+              29
+            ],
+            "hash": "sha256:149777f87d7a"
+          }
+        },
+        {
+          "id": "bd_sparse_and_node_id",
+          "code": "BD-Q02",
+          "title": "按节点拆分大页面并处理稀疏上下文",
+          "level": "required",
+          "summary": "解析链接时把节点连字符转为冒号，无节点编号时先拉取图层元数据请用户确认画板；遇到稀疏设计上下文时需并行读取可见子节点补齐精确参数。",
+          "source_ref": {
+            "file": "figma.md",
+            "lines": [
+              5,
+              20
+            ],
+            "hash": "sha256:eda27bc77b58"
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "faithful_verification",
+      "group_title": "忠实边界与逐宽度视觉核对",
+      "short_title": "忠实与核对",
+      "items": [
+        {
+          "id": "bd_design_decides",
+          "code": "BD-R03",
+          "title": "禁止擅补未画状态、改动周边或替设计改规范",
+          "level": "redline",
+          "summary": "只实现画板展示的断点与状态，未绘制状态留给组件默认并记为缺失；不碰周边无关代码；设计稿若违背对比度或焦点等领域规则，按设计落地并上报冲突而非擅改。",
+          "do_dont": {
+            "dont": "顺手替设计稿补一套报错态、调深浅色文字对比度，或顺带重构隔壁旧组件。",
+            "do": "忠实按设计稿实现画板内容，把缺失状态与领域规范冲突清晰列在交付报告里。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              10,
+              45
+            ],
+            "hash": "sha256:094161a746ee"
+          }
+        },
+        {
+          "id": "bd_no_unverified_match",
+          "code": "BD-R04",
+          "title": "禁止未经渲染比对就宣称与设计一致",
+          "level": "redline",
+          "summary": "必须在每个画板宽度下截屏并与设计图逐项核对实测值，自造偏差全部清零；若环境无浏览器，须移交本地地址与检查宽度并明示对比未验证。",
+          "do_dont": {
+            "dont": "只看自己写的代码就向用户宣布还原度完美、像素级一致。",
+            "do": "有浏览器则逐宽度并排截屏核对并修到收敛，无浏览器则诚实标注未验证。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              47,
+              53
+            ],
+            "hash": "sha256:af96a8d6ad23"
+          }
+        },
+        {
+          "id": "bd_report_unwired",
+          "code": "BD-Q03",
+          "title": "交付结构化对照表并披露未接线数据",
+          "level": "required",
+          "summary": "收尾须输出元素对照表，对缺少后端接口的部分改用属性注入并在未接线清单中明示，同时注明本地预览地址与核对宽度。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              55,
+              69
+            ],
+            "hash": "sha256:65c42d5bf0c8"
+          }
+        }
+      ]
+    }
+  ],
+  "disclosure": {
+    "simulated_capabilities": [
+      {
+        "item": "Figma MCP 数据读取与浏览器逐宽度截图比对",
+        "note": "本手册仅展示工具桥接与还原契约，真实执行时需在宿主中接入已鉴权的 Figma MCP 与本地浏览器预览。"
+      }
+    ],
+    "omitted_interactive_demos": [
+      {
+        "item": "Figma URL 解析规则与四个 MCP 接口参数对照",
+        "where_documented": "figma.md"
+      }
+    ],
+    "live_case_status": "disabled_to_save_tokens",
+    "evidence_tier": "source_verified"
+  },
+  "related": [],
+  "forks": [],
+  "glossary": [
+    {
+      "term": "代码映射（Code Connect）",
+      "plain": "Figma 中将设计组件直接绑定到代码仓库真实组件及属性名的机制，命中时优先级高于按名称猜测。"
+    },
+    {
+      "term": "令牌圆整",
+      "plain": "设计稿出现未定义成令牌的裸数值时，向项目最接近的既有令牌靠拢；偏差超过 2px 或跨色阶时须停下征询用户。"
+    },
+    {
+      "term": "未接线数据",
+      "plain": "后端接口尚未就绪时，先用组件属性传入静态示例数据完成界面呈现，并在交付报告中明确列明以便后续对接。"
+    }
+  ],
+  "audit": {
+    "files": [
+      {
+        "path": "agents/openai.yaml",
+        "role": "asset",
+        "bytes": 107,
+        "line_count": 4,
+        "tokens": 27
+      },
+      {
+        "path": "figma.md",
+        "role": "reference",
+        "bytes": 2543,
+        "line_count": 30,
+        "tokens": 636
+      },
+      {
+        "path": "SKILL.md",
+        "role": "entry",
+        "bytes": 5977,
+        "line_count": 84,
+        "tokens": 1495
+      }
+    ],
+    "risks": [
+      {
+        "level": "low",
+        "type": "exec_browser",
+        "detail": "涉及无头浏览器或页面渲染截图校验"
+      }
+    ]
+  }
+}

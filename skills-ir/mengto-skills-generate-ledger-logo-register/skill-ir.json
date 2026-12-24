@@ -1,0 +1,747 @@
+{
+  "schema_version": "1.1",
+  "theme_default": "paper",
+  "meta": {
+    "id": "generate-ledger-logo-register",
+    "tagline": "网格生图批量造虚构品牌字标，透明切图并排成档案式伙伴名录",
+    "archetype": "media_gen",
+    "secondary_archetypes": [
+      "workflow_sop"
+    ],
+    "category": "brand",
+    "summary": "指导 AI 从虚构品牌策划出发，在纯白底不可见 2×4 网格上批量生成单色黑色字标合辑图，逐字核验拼写后调用 Python 切图脚本保留抗锯齿透明通道导出独立无损标志，最终以语义有序列表与视觉均衡尺寸排成工作室伙伴名录。",
+    "tags": [
+      "品牌字标",
+      "网格切图",
+      "透明资产提取",
+      "伙伴名录",
+      "视觉排版"
+    ],
+    "design_id": "mengto-skills-generate-ledger-logo-register",
+    "name": "generate-ledger-logo-register",
+    "slug": "mengto/skills@generate-ledger-logo-register",
+    "domain": "design",
+    "tier": "longtail",
+    "installs": 647,
+    "installs_text": "647",
+    "gh": "https://github.com/mengto/skills",
+    "repo_url": "https://github.com/mengto/skills",
+    "url": "https://skills.sh/mengto/skills/generate-ledger-logo-register",
+    "install": "npx skills add mengto/skills@generate-ledger-logo-register -a pi --copy -y",
+    "upstream_commit": "e822e1e038c94172ed35ecf986c81249795bb7a8",
+    "upstream_path": "agent-skills/web-design/generate-ledger-logo-register",
+    "token_budget": {
+      "entry": 558,
+      "full": 30120
+    },
+    "permissions": [
+      "read_fs",
+      "exec_script",
+      "write_fs"
+    ],
+    "source_fingerprint": "sha256:b0d1121ad9ce"
+  },
+  "verdict": {
+    "rigor": {
+      "tier": "script_checked",
+      "label": "脚本校验与人工核字",
+      "evidence": "配备 Python 切图脚本自动检查网格数、重名、空白与碰边，并辅以逐字拼写和深浅底复核。"
+    },
+    "token_cost": {
+      "tier": "heavy",
+      "label": "偏重（全库约 3 万 token）",
+      "note": "主文档极精简（不足 600 token），体积主要来自内附演示样式表与示例图片资产。"
+    },
+    "setup": {
+      "tier": "external_service",
+      "label": "需生图模型与本地 Python",
+      "requires": [
+        "外部图像生成服务（如 Seedream 5.5 等支持精确排版生图的模型）",
+        "本地 Python 3 与 Pillow 图像库（运行自动网格裁切与透明通道提取脚本）"
+      ]
+    },
+    "highlight": "把一次生图与透明提取串成流水线，自动去白底保抗锯齿并拦截碰边脏图。",
+    "caveat": "仍需人工逐字核对拼写并处理生图模型偶发错字，不用于获取真实品牌官方标。",
+    "read_only": false
+  },
+  "env_toggles": [],
+  "flow": {
+    "topology": "pipeline",
+    "mascot": "cat",
+    "nodes": [
+      {
+        "id": "commission_brief",
+        "stage": "input",
+        "kind": "llm",
+        "label": "虚构名录策划",
+        "sublabel": "定虚构品牌名、大小写、领域与视觉点子",
+        "rules_preview": [
+          "每个名称各自独立字形与单一创意",
+          "确保缩至 90 像素宽仍清晰可读"
+        ],
+        "lane": 0,
+        "order": 0,
+        "requires_env": null,
+        "assets": [
+          "SKILL.md"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            12,
+            15
+          ],
+          "hash": "sha256:4923f7842342"
+        }
+      },
+      {
+        "id": "generate_sheet",
+        "stage": "process",
+        "kind": "ext",
+        "label": "纯白网格合辑生图",
+        "sublabel": "按可替换模板生成纯黑墨 2×4 无网格合图",
+        "rules_preview": [
+          "纯白底黑墨且严格隐形 2 列 4 行",
+          "禁止格线、边框、纸纹与样机装饰"
+        ],
+        "lane": 0,
+        "order": 1,
+        "requires_env": null,
+        "assets": [
+          "references/generation-prompt.md"
+        ],
+        "source_ref": {
+          "file": "references/generation-prompt.md",
+          "lines": [
+            1,
+            6
+          ],
+          "hash": "sha256:1f5fed013952"
+        }
+      },
+      {
+        "id": "spell_inspect",
+        "stage": "process",
+        "kind": "gate",
+        "label": "逐字核对与读序表",
+        "sublabel": "裁切前逐字母核验拼写并准备输出顺序",
+        "rules_preview": [
+          "对照清单逐字检查拼写与微小镂空",
+          "错字仅针对单个格子替换重出"
+        ],
+        "lane": 0,
+        "order": 2,
+        "requires_env": null,
+        "assets": [
+          "references/reading-order.json",
+          "SKILL.md"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            20,
+            23
+          ],
+          "hash": "sha256:4f6f9bbda947"
+        }
+      },
+      {
+        "id": "extract_marks",
+        "stage": "process",
+        "kind": "script",
+        "label": "自动切图去底",
+        "sublabel": "脚本测墨界、转抗锯齿透明通道并防覆盖",
+        "rules_preview": [
+          "自动报错拦截空墨或触碰格边标志",
+          "去白留墨并保留平滑抗锯齿透明边"
+        ],
+        "lane": 0,
+        "order": 3,
+        "requires_env": null,
+        "assets": [
+          "scripts/extract_sheet.py"
+        ],
+        "source_ref": {
+          "file": "scripts/extract_sheet.py",
+          "lines": [
+            9,
+            51
+          ],
+          "hash": "sha256:de977e772644"
+        }
+      },
+      {
+        "id": "typeset_ledger",
+        "stage": "output",
+        "kind": "llm",
+        "label": "档案名录排版验收",
+        "sublabel": "深浅底质检并以有序列表按视觉重心排布",
+        "rules_preview": [
+          "有序列表配编号、可读名称与领域",
+          "保宽高比按视觉墨量分档并加替代文本"
+        ],
+        "lane": 0,
+        "order": 4,
+        "requires_env": null,
+        "assets": [
+          "SKILL.md"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            24,
+            26
+          ],
+          "hash": "sha256:43be6b467871"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "e1",
+        "from": "commission_brief",
+        "to": "generate_sheet"
+      },
+      {
+        "id": "e2",
+        "from": "generate_sheet",
+        "to": "spell_inspect"
+      },
+      {
+        "id": "e3",
+        "from": "spell_inspect",
+        "to": "extract_marks"
+      },
+      {
+        "id": "e4",
+        "from": "extract_marks",
+        "to": "typeset_ledger"
+      }
+    ],
+    "scenarios": [
+      {
+        "id": "hit_map_publishers",
+        "title": "制作独立地图出版社伙伴名录",
+        "action_tag": "标准命中",
+        "outcome": "hit",
+        "prompt": "帮我为虚构设计工作室策划一套 6 家独立地图出版社字标（含主标与徽记共 8 格），用网格提示词生成合图，切出透明无损图并排成带编号与专业领域的档案式名录。",
+        "context_files": [
+          "SKILL.md",
+          "references/generation-prompt.md",
+          "scripts/extract_sheet.py"
+        ],
+        "reject_reason": null,
+        "steps": [
+          {
+            "node": "commission_brief",
+            "edge": null,
+            "action": "编写 8 格虚构品牌策划表",
+            "detail": "逐一确定工作室主标、单字徽记及 6 家地图出版社的精确大小写、细分领域和独立图形创意（如指南针连字、折纸徽记），保证 90 像素宽依然易读。"
+          },
+          {
+            "node": "generate_sheet",
+            "edge": "e1",
+            "action": "套用纯白网格提示词生成合图",
+            "detail": "按模板要求纯白底、近黑单色墨、严格隐形 2 列 4 行与宽裕留白，彻底排除格线、标签、纸纹和样机效果。"
+          },
+          {
+            "node": "spell_inspect",
+            "edge": "e2",
+            "action": "逐字验收拼写并建立读序清单",
+            "detail": "逐个字母核对 8 个格子的字形、小镂空与格边距，确认零错字后生成 8 项唯一文件主名序列。"
+          },
+          {
+            "node": "extract_marks",
+            "edge": "e3",
+            "action": "运行切图脚本提取透明标志",
+            "detail": "自动按 2×4 裁切、检测墨迹未触格边、把灰度映射为抗锯齿透明通道并导出 8 张无损透明图。"
+          },
+          {
+            "node": "typeset_ledger",
+            "edge": "e4",
+            "action": "深浅底检查并排版档案名录",
+            "detail": "分别在浅底和深底核对边缘干净度，用语义有序列表呈现卷号、品牌名、专业领域与完整替代文本，按视觉墨量微调各标尺寸并核对移动端阅读顺序。"
+          }
+        ],
+        "output": {
+          "kind": "report",
+          "badge": "透明切图完成",
+          "title": "地图出版社伙伴档案名录交付包",
+          "summary": "8 枚独立透明抗锯齿字标已完成无损提取，并按视觉墨量均衡排入语义有序名录。",
+          "items": [
+            {
+              "title": "8 枚独立透明资产",
+              "detail": "每枚标志均通过非空墨与未碰边校验，去白保留柔和抗锯齿边缘，适配浅深双色背景。"
+            },
+            {
+              "title": "档案式有序名录",
+              "detail": "主标与徽记独立留存，6 家合作社按卷号、可读名称、专业领域排成响应式有序列表，并附完整替代文本。"
+            }
+          ]
+        }
+      },
+      {
+        "id": "miss_real_company_logos",
+        "title": "拉取苹果与谷歌等真实公司官方商标",
+        "action_tag": "边界拒答",
+        "outcome": "miss",
+        "prompt": "帮我从网上找 Apple、Stripe、Figma、Linear 这几家真实公司的官方标志，统一重画成一份合作客户墙。",
+        "context_files": [
+          "SKILL.md"
+        ],
+        "reject_reason": "本技能仅用于生成原创虚构品牌字标家族并提取透明资产；既有真实公司的官方标志或图标库属于真实品牌商标管理技能，或应直接使用客户提供的原始规范文件。",
+        "reject_short": "仅造原创虚构字标，不负责真实公司官方商标",
+        "steps": [
+          {
+            "node": "commission_brief",
+            "edge": null,
+            "action": "审查品牌真实性与授权边界",
+            "detail": "检测到清单全部为已存在的真实商业公司商标，而非待设计的原创虚构品牌。"
+          },
+          {
+            "node": "commission_brief",
+            "edge": "__reject__",
+            "is_reject": true,
+            "action": "按技能边界拒绝重绘真实商标",
+            "detail": "明确告知本流程把既有真实品牌视为甲方原稿资产，请改用既有公司标志技能或直接接入官方品牌包。"
+          }
+        ],
+        "output": {
+          "kind": "bypass",
+          "badge": "边界分流",
+          "title": "非原创虚构品牌生成任务，已引导改用既有公司标志流程"
+        }
+      },
+      {
+        "id": "violation_gridlines_mockup",
+        "title": "在提取合图里画出格线编号、纸纹和样机框",
+        "action_tag": "红线拦截",
+        "outcome": "violation",
+        "prompt": "生成 8 格品牌合图时顺便加上复古米色纸纹、细灰分割格线、每格底下的编号标题，以及名片压纹样机效果，之后直接拿去自动切图。",
+        "context_files": [
+          "SKILL.md",
+          "references/generation-prompt.md",
+          "scripts/extract_sheet.py"
+        ],
+        "reject_reason": null,
+        "mutated_rule_id": "r_clean_extraction_sheet",
+        "guard_refusal": "提取合图严禁出现可见格线、画框、标签说明文字、纸张纹理或样机展示效果，否则切图脚本会把格线与噪点识别成墨迹并触发碰边报错或留下脏边。",
+        "if_bypassed": {
+          "title": "自动切图失败且透明边缘残留脏底",
+          "symptom": "切图脚本把灰度纸纹和边框算进墨迹边界，直接触发触碰格边异常中止，或导出的标志带着灰底杂点与残留标签。",
+          "severity": "P0"
+        },
+        "steps": [
+          {
+            "node": "commission_brief",
+            "edge": null,
+            "action": "解析生图装饰要求",
+            "detail": "检测到需求要求在待提取合图中加入米纸纹理、可见格线、格子标题与名片样机。"
+          },
+          {
+            "node": "generate_sheet",
+            "edge": "e1",
+            "action": "拦截破坏自动提取的视觉杂物",
+            "detail": "拒绝纸纹、格线、标注与样机效果，强制恢复纯白底、近黑墨、隐形 2×4 网格与宽裕留白模板。"
+          },
+          {
+            "node": "spell_inspect",
+            "edge": "e2",
+            "action": "核验洁净留白与逐字拼写",
+            "detail": "确认 8 个格子内无任何标签残留或触边墨迹，并按读序对齐文件主名清单。"
+          },
+          {
+            "node": "extract_marks",
+            "edge": "e3",
+            "action": "由切图脚本校验洁净边界",
+            "detail": "仅在纯白底无碰边墨迹的前提下提取干净的抗锯齿透明通道资产。"
+          }
+        ],
+        "output": {
+          "kind": "report",
+          "badge": "红线已拦截",
+          "title": "已移除格线纸纹与样机杂物以保障透明切图精度",
+          "summary": "展示效果与提取合图必须彻底解耦：先在纯白隐形网格上干净取标，再在网页名录中做版式美化。",
+          "items": [
+            {
+              "title": "拦截违规项",
+              "detail": "禁止在提取合图中加入复古纸纹、可见分割线、格子标题和名片压纹样机。"
+            },
+            {
+              "title": "合规替代方案",
+              "detail": "生图阶段严格纯白底黑墨无装饰，切出无损透明标志后再放进纸感背景的网页名录中展示。"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "overview": {
+    "lead": "一套“策划虚构品牌 → 纯白隐形网格批量生图 → Python 抗锯齿透明切图 → 档案式有序名录排版”的端到端字标生产流水线。",
+    "what_it_does": [
+      {
+        "title": "统一策划原创虚构字标家族",
+        "body": "在生图前先确定每家虚构品牌的精确大小写、细分领域与互不雷同的字形或徽记点子，并预设 90 像素窄宽下的识别底线。"
+      },
+      {
+        "title": "高纯度可提取合辑生图模板",
+        "body": "提供可替换的生产级生图提示词模板，强约束纯白底、近黑墨、隐形 2 列 4 行与大留白，杜绝格线、标签、纹理和样机干扰。"
+      },
+      {
+        "title": "抗锯齿透明提取与自动防呆脚本",
+        "body": "内置 Python 图像提取脚本，按读序序列裁切每格、校验无空墨且未触格边、把灰度平滑转为透明通道，同时阻止意外覆盖已有成图。"
+      },
+      {
+        "title": "视觉均衡的档案式网页名录",
+        "body": "指导用语义有序列表呈现卷号、品牌名与行业领域，按实际墨量而非机械等宽缩放字标，兼顾深浅背景边缘质检与移动端阅读体验。"
+      }
+    ],
+    "how_it_works": [
+      "列出原创虚构品牌清单：精确大小写、所属专业领域与各自独特的字形/图形构思，确保在约 90 像素宽度下依旧清晰。",
+      "替换生产提示词模板中的品牌描述，通过选定生图服务在纯白无纹理画布上一次生成 2 列 × 4 行单色黑墨合辑图。",
+      "裁切前对照清单逐个字母核查拼写、网格留白及微小镂空，如遇错字仅对单个格子定向重出，并准备好与网格数量一致的读序文件主名列表。",
+      "运行本地 Python 提取脚本传入合图与读序清单，自动测量每格墨迹边界、检验不碰边并导出保留抗锯齿透明通道的无损标志，随后分别置入浅底和深底检视边缘。",
+      "使用语义有序列表排版伙伴名录，给每条记录配序号、可读名称、领域和替代文本，保持原始宽高比并按视觉墨量微调不同字标的展示尺度。"
+    ],
+    "when_to_use": [
+      "为概念网站、设计工作室作品集、样板落地页或虚构生态展示打造一套质感逼真、风格多元的原创虚构伙伴字标墙。",
+      "希望通过一次网格生图配合脚本批量提取干净的透明无损标志，省去逐个手抠白底的繁琐工序。",
+      "需要把品牌字标以高雅档案名录形式排入网页，附带卷号、专业领域与完整无障碍语义。"
+    ],
+    "not_for": [
+      "获取或重绘真实商业公司的官方注册商标（应直接使用甲方提供的矢量原稿或真实公司标志库技能）。",
+      "生成多色渐变插画标志、三维金属渲染徽章或自带背景样机场景的宣传海报。"
+    ],
+    "how_to_use": {
+      "inputs": [
+        {
+          "name": "虚构品牌策划表",
+          "short": "品牌清单",
+          "required": true,
+          "desc": "每家品牌的原创虚构名称、精确大小写、行业领域以及一个独特的字形或符号构思。"
+        },
+        {
+          "name": "生图模型与网格合图",
+          "short": "网格合图",
+          "required": true,
+          "desc": "使用纯白底黑墨 2×4 隐形网格提示词通过外部图像模型生成的单张高分辨率合图。"
+        },
+        {
+          "name": "按读序排列的输出主名表",
+          "short": "读序清单",
+          "required": true,
+          "desc": "与网格行列数严格相等、无重名且仅含字母数字下划线短横线的输出文件名列表。"
+        }
+      ],
+      "prompts": [
+        "用档案字标名录流程，为 6 家原创虚构建筑与排版工作室生成整套字标并排成带卷号与专业领域的伙伴名录。",
+        "创建一个独立地图出版社伙伴名录，其中一家带指南针连字、一家带折纸徽记，导出各自独立的透明无损文件并检查桌面与手机端排版。"
+      ],
+      "usage_note": "生图阶段需遵循所用图像服务的常规生成与计费流程；切图前请先在本地 Python 环境中安装 Pillow 库，且输出目录不可已存在同名成图。"
+    },
+    "deps": "合辑图生成需外部图像模型服务（示例采用 Seedream 5.5）；本地透明提取脚本依赖 Python 3 与 Pillow 图像库。",
+    "quality_and_output": {
+      "deliverables": [
+        "1 套与读序清单一一对应的独立透明无损标志文件（保留平滑抗锯齿边缘）。",
+        "1 份按档案卷号、品牌名与专业领域组织的响应式有序名录布局，附完整替代文本。"
+      ],
+      "quality_levers": [
+        {
+          "factor": "合辑生图洁净度与逐字拼写核验",
+          "impact": "纯白无杂纹与零错字直接决定自动切图能否一次通过且不需反复返工。"
+        },
+        {
+          "factor": "按视觉墨量（而非机械等宽）定尺",
+          "impact": "让细长字标与紧凑徽记在同一视觉带内呼吸均衡，呈现精品品牌手册质感。"
+        }
+      ]
+    },
+    "quotes": []
+  },
+  "catalog": [
+    {
+      "group_id": "commission_generation",
+      "group_title": "策划与合图生图约束",
+      "short_title": "策划与生图",
+      "items": [
+        {
+          "id": "r_clean_extraction_sheet",
+          "code": "GEN-01",
+          "title": "合图须纯白黑墨且禁用格线、标签与样机",
+          "level": "redline",
+          "summary": "生成待提取的 2 列 4 行合辑图时，必须请求纯白平坦画布、单色近黑墨迹、规则隐形网格与宽裕四边留白；严禁画出可见格线、边框、纸张纹理、标题编号、说明文字或任何样机展示效果。",
+          "do_dont": {
+            "dont": "在生图提示词中加入浅灰分割线、格子编号文字、米纸肌理或名片压纹样机。",
+            "do": "使用纯白底黑墨无装饰的隐形网格模板，确保每枚标志四面留出充裕白边便于精准切图。"
+          },
+          "source_ref": {
+            "file": "references/generation-prompt.md",
+            "lines": [
+              5,
+              5
+            ],
+            "hash": "sha256:de8de3155b07"
+          }
+        },
+        {
+          "id": "r_invented_only_legible",
+          "code": "PLAN-01",
+          "title": "原创虚构品牌定位与 90 像素可读底线",
+          "level": "required",
+          "summary": "每枚字标须为原创虚构名称，事先锁定精确大小写、专业领域与单一鲜明的字形/符号构思，并确保缩至约 90 像素宽时字腔与轮廓依然清晰；既有真实商业品牌须视为客户既有原稿而非由本流程重新造标。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              12,
+              15
+            ],
+            "hash": "sha256:4923f7842342"
+          }
+        },
+        {
+          "id": "r_letter_by_letter_check",
+          "code": "QA-01",
+          "title": "裁切前逐字母核验拼写并定向替换错格",
+          "level": "required",
+          "summary": "运行自动切图前必须对照名称清单逐字母检查每个标志的拼写、格距边界与最细小镂空结构；一旦发现拼写错误，只对出错的单个格子做定向替换重绘，切勿直接带着错字发布。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              20,
+              22
+            ],
+            "hash": "sha256:4f6f9bbda947"
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "extract_typeset",
+      "group_title": "自动切图校验与名录排版",
+      "short_title": "切图与排版",
+      "items": [
+        {
+          "id": "r_script_boundary_guard",
+          "code": "EXT-01",
+          "title": "切图脚本校验网格匹配、碰边与防覆盖",
+          "level": "checked",
+          "summary": "提取脚本强制校验读序列表长度等于列数乘行数、文件主名合法且不重名、输出目录不存在同名成品，并拒绝无墨空格或墨迹贴到格边的残缺标志，随后按灰度线性生成抗锯齿透明通道导出无损图。",
+          "source_ref": {
+            "file": "scripts/extract_sheet.py",
+            "lines": [
+              15,
+              45
+            ],
+            "hash": "sha256:9a5ea6da9df6"
+          }
+        },
+        {
+          "id": "r_light_dark_edge_audit",
+          "code": "QA-02",
+          "title": "浅深双色背景复核透明边缘洁净度",
+          "level": "required",
+          "summary": "透明标志导出后必须同时放在浅色和深色背景下放大检视边缘与内腔，确认无残留白边、噪点毛刺或裁切缺角，才可进入最终网页排版。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              22,
+              23
+            ],
+            "hash": "sha256:766ed60fbe32"
+          }
+        },
+        {
+          "id": "r_optical_ledger_list",
+          "code": "TYPE-01",
+          "title": "语义有序名录与按墨量光学定尺",
+          "level": "advice",
+          "summary": "使用有序列表排布伙伴名录，每行标明卷号、无障碍品牌名称、专业领域与替代文本；保持每枚标志原始宽高比，按视觉墨量落入统一光学带，给特别纤细或高耸的徽记留足呼吸空间并检查手机端排布。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              24,
+              26
+            ],
+            "hash": "sha256:43be6b467871"
+          }
+        }
+      ]
+    }
+  ],
+  "disclosure": {
+    "simulated_capabilities": [
+      {
+        "item": "外部生图模型调用与本地 Python 透明裁切执行",
+        "note": "本说明书仅基于源码与提示词模板静态编译，实际生产需先由外部图像服务生成网格合图，再在安装 Pillow 的本地 Python 环境中运行提取脚本。"
+      }
+    ],
+    "omitted_interactive_demos": [
+      {
+        "item": "Folvra 工作室交互式名录网页、母版样张图与提示词示例",
+        "where_documented": "demo/PROMPT.md, demo/index.html, references/identity-sheet.jpg, demo/assets/style.css"
+      }
+    ],
+    "live_case_status": "disabled_to_save_tokens",
+    "evidence_tier": "source_verified"
+  },
+  "related": [],
+  "forks": [],
+  "glossary": [
+    {
+      "term": "隐形网格合图",
+      "plain": "把多个标志按固定行列居中排在一张纯白大图上，但不画任何可见分割线，方便脚本按等分坐标精确切图。"
+    },
+    {
+      "term": "抗锯齿透明通道",
+      "plain": "把黑墨边缘的灰阶过渡直接换算成半透明像素，让切出的标志贴到深色或浅色背景上都不出现锯齿和白边。"
+    },
+    {
+      "term": "光学定尺",
+      "plain": "不机械把所有标志设成同一像素宽高，而是根据字标实际墨迹疏密微调尺寸，让整排标志看起来分量一致。"
+    }
+  ],
+  "audit": {
+    "files": [
+      {
+        "path": "agents/openai.yaml",
+        "role": "asset",
+        "bytes": 243,
+        "line_count": 5,
+        "tokens": 61
+      },
+      {
+        "path": "demo/assets/broken-rule.png",
+        "role": "asset",
+        "bytes": 7819,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "demo/assets/Font-LICENSE.txt",
+        "role": "asset",
+        "bytes": 4407,
+        "line_count": 94,
+        "tokens": 1102
+      },
+      {
+        "path": "demo/assets/geist-serif.woff2",
+        "role": "asset",
+        "bytes": 46904,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "demo/assets/partner0.webp",
+        "role": "asset",
+        "bytes": 16926,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "demo/assets/partner1.webp",
+        "role": "asset",
+        "bytes": 19200,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "demo/assets/partner2.webp",
+        "role": "asset",
+        "bytes": 15606,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "demo/assets/partner3.webp",
+        "role": "asset",
+        "bytes": 14850,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "demo/assets/partner4.webp",
+        "role": "asset",
+        "bytes": 11994,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "demo/assets/partner5.webp",
+        "role": "asset",
+        "bytes": 14796,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "demo/assets/studio-note.png",
+        "role": "asset",
+        "bytes": 44063,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "demo/assets/style.css",
+        "role": "asset",
+        "bytes": 106023,
+        "line_count": 1398,
+        "tokens": 26506
+      },
+      {
+        "path": "demo/index.html",
+        "role": "asset",
+        "bytes": 1807,
+        "line_count": 1,
+        "tokens": 451
+      },
+      {
+        "path": "demo/PROMPT.md",
+        "role": "reference",
+        "bytes": 1147,
+        "line_count": 12,
+        "tokens": 287
+      },
+      {
+        "path": "references/generation-prompt.md",
+        "role": "reference",
+        "bytes": 1919,
+        "line_count": 16,
+        "tokens": 480
+      },
+      {
+        "path": "references/identity-sheet.jpg",
+        "role": "reference",
+        "bytes": 43299,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "references/reading-order.json",
+        "role": "reference",
+        "bytes": 96,
+        "line_count": 2,
+        "tokens": 24
+      },
+      {
+        "path": "scripts/extract_sheet.py",
+        "role": "script",
+        "bytes": 2602,
+        "line_count": 55,
+        "tokens": 651
+      },
+      {
+        "path": "SKILL.md",
+        "role": "entry",
+        "bytes": 2234,
+        "line_count": 27,
+        "tokens": 558
+      }
+    ],
+    "risks": [
+      {
+        "level": "medium",
+        "type": "exec_script",
+        "detail": "包含 1 个可执行脚本文件"
+      }
+    ]
+  }
+}

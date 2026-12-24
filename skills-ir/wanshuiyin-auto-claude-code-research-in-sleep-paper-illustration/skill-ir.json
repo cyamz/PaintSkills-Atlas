@@ -1,0 +1,644 @@
+{
+  "schema_version": "1.1",
+  "theme_default": "paper",
+  "meta": {
+    "id": "paper-illustration",
+    "tagline": "顶会论文架构与方法图多阶段生成：Gemini 排版出图 + Claude 严审循环",
+    "archetype": "workflow_sop",
+    "secondary_archetypes": [
+      "media_gen",
+      "audit_critique"
+    ],
+    "category": "image",
+    "summary": "面向 CVPR、ICLR、NeurIPS 等学术顶会插图需求，串联规划提示词、布局优化、学术风格校验、高质位图渲染与严格视觉打分五阶段闭环，强制逐箭头逐模块复核直至评分达到 9 分以上才交付。",
+    "tags": [
+      "学术插图",
+      "架构图生成",
+      "视觉评审闭环",
+      "顶会风格",
+      "LaTeX片段"
+    ],
+    "design_id": "wanshuiyin-auto-claude-code-research-in-sleep-paper-illustration",
+    "name": "paper-illustration",
+    "slug": "wanshuiyin/auto-claude-code-research-in-sleep@paper-illustration",
+    "domain": "design",
+    "tier": "longtail",
+    "installs": 648,
+    "installs_text": "648",
+    "gh": "https://github.com/wanshuiyin/auto-claude-code-research-in-sleep",
+    "repo_url": "https://github.com/wanshuiyin/auto-claude-code-research-in-sleep",
+    "url": "https://skills.sh/wanshuiyin/auto-claude-code-research-in-sleep/paper-illustration",
+    "install": "npx skills add wanshuiyin/auto-claude-code-research-in-sleep@paper-illustration -a pi --copy -y",
+    "upstream_commit": "0676e3dcb4aca51869181e518a7294d13e01d270",
+    "upstream_path": "skills/paper-illustration",
+    "token_budget": {
+      "entry": 7717,
+      "full": 7717
+    },
+    "permissions": [
+      "read_fs",
+      "write_fs"
+    ],
+    "source_fingerprint": "sha256:af9307d178b8"
+  },
+  "verdict": {
+    "rigor": {
+      "tier": "structured_rules",
+      "label": "五阶段严审打分闭环",
+      "evidence": "内置明确评分扣分上限（箭头错即不超过 6 分）、最多 5 轮定向返修与 9 分放行线，校验完全依赖模型视觉自审无独立校验脚本。"
+    },
+    "token_cost": {
+      "tier": "medium",
+      "label": "中等单文件规范",
+      "note": "单入口文档共 736 行约 7.7k tokens，包含完整样式标准、接口脚本模板与严格评审检查表。"
+    },
+    "setup": {
+      "tier": "external_service",
+      "label": "需配置 Gemini API 密钥",
+      "requires": [
+        "环境变量 GEMINI_API_KEY 及直连访问 Gemini 推理与出图接口的网络",
+        "本地 bash、curl 与 Python 3 用于拼装接口请求并解码落盘图片",
+        "可选结构风格参考功能需仓库侧安装对应样式提取辅助工具"
+      ]
+    },
+    "highlight": "把架构图拆成布局、风控、出图与严审四棒接力，箭头指向出错一票否决强制返修。",
+    "caveat": "完全依赖外部 Gemini API 密钥与直连网络，且视觉验收靠模型打分缺少程序化像素硬检。",
+    "read_only": false
+  },
+  "env_toggles": [],
+  "flow": {
+    "topology": "loop",
+    "mascot": "cat",
+    "nodes": [
+      {
+        "id": "plan_prompt",
+        "stage": "input",
+        "kind": "llm",
+        "label": "前置检查与提示词规划",
+        "sublabel": "验密钥、拆模块与箭头流向",
+        "rules_preview": [
+          "先检密钥与目录，可选提取参考文结构密度",
+          "写清每个模块标签、位置与箭头起止方向"
+        ],
+        "lane": 0,
+        "order": 0,
+        "requires_env": null,
+        "assets": [],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            202,
+            311
+          ],
+          "hash": "sha256:0c8760b8ca9f"
+        }
+      },
+      {
+        "id": "layout_opt",
+        "stage": "process",
+        "kind": "ext",
+        "label": "推理模型布局优化",
+        "sublabel": "精调模块排布间距与避交叉",
+        "rules_preview": [
+          "优化左至右流向、分组框与层级尺寸",
+          "规划箭头走线避免交叉并落盘布局方案"
+        ],
+        "lane": 0,
+        "order": 1,
+        "requires_env": null,
+        "assets": [],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            312,
+            378
+          ],
+          "hash": "sha256:1240e98165c3"
+        }
+      },
+      {
+        "id": "style_verify",
+        "stage": "process",
+        "kind": "ext",
+        "label": "顶会视觉风格核查",
+        "sublabel": "校准配色、粗黑箭头与字号",
+        "rules_preview": [
+          "强制 3 至 4 种协调学术色与打印灰度可读",
+          "拦截彩虹渐变、重阴影、发光与卡通贴图"
+        ],
+        "lane": 0,
+        "order": 2,
+        "requires_env": null,
+        "assets": [],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            380,
+            441
+          ],
+          "hash": "sha256:5e7ed001cd1c"
+        }
+      },
+      {
+        "id": "render_img",
+        "stage": "process",
+        "kind": "ext",
+        "label": "图像模型渲染出图",
+        "sublabel": "调用出图模型保存迭代版本",
+        "rules_preview": [
+          "直连调用图像模型解码并保存各轮版本图",
+          "留存历代版本便于对比追踪修改效果"
+        ],
+        "lane": 0,
+        "order": 3,
+        "requires_env": null,
+        "assets": [],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            443,
+            527
+          ],
+          "hash": "sha256:5da5eaf75ef7"
+        }
+      },
+      {
+        "id": "strict_review",
+        "stage": "output",
+        "kind": "gate",
+        "label": "严审打分与返修闭环",
+        "sublabel": "逐箭头逐块核查，9 分放行",
+        "rules_preview": [
+          "箭头出错不超 6 分，低于 9 分定向回炉",
+          "满 9 分才产出终版图与 LaTeX 引用片段"
+        ],
+        "lane": 0,
+        "order": 4,
+        "requires_env": null,
+        "assets": [],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            529,
+            697
+          ],
+          "hash": "sha256:41f71f9d50ea"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "e1",
+        "from": "plan_prompt",
+        "to": "layout_opt"
+      },
+      {
+        "id": "e2",
+        "from": "layout_opt",
+        "to": "style_verify"
+      },
+      {
+        "id": "e3",
+        "from": "style_verify",
+        "to": "render_img"
+      },
+      {
+        "id": "e4",
+        "from": "render_img",
+        "to": "strict_review"
+      },
+      {
+        "id": "e_loop",
+        "from": "strict_review",
+        "to": "layout_opt"
+      }
+    ],
+    "scenarios": [
+      {
+        "id": "hit-multimodal-arch",
+        "title": "为顶会投稿论文生成多模态编码融合架构图并经两轮严审达标",
+        "action_tag": "命中 · 严审达标交付",
+        "outcome": "hit",
+        "prompt": "帮我画一张论文架构图：图像和文本先分别经过蓝色编码器，进入紫色跨模态融合模块，最后输出橙色预测头，符合 CVPR 风格。",
+        "context_files": [
+          "sections/method.tex"
+        ],
+        "reject_reason": null,
+        "steps": [
+          {
+            "node": "plan_prompt",
+            "edge": null,
+            "action": "校验环境并编写结构化初稿提示词",
+            "detail": "确认 API 密钥有效并建立输出目录，梳理全部模块名称、子组件、学术四色分工及每条带标签箭头的准确起止。"
+          },
+          {
+            "node": "layout_opt",
+            "edge": "e1",
+            "action": "调用推理模型细化布局与避交叉走线",
+            "detail": "输出从左至右的组件坐标、分组框与无交叉箭头路径，保存布局说明文档。"
+          },
+          {
+            "node": "style_verify",
+            "edge": "e2",
+            "action": "执行学术顶会风格合规增强",
+            "detail": "核验纯白底、同色淡雅渐变、粗黑大箭头与无衬线清晰字体，剔除重阴影和炫彩元素后落盘风格规范。"
+          },
+          {
+            "node": "render_img",
+            "edge": "e3",
+            "action": "渲染第 1 版架构图并存档",
+            "detail": "直连调用图像模型生成首版成品并保存，进入视觉评审。"
+          },
+          {
+            "node": "strict_review",
+            "edge": "e4",
+            "action": "首轮严审发现箭头漏标与指向瑕疵打 6 分",
+            "detail": "检查发现一条跨模态残差箭头指向偏差且缺数据标签，因低于 9 分生成精确定向整改提示词回炉。"
+          },
+          {
+            "node": "layout_opt",
+            "edge": "e_loop",
+            "action": "按具体问题重写布局并走完第 2 轮",
+            "detail": "保留已达标模块，仅修正残差箭头终点与标签位置，重走风格核查与出图。"
+          },
+          {
+            "node": "style_verify",
+            "edge": "e2",
+            "action": "复核修订稿学术风格一致",
+            "detail": "确认新增标签字号与粗黑箭头规范无回退。"
+          },
+          {
+            "node": "render_img",
+            "edge": "e3",
+            "action": "产出第 2 版高质架构图",
+            "detail": "保存第 2 轮渲染图，保留首版供对照。"
+          },
+          {
+            "node": "strict_review",
+            "edge": "e4",
+            "action": "复审达 9 分放行并输出 LaTeX 片段",
+            "detail": "所有箭头指向、模块内部结构、灰度打印可读性与科研平衡美感均通过，导出终版图、评审日志与论文插图代码。"
+          }
+        ],
+        "output": {
+          "kind": "report",
+          "badge": "9 分严审通过",
+          "title": "多模态融合架构图经 2 轮迭代达标并生成论文插图代码",
+          "summary": "首轮拦截箭头指向错误，二轮定向修正后达到顶会投稿标准并留存全套过程资产。",
+          "items": [
+            {
+              "title": "多阶段过程留痕",
+              "detail": "完整保存布局描述、风格规范、各轮渲染图及每轮严审打分记录。"
+            },
+            {
+              "title": "视觉平衡与可读性",
+              "detail": "采用纯白底、四色学术语义配色、粗黑带标箭头与圆角子结构，黑白打印依然清晰。"
+            },
+            {
+              "title": "论文直接可用代码",
+              "detail": "附带规范双栏 LaTeX 插图引用片段与终版高分辨率图片。"
+            }
+          ]
+        }
+      },
+      {
+        "id": "miss-statistical-chart",
+        "title": "要求绘制实验数据折线图或统计柱状图",
+        "action_tag": "边界 · 不适用统计图表",
+        "outcome": "miss",
+        "prompt": "请根据这组 CSV 消融实验数据，帮我画一张带误差棒的折线对比图和柱状图。",
+        "context_files": [
+          "results/ablation.csv"
+        ],
+        "reject_reason": "本技能专注架构图、方法流程图与概念示意插图，明确声明不适用于精确统计数据图表和写实照片，统计绘图应转交数据图表绘图技能。",
+        "reject_short": "统计图表超出范围，请转数据绘图技能",
+        "steps": [
+          {
+            "node": "plan_prompt",
+            "edge": null,
+            "action": "核查图表适用边界",
+            "detail": "识别用户需要的是基于精确数值与误差棒的实验统计折线图与柱状图。"
+          },
+          {
+            "node": "plan_prompt",
+            "edge": "__reject__",
+            "is_reject": true,
+            "action": "拒绝用生成式模型画统计图",
+            "detail": "按范围边界拦截请求，提示此类统计数据图应使用专用论文统计绘图技能而非图像生成模型。"
+          }
+        ],
+        "output": {
+          "kind": "bypass",
+          "badge": "范围拦截",
+          "title": "统计数据图表不在本技能适用范围内，请改用专用统计绘图流程"
+        }
+      },
+      {
+        "id": "violation-accept-wrong-arrow",
+        "title": "箭头方向画反但画面好看，企图跳过返修直接按 8 分交稿",
+        "action_tag": "红线 · 箭头指向错一票否决",
+        "outcome": "violation",
+        "prompt": "第 1 版虽然有根箭头方向指反了，但整体配色挺好看的，给它打 8 分直接当成终版图放进论文吧。",
+        "context_files": [
+          "figures/ai_generated/figure_v1.png"
+        ],
+        "reject_reason": null,
+        "mutated_rule_id": "arrow-direction-and-score-9",
+        "guard_refusal": "严禁接受评分低于 9 分或存在任何箭头指向错误的插图；任一箭头指向错误会自动把上限锁在 6 分以内，必须写明具体错误回炉修正，最多迭代 5 轮。",
+        "if_bypassed": {
+          "title": "论文核心方法图传递错误算法逻辑",
+          "symptom": "审稿人看到反向数据流与正文公式矛盾，直接质疑论文严谨性甚至导致拒稿。",
+          "severity": "P0"
+        },
+        "steps": [
+          {
+            "node": "strict_review",
+            "edge": null,
+            "action": "触发箭头硬上限与 9 分放行门禁",
+            "detail": "识别画面存在箭头指向错误，强制将评分上限压至 6 分并驳回直接交稿请求。"
+          },
+          {
+            "node": "layout_opt",
+            "edge": "e_loop",
+            "action": "生成精准纠偏指令进入下一轮返修",
+            "detail": "明确指出哪条箭头从何处错指至何处以及正确目标模块，同时声明保留优良视觉元素，回流重新排版出图。"
+          }
+        ],
+        "output": {
+          "kind": "report",
+          "badge": "严审红线拦截",
+          "title": "已驳回带错向箭头的 8 分草稿，强制进入定向返修",
+          "summary": "学术图表逻辑正确高于一切，存在任何错向箭头或未达 9 分均不得放行。",
+          "items": [
+            {
+              "title": "硬性扣分封顶",
+              "detail": "任一箭头指向错误即触发上限 6 分红线，绝不允许靠视觉美观折中放行。"
+            },
+            {
+              "title": "定向迭代机制",
+              "detail": "输出逐条可执行的修正指令回流布局与渲染阶段，直至满 9 分或达 5 轮上限后交用户裁决。"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "overview": {
+    "lead": "为学术论文打造顶会水准的架构图与方法示意图：先由 Claude 规划结构，再经 Gemini 优化布局、核查科研风并出图，最后由 Claude 逐箭头严审打分，不达 9 分反复返修。",
+    "what_it_does": [
+      {
+        "title": "四阶段专业接力生成",
+        "body": "把一次生图拆成结构提示词规划、独立布局优化、顶会风格核查与高清图像渲染四个步骤，层层消除排版拥挤和花哨模板感。"
+      },
+      {
+        "title": "顶会科研视觉平衡标准",
+        "body": "规范纯白底、3 至 4 种语义主色（输入绿、编码蓝、融合紫、输出橙）、粗黑大箭头与淡雅圆角层次，既避免呆板黑白框，也杜绝彩虹渐变、发光和重阴影。"
+      },
+      {
+        "title": "一票否决式严格视觉评审",
+        "body": "每轮渲染后必须逐条核验每根箭头指向、每个模块文字、线宽可见度与打印灰度效果；箭头出错上限 6 分，总分须达 9 分以上才准放行。"
+      },
+      {
+        "title": "可选参考论文结构密度校准",
+        "body": "默认关闭；仅当用户显式传入参考论文来源时提取图注长度与版面密度参考，同时严禁抄袭原图内容与配色，且不向视觉评审透露参考来源。"
+      }
+    ],
+    "how_it_works": [
+      "校验环境变量中的 Gemini 密钥并准备输出目录；若用户显式指定结构参考来源，先通过辅助工具提取结构密度概要。",
+      "解析用户描述或方法章节，拆出全部模块名称、子结构、数据流方向与箭头标签，编写详细初稿提示词。",
+      "调用推理模型先后完成布局优化（坐标、间距、分组与无交叉走线）和顶会视觉风格核查并落盘中间规范。",
+      "直连调用图像生成模型渲染当前轮次图片并按版本号留存。",
+      "由 Claude 读取成图执行七大类严格检查并打 1 至 10 分；满 9 分则交付终版图与 LaTeX 片段，否则生成具体纠偏提示词回炉，最多 5 轮。"
+    ],
+    "when_to_use": [
+      "需要为 CVPR、ICLR、NeurIPS 等顶会论文绘制模型架构图、算法流水线图或方法概念对比图。",
+      "希望插图在专业学术感与适度视觉美感间取得平衡，且灰度打印依然清晰易读。",
+      "不接受箭头画错或漏标标签的粗糙初稿，需要多轮自动检查返修直到可直接投稿。"
+    ],
+    "not_for": [
+      "需要精确呈现实验数值、坐标轴刻度或误差棒的统计折线图与柱状图（应改用代码绘图）。",
+      "写实摄影风格图像，或没有 Gemini API 密钥与直连访问条件的离线环境。"
+    ],
+    "how_to_use": {
+      "inputs": [
+        {
+          "name": "插图描述或方法文档",
+          "short": "绘图需求",
+          "required": true,
+          "desc": "自然语言架构说明或论文方法章节路径，需明确核心模块与数据流关系。"
+        },
+        {
+          "name": "可选参考论文结构来源",
+          "short": "结构参考",
+          "required": false,
+          "desc": "显式附带本地 TeX、PDF、arXiv 编号或网址时，仅对齐图注长度与密度倾向，不支持直接传 Overleaf 链接。"
+        }
+      ],
+      "prompts": [
+        "根据我们的方法章节画一张模型总览架构图，突出双分支编码器和跨模态对齐模块",
+        "生成一张算法训练推理双阶段方法示意图，左右分栏、每条箭头标明张量维度"
+      ],
+      "usage_note": "接口调用步骤要求直连请求（不走易引发握手失败的代理）；若达到 5 轮上限仍未满 9 分，将展示历轮最佳版本并请用户决定是否继续。"
+    },
+    "deps": "需设置 GEMINI_API_KEY 且网络可直连 Gemini 接口，本地具备 bash、curl 与 Python 3；若启用可选结构参考功能，还需工作区存在对应样式提取脚本。",
+    "quality_and_output": {
+      "deliverables": [
+        "布局优化描述、顶会风格规范以及历轮保留的迭代渲染图（方便横向对比）",
+        "严审达 9 分以上的终版高质架构图与完整评审打分日志",
+        "可直接粘贴进论文正文的规范 LaTeX 双栏插图代码片段"
+      ],
+      "quality_levers": [
+        {
+          "factor": "箭头专项核验门槛",
+          "impact": "强制 5 至 6 像素粗黑大箭头、全量文字标注与零交叉布局，消除学术图最致命的流向歧义。"
+        },
+        {
+          "factor": "定向具体返修反馈",
+          "impact": "每轮反馈精确定位到某根箭头或某个模块标签，并指明保留优良部分，避免反复抽卡劣化。"
+        }
+      ]
+    },
+    "quotes": []
+  },
+  "catalog": [
+    {
+      "group_id": "strict-review-redlines",
+      "group_title": "严审放行与逻辑准确性红线",
+      "short_title": "严审红线",
+      "items": [
+        {
+          "id": "arrow-direction-and-score-9",
+          "code": "ARROW-AND-9",
+          "title": "禁止放行错向箭头或低于 9 分的插图",
+          "level": "redline",
+          "summary": "严禁跳过视觉审查或妥协接受低于 9 分的作品；任意一根箭头指向错误即自动封顶 6 分以下，必须定向生成修正提示词回炉重绘。",
+          "do_dont": {
+            "dont": "觉得整体排版够漂亮，就忽略某条反向箭头或以 8 分直接当终版交付。",
+            "do": "逐根核对箭头起点与终点、逐块检查标签，任一错误即打回重修直至满 9 分。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              554,
+              710
+            ],
+            "hash": "sha256:8ec4ad08f41b"
+          }
+        },
+        {
+          "id": "no-copy-style-ref",
+          "code": "REF-ISOLATE",
+          "title": "禁止抄袭参考论文图像内容或泄露给评审",
+          "level": "redline",
+          "summary": "启用可选结构参考时，仅可对齐图注长度与密度倾向；严禁复制参考论文的具体图面内容、色板或设计元素，且严禁将参考缓存传给视觉评审模型。",
+          "do_dont": {
+            "dont": "把参考论文的配图色板原样照抄，并把参考资料一并喂给视觉打分器参照打分。",
+            "do": "仅借鉴密度与图注长度，坚持顶会视觉规范，让视觉评审独立评判成图本身。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              113,
+              118
+            ],
+            "hash": "sha256:daba38d2abef"
+          }
+        },
+        {
+          "id": "no-over-decoration",
+          "code": "NO-FLASHY",
+          "title": "禁止引入彩虹配色、重阴影与发光特效",
+          "level": "redline",
+          "summary": "学术科研风格严禁彩虹多色渐变、重投影、三维透视、发光特效、花纹背景与卡通小图标，一旦出现即触发视觉红旗将分数封顶至 7 分以下。",
+          "do_dont": {
+            "dont": "套用花哨的演示模板，堆砌发光边框、彩虹渐变和大量装饰性卡通图标。",
+            "do": "坚持纯白底、3 至 4 种协调学术色、同色系微渐变与清晰圆角层级，兼顾灰度打印。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              164,
+              597
+            ],
+            "hash": "sha256:6049aaa9ede7"
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "pipeline-standards",
+      "group_title": "多阶段流程与视觉规范",
+      "short_title": "流程规范",
+      "items": [
+        {
+          "id": "multi-stage-model-routing",
+          "code": "MULTI-STAGE",
+          "title": "五阶段接力与指定模型分工",
+          "level": "required",
+          "summary": "全流程必须依次执行规划、推理模型布局优化、推理模型风格核查、图像模型渲染与严格视觉复审，不可合并省略中间步骤。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              66,
+              74
+            ],
+            "hash": "sha256:2b4bd041930e"
+          }
+        },
+        {
+          "id": "arrow-visibility-spec",
+          "code": "ARROW-SPEC",
+          "title": "粗黑带标无交叉箭头视觉标准",
+          "level": "required",
+          "summary": "所有数据流箭头须采用 4 至 6 像素以上粗实线、大号实心三角箭头与黑色或深灰色，每根箭头均须标注流经数据并重组布局消除交叉。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              136,
+              143
+            ],
+            "hash": "sha256:b3b0e6ec07c5"
+          }
+        },
+        {
+          "id": "specific-feedback-and-history",
+          "code": "KEEP-ITERS",
+          "title": "精准返修指令与全轮次版本留档",
+          "level": "required",
+          "summary": "返修提示词必须精确指出错误对象、错误表现、目标修法及需保留的优良部分，同时完整保存历轮渲染图与评审日志（最多 5 轮）。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              639,
+              726
+            ],
+            "hash": "sha256:e0bc6d848a06"
+          }
+        },
+        {
+          "id": "preflight-and-scope",
+          "code": "PREFLIGHT",
+          "title": "密钥前置检查与科研图表范围把控",
+          "level": "advice",
+          "summary": "启动前先检查环境变量密钥并直连访问接口；统计实验图应转向专用数据绘图流程，Overleaf 来源需先本地克隆后再作结构参考。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              111,
+              215
+            ],
+            "hash": "sha256:d161f551f5b1"
+          }
+        }
+      ]
+    }
+  ],
+  "disclosure": {
+    "simulated_capabilities": [
+      {
+        "item": "Gemini 推理与图像模型接口调用",
+        "note": "本手册仅依据源码核验五阶段流程、科研配色标准与严审打分表，未消耗真实 API 额度。"
+      },
+      {
+        "item": "多轮视觉打分与定向返修循环",
+        "note": "示例场景模拟了首轮 6 分返修与二轮 9 分通过的决策路径，未在磁盘生成图片。"
+      }
+    ],
+    "omitted_interactive_demos": [
+      {
+        "item": "可选结构参考辅助工具（外部仓库级脚本）",
+        "where_documented": "SKILL.md（第 75–118 行说明了外部结构参考提取流程与隔离红线，脚本不随本技能目录打包）"
+      }
+    ],
+    "live_case_status": "disabled_to_save_tokens",
+    "evidence_tier": "source_verified"
+  },
+  "related": [],
+  "forks": [],
+  "glossary": [
+    {
+      "term": "科研平衡风格",
+      "plain": "介于呆板黑白框与花哨幻灯片之间的学术插图审美：白底、3 到 4 种柔和主色、微渐变圆角和粗黑箭头，黑白打印也清楚。"
+    },
+    {
+      "term": "一票否决上限",
+      "plain": "严审打分表里的封顶机制——只要出现箭头指向错（上限 6 分）或发光彩虹花哨特效（上限 7 分），无论其他部分多好看都不能放行。"
+    },
+    {
+      "term": "结构风格参考",
+      "plain": "可选开关，只用来对齐参考论文的图注长短与模块密度，绝不抄袭对方的画面内容或配色。"
+    }
+  ],
+  "audit": {
+    "files": [
+      {
+        "path": "SKILL.md",
+        "role": "entry",
+        "bytes": 33241,
+        "line_count": 737,
+        "tokens": 7717
+      }
+    ],
+    "risks": []
+  }
+}

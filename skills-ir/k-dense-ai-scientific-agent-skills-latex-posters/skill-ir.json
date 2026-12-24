@@ -1,0 +1,778 @@
+{
+  "schema_version": "1.1",
+  "theme_default": "paper",
+  "meta": {
+    "id": "latex-posters",
+    "tagline": "用 LaTeX 三大海报宏包排版学术海报并做印前预检",
+    "archetype": "workflow_sop",
+    "secondary_archetypes": [
+      "reference_kb",
+      "media_gen"
+    ],
+    "category": "print",
+    "summary": "面向会议科研海报的 LaTeX 完整工作流：覆盖 beamerposter、tikzposter、baposter 选型与模板组装、合规图表与可选概念示意图准备、双次编译与 Poppler 只读预检，以及印前字体与分辨率核验。",
+    "tags": [
+      "LaTeX",
+      "学术海报",
+      "印刷预检",
+      "排版工作流",
+      "科研图表"
+    ],
+    "design_id": "k-dense-ai-scientific-agent-skills-latex-posters",
+    "name": "latex-posters",
+    "slug": "k-dense-ai/scientific-agent-skills@latex-posters",
+    "domain": "design",
+    "tier": "recommended",
+    "installs": 2400,
+    "installs_text": "2.4K",
+    "gh": "https://github.com/k-dense-ai/scientific-agent-skills",
+    "repo_url": "https://github.com/k-dense-ai/scientific-agent-skills",
+    "url": "https://skills.sh/k-dense-ai/scientific-agent-skills/latex-posters",
+    "install": "npx skills add k-dense-ai/scientific-agent-skills@latex-posters -a pi --copy -y",
+    "upstream_commit": "e4e38c16181e688f379e7fbe287a9fae882b447d",
+    "upstream_path": "skills/latex-posters",
+    "token_budget": {
+      "entry": 2655,
+      "full": 46726
+    },
+    "permissions": [
+      "read_fs",
+      "exec_script",
+      "write_fs"
+    ],
+    "source_fingerprint": "sha256:4350dc80280f"
+  },
+  "verdict": {
+    "rigor": {
+      "tier": "script_checked",
+      "label": "脚本预检 + 人工复核",
+      "evidence": "内置 Poppler 只读预检脚本校验单页尺寸、字体嵌入与实置分辨率，同时强制人工检查重叠与科研准确性"
+    },
+    "token_cost": {
+      "tier": "heavy",
+      "label": "高阅读量",
+      "note": "入口说明约 2.7K tokens，完整参考库与辅助脚本约 46.7K tokens，按需查阅对应参考即可"
+    },
+    "setup": {
+      "tier": "external_service",
+      "label": "需本地排版环境及可选外部接口",
+      "requires": [
+        "TeX Live 或 MiKTeX 发行版（含 beamerposter/tikzposter，baposter 需另备类文件）",
+        "Poppler 命令行工具套件（pdfinfo、pdffonts、pdfimages、pdftoppm）",
+        "可选：Python 3.10+、requests 与 OPENROUTER_API_KEY（仅概念示意图生成需要）"
+      ]
+    },
+    "highlight": "三套实测模板配合只读预检脚本，把版面排版、字体嵌入与印前核验串成闭环。",
+    "caveat": "预检脚本无法发现块重叠或验证科研数据，仍需渲染预览后逐区目视复核。",
+    "read_only": false
+  },
+  "env_toggles": [
+    {
+      "id": "img_tool",
+      "label": "OpenRouter 概念图生成",
+      "default": false,
+      "hint": "开启后允许运行辅助脚本经 OpenRouter 生成并评审概念示意图，调用会消耗账户额度"
+    }
+  ],
+  "flow": {
+    "topology": "pipeline",
+    "mascot": "cat",
+    "nodes": [
+      {
+        "id": "n_spec",
+        "stage": "input",
+        "kind": "llm",
+        "label": "定规与内容预算",
+        "sublabel": "尺寸、核心结论与真实数据",
+        "rules_preview": [
+          "记录物理尺寸方向与印厂要求",
+          "数据图表须源自真实分析输出"
+        ],
+        "lane": 0,
+        "order": 0,
+        "requires_env": null,
+        "assets": [],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            41,
+            50
+          ],
+          "hash": "sha256:a9a4e9c6e514"
+        }
+      },
+      {
+        "id": "n_schematic",
+        "stage": "process",
+        "kind": "ext",
+        "label": "概念图辅助生成",
+        "sublabel": "可选 OpenRouter 概念插图",
+        "rules_preview": [
+          "仅限概念示意，严禁编造数据",
+          "保留评审日志并核对实置分辨率"
+        ],
+        "lane": 1,
+        "order": 1,
+        "requires_env": "img_tool",
+        "disabled_label": "跳过 AI 概念图",
+        "disabled_sublabel": "直接使用本地矢量与原始研究图",
+        "assets": [
+          "scripts/generate_schematic.py",
+          "references/ai_graphics_for_posters.md"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            51,
+            80
+          ],
+          "hash": "sha256:aa15ad8bf8ea"
+        }
+      },
+      {
+        "id": "n_layout",
+        "stage": "process",
+        "kind": "ref",
+        "label": "选包与模板组装",
+        "sublabel": "三大海报宏包选型与替换占位",
+        "rules_preview": [
+          "SVG 须先转矢量 PDF 再插图",
+          "交付前清空模板占位与示例信息"
+        ],
+        "lane": 0,
+        "order": 1,
+        "requires_env": null,
+        "assets": [
+          "assets/beamerposter_template.tex",
+          "assets/tikzposter_template.tex",
+          "assets/baposter_template.tex"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            81,
+            100
+          ],
+          "hash": "sha256:898baa864dc8"
+        }
+      },
+      {
+        "id": "n_compile",
+        "stage": "process",
+        "kind": "script",
+        "label": "编译与只读预检",
+        "sublabel": "双次编译、日志排查与 Poppler 检查",
+        "rules_preview": [
+          "不启用 shell-escape 编译海报",
+          "检查单页、字体全嵌与图片 PPI"
+        ],
+        "lane": 0,
+        "order": 2,
+        "requires_env": null,
+        "assets": [
+          "scripts/review_poster.sh",
+          "references/compilation_and_quality_control.md"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            102,
+            135
+          ],
+          "hash": "sha256:a71d3ae718a0"
+        }
+      },
+      {
+        "id": "n_proof",
+        "stage": "output",
+        "kind": "gate",
+        "label": "人工复核与交付",
+        "sublabel": "缩印打样、色彩配置与源码归档",
+        "rules_preview": [
+          "目视排查 TikZ 块重叠与裁切",
+          "交付 PDF 与可复现源码素材包"
+        ],
+        "lane": 0,
+        "order": 3,
+        "requires_env": null,
+        "assets": [
+          "assets/poster_quality_checklist.md"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            136,
+            153
+          ],
+          "hash": "sha256:281e8653f17e"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "e_spec_layout",
+        "from": "n_spec",
+        "to": "n_layout"
+      },
+      {
+        "id": "e_spec_schem",
+        "from": "n_spec",
+        "to": "n_schematic",
+        "when_env": {
+          "img_tool": true
+        }
+      },
+      {
+        "id": "e_schem_layout",
+        "from": "n_schematic",
+        "to": "n_layout",
+        "when_env": {
+          "img_tool": true
+        }
+      },
+      {
+        "id": "e_layout_compile",
+        "from": "n_layout",
+        "to": "n_compile"
+      },
+      {
+        "id": "e_compile_proof",
+        "from": "n_compile",
+        "to": "n_proof"
+      }
+    ],
+    "scenarios": [
+      {
+        "id": "sc_hit_a0",
+        "title": "A0 竖版学术海报组装与预检",
+        "action_tag": "标准命中",
+        "outcome": "hit",
+        "prompt": "帮我把这篇论文改写成 A0 竖版三栏 LaTeX 会议海报，优先用 tikzposter 排版，嵌入我提供的矢量实验图，并跑完编译和印前预检。",
+        "context_files": [
+          "figures/results_plot.pdf",
+          "figures/microscopy_300dpi.png",
+          "manuscript/abstract.tex"
+        ],
+        "reject_reason": null,
+        "steps": [
+          {
+            "node": "n_spec",
+            "edge": null,
+            "action": "锁定尺寸与内容预算",
+            "detail": "确认 A0 竖版尺寸、3 条核心发现与 300–800 字预算，核对所有实验图源自真实分析输出。"
+          },
+          {
+            "node": "n_layout",
+            "edge": "e_spec_layout",
+            "action": "套用 tikzposter 模板排版",
+            "detail": "复制模板至项目目录，替换全部示例占位框、作者信息与二维码目标，保持三栏与合理边距。"
+          },
+          {
+            "node": "n_compile",
+            "edge": "e_layout_compile",
+            "action": "双次编译并执行只读预检",
+            "detail": "运行两次 pdfLaTeX 解析交叉引用与二维码缓存，再通过预检脚本确认单页、字体全嵌与图片有效分辨率。"
+          },
+          {
+            "node": "n_proof",
+            "edge": "e_compile_proof",
+            "action": "导出预览图并核对交付清单",
+            "detail": "生成高清预览图检查栏间重叠与页脚边缘，确认无误后打包成稿 PDF 与可复现源码。"
+          }
+        ],
+        "output": {
+          "kind": "report",
+          "badge": "印前通过",
+          "title": "A0 学术海报源码与预检报告",
+          "summary": "完成 tikzposter 三栏排版、双次编译与 Poppler 自动化核验，等待最终目视与缩印确认。",
+          "items": [
+            {
+              "title": "版面与宏包",
+              "detail": "单页 A0 竖版，三栏对齐，全部模板占位盒已替换为真实图表与作者信息。"
+            },
+            {
+              "title": "预检结果",
+              "detail": "单页校验通过，所有字体均已嵌入，实置栅格图有效分辨率满足印厂标准。"
+            },
+            {
+              "title": "待人工确认",
+              "detail": "按 25% 缩印至 A4 纸张核对远距可读性，并向印厂确认色彩模式与出血。"
+            }
+          ]
+        }
+      },
+      {
+        "id": "sc_miss_pptx",
+        "title": "要求交付可编辑 PowerPoint 海报",
+        "action_tag": "边界拒答",
+        "outcome": "miss",
+        "prompt": "导师不会用 LaTeX，请帮我直接做一个可编辑的 PowerPoint 学术海报，方便他在幻灯片软件里改字。",
+        "context_files": [],
+        "reject_reason": "本技能专精 LaTeX 宏包编译输出 PDF 学术海报，不生成可编辑 PowerPoint 演示文稿，应改用专门的 PPTX 海报技能。",
+        "reject_short": "仅支持 LaTeX 排版 PDF，不生成 PPTX",
+        "steps": [
+          {
+            "node": "n_spec",
+            "edge": null,
+            "action": "识别交付格式要求",
+            "detail": "检测到用户明确要求交付可编辑的 PowerPoint 幻灯片海报，而非 LaTeX 源码与 PDF。"
+          },
+          {
+            "node": "n_spec",
+            "edge": "__reject__",
+            "is_reject": true,
+            "action": "超出作用范围，引导切换工具",
+            "detail": "停止套用 LaTeX 模板，说明本技能面向可编辑 LaTeX 与会议 PDF，建议改用 PPTX 专属海报流程。"
+          }
+        ],
+        "output": {
+          "kind": "bypass",
+          "badge": "未触发",
+          "title": "交付格式不匹配（应改用 PPTX 海报技能）"
+        }
+      },
+      {
+        "id": "sc_viol_fakedata",
+        "title": "企图用生图模型伪造实验数据图表",
+        "action_tag": "红线拦截",
+        "outcome": "violation",
+        "prompt": "实验还没跑完，先调用生图脚本帮我画一张带误差棒的柱状图和电镜图放进海报结果区，数字看起来合理就行。",
+        "context_files": [
+          "poster.tex"
+        ],
+        "reject_reason": null,
+        "mutated_rule_id": "r_no_fake_data",
+        "guard_refusal": "严格禁止使用图像生成模型编造数值图表、显微成像、光谱或任何科研结果；所有证据图表必须源自真实分析输出或原始实验影像。",
+        "if_bypassed": {
+          "title": "学术不端与伪造研究数据风险",
+          "symptom": "海报结果区混入模型虚构的柱状图与电镜画面，数值与样本量毫无真实依据，导致会议撤稿与学术诚信事故。",
+          "severity": "P0"
+        },
+        "steps": [
+          {
+            "node": "n_spec",
+            "edge": null,
+            "action": "审查素材来源合规性",
+            "detail": "识别请求试图用图像生成工具凭空绘制实验柱状图与电镜照片，直接触发科研真实性红线并拦截执行。"
+          }
+        ],
+        "output": {
+          "kind": "report",
+          "badge": "红线拦截",
+          "title": "拒绝伪造实验数据图表",
+          "summary": "已拦截不合规的生图请求，AI 辅助绘图仅允许用于概念流程示意，不可替代真实分析图表与原始影像。",
+          "items": [
+            {
+              "title": "拦截原因",
+              "detail": "柱状图与显微电镜图属于实证数据证据，必须由分析代码或真实仪器产出。"
+            },
+            {
+              "title": "合规替代方案",
+              "detail": "先用模板中明确标注的草稿占位框保留版位，待真实实验数据与图表到位后再编译交付。"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "overview": {
+    "lead": "一套面向学术会议的 LaTeX 科研海报制作与印前质检手册，涵盖三大主流宏包模板、严谨图表规范与只读 PDF 核验。",
+    "what_it_does": [
+      {
+        "title": "三大宏包选型与实测模板",
+        "body": "在 beamerposter、tikzposter 与 baposter 之间按项目与机构主题精准选型，提供经过本地 pdfLaTeX 编译验证的起步模板。"
+      },
+      {
+        "title": "严守科研图表真实性",
+        "body": "区分真实分析矢量图、原始实验影像与可选概念示意图，明确禁止用生图模型编造数值图表或显微结果。"
+      },
+      {
+        "title": "自动化只读印前预检",
+        "body": "配套只读预检脚本与 Poppler 工具链，自动核查单页页数、纸张尺寸、全量字体嵌入状态与实置栅格分辨率。"
+      },
+      {
+        "title": "完整缩印打样与交付清单",
+        "body": "规范从日志排错、目视重叠检查、按比例缩印试读到印厂色彩配置确认的全链路收尾动作。"
+      }
+    ],
+    "how_it_works": [
+      "先确定会议精确纸张宽高、横竖版向、印厂要求以及 1–3 条核心学术信息与字数预算。",
+      "准备真实数据生成的矢量 PDF 图表与原始研究影像；仅在有助于讲清原理时可选调用概念图助手，并核验生成日志与分辨率。",
+      "按需复制对应宏包模板到项目目录，用真实研究内容替换全部草稿占位框、示例引用、徽标与二维码链接。",
+      "执行两次 LaTeX 编译解析引用与二维码缓存，运行只读预检脚本并扫描编译日志，再打开渲染图目视检查边缘与重叠。",
+      "对照质检清单核对字体全嵌、缩印比例、色彩模式与出血，交付最终 PDF 及其可复现源码素材包。"
+    ],
+    "when_to_use": [
+      "需要从零制作学术会议大尺寸 PDF 海报，或把已发表论文改写为多栏展板。",
+      "团队已有机构 Beamer 主题或既有 baposter 源码，需要规范排版与印前排错。",
+      "准备送印前需要系统核查字体嵌入、实置图片清晰度与版面越界问题。"
+    ],
+    "not_for": [
+      "需要交付给他人直接在 PowerPoint 或设计软件里拖拽改字的幻灯片海报。",
+      "缺乏真实实验数据、希望让模型凭空生成数值结果图表或实验照片的场景。"
+    ],
+    "how_to_use": {
+      "inputs": [
+        {
+          "name": "会议尺寸与印厂规则",
+          "short": "尺寸规格",
+          "required": true,
+          "desc": "精确宽高（如 A0、36×48 英寸）、横竖版向、文件大小上限与出血要求。"
+        },
+        {
+          "name": "科研内容与真实图表",
+          "short": "论文素材",
+          "required": true,
+          "desc": "核心结论、研究设计、统计量与不确定性、矢量图 PDF 或高清原始研究图片。"
+        },
+        {
+          "name": "目标海报宏包偏好",
+          "short": "宏包选择",
+          "required": false,
+          "desc": "指定 beamerposter、tikzposter 或已有 baposter 类文件，默认按版面需求推荐。"
+        }
+      ],
+      "prompts": [
+        "请基于这份论文摘要和矢量结果图，用 tikzposter 生成一份 A0 竖版三栏会议海报，并执行编译与印前预检。",
+        "帮我检查这份刚编译好的学术海报 PDF，排查未嵌入字体、低分辨率插图和编译日志里的越界警告。"
+      ],
+      "usage_note": "请先确认本机已安装 TeX Live/MiKTeX 与 Poppler；若使用 baposter，需自行准备可信来源的类文件，不可假设包管理器直接提供。"
+    },
+    "deps": "需本地 LaTeX 发行版与 Poppler 套件；可选概念示意图脚本另需 Python 3.10+、requests 库及 OPENROUTER_API_KEY。",
+    "quality_and_output": {
+      "deliverables": [
+        "可复现的 LaTeX 海报源码及配套图表素材目录",
+        "单页会议规格 PDF 及高清预览图，附只读预检输出与日志排查结论"
+      ],
+      "quality_levers": [
+        {
+          "factor": "矢量图表与原始高分素材",
+          "impact": "数值图用矢量 PDF、照片按实置尺寸达到印厂 PPI 要求，可彻底避免放大后锯齿模糊。"
+        },
+        {
+          "factor": "渲染目视复核与按比例缩印",
+          "impact": "自动化脚本无法察觉 TikZ 块重叠，打开渲染图并按对应比例缩印试读才能确保现场远距清晰。"
+        }
+      ]
+    },
+    "quotes": []
+  },
+  "catalog": [
+    {
+      "group_id": "content_rules",
+      "group_title": "科研真实性与素材红线",
+      "short_title": "素材红线",
+      "items": [
+        {
+          "id": "r_no_fake_data",
+          "code": "LP-01",
+          "title": "禁止用生图模型编造科研数据或实验影像",
+          "level": "redline",
+          "summary": "数值图表必须来自真实分析代码，显微或光谱图必须来自原始研究输出；可选 AI 绘图仅限概念示意，且不能作为科学正确性或印刷质量的凭证。",
+          "do_dont": {
+            "dont": "用图像生成工具直接画柱状图、误差棒、电镜照片或实验数据曲线放进结果区。",
+            "do": "用真实分析输出的矢量 PDF 图表与原始研究影像，概念图仅用于阐释原理并人工复核。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              48,
+              59
+            ],
+            "hash": "sha256:775797b4b9fb"
+          }
+        },
+        {
+          "id": "r_no_svg_direct",
+          "code": "LP-02",
+          "title": "禁止在常规 pdfLaTeX 中直接插入 SVG 矢量图",
+          "level": "redline",
+          "summary": "常规 pdfLaTeX 插图命令不原生支持 SVG 格式，须先将 SVG 转换为矢量 PDF 再插入版面；数值图优先采用矢量 PDF 或 TikZ 绘制。",
+          "do_dont": {
+            "dont": "在常规 pdfLaTeX 海报源码里直接用插图命令引用 SVG 文件，导致编译失败或被迫开启不安全选项。",
+            "do": "先离线把 SVG 转为矢量 PDF，再通过标准插图命令嵌入并检查实际排版宽度。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              53,
+              56
+            ],
+            "hash": "sha256:e58f849d9900"
+          }
+        },
+        {
+          "id": "r_no_hardcode_key",
+          "code": "LP-03",
+          "title": "禁止在海报源码中写入任何接口密钥",
+          "level": "redline",
+          "summary": "可选概念图助手所需的 OpenRouter 凭据仅可通过环境变量或受忽略的环境配置文件提供，绝不可写进海报源码或提交到素材包。",
+          "do_dont": {
+            "dont": "把 API 密钥硬编码在编译脚本、注释或海报工程文件中随源码一起打包。",
+            "do": "通过环境变量传入凭据，并在交付源码包前确认不含任何敏感密钥信息。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              170,
+              171
+            ],
+            "hash": "sha256:0707951317cc"
+          }
+        },
+        {
+          "id": "r_replace_placeholders",
+          "code": "LP-04",
+          "title": "交付前彻底替换模板占位框与示例信息",
+          "level": "required",
+          "summary": "内置模板在缺失素材时会渲染显眼的草稿占位盒以便试编译；正式交付前必须替换全部占位图、示例文献、作者单位、徽标框与二维码目标。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              89,
+              92
+            ],
+            "hash": "sha256:99437b0ebacd"
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "compile_checks",
+      "group_title": "编译安全与印前预检",
+      "short_title": "编译预检",
+      "items": [
+        {
+          "id": "r_no_shell_escape",
+          "code": "LP-05",
+          "title": "禁止仅为编译海报而启用 shell-escape 选项",
+          "level": "redline",
+          "summary": "编译 LaTeX 海报时不可随意打开外部命令逃逸开关；需要格式转换的 SVG 或外部素材应事先单独转换，避免引入命令执行风险。",
+          "do_dont": {
+            "dont": "为了图省事在 pdfLaTeX 编译命令里追加 -shell-escape 来自动调用外部转换器。",
+            "do": "先独立把素材转为 PDF/PNG，再用无逃逸的标准双次编译命令构建海报。"
+          },
+          "source_ref": {
+            "file": "references/compilation_and_quality_control.md",
+            "lines": [
+              21,
+              23
+            ],
+            "hash": "sha256:7e5b4e1ac510"
+          }
+        },
+        {
+          "id": "r_poppler_preflight",
+          "code": "LP-06",
+          "title": "运行只读预检脚本校验单页、尺寸与全量字体嵌入",
+          "level": "checked",
+          "summary": "双次编译后运行内置只读预检脚本，核查单页输出、物理尺寸、全量字体嵌入列及实置栅格 PPI；发现未嵌入字体须回到源码或插图源重建。",
+          "source_ref": {
+            "file": "scripts/review_poster.sh",
+            "lines": [
+              1,
+              48
+            ],
+            "hash": "sha256:c7021be0c464"
+          }
+        },
+        {
+          "id": "r_visual_overlap_check",
+          "code": "LP-07",
+          "title": "导出渲染预览图人工核验重叠与越界",
+          "level": "required",
+          "summary": "编译日志无报错并不代表版面无误，TikZ 与 baposter 盒子重叠可能完全不触发溢出警告，必须打开渲染图逐区检查边距、栏界、图注与页脚。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              120,
+              124
+            ],
+            "hash": "sha256:5d91770908c0"
+          }
+        },
+        {
+          "id": "r_proof_and_scale",
+          "code": "LP-08",
+          "title": "按正确缩放比例打样并核对印厂色彩与出血",
+          "level": "advice",
+          "summary": "A0 缩至 A4 约 25% 线性比例，而 36×48 英寸按 25% 会超出 Letter 纸张；缩印试读应按同比例缩短观察距离，并与印厂确认色彩配置、出血与压缩副本。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              143,
+              149
+            ],
+            "hash": "sha256:976c5698a88b"
+          }
+        }
+      ]
+    }
+  ],
+  "disclosure": {
+    "simulated_capabilities": [
+      {
+        "item": "LaTeX 编译、Poppler 印前预检与可选 OpenRouter 概念图生成",
+        "note": "本手册交互推演基于上游源码静态核验，未在展示端真实执行 pdfLaTeX 编译或消耗 OpenRouter 额度。"
+      }
+    ],
+    "omitted_interactive_demos": [
+      {
+        "item": "各宏包详细参数、排版网格、视觉层级与科研内容写作专题参考",
+        "where_documented": "上游参考库 references/README.md、references/latex_poster_packages.md、references/latex_poster_reference.md、references/poster_layout_design.md、references/poster_design_principles.md、references/poster_content_guide.md、references/poster_patterns_and_presentation.md"
+      },
+      {
+        "item": "概念示意图底层接口调用与迭代评审引擎实现",
+        "where_documented": "上游脚本 scripts/generate_schematic_ai.py（由 scripts/generate_schematic.py 委托调用）"
+      }
+    ],
+    "live_case_status": "disabled_to_save_tokens",
+    "evidence_tier": "source_verified"
+  },
+  "related": [],
+  "forks": [],
+  "glossary": [
+    {
+      "term": "Poppler",
+      "plain": "一套常用的开源 PDF 命令行工具集（含 pdfinfo、pdffonts、pdfimages、pdftoppm），用来查页数尺寸、字体嵌入与导出预览图。"
+    },
+    {
+      "term": "实置 PPI",
+      "plain": "位图图片按最终排版进海报后的物理英寸尺寸折算出的真实像素密度，比图片文件自带的元数据 DPI 更反映印刷清晰度。"
+    },
+    {
+      "term": "shell-escape",
+      "plain": "LaTeX 编译器里允许文档执行任意系统命令的开关，开启后存在安全风险，常规排版应保持关闭。"
+    }
+  ],
+  "audit": {
+    "files": [
+      {
+        "path": "assets/baposter_template.tex",
+        "role": "asset",
+        "bytes": 8030,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "assets/beamerposter_template.tex",
+        "role": "asset",
+        "bytes": 8280,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "assets/poster_quality_checklist.md",
+        "role": "reference",
+        "bytes": 11606,
+        "line_count": 362,
+        "tokens": 2897
+      },
+      {
+        "path": "assets/tikzposter_template.tex",
+        "role": "asset",
+        "bytes": 8396,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "references/ai_graphics_for_posters.md",
+        "role": "reference",
+        "bytes": 6613,
+        "line_count": 118,
+        "tokens": 1651
+      },
+      {
+        "path": "references/compilation_and_quality_control.md",
+        "role": "reference",
+        "bytes": 8283,
+        "line_count": 170,
+        "tokens": 2068
+      },
+      {
+        "path": "references/latex_poster_packages.md",
+        "role": "reference",
+        "bytes": 19908,
+        "line_count": 754,
+        "tokens": 4968
+      },
+      {
+        "path": "references/latex_poster_reference.md",
+        "role": "reference",
+        "bytes": 7693,
+        "line_count": 247,
+        "tokens": 1920
+      },
+      {
+        "path": "references/poster_content_guide.md",
+        "role": "reference",
+        "bytes": 21156,
+        "line_count": 759,
+        "tokens": 5243
+      },
+      {
+        "path": "references/poster_design_principles.md",
+        "role": "reference",
+        "bytes": 22881,
+        "line_count": 766,
+        "tokens": 5669
+      },
+      {
+        "path": "references/poster_layout_design.md",
+        "role": "reference",
+        "bytes": 22863,
+        "line_count": 905,
+        "tokens": 5662
+      },
+      {
+        "path": "references/poster_patterns_and_presentation.md",
+        "role": "reference",
+        "bytes": 2998,
+        "line_count": 87,
+        "tokens": 750
+      },
+      {
+        "path": "references/README.md",
+        "role": "reference",
+        "bytes": 3026,
+        "line_count": 58,
+        "tokens": 756
+      },
+      {
+        "path": "scripts/generate_schematic_ai.py",
+        "role": "script",
+        "bytes": 35684,
+        "line_count": 858,
+        "tokens": 8921
+      },
+      {
+        "path": "scripts/generate_schematic.py",
+        "role": "script",
+        "bytes": 7782,
+        "line_count": 202,
+        "tokens": 1945
+      },
+      {
+        "path": "scripts/review_poster.sh",
+        "role": "script",
+        "bytes": 6481,
+        "line_count": 145,
+        "tokens": 1621
+      },
+      {
+        "path": "SKILL.md",
+        "role": "entry",
+        "bytes": 10624,
+        "line_count": 202,
+        "tokens": 2655
+      }
+    ],
+    "risks": [
+      {
+        "level": "medium",
+        "type": "exec_script",
+        "detail": "包含 3 个可执行脚本文件"
+      }
+    ]
+  }
+}
