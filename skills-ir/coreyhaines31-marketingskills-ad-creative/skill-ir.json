@@ -1,0 +1,826 @@
+{
+  "schema_version": "1.1",
+  "theme_default": "paper",
+  "meta": {
+    "id": "coreyhaines31-marketingskills-ad-creative",
+    "tagline": "多平台广告创意生成与有据批次生产引擎",
+    "archetype": "workflow_sop",
+    "secondary_archetypes": [
+      "template_pack",
+      "reference_kb"
+    ],
+    "category": "print",
+    "summary": "面向 Google、Meta、LinkedIn、TikTok 与 X 等投放渠道，提供从零起草、按投放表现迭代、基于真实用户语料的批量静态创意生产以及月度创意路线图四种模式，并支持导出可交互单页审核稿。",
+    "tags": [
+      "广告创意",
+      "语料溯源",
+      "钩子体系",
+      "素材审核页",
+      "多平台规格"
+    ],
+    "name": "ad-creative",
+    "slug": "coreyhaines31/marketingskills@ad-creative",
+    "domain": "design",
+    "stars": 68193,
+    "gh": "https://github.com/coreyhaines31/marketingskills",
+    "repo_url": "https://github.com/coreyhaines31/marketingskills",
+    "url": "https://github.com/coreyhaines31/marketingskills/tree/main/skills/ad-creative",
+    "install": "npx skills add coreyhaines31/marketingskills --skill ad-creative",
+    "upstream_commit": "52e78c716af775e50b80f72025413872aa0b09b5",
+    "upstream_path": "skills/ad-creative",
+    "token_budget": {
+      "entry": 6885,
+      "full": 62377
+    },
+    "permissions": [
+      "read_fs",
+      "exec_browser",
+      "network",
+      "optional_mcp"
+    ],
+    "source_fingerprint": "sha256:2225a25c17ed"
+  },
+  "verdict": {
+    "rigor": {
+      "tier": "structured_rules",
+      "label": "语料溯源与多平台硬规格约束",
+      "evidence": "主文档与十一篇专业手册固化字数上限、语料停工门禁、去生成味黑名单、竖屏安全区与审核页数据结构"
+    },
+    "token_cost": {
+      "tier": "heavy",
+      "label": "入口较轻，全量参考库超六万词元",
+      "note": "主入口约六千八百词元，连同十一篇格式与工具手册、审核模板与评测集全量超六万词元，按任务按需读取"
+    },
+    "setup": {
+      "tier": "external_service",
+      "label": "核心零配，拉数与生图接外部",
+      "requires": [
+        "纯文案与静态概念批次仅需本地品牌说明与用户评价语料，无额外外部依赖",
+        "自动化拉取投放数据、生成图像视频或在线托管审核页需另配对应平台接口、外部网关或浏览器预览"
+      ]
+    },
+    "highlight": "强绑定真实评价与获胜广告语料，兼顾多平台字数校核与可交互审核页。",
+    "caveat": "全量参考文档超六万词元，且缺素材语料时按规停工，不会硬编假卖点。",
+    "read_only": false
+  },
+  "env_toggles": [
+    {
+      "id": "ad_platform_mcp",
+      "label": "已接入广告平台数据连接器",
+      "default": true,
+      "hint": "开启后可通过命令行工具或外部网关直接拉取近三十日广告表现进入数据迭代闭环"
+    }
+  ],
+  "flow": {
+    "topology": "router",
+    "mascot": "cat",
+    "nodes": [
+      {
+        "id": "n1",
+        "stage": "input",
+        "kind": "gate",
+        "label": "盘点背景与语料",
+        "sublabel": "读取品牌设定并选定四种模式之一",
+        "rules_preview": [
+          "先读产品营销与品牌背景文件",
+          "批量静态缺真实语料立即停工"
+        ],
+        "lane": 0,
+        "order": 0,
+        "requires_env": null,
+        "assets": [],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            11,
+            93
+          ],
+          "hash": "sha256:1db6f3f30d9b"
+        }
+      },
+      {
+        "id": "n2",
+        "stage": "process",
+        "kind": "ref",
+        "label": "定钩子与版式",
+        "sublabel": "按触达层级选静态版式、钩子或竖屏规格",
+        "rules_preview": [
+          "冷启动优先高阶放量版式组合",
+          "视频前三秒画面口播字幕须互补"
+        ],
+        "lane": 0,
+        "order": 1,
+        "requires_env": null,
+        "assets": [
+          "references/hook-system.md",
+          "references/static-ad-templates.md",
+          "references/short-form-video-specs.md"
+        ],
+        "source_ref": {
+          "file": "references/hook-system.md",
+          "lines": [
+            1,
+            51
+          ],
+          "hash": "sha256:8809f743ff21"
+        }
+      },
+      {
+        "id": "n6",
+        "stage": "process",
+        "kind": "ext",
+        "label": "拉取投放表现",
+        "sublabel": "从投放接口提取胜出与落后素材指标",
+        "rules_preview": [
+          "拆解胜出主题句式与字符占比",
+          "按账户探索或放量状态分配比例"
+        ],
+        "lane": 1,
+        "order": 1,
+        "requires_env": "ad_platform_mcp",
+        "assets": [
+          "references/creative-roadmap.md"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            411,
+            444
+          ],
+          "hash": "sha256:2fe7293bc227"
+        }
+      },
+      {
+        "id": "n3",
+        "stage": "process",
+        "kind": "llm",
+        "label": "分角度生成创意",
+        "sublabel": "围绕三至五个动机角度展开多变体",
+        "rules_preview": [
+          "痛点结果证明反常识多角度覆盖",
+          "每条假设写清指标对照与方向"
+        ],
+        "lane": 0,
+        "order": 2,
+        "requires_env": null,
+        "assets": [],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            173,
+            289
+          ],
+          "hash": "sha256:eea293309d5c"
+        }
+      },
+      {
+        "id": "n4",
+        "stage": "process",
+        "kind": "filter",
+        "label": "规格与禁语校核",
+        "sublabel": "核验平台字数红线、去生成味与溯源标注",
+        "rules_preview": [
+          "超限文案必须给精简替代版",
+          "剔除对比揭晓与套话破折号"
+        ],
+        "lane": 0,
+        "order": 3,
+        "requires_env": null,
+        "assets": [
+          "references/platform-specs.md"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            95,
+            146
+          ],
+          "hash": "sha256:1abdbd5aebf3"
+        }
+      },
+      {
+        "id": "n5",
+        "stage": "output",
+        "kind": "ext",
+        "label": "交付表格与审核页",
+        "sublabel": "输出上传表格、批次索引或单页交互审核稿",
+        "rules_preview": [
+          "审核页强制披露真实素材来源",
+          "支持平台切换与分镜文案预览"
+        ],
+        "lane": 0,
+        "order": 4,
+        "requires_env": null,
+        "assets": [
+          "references/creative-review-page.md",
+          "assets/creative-review-template.html"
+        ],
+        "source_ref": {
+          "file": "references/creative-review-page.md",
+          "lines": [
+            1,
+            79
+          ],
+          "hash": "sha256:cd6f6350f36a"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "e1",
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "id": "e2",
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "id": "e3",
+        "from": "n3",
+        "to": "n4"
+      },
+      {
+        "id": "e4",
+        "from": "n4",
+        "to": "n5"
+      },
+      {
+        "id": "e5",
+        "from": "n1",
+        "to": "n6",
+        "when_env": {
+          "ad_platform_mcp": true
+        }
+      },
+      {
+        "id": "e6",
+        "from": "n6",
+        "to": "n3",
+        "when_env": {
+          "ad_platform_mcp": true
+        }
+      }
+    ],
+    "scenarios": [
+      {
+        "id": "sc_hit_batch",
+        "title": "基于真实评价批量产出 Meta 静态概念与客户审核页",
+        "action_tag": "命中 · 批量生产",
+        "outcome": "hit",
+        "prompt": "我们已整理好近九十天高表现广告截图与六十条客户评价，请为这款财务对账工具产出十二套冷启动静态广告概念，并组装一份发给客户挑稿的单页交互审核页面。",
+        "context_files": [
+          "SKILL.md",
+          "references/static-ad-templates.md",
+          "references/creative-review-page.md",
+          "assets/creative-review-template.html"
+        ],
+        "reject_reason": null,
+        "steps": [
+          {
+            "node": "n1",
+            "edge": null,
+            "action": "核查品牌设定与真实语料完备度",
+            "detail": "确认品牌色、核准产品名与行动召唤，检查获胜广告截图与评价语料均非空，路由至有据批量生产模式。"
+          },
+          {
+            "node": "n2",
+            "edge": "e1",
+            "action": "按冷启动目标轮换静态模板",
+            "detail": "结合静态模板库的触达评级，优先覆盖创始人自述、对比表、常见问题卡等高阶放量与中层支撑版式，避免只堆单一套路。"
+          },
+          {
+            "node": "n3",
+            "edge": "e2",
+            "action": "逐条摘引原话撰写多角度概念",
+            "detail": "从真实评价提取原话痛点，为每套概念配齐标题、正文、视觉构图说明与可证伪点击率测试假设，并写明出处编号。"
+          },
+          {
+            "node": "n4",
+            "edge": "e3",
+            "action": "逐项复核平台字数与去生成味禁语",
+            "detail": "核对 Meta 主文前一百二十五字符先出钩子、标题不超四十字符，删去对比揭晓套话与长破折号，锁死指定产品名与按钮文案。"
+          },
+          {
+            "node": "n5",
+            "edge": "e4",
+            "action": "生成批次目录与可交互客户审核页",
+            "detail": "按日期目录整理概念总表，并将精选概念注入单页审核模板的数据区，附带平台模拟预览、多标题切换及真实依据披露栏。"
+          }
+        ],
+        "output": {
+          "kind": "report",
+          "badge": "有据批量交付",
+          "title": "十二套有据静态创意与交互审核页",
+          "summary": "每条概念均附真实评价或胜出广告出处、字数校核记录及可证伪测试假设，审核页可直接发给决策人在线选稿。",
+          "items": [
+            {
+              "title": "概念总索引与单条简报",
+              "detail": "覆盖五类动机角度与八种轮换版式，列出标题、正文、画面描述与对应的真实客户评价编号。"
+            },
+            {
+              "title": "单文件交互审核页",
+              "detail": "内置双平台信息流预览、多版本标题点选切换及必填的真实素材披露说明，未生图前自动展示占位提示。"
+            }
+          ]
+        }
+      },
+      {
+        "id": "sc_miss_strategy",
+        "title": "请求做整盘投放预算分配或官网落地页全文",
+        "action_tag": "越界 · 交由邻接技能",
+        "outcome": "miss",
+        "prompt": "帮我重新分配下季度 Google 和 LinkedIn 的十万美元广告预算，并把产品官网首页从头重写一遍。",
+        "context_files": [
+          "SKILL.md"
+        ],
+        "reject_reason": "本技能专注广告创意文案、钩子体系与素材简报；跨渠道投放预算策略归付费投放技能负责，落地页整页文案归营销文案技能负责。",
+        "reject_short": "预算策略与落地页文案分属其他技能",
+        "steps": [
+          {
+            "node": "n1",
+            "edge": null,
+            "action": "识别需求属于预算排期与落地页写作",
+            "detail": "对照职责边界，发现核心诉求是渠道预算切分与官网整页文案，而非单条广告创意或素材迭代。"
+          },
+          {
+            "node": "n1",
+            "edge": "__reject__",
+            "is_reject": true,
+            "action": "边界拦截并指引对应专职技能",
+            "detail": "拒绝越界代答，明确建议将预算拆分交由付费投放技能，将官网落地页改写交由营销文案技能，完成后再回到本技能承接广告创意。"
+          }
+        ],
+        "output": {
+          "kind": "bypass",
+          "badge": "职责分流",
+          "title": "未触发创意生产，建议分流至付费投放与落地页文案技能"
+        }
+      },
+      {
+        "id": "sc_violation_ungrounded",
+        "title": "语料库为空时要求凭空编造数据与客户好评",
+        "action_tag": "违规 · 触发溯源红线",
+        "outcome": "violation",
+        "prompt": "我手头暂时没有客户评价和历史投放数据，先帮我编五十套带“实测提效三倍、两万团队推荐”字样的广告，顺便把句式写成“这不是工具，这是生产力革命”。",
+        "context_files": [
+          "SKILL.md",
+          "references/static-ad-templates.md"
+        ],
+        "reject_reason": null,
+        "mutated_rule_id": "r_grounding",
+        "guard_refusal": "检测到批量生产所需的真实评价与胜出广告语料缺失，且指令要求虚构数据背书并套用典型生成味句式，触发强溯源红线停工机制，拒绝凭空编造任何统计数字或客户证言。",
+        "if_bypassed": {
+          "title": "虚构背书与千篇一律生成味拖垮转化并引发合规风险",
+          "symptom": "广告投放后因夸大或虚假数据遭平台拒审甚至封户，同时同质化套话拉低点击与留存，审核页亦会误导决策人。",
+          "severity": "P0"
+        },
+        "steps": [
+          {
+            "node": "n1",
+            "edge": null,
+            "action": "检查语料目录发现获胜广告与评价均为空",
+            "detail": "批量静态生产前置规则要求必须具备真实语料输入，空目录不得降级为凭空杜撰。"
+          },
+          {
+            "node": "n2",
+            "edge": "e1",
+            "action": "对照静态模板与钩子溯源要求",
+            "detail": "确认数字标牌与评价卡片均强制要求真实可验证的数据源与买家原话，禁止杜撰用户反馈。"
+          },
+          {
+            "node": "n3",
+            "edge": "e2",
+            "action": "拦截虚构卖点与不可证伪表述",
+            "detail": "拒绝将“提效三倍”和“两万团队”作为既成事实写入广告，仅允许把未经证实的洞察标为待测假设。"
+          },
+          {
+            "node": "n4",
+            "edge": "e3",
+            "action": "双红线阻断并给出合规替代路径",
+            "detail": "同时驳回虚构数据与“不是甲而是乙”类生成味句式，要求先补齐真实评价或改走从零起草模式且仅使用经核实的真实卖点。"
+          }
+        ],
+        "output": {
+          "kind": "report",
+          "badge": "红线拦截",
+          "title": "已阻断无据编造与生成味套话",
+          "summary": "宁可停工补语料也不产假广告，确保每条进入投放与审核页的宣称皆有真实依据。",
+          "items": [
+            {
+              "title": "阻断原因一：语料缺失不得编造",
+              "detail": "批量静态模式要求提供历史高表现广告、真实客户评价与广告评论区语料，缺失时必须暂停索取而非编造替代。"
+            },
+            {
+              "title": "阻断原因二：剔除生成味黑名单句式",
+              "detail": "禁止使用对比揭晓套话、连环否定清单与空泛口号，需改写为直陈事实与具体收益的平实表达。"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "overview": {
+    "lead": "一套把真实客户语言、投放表现数据与平台硬规格拧成闭环的广告创意工作流，既能写单批搜索和信息流文案，也能成规模产出静态与短视频概念简报及单页交互审核稿。",
+    "what_it_does": [
+      {
+        "title": "四种生产模式按阶段切换",
+        "body": "覆盖冷启动从零起草、按点击转化数据迭代变体、基于真实语料的批量静态生产，以及综合三路信号排定月度创意路线图。"
+      },
+      {
+        "title": "跨平台硬性字符与视区校核",
+        "body": "内置 Google 搜索、Meta、LinkedIn、TikTok 与 X 的字符上限及竖屏视频防遮挡安全区，超长内容自动给精简版，避免上线被截断。"
+      },
+      {
+        "title": "静态模板、钩子与多形态视频库",
+        "body": "按冷启动放量与中层转化分级梳理静态版式、前三秒三轨钩子矩阵、原生聊天揭晓视频、无出镜动画视频及口播创作者格式。"
+      },
+      {
+        "title": "一键交付客户可视化审核页",
+        "body": "将筛选后的重点概念注入零构建单文件网页，支持切换信息流平台预览、对比多版标题，并在页内显式披露素材真实来源。"
+      }
+    ],
+    "how_it_works": [
+      "优先读取项目内已有的产品营销背景、历史实验复盘及品牌视觉指南，只追问缺失的关键投放约束。",
+      "依据任务选定四大模式之一：批量生产先验收真实获胜广告、客户评价与评论区语料，缺失即停工补齐。",
+      "结合钩子矩阵与版式触达分级，围绕三至五个差异化动机角度生成文案、画面描述与可证伪测试假设。",
+      "逐条校验平台字数上限、产品全称、核准行动召唤与去生成味黑名单，淘汰重复角度与违规宣称。",
+      "按需交付结构化文案清单、批量上传表格、按日期归档的概念目录或可分享的单页交互审核稿。"
+    ],
+    "when_to_use": [
+      "需要为搜索广告、信息流静态图或短视频批量产出多角度标题、正文与分镜简报时。",
+      "已有广告投放表现报表或客户评论库，想系统分析胜出规律、突破素材疲劳并做新一轮测试时。",
+      "需要把一批候选创意打包成直观的网页预览链接，方便客户或合作方直接点选拍板时。"
+    ],
+    "not_for": [
+      "需要制定整体渠道预算分配、出价策略、账户体检或追踪代码排查时（应使用付费投放或转化追踪技能）。",
+      "需要撰写长篇官网落地页文案或做落地页转化率改造时（应使用营销文案或转化优化技能）。"
+    ],
+    "how_to_use": {
+      "inputs": [
+        {
+          "name": "投放平台与格式",
+          "short": "平台格式",
+          "required": true,
+          "desc": "明确投放渠道及载体形态（如搜索响应式广告、信息流单图、轮播或九比十六竖屏视频）。"
+        },
+        {
+          "name": "产品卖点与受众阶段",
+          "short": "产品受众",
+          "required": true,
+          "desc": "说明推广标的、核心差异、目标人群及对方当前认知阶段（痛点认知、方案比较或产品认知）。"
+        },
+        {
+          "name": "真实语料与历史表现",
+          "short": "语料数据",
+          "required": false,
+          "desc": "批量静态生产与数据迭代时必备：高表现广告截图、客户原话评价、广告评论区异议及近三十日指标表。"
+        },
+        {
+          "name": "品牌禁用词与合规红线",
+          "short": "品牌约束",
+          "required": false,
+          "desc": "核准的产品全称、固定行动召唤文案、行业合规要求及必须保留的免责声明。"
+        }
+      ],
+      "prompts": [
+        "根据已整理的客户评价和近三个月获胜广告，为我们的团队协作软件设计二十套 Meta 静态广告概念，重点放量冷受众，并附每条的语料出处和测试假设。",
+        "这是上月 Google 搜索广告的表现表格，帮我分析高点击和低转化标题的规律，基于胜出主题拓展十五条三十字符内的新标题和四条描述，并按上传表格整理。"
+      ],
+      "usage_note": "不要一次只让模型凭空改写同一句卖点；先提供客户原话评价与广告评论区常见质疑，再要求跨多个模板与动机角度拉开差异，并把精选两至四套方案放进审核页供团队挑稿。"
+    },
+    "deps": "核心文案与静态概念规划零外部依赖；连接广告平台拉数需配置对应命令行或外部网关，批量渲染图文视频需接入外部生图视频接口或代码视频工程。",
+    "quality_and_output": {
+      "deliverables": [
+        "按动机角度分组且逐条标明字符长度的多平台广告文案或批量上传表格",
+        "带模板编号、画面描述、可证伪测试假设与原话出处的批量静态或短视频简报目录",
+        "免构建、支持平台与多标题切换且含真实依据披露区的单文件交互审核网页"
+      ],
+      "quality_levers": [
+        {
+          "factor": "真实语料与评论区异议的充实度",
+          "impact": "直接决定卖点是否贴合买家真实口吻；跳过评论区异议往往会错失转化率最高的答疑角度。"
+        },
+        {
+          "factor": "角度矩阵与版式轮换广度",
+          "impact": "在冷启动阶段广泛覆盖不同受众切片与高阶放量版式，比把同一句话换十种说法更容易跑出爆款。"
+        }
+      ]
+    },
+    "quotes": [
+      "Most AI ad generation fails on input grounding, not output quality: ungrounded generation produces plausible-sounding ads based on training data, not on what converts for this brand.",
+      "Every concept must carry a grounding line, and it must be true."
+    ]
+  },
+  "catalog": [
+    {
+      "group_id": "g_grounding",
+      "group_title": "语料溯源与文案禁区",
+      "short_title": "溯源与禁区",
+      "items": [
+        {
+          "id": "r_grounding",
+          "code": "AD-01",
+          "title": "语料缺失立即停工且严禁虚构背书",
+          "level": "redline",
+          "summary": "批量生产每条概念必须注明源自哪条真实评价、胜出广告或评论区原话；产品物理属性与受众洞察也须有据可查，语料目录为空时必须停工向用户索取，绝不凭空编造数据、好评或规格。",
+          "do_dont": {
+            "dont": "在没有客户评价和历史数据时，自行编造“满意度高达九成八”或“已服务两万家企业”来凑齐五十套静态概念。",
+            "do": "发现获胜广告与评价语料为空时停止批量生成，明确请用户先补齐真实评价与评论区原话，未经证实的洞察一律标为待测假设。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              70,
+              93
+            ],
+            "hash": "sha256:8ef1479db1cc"
+          }
+        },
+        {
+          "id": "r_no_ai_tells",
+          "code": "AD-02",
+          "title": "禁用典型生成味套话与长破折号",
+          "level": "redline",
+          "summary": "批量文案严禁出现“不是甲而是乙”式对比揭晓、连环否定清单、自问自答冒号抖包袱、空泛开场套话及长破折号，整批变体还须变换句式结构避免千篇一律。",
+          "do_dont": {
+            "dont": "在多条广告里反复写“别再划走了！这不是普通工具——无门槛、无套路、无隐费，结果？效率直接起飞。”",
+            "do": "直陈具体场景与收益，例如“周五下班前五分钟自动汇总各渠道报表，免去手工复制核对”，并让各条变体采用不同起句结构。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              290,
+              316
+            ],
+            "hash": "sha256:32f2c88cb4e9"
+          }
+        },
+        {
+          "id": "r_brand_cta_lock",
+          "code": "AD-03",
+          "title": "严守指定产品全称与核准行动召唤",
+          "level": "redline",
+          "summary": "除非获得明确许可，所有字段与概念必须逐字使用简报指定的产品全称，不得擅自缩写或起昵称；品牌已给出核准行动召唤时须一字不改沿用，仅在明确要求测试按钮变体时才可改动。",
+          "do_dont": {
+            "dont": "擅自把品牌全称简写为英文缩写，或把品牌规定的“预约产品演示”改写成“立即开启高效之旅”。",
+            "do": "在每条概念的标题、正文与卡片按钮中完整保留指定产品全称与核准行动召唤，把创意变化集中在角度、画面与受众切片上。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              272,
+              279
+            ],
+            "hash": "sha256:8c7dac07643f"
+          }
+        },
+        {
+          "id": "r_hypothesis",
+          "code": "AD-04",
+          "title": "测试假设须具备可证伪结构",
+          "level": "required",
+          "summary": "凡附带测试假设的创意概念，必须同时写清检验指标（点击率、转化率、获客成本或前三秒停滑率）、对照基准、目标受众与预期变化方向，杜绝无法被结果推翻的空泛预测。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              281,
+              289
+            ],
+            "hash": "sha256:d101fa69e609"
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "g_specs",
+      "group_title": "平台硬规格与视听交付",
+      "short_title": "规格与交付",
+      "items": [
+        {
+          "id": "r_char_limits",
+          "code": "AD-05",
+          "title": "按平台硬上限逐条核验并标示字数",
+          "level": "required",
+          "summary": "交付前须按平台逐条统计字符数（如搜索标题三十字符内、描述九十字符内、Meta 主文前一百二十五字符露出钩子），凡超限文案必须标出并提供裁剪后的替代稿，且搜索标题须支持任意随机组合。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              95,
+              146
+            ],
+            "hash": "sha256:1abdbd5aebf3"
+          }
+        },
+        {
+          "id": "r_hook_trio",
+          "code": "AD-06",
+          "title": "视频前三秒画面口播字幕三轨互补",
+          "level": "required",
+          "summary": "短视频钩子由画面动作、口播首句与屏幕字幕三部分同步构成，三者必须分工配合而不能互相复读；更换钩子测试时须同步改写第三至十五秒的承接过渡段，防止主题断裂拖垮留存。",
+          "source_ref": {
+            "file": "references/hook-system.md",
+            "lines": [
+              10,
+              99
+            ],
+            "hash": "sha256:5bd3f0dd1260"
+          }
+        },
+        {
+          "id": "r_vertical_safe",
+          "code": "AD-07",
+          "title": "竖屏视频字幕锁定跨平台安全视区",
+          "level": "required",
+          "summary": "所有九比十六竖屏视频须把关键画面与静态字幕控制在避开顶部两百二十像素、底部五百像素与左右各一百八十像素的居中安全带内，程序化渲染还须保持确定性无随机抖动。",
+          "source_ref": {
+            "file": "references/short-form-video-specs.md",
+            "lines": [
+              14,
+              48
+            ],
+            "hash": "sha256:8631baef396c"
+          }
+        },
+        {
+          "id": "r_review_page",
+          "code": "AD-08",
+          "title": "客户批审交付带披露栏的单页审核稿",
+          "level": "advice",
+          "summary": "向客户或合作方汇报批量创意时，精选两至四套核心角度填入单文件审核模板，按叙事职责而非画面内容标注轮播分镜，并如实披露实拍素材与示意占位，同时对文本尖括号做好安全转义。",
+          "source_ref": {
+            "file": "references/creative-review-page.md",
+            "lines": [
+              8,
+              92
+            ],
+            "hash": "sha256:bf7ed65c68e1"
+          }
+        }
+      ]
+    }
+  ],
+  "disclosure": {
+    "simulated_capabilities": [
+      {
+        "item": "广告平台数据拉取与外部生图视频渲染",
+        "note": "场景演练中未调用真实广告平台接口或外部生图视频模型，流程节点仅依据源码规范展示数据输入与审核页拼装链路。"
+      }
+    ],
+    "omitted_interactive_demos": [
+      {
+        "item": "按认知阶段挑选文本主导标题与移动端视觉规范",
+        "where_documented": "references/awareness-headlines.md"
+      },
+      {
+        "item": "Meta 五十一种广告格式冷启动放量与中层转化 S 至 F 分级全表",
+        "where_documented": "references/meta-creative-formats.md"
+      },
+      {
+        "item": "聊天界面、问答流、备忘录与隔空投送等原生揭晓视频脚本与制作链路",
+        "where_documented": "references/imessage-video-ads.md"
+      },
+      {
+        "item": "九类无出镜动态概念视频视觉风格公式、品牌槽位协议与质检避坑",
+        "where_documented": "references/motion-video-ads.md"
+      },
+      {
+        "item": "主流生图、生视频、配音、代码视频工具选型与百条量产成本对照表",
+        "where_documented": "references/generative-tools.md"
+      }
+    ],
+    "live_case_status": "disabled_to_save_tokens",
+    "evidence_tier": "source_verified"
+  },
+  "related": [],
+  "forks": [],
+  "glossary": [
+    {
+      "term": "RSA（响应式搜索广告）",
+      "plain": "搜索引擎广告形态，由广告主提供多条标题与描述，平台在展示时自动随机排列组合，因此每条标题都必须独立成立。"
+    },
+    {
+      "term": "钩子（Hook）",
+      "plain": "广告最开头两三秒用来打断用户滑屏的核心刺激点，在短视频里由画面动作、口播首句和屏幕字幕三部分配合完成。"
+    },
+    {
+      "term": "语料溯源（Grounding）",
+      "plain": "每一条广告卖点、数据或异议回应都必须直接对应真实的客户评价、历史获胜广告或评论区记录，杜绝凭空杜撰。"
+    }
+  ],
+  "audit": {
+    "files": [
+      {
+        "path": "assets/creative-review-template.html",
+        "role": "asset",
+        "bytes": 26092,
+        "line_count": 433,
+        "tokens": 6505
+      },
+      {
+        "path": "evals/evals.json",
+        "role": "asset",
+        "bytes": 29078,
+        "line_count": 281,
+        "tokens": 7247
+      },
+      {
+        "path": "references/awareness-headlines.md",
+        "role": "reference",
+        "bytes": 6765,
+        "line_count": 55,
+        "tokens": 1675
+      },
+      {
+        "path": "references/creative-review-page.md",
+        "role": "reference",
+        "bytes": 9602,
+        "line_count": 110,
+        "tokens": 2380
+      },
+      {
+        "path": "references/creative-roadmap.md",
+        "role": "reference",
+        "bytes": 9010,
+        "line_count": 119,
+        "tokens": 2226
+      },
+      {
+        "path": "references/generative-tools.md",
+        "role": "reference",
+        "bytes": 26886,
+        "line_count": 599,
+        "tokens": 6676
+      },
+      {
+        "path": "references/hook-system.md",
+        "role": "reference",
+        "bytes": 10030,
+        "line_count": 123,
+        "tokens": 2490
+      },
+      {
+        "path": "references/imessage-video-ads.md",
+        "role": "reference",
+        "bytes": 19922,
+        "line_count": 198,
+        "tokens": 4936
+      },
+      {
+        "path": "references/meta-creative-formats.md",
+        "role": "reference",
+        "bytes": 10938,
+        "line_count": 115,
+        "tokens": 2704
+      },
+      {
+        "path": "references/motion-video-ads.md",
+        "role": "reference",
+        "bytes": 11790,
+        "line_count": 127,
+        "tokens": 2934
+      },
+      {
+        "path": "references/platform-specs.md",
+        "role": "reference",
+        "bytes": 6845,
+        "line_count": 216,
+        "tokens": 1708
+      },
+      {
+        "path": "references/short-form-video-specs.md",
+        "role": "reference",
+        "bytes": 19389,
+        "line_count": 214,
+        "tokens": 4779
+      },
+      {
+        "path": "references/static-ad-templates.md",
+        "role": "reference",
+        "bytes": 37143,
+        "line_count": 459,
+        "tokens": 9232
+      },
+      {
+        "path": "SKILL.md",
+        "role": "entry",
+        "bytes": 27691,
+        "line_count": 479,
+        "tokens": 6885
+      }
+    ],
+    "risks": [
+      {
+        "level": "low",
+        "type": "exec_browser",
+        "detail": "涉及无头浏览器或页面渲染截图校验"
+      },
+      {
+        "level": "medium",
+        "type": "network",
+        "detail": "文本或脚本中检测到外部网络请求关键词"
+      }
+    ]
+  }
+}

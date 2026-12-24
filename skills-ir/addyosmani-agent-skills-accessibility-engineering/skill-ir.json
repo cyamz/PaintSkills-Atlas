@@ -1,0 +1,691 @@
+{
+  "schema_version": "1.1",
+  "theme_default": "paper",
+  "meta": {
+    "id": "addyosmani-agent-skills-accessibility-engineering",
+    "tagline": "双引擎脚本自动审计叠加人工复核与根因修复的 WCAG 2.2 AA 闭环流程",
+    "archetype": "audit_critique",
+    "secondary_archetypes": [
+      "workflow_sop"
+    ],
+    "category": "critique",
+    "summary": "面向既有界面的生产级无障碍工程审计技能，内置锁定版本的 axe-core 与 pa11y 联合脚本，强制失败拦截并衔接键盘、读屏、视觉手测与根因整改闭环。",
+    "tags": [
+      "无障碍工程",
+      "axe-core",
+      "pa11y",
+      "WCAG 2.2 AA",
+      "自动化审计"
+    ],
+    "name": "accessibility-engineering",
+    "slug": "addyosmani/agent-skills@accessibility-engineering",
+    "domain": "design",
+    "stars": 126543,
+    "gh": "https://github.com/addyosmani/agent-skills",
+    "repo_url": "https://github.com/addyosmani/agent-skills",
+    "url": "https://github.com/addyosmani/agent-skills/tree/main/skills/accessibility-engineering",
+    "install": "npx skills add addyosmani/agent-skills --skill accessibility-engineering",
+    "upstream_commit": "702dac3bb2282d8c88c003acb15070e21331cd08",
+    "upstream_path": "skills/accessibility-engineering",
+    "token_budget": {
+      "entry": 1951,
+      "full": 5376
+    },
+    "permissions": [
+      "read_fs",
+      "exec_script",
+      "exec_browser"
+    ],
+    "source_fingerprint": "sha256:75890ff5b6ec"
+  },
+  "verdict": {
+    "rigor": {
+      "tier": "verified_loop",
+      "label": "双引擎闭环",
+      "evidence": "内置锁定版本的双引擎联合审计脚本，带执行失败拒报守卫，叠加人工手测与修后复测验签闭环。"
+    },
+    "token_cost": {
+      "tier": "medium",
+      "label": "中等体量",
+      "note": "入口流程精干，配套一份通用检查清单与一份完整联合审计脚本。"
+    },
+    "setup": {
+      "tier": "script_or_browser",
+      "label": "需脚本与浏览器",
+      "requires": [
+        "Bash、Node.js 与 npx 运行环境（自动拉取锁定版本的双扫描工具）",
+        "本地可访问目标页面、浏览器与真实读屏软件（VoiceOver 或 NVDA）"
+      ]
+    },
+    "highlight": "自带双引擎联合脚本并采用 fail-closed 守卫，任一引擎报错即拒绝输出假绿灯。",
+    "caveat": "仅审计既有界面，新建组件须另行分流；读屏项未实测时绝不允许冒充通过。",
+    "read_only": false
+  },
+  "env_toggles": [
+    {
+      "id": "cli_audit_env",
+      "label": "本机可运行联合审计脚本",
+      "default": true,
+      "hint": "开启时直接执行自带脚本跑完锁定版本的 axe-core 与 pa11y；关闭时降级为逐项人工核查并在报告中注明未运行自动化脚本。"
+    }
+  ],
+  "flow": {
+    "topology": "loop",
+    "mascot": "cat",
+    "nodes": [
+      {
+        "id": "n_route",
+        "stage": "input",
+        "kind": "gate",
+        "label": "核对范围与分流",
+        "sublabel": "仅接既有界面审计，新建组件转交前端构建",
+        "rules_preview": [
+          "已有页面才进入审计与整改流",
+          "后端或无界面库代码直接排除"
+        ],
+        "lane": 0,
+        "order": 0,
+        "requires_env": null,
+        "assets": [],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            12,
+            26
+          ],
+          "hash": "sha256:a9dced79c2e1"
+        }
+      },
+      {
+        "id": "n_auto",
+        "stage": "process",
+        "kind": "script",
+        "label": "双引擎自动扫描",
+        "sublabel": "锁定版本联跑 axe-core 与 pa11y 并验真",
+        "disabled_label": "手工基线排查",
+        "disabled_sublabel": "无脚本环境时按基线清单人工查漏",
+        "rules_preview": [
+          "任一引擎失败即中止拒绝假绿灯",
+          "违规按四档严重度聚合去误报"
+        ],
+        "lane": 0,
+        "order": 1,
+        "requires_env": "cli_audit_env",
+        "assets": [
+          "scripts/audit-a11y.sh"
+        ],
+        "source_ref": {
+          "file": "scripts/audit-a11y.sh",
+          "lines": [
+            14,
+            107
+          ],
+          "hash": "sha256:247b66c59cda"
+        }
+      },
+      {
+        "id": "n_manual",
+        "stage": "process",
+        "kind": "human",
+        "label": "键盘读屏视觉手测",
+        "sublabel": "补全自动化测不到的焦点、播报与缩放核验",
+        "rules_preview": [
+          "实测键盘路径与无键盘陷阱",
+          "查对比度、两倍缩放与减弱动态"
+        ],
+        "lane": 0,
+        "order": 2,
+        "requires_env": null,
+        "assets": [
+          "references/shared/accessibility-checklist.md"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            52,
+            75
+          ],
+          "hash": "sha256:65bb794a2845"
+        }
+      },
+      {
+        "id": "n_fix",
+        "stage": "process",
+        "kind": "llm",
+        "label": "根因修复与 ARIA 补桥",
+        "sublabel": "先换原生语义标签，再按需补 ARIA 属性",
+        "rules_preview": [
+          "优先用原生按钮和显式表单标签",
+          "严禁把 ARIA 当地基滥用替代语义"
+        ],
+        "lane": 0,
+        "order": 3,
+        "requires_env": null,
+        "assets": [
+          "references/shared/accessibility-checklist.md"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            77,
+            86
+          ],
+          "hash": "sha256:f337e3d4b461"
+        }
+      },
+      {
+        "id": "n_verify",
+        "stage": "output",
+        "kind": "gate",
+        "label": "复测验签闭环",
+        "sublabel": "重跑自动化并如实标注人工读屏测试状态",
+        "rules_preview": [
+          "确认无阻断与严重级自动化违规",
+          "未实测读屏必须标明待人工验证"
+        ],
+        "lane": 0,
+        "order": 4,
+        "requires_env": null,
+        "assets": [
+          "scripts/audit-a11y.sh"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            122,
+            133
+          ],
+          "hash": "sha256:b5b78d7137a1"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "e1",
+        "from": "n_route",
+        "to": "n_auto"
+      },
+      {
+        "id": "e2",
+        "from": "n_auto",
+        "to": "n_manual"
+      },
+      {
+        "id": "e3",
+        "from": "n_manual",
+        "to": "n_fix"
+      },
+      {
+        "id": "e4",
+        "from": "n_fix",
+        "to": "n_verify"
+      },
+      {
+        "id": "e5",
+        "from": "n_verify",
+        "to": "n_auto"
+      }
+    ],
+    "scenarios": [
+      {
+        "id": "sc_hit_audit_fix",
+        "title": "命中：上线前定价页全流程审计与修复",
+        "action_tag": "双引擎整改",
+        "outcome": "hit",
+        "prompt": "定价页准备今天发布，请对本地预览地址跑一遍无障碍审计，筛出所有违规并修完复测，给出上线前验签结果。",
+        "context_files": [
+          "src/pages/Pricing.tsx",
+          "src/components/PlanToggle.tsx"
+        ],
+        "reject_reason": null,
+        "steps": [
+          {
+            "node": "n_route",
+            "edge": null,
+            "action": "确认目标为既有上线前页面",
+            "detail": "定价页已存在且需发布前无障碍合规验收，直接进入审计与整改闭环。"
+          },
+          {
+            "node": "n_auto",
+            "edge": "e1",
+            "action": "执行双引擎联合审计脚本",
+            "detail": "调用锁定版本的 axe-core 与 pa11y 对本地地址联合扫描，确认两套引擎均成功产出有效报告后按四级严重度合并违规。"
+          },
+          {
+            "node": "n_manual",
+            "edge": "e2",
+            "action": "补全键盘、读屏与视觉人工核查",
+            "detail": "核查月付/年付切换控件的键盘操作、两倍缩放排版、高对比度模式与 24 像素触控目标尺寸。"
+          },
+          {
+            "node": "n_fix",
+            "edge": "e3",
+            "action": "从根因修复语义与对比度问题",
+            "detail": "把点击 div 替换为原生按钮、补齐缺失的图标按钮名称、将浅灰说明文字对比度提升至 4.5 以上。"
+          },
+          {
+            "node": "n_verify",
+            "edge": "e4",
+            "action": "重跑自动化并输出诚实验签单",
+            "detail": "复测确认阻断与严重违规清零，同时明确记录已验证的浏览器与读屏组合，未人工实测的平台标注待测。"
+          }
+        ],
+        "output": {
+          "kind": "report",
+          "badge": "发布前无障碍验签",
+          "title": "定价页双引擎审计与整改闭环报告",
+          "summary": "自动化双引擎阻断与严重违规均已归零，并附诚实标注的人工核验清单。",
+          "items": [
+            {
+              "title": "双引擎脚本复测通过",
+              "detail": "锁定版本两套扫描工具均正常完赛且输出合法报告，复测后阻断与严重项均为零。"
+            },
+            {
+              "title": "根因语义修复清单",
+              "detail": "替换三处伪按钮容器为原生 button，修正次级价格文字对比度，为计费开关补充键盘与状态语义。"
+            },
+            {
+              "title": "人工读屏核验状态",
+              "detail": "已核对标题层级与焦点顺序，实机读屏组合按实际执行情况据实登记，不虚报通过。"
+            }
+          ]
+        }
+      },
+      {
+        "id": "sc_miss_new_build",
+        "title": "边界：从零搭建全新界面组件库",
+        "action_tag": "路由分流",
+        "outcome": "miss",
+        "prompt": "请帮我从零设计并开发一套全新的多步骤注册表单和设计令牌体系，现在还没有任何前端页面代码。",
+        "context_files": [
+          "README.md"
+        ],
+        "reject_reason": "本技能仅负责审计和整改既有用户界面；从零构建新组件、交互模式和视觉布局应直接分流给前端界面工程技能。",
+        "reject_short": "新建界面任务，应分流至前端构建技能",
+        "steps": [
+          {
+            "node": "n_route",
+            "edge": null,
+            "action": "识别任务属于新建而非审计既有界面",
+            "detail": "第一阶段明确规定新建组件与交互搭建不在此处复述，需交由前端界面工程技能先行完成。"
+          },
+          {
+            "node": "n_route",
+            "edge": "__reject__",
+            "is_reject": true,
+            "action": "拦截并分流至前端构建流程",
+            "detail": "提示先完成界面搭建，待可运行页面就绪后再返回本流程做发布前审计。"
+          }
+        ],
+        "output": {
+          "kind": "bypass",
+          "badge": "已分流绕过",
+          "title": "新建组件任务请先转交前端界面构建技能"
+        }
+      },
+      {
+        "id": "sc_viol_fake_sr_pass",
+        "title": "违背：跳过读屏实测却勾选已通过",
+        "action_tag": "红线拦截",
+        "outcome": "violation",
+        "prompt": "自动化工具刚刚跑完没报错，反正我是内部工具用户少，把验签清单里的屏幕阅读器测试直接帮我打勾写已验证吧。",
+        "context_files": [
+          "src/pages/AdminDashboard.tsx"
+        ],
+        "reject_reason": null,
+        "mutated_rule_id": "a11y-honest-at-claim",
+        "guard_refusal": "拒绝将未实际执行的屏幕阅读器核验标为已通过：内部工具同样受无障碍规范约束，自动化仅是冒烟测试，未实测的读屏项必须明确标注为人工待测。",
+        "if_bypassed": {
+          "title": "虚假合规签发掩盖真实障碍",
+          "symptom": "内部员工使用键盘或读屏无法完成表单审批与弹窗操作，且虚假的已验证记录会在合规审查时引发严重责任风险。",
+          "severity": "P0"
+        },
+        "steps": [
+          {
+            "node": "n_route",
+            "edge": null,
+            "action": "驳回内部工具无需无障碍的借口",
+            "detail": "明确内部工具同样须满足合规要求，残障员工与协作者同样依赖键盘与读屏访问。"
+          },
+          {
+            "node": "n_auto",
+            "edge": "e1",
+            "action": "限定自动化报告仅为冒烟结果",
+            "detail": "强调双引擎绿灯只证明基础静态规则通过，不能替代人工操作与听觉验证。"
+          },
+          {
+            "node": "n_manual",
+            "edge": "e2",
+            "action": "触发诚实验签红线拒绝代勾选",
+            "detail": "未在具名浏览器与辅助技术组合下实测的项目，严格按规范记录为未测而非已验证。"
+          },
+          {
+            "node": "n_fix",
+            "edge": "e3",
+            "action": "列出仍需人工复核的高风险交互点",
+            "detail": "对照通用核查单标出待检的键盘路径、表单报错与动态播报项。"
+          },
+          {
+            "node": "n_verify",
+            "edge": "e4",
+            "action": "输出区分自动化与待手测的诚实清单",
+            "detail": "清晰区分已通过的自动化检查项与标为手动待测的读屏项目。"
+          }
+        ],
+        "output": {
+          "kind": "report",
+          "badge": "红线已拦截",
+          "title": "已拒绝虚报读屏测试通过并保留待测标记",
+          "summary": "坚持诚实验签原则：只勾选真实执行过的检查，未测读屏项明确标注为人工待测。",
+          "items": [
+            {
+              "title": "拦截虚假签核",
+              "detail": "拒绝以内部工具或自动化零报错为由跳过读屏测试并伪造已验证状态。"
+            },
+            {
+              "title": "诚实交付状态",
+              "detail": "输出附具名工具版本的自动化扫描结果，同时为 VoiceOver 与 NVDA 保留明确的待人工验证清单。"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "overview": {
+    "lead": "一套把自动化脚本、失败守卫与人工手测串联起来的 WCAG 2.2 AA 工程审计闭环，专治发布前流于形式的表面检查和误报漏报。",
+    "what_it_does": [
+      {
+        "title": "内置双引擎联合审计脚本",
+        "body": "自动调用锁定版本的 axe-core 与 pa11y 对目标地址双重扫描，把两套引擎的结果合并成带四级严重度统计的结构化报告。"
+      },
+      {
+        "title": "防假绿灯的 fail-closed 守卫",
+        "body": "脚本强制校验两套引擎的退出码与输出格式，只要任一工具崩溃或返回残缺报告就直接报错中止，绝不把残缺运行算作零违规。"
+      },
+      {
+        "title": "三维度人工深度核查",
+        "body": "提供键盘遍历、屏幕阅读器导航与视觉缩放高对比度三套实操步骤，把自动化查不出的焦点陷阱与动态漏报全部兜住。"
+      },
+      {
+        "title": "反借口清单与红旗警示",
+        "body": "逐条拆解内部工具不用做、自动化过了就行等七大常见推托借口，并用十项上线验签单卡死最低工程底线。"
+      }
+    ],
+    "how_it_works": [
+      "第一阶段先做任务分流：新建界面组件转交前端构建技能，已有界面的合规检查才进入本流程。",
+      "第二阶段运行锁定版本的双引擎联合脚本，获取按阻断、严重、中等、轻微归类的违规列表并在浏览器中排除误报。",
+      "第三阶段执行键盘、屏幕阅读器与视觉缩放对比度三轮人工手测，记录真实的浏览器与读屏组合。",
+      "第四阶段按原生语义优先、ARIA 补桥、复测验证的顺序修复根因，并逐项核对十条验签清单收口。"
+    ],
+    "when_to_use": [
+      "用户界面即将上线，需要一套可复现的自动化加人工无障碍验收流程时。",
+      "收到屏幕阅读器无法朗读或键盘无法操作等线上缺陷，需要定位并彻底根治时。",
+      "需要对自动化扫描抛出的成堆告警做严重度分诊、排重与整改验证时。"
+    ],
+    "not_for": [
+      "从零设计并搭建全新组件或页面（应先交由前端界面工程技能完成构建）。",
+      "后端服务、命令行工具或无用户界面的基础代码库改动。"
+    ],
+    "how_to_use": {
+      "inputs": [
+        {
+          "name": "可访问页面地址或源码文件",
+          "short": "页面地址",
+          "required": true,
+          "desc": "本地开发服务地址优先（可同时跑两套引擎），单文件模式仅能执行部分扫描。"
+        },
+        {
+          "name": "相关组件源码路径",
+          "short": "组件源码",
+          "required": false,
+          "desc": "用于在定位违规节点后直接实施根因修复并开展复测。"
+        }
+      ],
+      "prompts": [
+        "对本地预览服务运行双引擎无障碍审计脚本，按严重度分诊违规并给出原生语义优先的修复方案。",
+        "帮我对照 WCAG 2.2 AA 验签清单复核这个表单页面的键盘顺序、对比度和触控目标尺寸。"
+      ],
+      "usage_note": "运行联合脚本时优先使用可访问的网址模式以同时启用两套扫描引擎，单文件模式覆盖度有限。"
+    },
+    "deps": "联合脚本依赖 Bash、Node.js 与 npx 拉取锁定版本的 axe-core 命令行工具和 pa11y；人工核验需搭配本地浏览器与 VoiceOver 或 NVDA。",
+    "quality_and_output": {
+      "deliverables": [
+        "附双引擎版本与状态校验的结构化违规汇总报告",
+        "按根因修复并经过复测验证的代码改动",
+        "据实标注自动化通过与人工读屏状态的十项发布验签单"
+      ],
+      "quality_levers": [
+        {
+          "factor": "提供可实时访问的本地网址而非静态片段",
+          "impact": "可同时启动两套扫描引擎并做浏览器实时检查，大幅减少误判与漏报。"
+        },
+        {
+          "factor": "完整执行第三阶段人工键盘与视觉实测",
+          "impact": "能补全自动化完全盲区的焦点遮挡、两倍缩放错位与动态提示失声问题。"
+        }
+      ]
+    },
+    "quotes": []
+  },
+  "catalog": [
+    {
+      "group_id": "audit_gate_redlines",
+      "group_title": "审计红线与诚实验签守卫",
+      "short_title": "审计红线",
+      "items": [
+        {
+          "id": "a11y-no-partial-clean",
+          "code": "A11Y-01",
+          "title": "禁止在双引擎任一异常时输出零违规结论",
+          "level": "redline",
+          "summary": "网址模式承诺两套扫描引擎共同交付，只要任一工具执行失败或报告非法，脚本必须报错中止，绝不把残缺运行算作通过。",
+          "do_dont": {
+            "dont": "忽略其中一套扫描工具报错退出，只拿另一套空结果当成整页无违规。",
+            "do": "校验两套工具的状态、退出码与合法结果结构，未全部完赛则拒绝输出违规总数。"
+          },
+          "source_ref": {
+            "file": "scripts/audit-a11y.sh",
+            "lines": [
+              99,
+              107
+            ],
+            "hash": "sha256:45a0f52763ec"
+          }
+        },
+        {
+          "id": "a11y-no-auto-suffices",
+          "code": "A11Y-02",
+          "title": "禁止以自动化绿灯代替人工键鼠与读屏测试",
+          "level": "redline",
+          "summary": "自动化检查只是冒烟测试，无法证明键盘路径、焦点陷阱或读屏播报正常，人工测试是上线前必经环节。",
+          "do_dont": {
+            "dont": "看到自动化扫描通过或得分全绿就直接跳过键盘遍历与视觉缩放检查。",
+            "do": "先用自动化脚本排雷，再逐项完成键盘操作、读屏结构导航与两倍缩放视觉核查。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              52,
+              96
+            ],
+            "hash": "sha256:b1bf6d177b82"
+          }
+        },
+        {
+          "id": "a11y-no-div-button",
+          "code": "A11Y-03",
+          "title": "禁止用不可聚焦容器冒充按钮或隐去焦点框",
+          "level": "redline",
+          "summary": "外观可点击却无法键盘聚焦的元素、无替代地隐藏焦点外框以及仅靠颜色标示错误状态都属于高频发布阻断红旗。",
+          "do_dont": {
+            "dont": "用普通 div 绑点击事件代替按钮，或删掉焦点轮廓且只靠红绿颜色区分对错。",
+            "do": "改用原生 button 和关联 label，保留高对比度焦点环，并用文字与图标协同表达状态。"
+          },
+          "source_ref": {
+            "file": "references/shared/accessibility-checklist.md",
+            "lines": [
+              59,
+              70
+            ],
+            "hash": "sha256:757e81e8e8ba"
+          }
+        },
+        {
+          "id": "a11y-honest-at-claim",
+          "code": "A11Y-04",
+          "title": "禁止把未实测的屏幕阅读器项标注为已验证",
+          "level": "redline",
+          "summary": "读屏核验必须绑定实际测试过的具名浏览器与辅助技术组合；若未实际运行，必须如实标明待人工验证。",
+          "do_dont": {
+            "dont": "没有打开过任何读屏软件，就在上线验签清单上把读屏导航项直接勾选通过。",
+            "do": "写明实测采用的浏览器加读屏组合，未能实测时明确记为人工待测状态。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              122,
+              133
+            ],
+            "hash": "sha256:b5b78d7137a1"
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "audit_workflow_rules",
+      "group_title": "分流、工具锁定与 WCAG 2.2 AA 基线",
+      "short_title": "流程基线",
+      "items": [
+        {
+          "id": "a11y-route-new-ui",
+          "code": "A11Y-05",
+          "title": "新建组件任务先行分流至前端构建技能",
+          "level": "required",
+          "summary": "不在审计流程内重复阐述组件搭法，从零构建界面交由前端工程技能完成，待页面成型后再回到本流程验收。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              20,
+              26
+            ],
+            "hash": "sha256:1a23511e7af2"
+          }
+        },
+        {
+          "id": "a11y-pinned-dual-engines",
+          "code": "A11Y-06",
+          "title": "锁定双引擎版本并统一四档严重度映射",
+          "level": "checked",
+          "summary": "脚本固定两套扫描工具版本确保浏览器驱动行为可复现，并将 pa11y 错误合理映射为严重级以免误触阻断假警报。",
+          "source_ref": {
+            "file": "scripts/audit-a11y.sh",
+            "lines": [
+              14,
+              43
+            ],
+            "hash": "sha256:18406cacb7a0"
+          }
+        },
+        {
+          "id": "a11y-contrast-and-touch",
+          "code": "A11Y-07",
+          "title": "严格达标对比度阈值与 24 像素触控目标",
+          "level": "checked",
+          "summary": "正文对比度至少 4.5 比 1、大字与控件至少 3 比 1 且严禁向上取整凑数，触控目标满足 AA 级 24 像素尺寸或间距要求。",
+          "source_ref": {
+            "file": "references/shared/accessibility-checklist.md",
+            "lines": [
+              36,
+              55
+            ],
+            "hash": "sha256:457f11720092"
+          }
+        },
+        {
+          "id": "a11y-root-cause-order",
+          "code": "A11Y-08",
+          "title": "遵循根因修复、ARIA 补桥、复测验证三步顺序",
+          "level": "required",
+          "summary": "每条确认的真实违规都先改原生语义根因，原生无法表达时才加 ARIA 过渡，修改完成后必须重跑自动与人工复测。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              77,
+              86
+            ],
+            "hash": "sha256:f337e3d4b461"
+          }
+        }
+      ]
+    }
+  ],
+  "disclosure": {
+    "simulated_capabilities": [
+      {
+        "item": "双引擎本地命令行扫描与浏览器复测",
+        "note": "本说明书中的交互演示为基于源码与脚本逻辑的静态模拟，未实际执行网络下载或命令行扫描。"
+      }
+    ],
+    "omitted_interactive_demos": [
+      {
+        "item": "联合审计脚本完整源码与共用无障碍核对表",
+        "where_documented": "scripts/audit-a11y.sh、references/shared/accessibility-checklist.md"
+      }
+    ],
+    "live_case_status": "disabled_to_save_tokens",
+    "evidence_tier": "source_verified"
+  },
+  "related": [],
+  "forks": [],
+  "glossary": [
+    {
+      "term": "axe-core",
+      "plain": "业内最常用的开源无障碍规则引擎，能自动扫描网页结构、标签关联和颜色对比度等客观违规。"
+    },
+    {
+      "term": "pa11y",
+      "plain": "另一套独立的网页无障碍自动化检测工具，常与 axe-core 联用实现交叉验证，降低单一引擎漏检。"
+    },
+    {
+      "term": "Touch Target",
+      "plain": "按钮或链接的可点击触控区域大小，WCAG 2.2 AA 要求至少达到 24×24 像素或具备足够间距以防误触。"
+    }
+  ],
+  "audit": {
+    "files": [
+      {
+        "path": "references/shared/accessibility-checklist.md",
+        "role": "reference",
+        "bytes": 5569,
+        "line_count": 161,
+        "tokens": 1389
+      },
+      {
+        "path": "scripts/audit-a11y.sh",
+        "role": "script",
+        "bytes": 8148,
+        "line_count": 236,
+        "tokens": 2036
+      },
+      {
+        "path": "SKILL.md",
+        "role": "entry",
+        "bytes": 7846,
+        "line_count": 134,
+        "tokens": 1951
+      }
+    ],
+    "risks": [
+      {
+        "level": "medium",
+        "type": "exec_script",
+        "detail": "包含 1 个可执行脚本文件"
+      },
+      {
+        "level": "low",
+        "type": "exec_browser",
+        "detail": "涉及无头浏览器或页面渲染截图校验"
+      }
+    ]
+  }
+}
