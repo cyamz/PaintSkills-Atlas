@@ -1,0 +1,1120 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>65% Gasket 机械键盘六层结构拆解 · 技术插图交互预览页</title>
+  <style>
+    :root {
+      --bg: #eceae4;
+      --paper: #faf9f5;
+      --surface: #ffffff;
+      --ink: #15171a;
+      --ink-2: #3a3e46;
+      --muted: #6c7078;
+      --line: #dcd8ce;
+      --accent: #b94a2c;
+      --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif;
+      --mono: ui-monospace, "Cascadia Mono", "SFMono-Regular", Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--sans);
+      -webkit-font-smoothing: antialiased;
+      overflow: hidden;
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+    }
+
+    /* Top Minimal Drafting Viewer Bar */
+    .topbar {
+      height: 42px;
+      padding: 0 14px;
+      background: #f6f4ee;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .title-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
+    }
+
+    .title-badge {
+      font-family: var(--mono);
+      font-size: 9.5px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      padding: 2px 6px;
+      border: 1px solid var(--ink);
+      color: var(--ink);
+    }
+
+    .title-text {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: nowrap;
+    }
+
+    .seg-group {
+      display: inline-flex;
+      background: #eae7df;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 2px;
+    }
+
+    .seg-btn {
+      height: 22px;
+      padding: 0 8px;
+      border: none;
+      border-radius: 4px;
+      background: transparent;
+      color: var(--ink-2);
+      font-family: var(--sans);
+      font-size: 11px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .seg-btn.active {
+      background: #ffffff;
+      color: var(--ink);
+      font-weight: 600;
+      box-shadow: 0 1px 2px rgba(21, 23, 26, 0.08);
+    }
+
+    .slider-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 0 8px;
+      height: 26px;
+      background: #ffffff;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      font-size: 11px;
+      color: var(--ink-2);
+      white-space: nowrap;
+    }
+
+    .slider-pill input[type="range"] {
+      width: 68px;
+      accent-color: var(--ink);
+      cursor: pointer;
+    }
+
+    .slider-val {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--ink);
+      min-width: 34px;
+      text-align: right;
+    }
+
+    .btn {
+      height: 26px;
+      padding: 0 9px;
+      border-radius: 6px;
+      border: 1px solid #cfc9bc;
+      background: #ffffff;
+      color: var(--ink-2);
+      font-family: var(--sans);
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.14s ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover { border-color: var(--ink); color: var(--ink); }
+    .btn.active {
+      background: var(--ink);
+      border-color: var(--ink);
+      color: #faf9f5;
+      font-weight: 600;
+    }
+
+    .btn-export {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+      font-weight: 600;
+    }
+    .btn-export:hover {
+      background: #9c3c22;
+      border-color: #9c3c22;
+      color: #ffffff;
+    }
+
+    /* Main Drafting Stage + BOM Legend */
+    .workspace {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 1fr 252px;
+      gap: 10px;
+      padding: 10px 12px;
+    }
+
+    .sheet-card {
+      background: var(--paper);
+      border: 1px solid #d5d0c4;
+      border-radius: 10px;
+      box-shadow: 0 6px 22px rgba(21, 23, 26, 0.06);
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      min-width: 0;
+      min-height: 0;
+    }
+
+    #teardown-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .layer-group {
+      cursor: pointer;
+      transition: opacity 0.16s ease;
+    }
+
+    .layer-group.dimmed {
+      opacity: 0.16;
+    }
+
+    .callout-group {
+      cursor: pointer;
+      transition: opacity 0.16s ease;
+    }
+
+    .callout-group.dimmed {
+      opacity: 0.22;
+    }
+
+    .isolate-pill {
+      position: absolute;
+      top: 10px;
+      left: 12px;
+      background: var(--ink);
+      color: #faf9f5;
+      font-size: 11px;
+      padding: 4px 10px;
+      border-radius: 99px;
+      display: none;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 4px 12px rgba(21, 23, 26, 0.2);
+      z-index: 5;
+    }
+
+    .isolate-pill.visible { display: inline-flex; }
+    .isolate-pill button {
+      border: none;
+      background: rgba(255, 255, 255, 0.2);
+      color: #ffffff;
+      font-size: 10px;
+      padding: 1px 6px;
+      border-radius: 99px;
+      cursor: pointer;
+    }
+
+    /* Right BOM Legend Panel */
+    .bom-panel {
+      background: #f8f7f2;
+      border: 1px solid #d5d0c4;
+      border-radius: 10px;
+      padding: 8px 9px 8px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .bom-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      padding-bottom: 5px;
+      border-bottom: 1.5px solid var(--ink);
+      margin-bottom: 5px;
+      flex-shrink: 0;
+    }
+
+    .bom-head h2 {
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+
+    .bom-head span {
+      font-family: var(--mono);
+      font-size: 9px;
+      color: var(--muted);
+    }
+
+    .bom-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      flex: 1;
+      min-height: 0;
+      justify-content: space-between;
+    }
+
+    .bom-item {
+      display: grid;
+      grid-template-columns: 20px 1fr auto;
+      align-items: center;
+      gap: 6px;
+      padding: 4.5px 6px;
+      border-radius: 6px;
+      border: 1px solid #e4e0d6;
+      background: #ffffff;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .bom-item:hover,
+    .bom-item.active {
+      border-color: var(--ink);
+      background: #fefcf7;
+      box-shadow: 0 2px 6px rgba(21, 23, 26, 0.08);
+    }
+
+    .bom-item.isolated {
+      border-color: var(--accent);
+      background: #fff7f4;
+    }
+
+    .bom-num {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: 1.25px solid var(--ink);
+      font-family: var(--mono);
+      font-size: 9.5px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--ink);
+      background: #ffffff;
+      flex-shrink: 0;
+    }
+
+    .bom-item.active .bom-num,
+    .bom-item.isolated .bom-num {
+      background: var(--ink);
+      color: #ffffff;
+    }
+
+    .bom-info {
+      min-width: 0;
+    }
+
+    .bom-info strong {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      color: var(--ink);
+      line-height: 1.2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .bom-swatch {
+      width: 7px;
+      height: 7px;
+      border-radius: 2px;
+      border: 1px solid rgba(21, 23, 26, 0.25);
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    .bom-info p {
+      font-size: 9.5px;
+      color: var(--muted);
+      line-height: 1.25;
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .bom-right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 2px;
+    }
+
+    .bom-qty {
+      font-family: var(--mono);
+      font-size: 9.5px;
+      font-weight: 700;
+      color: var(--ink-2);
+    }
+
+    .bom-ev {
+      font-size: 8.5px;
+      padding: 1px 4px;
+      border-radius: 3px;
+      background: #f0ede5;
+      color: #5b584f;
+      white-space: nowrap;
+    }
+
+    .evidence-box {
+      margin-top: 5px;
+      padding: 6px 7px;
+      border-top: 1px solid #d5d0c4;
+      background: #f1eee5;
+      border-radius: 6px;
+      font-size: 9.2px;
+      line-height: 1.38;
+      color: #4f4d46;
+      flex-shrink: 0;
+    }
+
+    .evidence-box strong {
+      color: var(--ink);
+      font-family: var(--mono);
+      font-size: 9px;
+      display: block;
+      margin-bottom: 1.5px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="title-group">
+        <span class="title-badge">NTS · 概念示意</span>
+        <span class="title-text">65% Gasket 机械键盘六层同轴拆解</span>
+      </div>
+
+      <div class="controls">
+        <div class="seg-group" role="group" aria-label="视图状态">
+          <button class="seg-btn" data-spacing="0" type="button">组装</button>
+          <button class="seg-btn active" data-spacing="100" type="button">爆炸</button>
+          <button class="seg-btn" data-spacing="140" type="button">140% 核验</button>
+        </div>
+
+        <label class="slider-pill">
+          <span>间距</span>
+          <input id="spacing-slider" type="range" min="0" max="150" step="2" value="100" />
+          <span class="slider-val" id="spacing-val">100%</span>
+        </label>
+
+        <button class="btn active" id="btn-tint" type="button">分层着色</button>
+        <button class="btn active" id="btn-callouts" type="button">球标引线</button>
+        <button class="btn btn-export" id="btn-export" type="button">导出 SVG</button>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <main class="sheet-card">
+        <div class="isolate-pill" id="isolate-pill">
+          <span id="isolate-label">单件隔离</span>
+          <button id="btn-clear-isolate" type="button">显示整机</button>
+        </div>
+        <svg id="teardown-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 740 540" width="740" height="540" role="img" aria-label="65% Gasket 机械键盘六层等轴测技术拆解图"></svg>
+      </main>
+
+      <aside class="bom-panel" aria-label="组件零件清单">
+        <div class="bom-head">
+          <h2>零件表 · BOM</h2>
+          <span>悬停高亮 · 点击隔离</span>
+        </div>
+        <div class="bom-list" id="bom-list"></div>
+        <div class="evidence-box">
+          <strong>EVIDENCE · 单一模型同源投影</strong>
+          外形与 65% 键列比例按常规结构估测，内部 PCB 与缓冲垫标为示意构造；归零即还原装配体，不含制造加工公差。
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. SINGLE-SOURCE 3D PARAMETRIC MODEL & OFF-DIAGONAL AXONOMETRIC CAMERA
+    // =========================================================================
+    // Deliberately off-diagonal azimuth (-128 deg) so corner standoffs & fasteners
+    // do not stack behind one another along the exact -135 deg diagonal.
+    const CAM = {
+      az: (-128 * Math.PI) / 180,
+      el: (25 * Math.PI) / 180,
+      scale: 1.56,
+      ox: 370,
+      oy: 268
+    };
+
+    const cosA = Math.cos(CAM.az), sinA = Math.sin(CAM.az);
+    const cosE = Math.cos(CAM.el), sinE = Math.sin(CAM.el);
+
+    // Camera right = [-sinA, cosA, 0], Camera up = [-sinE*cosA, -sinE*sinA, cosE]
+    function project(x, y, z, zShiftCenter = 0) {
+      const zc = z - zShiftCenter;
+      const sx = -sinA * x + cosA * y;
+      const sy = -sinE * cosA * x - sinE * sinA * y + cosE * zc;
+      return [CAM.ox + sx * CAM.scale, CAM.oy - sy * CAM.scale];
+    }
+
+    function ptsStr(pts) {
+      return pts.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" ");
+    }
+
+    // Draw a visible solid isometric box (top, front-left [-y], front-right [-x] visible for az=-128)
+    // Verify visibility from camera direction [cosA, sinA]:
+    // cos(-128) = -0.616 (looks from -x), sin(-128) = -0.788 (looks from -y).
+    // Therefore visible faces are: +z (top), -x (left-front), -y (right-front)!
+    function isoBox(x0, y0, z0, x1, y1, z1, zCenter, style) {
+      const p000 = project(x0, y0, z0, zCenter);
+      const p100 = project(x1, y0, z0, zCenter);
+      const p110 = project(x1, y1, z0, zCenter);
+      const p010 = project(x0, y1, z0, zCenter);
+
+      const p001 = project(x0, y0, z1, zCenter);
+      const p101 = project(x1, y0, z1, zCenter);
+      const p111 = project(x1, y1, z1, zCenter);
+      const p011 = project(x0, y1, z1, zCenter);
+
+      const top = [p001, p101, p111, p011];
+      const faceNegY = [p000, p100, p101, p001]; // -y face (right-front)
+      const faceNegX = [p000, p010, p011, p001]; // -x face (left-front)
+
+      const stroke = style.stroke || "#15171a";
+      const sw = style.sw || 1.25;
+      const innerSw = style.innerSw || 0.78;
+
+      return `
+        <polygon points="${ptsStr(faceNegX)}" fill="${style.left}" stroke="${stroke}" stroke-width="${innerSw}" stroke-linejoin="round"/>
+        <polygon points="${ptsStr(faceNegY)}" fill="${style.right}" stroke="${stroke}" stroke-width="${innerSw}" stroke-linejoin="round"/>
+        <polygon points="${ptsStr(top)}" fill="${style.top}" stroke="${stroke}" stroke-width="${innerSw}" stroke-linejoin="round"/>
+        <polyline points="${ptsStr([p010, p000, p100, p101, p111, p011, p010])}" fill="none" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"/>
+      `;
+    }
+
+    // Tapered sculpted keycap frustum
+    function isoKeycap(x0, y0, z0, x1, y1, z1, inset, zCenter, style) {
+      const p000 = project(x0, y0, z0, zCenter);
+      const p100 = project(x1, y0, z0, zCenter);
+      const p010 = project(x0, y1, z0, zCenter);
+
+      const p001 = project(x0 + inset, y0 + inset, z1, zCenter);
+      const p101 = project(x1 - inset, y0 + inset, z1, zCenter);
+      const p111 = project(x1 - inset, y1 - inset, z1, zCenter);
+      const p011 = project(x0 + inset, y1 - inset, z1, zCenter);
+
+      const top = [p001, p101, p111, p011];
+      const fNegY = [p000, p100, p101, p001];
+      const fNegX = [p000, p010, p011, p001];
+      const sw = style.sw || 0.9;
+
+      return `
+        <polygon points="${ptsStr(fNegX)}" fill="${style.left}" stroke="#1c1f24" stroke-width="${sw}" stroke-linejoin="round"/>
+        <polygon points="${ptsStr(fNegY)}" fill="${style.right}" stroke="#1c1f24" stroke-width="${sw}" stroke-linejoin="round"/>
+        <polygon points="${ptsStr(top)}" fill="${style.top}" stroke="#1c1f24" stroke-width="${sw}" stroke-linejoin="round"/>
+      `;
+    }
+
+    function isoQuadZ(x0, y0, x1, y1, z, zCenter, fill, stroke, sw = 0.65, dash = "") {
+      const pts = [
+        project(x0, y0, z, zCenter),
+        project(x1, y0, z, zCenter),
+        project(x1, y1, z, zCenter),
+        project(x0, y1, z, zCenter)
+      ];
+      return `<polygon points="${ptsStr(pts)}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" ${dash ? `stroke-dasharray="${dash}"` : ""} stroke-linejoin="round"/>`;
+    }
+
+    function isoCircleZ(cx, cy, r, z, zCenter, fill, stroke, sw = 0.75) {
+      const segs = 16;
+      const pts = [];
+      for (let i = 0; i < segs; i++) {
+        const a = (i / segs) * Math.PI * 2;
+        pts.push(project(cx + Math.cos(a) * r, cy + Math.sin(a) * r, z, zCenter));
+      }
+      return `<polygon points="${ptsStr(pts)}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>`;
+    }
+
+    // =========================================================================
+    // 2. SIX PARAMETRIC LAYERS (ASSEMBLED Z + COAXIAL EXPLODE VECTORS)
+    // =========================================================================
+    // Board dimensions: X [-88..88] (length 176), Y [-46..46] (depth 92)
+    // Assembled z positions stack seamlessly inside the CNC case cavity!
+    const LAYERS = [
+      {
+        id: "keycaps",
+        num: "01",
+        name: "PBT 双色键帽阵列",
+        en: "KEYCAP SET",
+        qty: "24",
+        evidence: "外形估测",
+        desc: "微凹球面梯形键帽，含功能长键与空格键",
+        zAssembled: 26,
+        zExplode: 168,
+        side: "left",
+        anchorLocal: [-78, -32, 33],
+        calloutY: 78,
+        swatch: "#d97757",
+        tint: { top: "#f9ebe5", left: "#e9cfc4", right: "#f2dcd2", accentTop: "#f3cdb9" },
+        mono: { top: "#fdfcf9", left: "#ebe8e0", right: "#f4f1ea", accentTop: "#ede9df" }
+      },
+      {
+        id: "switches",
+        num: "02",
+        name: "线性机械轴体群",
+        en: "LINEAR SWITCHES",
+        qty: "24",
+        evidence: "标准尺寸",
+        desc: "十字轴心与透明上盖，与定位板方孔同轴配合",
+        zAssembled: 19,
+        zExplode: 126,
+        side: "right",
+        anchorLocal: [78, 22, 23],
+        calloutY: 146,
+        swatch: "#c79647",
+        tint: { top: "#fbf3e0", left: "#ead9b5", right: "#f3e5c7", stem: "#c79647" },
+        mono: { top: "#faf9f5", left: "#e9e6de", right: "#f2f0e8", stem: "#8e8c84" }
+      },
+      {
+        id: "plate",
+        num: "03",
+        name: "FR4 定位板与夹心棉",
+        en: "SWITCH PLATE",
+        qty: "1",
+        evidence: "结构示意",
+        desc: "1.5mm 镂空方孔阵定位板，四周带 Gasket 凸耳",
+        zAssembled: 16.5,
+        zExplode: 86,
+        side: "left",
+        anchorLocal: [-84, -18, 18],
+        calloutY: 222,
+        swatch: "#5c85a6",
+        tint: { top: "#e7f0f7", left: "#c6d9e8", right: "#d8e6f1" },
+        mono: { top: "#f7f6f2", left: "#e2e0d8", right: "#eceae3" }
+      },
+      {
+        id: "pcb",
+        num: "04",
+        name: "热插拔主控 PCB",
+        en: "HOT-SWAP PCB",
+        qty: "1",
+        evidence: "结构示意",
+        desc: "含主控芯片、铜箔走线、轴座焊盘与 USB-C 接口",
+        zAssembled: 12.5,
+        zExplode: 44,
+        side: "right",
+        anchorLocal: [82, 20, 14.5],
+        calloutY: 296,
+        swatch: "#4b836d",
+        tint: { top: "#e4f2eb", left: "#bfd9cc", right: "#d3e7dd" },
+        mono: { top: "#f8f7f3", left: "#e4e2da", right: "#eeece5" }
+      },
+      {
+        id: "gasket",
+        num: "05",
+        name: "硅胶 Gasket 垫与底棉",
+        en: "GASKET & FOAM",
+        qty: "7",
+        evidence: "结构示意",
+        desc: "6 枚周界硅胶缓震条与 Poron 声学消音底棉",
+        zAssembled: 9,
+        zExplode: 8,
+        side: "left",
+        anchorLocal: [-82, -24, 11],
+        calloutY: 368,
+        swatch: "#8e73a8",
+        tint: { top: "#f0eaf7", left: "#d5c6e6", right: "#e3d8f0" },
+        mono: { top: "#f9f8f4", left: "#e6e4dc", right: "#efede6" }
+      },
+      {
+        id: "case",
+        num: "06",
+        name: "CNC 铝合金底壳",
+        en: "CNC AL CASE",
+        qty: "1",
+        evidence: "外形估测",
+        desc: "整块阳极氧化铣削内腔、四角铜螺柱与沉头螺丝",
+        zAssembled: 0,
+        zExplode: -36,
+        side: "right",
+        anchorLocal: [84, 14, 7],
+        calloutY: 442,
+        swatch: "#5a636e",
+        tint: { top: "#e6eaef", left: "#c4ccd6", right: "#d5dce4", cavity: "#d0d6de" },
+        mono: { top: "#f5f4ef", left: "#dfddd4", right: "#eae8e0", cavity: "#e6e4dc" }
+      }
+    ];
+
+    // Shared 3-row compact 65% visual layout (derived from one shared grid array so
+    // keycaps, switches, plate cutouts, and PCB pads remain 100% coaxial!)
+    const KEY_GRID = [];
+    const rows = [
+      { y: 21, widths: [1, 1, 1, 1, 1, 1, 1, 1, 1.5] },      // Row 0 (back)
+      { y: 0,  widths: [1.3, 1, 1, 1, 1, 1, 1, 1, 1.2] },    // Row 1 (mid)
+      { y: -21, widths: [1.5, 1, 1, 3.0, 1, 1, 1] }          // Row 2 (front, with spacebar)
+    ];
+    const UNIT = 16.4;
+    rows.forEach((r, ri) => {
+      const totalU = r.widths.reduce((a, b) => a + b, 0);
+      let cursor = -(totalU * UNIT) / 2;
+      r.widths.forEach((u, ci) => {
+        const w = u * UNIT;
+        KEY_GRID.push({
+          cx: cursor + w / 2,
+          cy: r.y,
+          w: w - 2.2,
+          d: 15.2,
+          isAccent: (ri === 0 && ci === 0) || (ri === 1 && ci === r.widths.length - 1) || (ri === 2 && ci === 3)
+        });
+        cursor += w;
+      });
+    });
+
+    // Shared 4 corner mounting bosses (for coaxial assembly trail chain-lines!)
+    const CORNERS = [
+      [-79, -37],
+      [79, -37],
+      [79, 37],
+      [-79, 37]
+    ];
+
+    // =========================================================================
+    // 3. STATE & LAYER RENDERERS
+    // =========================================================================
+    const state = {
+      spacing: 100, // 0..150
+      tintOn: true,
+      calloutsOn: true,
+      hoverId: null,
+      isolatedId: null
+    };
+
+    function getLayerZ(layer) {
+      const t = state.spacing / 100;
+      return layer.zAssembled + (layer.zExplode - layer.zAssembled) * t;
+    }
+
+    function renderLayerGeometry(layer, zBase, zCenter) {
+      const pal = state.tintOn ? layer.tint : layer.mono;
+      let svg = "";
+
+      if (layer.id === "case") {
+        // Outer CNC milled shell with real wall thickness + recessed inner cavity
+        svg += isoBox(-92, -48, zBase, 92, 48, zBase + 13, zCenter, {
+          top: pal.top, left: pal.left, right: pal.right, sw: 1.55, innerSw: 0.85
+        });
+        // Inner milled cavity recess (wall thickness = 6.5 units)
+        svg += isoQuadZ(-85.5, -41.5, 85.5, 41.5, zBase + 13, zCenter, pal.cavity, "#2b2e33", 0.9);
+        // Inner visible back-wall step lines for real depth
+        const cBL = project(-85.5, 41.5, zBase + 13, zCenter);
+        const cBR = project(85.5, 41.5, zBase + 13, zCenter);
+        const cFR = project(85.5, -41.5, zBase + 13, zCenter);
+        const cBLd = project(-85.5, 41.5, zBase + 5, zCenter);
+        const cBRd = project(85.5, 41.5, zBase + 5, zCenter);
+        const cFRd = project(85.5, -41.5, zBase + 5, zCenter);
+        svg += `<polygon points="${ptsStr([cBL, cBR, cBRd, cBLd])}" fill="${pal.left}" stroke="#4b4f57" stroke-width="0.65"/>`;
+        svg += `<polygon points="${ptsStr([cBR, cFR, cFRd, cBRd])}" fill="${pal.right}" stroke="#4b4f57" stroke-width="0.65"/>`;
+
+        // Recessed brass weight plate emblem inside floor
+        svg += isoQuadZ(-40, -18, 40, 18, zBase + 5.2, zCenter, state.tintOn ? "#e6d8b8" : "#eae7de", "#6b685f", 0.65, "3 2");
+
+        // 4 Corner brass standoffs
+        CORNERS.forEach(([cx, cy]) => {
+          svg += isoCircleZ(cx, cy, 4.0, zBase + 12.6, zCenter, state.tintOn ? "#e0c589" : "#e3e0d6", "#2b2e33", 0.75);
+          svg += isoCircleZ(cx, cy, 1.7, zBase + 12.8, zCenter, "#faf9f5", "#2b2e33", 0.65);
+        });
+
+        // Subtle USB-C front-back cutout hint on +y edge
+        svg += isoQuadZ(-14, 41.5, 14, 48, zBase + 13, zCenter, "#4b4f57", "#15171a", 0.75);
+      }
+
+      if (layer.id === "gasket") {
+        // Bottom acoustic Poron mat
+        svg += isoBox(-82, -38, zBase, 82, 38, zBase + 2.4, zCenter, {
+          top: pal.top, left: pal.left, right: pal.right, sw: 1.25, innerSw: 0.75
+        });
+        // Subtle acoustic foam perforation grid hint
+        for (let gx = -64; gx <= 64; gx += 16) {
+          for (let gy = -24; gy <= 24; gy += 16) {
+            svg += isoCircleZ(gx, gy, 1.1, zBase + 2.5, zCenter, "#8e8c84", "none", 0);
+          }
+        }
+        // 6 Perimeter silicone gasket isolation strips (3 front, 3 back)
+        const strips = [[-58, -42], [0, -42], [58, -42], [-58, 42], [0, 42], [58, 42]];
+        strips.forEach(([sx, sy]) => {
+          svg += isoBox(sx - 12, sy - 2.6, zBase + 0.6, sx + 12, sy + 2.6, zBase + 4.4, zCenter, {
+            top: state.tintOn ? "#c8b2e0" : "#e1ded5",
+            left: state.tintOn ? "#9f84bd" : "#c7c4bb",
+            right: state.tintOn ? "#b299cf" : "#d4d1c8",
+            sw: 0.95, innerSw: 0.65
+          });
+        });
+      }
+
+      if (layer.id === "pcb") {
+        // Main hot-swap PCB plate
+        svg += isoBox(-84, -40, zBase, 84, 40, zBase + 2.8, zCenter, {
+          top: pal.top, left: pal.left, right: pal.right, sw: 1.4, innerSw: 0.8
+        });
+        // Center MCU square & fine routing traces
+        svg += isoQuadZ(-11, -10, 11, 10, zBase + 2.9, zCenter, state.tintOn ? "#2c473e" : "#40434a", "#15171a", 0.85);
+        // Copper trace lines
+        const traces = [
+          [[-68, 21], [-12, 21], [-12, 10]],
+          [[68, 21], [12, 21], [12, 10]],
+          [[-68, -21], [-12, -21], [-12, -10]],
+          [[68, -21], [12, -21], [12, -10]],
+          [[0, 10], [0, 39]]
+        ];
+        traces.forEach((tr) => {
+          const pp = tr.map(([tx, ty]) => project(tx, ty, zBase + 2.9, zCenter));
+          svg += `<polyline points="${ptsStr(pp)}" fill="none" stroke="${state.tintOn ? "#3a735d" : "#7c8088"}" stroke-width="0.7" stroke-linejoin="round"/>`;
+        });
+        // Hot-swap switch socket pads aligned to KEY_GRID
+        KEY_GRID.forEach((k) => {
+          svg += isoCircleZ(k.cx - 2.5, k.cy, 1.5, zBase + 2.9, zCenter, "#faf9f5", "#4f555c", 0.55);
+          svg += isoCircleZ(k.cx + 2.5, k.cy, 1.5, zBase + 2.9, zCenter, "#faf9f5", "#4f555c", 0.55);
+        });
+        // Corner alignment holes
+        CORNERS.forEach(([cx, cy]) => {
+          svg += isoCircleZ(cx, cy, 2.3, zBase + 2.9, zCenter, "#faf9f5", "#15171a", 0.75);
+        });
+      }
+
+      if (layer.id === "plate") {
+        // FR4 switch mounting plate + gasket tabs
+        svg += isoBox(-85, -40, zBase, 85, 40, zBase + 2.2, zCenter, {
+          top: pal.top, left: pal.left, right: pal.right, sw: 1.4, innerSw: 0.8
+        });
+        // 6 protruding gasket mounting tabs matching gasket strips below
+        const tabs = [[-58, -43.2], [0, -43.2], [58, -43.2], [-58, 40], [0, 40], [58, 40]];
+        tabs.forEach(([tx, ty]) => {
+          svg += isoBox(tx - 10, ty, zBase, tx + 10, ty + 3.2, zBase + 2.2, zCenter, {
+            top: pal.top, left: pal.left, right: pal.right, sw: 0.9, innerSw: 0.6
+          });
+        });
+        // Coaxial square switch cutouts aligned with KEY_GRID
+        KEY_GRID.forEach((k) => {
+          svg += isoQuadZ(k.cx - 5.2, k.cy - 5.2, k.cx + 5.2, k.cy + 5.2, zBase + 2.3, zCenter, "#faf9f5", "#2b2e33", 0.65);
+        });
+        CORNERS.forEach(([cx, cy]) => {
+          svg += isoCircleZ(cx, cy, 2.1, zBase + 2.3, zCenter, "#faf9f5", "#15171a", 0.7);
+        });
+      }
+
+      if (layer.id === "switches") {
+        // Exact camera-direction depth sort (farthest first -> closest last)
+        const sorted = [...KEY_GRID].sort((a, b) => (a.cx * cosA + a.cy * sinA) - (b.cx * cosA + b.cy * sinA));
+        sorted.forEach((k) => {
+          // Switch housing
+          svg += isoBox(k.cx - 5.6, k.cy - 5.6, zBase, k.cx + 5.6, k.cy + 5.6, zBase + 5.2, zCenter, {
+            top: pal.top, left: pal.left, right: pal.right, sw: 0.85, innerSw: 0.55
+          });
+          // Cruciform MX stem (+) on top
+          svg += isoBox(k.cx - 2.2, k.cy - 0.8, zBase + 5.2, k.cx + 2.2, k.cy + 0.8, zBase + 7.6, zCenter, {
+            top: pal.stem, left: pal.stem, right: pal.stem, sw: 0.55, innerSw: 0.4
+          });
+          svg += isoBox(k.cx - 0.8, k.cy - 2.2, zBase + 5.2, k.cx + 0.8, k.cy + 2.2, zBase + 7.6, zCenter, {
+            top: pal.stem, left: pal.stem, right: pal.stem, sw: 0.55, innerSw: 0.4
+          });
+        });
+      }
+
+      if (layer.id === "keycaps") {
+        // Exact camera-direction depth sort (farthest first -> closest last)
+        const sorted = [...KEY_GRID].sort((a, b) => (a.cx * cosA + a.cy * sinA) - (b.cx * cosA + b.cy * sinA));
+        sorted.forEach((k) => {
+          const isAcc = k.isAccent;
+          svg += isoKeycap(
+            k.cx - k.w / 2, k.cy - k.d / 2, zBase,
+            k.cx + k.w / 2, k.cy + k.d / 2, zBase + 7.2,
+            2.1, zCenter,
+            {
+              top: isAcc ? pal.accentTop : pal.top,
+              left: pal.left,
+              right: pal.right,
+              sw: 0.9
+            }
+          );
+        });
+      }
+
+      return svg;
+    }
+
+    function renderDiagram() {
+      const svg = document.getElementById("teardown-svg");
+
+      // Compute dynamic Z-center so the whole assembly stays vertically balanced at ANY spacing (0%..150%)
+      const zValues = LAYERS.map((l) => getLayerZ(l));
+      const zCenter = (Math.min(...zValues) + Math.max(...zValues) + 28) / 2;
+
+      const activeFocus = state.isolatedId || state.hoverId;
+      let html = "";
+
+      // Subtle architectural drafting border + corner crop registration ticks
+      html += `
+        <defs>
+          <pattern id="draft-dots" width="20" height="20" patternUnits="userSpaceOnUse">
+            <circle cx="1.2" cy="1.2" r="0.65" fill="#15171a" opacity="0.06"/>
+          </pattern>
+        </defs>
+        <rect x="0" y="0" width="740" height="540" fill="#faf9f5"/>
+        <rect x="14" y="14" width="712" height="512" fill="url(#draft-dots)" opacity="0.55"/>
+        <rect x="14" y="14" width="712" height="512" fill="none" stroke="#c8c2b4" stroke-width="0.9"/>
+      `;
+
+      // Top-left drafting projection stamp
+      html += `
+        <g font-family='ui-monospace, "Cascadia Mono", Consolas, monospace' font-size="9" fill="#6c7078" letter-spacing="0.8">
+          <text x="26" y="31">PROJECTION · AXONOMETRIC AZ -128° / EL 25°</text>
+          <text x="714" y="31" text-anchor="end">SPACING ${state.spacing}% · ${state.spacing === 0 ? "ASSEMBLED" : "EXPLODED"}</text>
+        </g>
+      `;
+
+      // Coaxial assembly chain-lines along 4 corners (only when exploded > 4% and not isolated)
+      if (state.spacing > 4 && !state.isolatedId) {
+        const zBottom = getLayerZ(LAYERS[5]) + 13;
+        const zTop = getLayerZ(LAYERS[2]) + 2.2;
+        html += `<g stroke="#7c8088" stroke-width="0.78" stroke-dasharray="7 3 1.5 3" opacity="${activeFocus ? 0.25 : 0.72}">`;
+        CORNERS.forEach(([cx, cy]) => {
+          const pBot = project(cx, cy, zBottom, zCenter);
+          const pTop = project(cx, cy, zTop, zCenter);
+          html += `<line x1="${pBot[0].toFixed(1)}" y1="${pBot[1].toFixed(1)}" x2="${pTop[0].toFixed(1)}" y2="${pTop[1].toFixed(1)}"/>`;
+        });
+        html += `</g>`;
+      }
+
+      // Render layers strictly bottom-to-top (Case -> Gasket -> PCB -> Plate -> Switches -> Keycaps)
+      const bottomToTop = [...LAYERS].reverse();
+      bottomToTop.forEach((layer) => {
+        if (state.isolatedId && state.isolatedId !== layer.id) return;
+        const zBase = getLayerZ(layer);
+        const dimmed = activeFocus && activeFocus !== layer.id;
+        html += `<g class="layer-group ${dimmed ? "dimmed" : ""}" data-layer="${layer.id}">`;
+        html += renderLayerGeometry(layer, zBase, zCenter);
+        html += `</g>`;
+      });
+
+      // Peripheral Callout Balloons with Single-Elbow Leaders anchored to live 3D coordinates!
+      if (state.calloutsOn) {
+        LAYERS.forEach((layer) => {
+          if (state.isolatedId && state.isolatedId !== layer.id) return;
+          const zBase = getLayerZ(layer);
+          const zDelta = zBase - layer.zAssembled;
+          const anchor = project(layer.anchorLocal[0], layer.anchorLocal[1], layer.anchorLocal[2] + zDelta, zCenter);
+
+          const isLeft = layer.side === "left";
+          const bx = isLeft ? 48 : 692;
+          // Gently track layer Y while staying cleanly separated in peripheral lanes
+          const targetY = state.spacing === 0
+            ? layer.calloutY
+            : Math.max(66, Math.min(454, anchor[1] * 0.55 + layer.calloutY * 0.45));
+          // Wide horizontal shelf so label sits strictly over the flat shelf, never touching the angled leg
+          const elbowX = isLeft ? bx + 112 : bx - 112;
+          const dimmed = activeFocus && activeFocus !== layer.id;
+          const isHot = activeFocus === layer.id;
+
+          html += `
+            <g class="callout-group ${dimmed ? "dimmed" : ""}" data-layer="${layer.id}">
+              <polyline points="${anchor[0].toFixed(1)},${anchor[1].toFixed(1)} ${elbowX.toFixed(1)},${targetY.toFixed(1)} ${(isLeft ? bx + 13 : bx - 13).toFixed(1)},${targetY.toFixed(1)}"
+                fill="none" stroke="${isHot ? "#b94a2c" : "#2b2e33"}" stroke-width="${isHot ? 1.45 : 0.9}" stroke-linejoin="round"/>
+              <circle cx="${anchor[0].toFixed(1)}" cy="${anchor[1].toFixed(1)}" r="2.7" fill="${isHot ? "#b94a2c" : "#15171a"}"/>
+              <circle cx="${bx}" cy="${targetY.toFixed(1)}" r="12.5" fill="${isHot ? "#15171a" : "#faf9f5"}" stroke="#15171a" stroke-width="1.35"/>
+              <text x="${bx}" y="${(targetY + 3.8).toFixed(1)}" text-anchor="middle" font-family='ui-monospace, "Cascadia Mono", Consolas, monospace' font-size="10.2" font-weight="700" fill="${isHot ? "#faf9f5" : "#15171a"}">${layer.num}</text>
+              <text x="${isLeft ? bx + 18 : bx - 18}" y="${(targetY - 6).toFixed(1)}" text-anchor="${isLeft ? "start" : "end"}" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif' font-size="10.2" font-weight="600" fill="${isHot ? "#b94a2c" : "#2b2e33"}">${layer.name}</text>
+            </g>
+          `;
+        });
+      }
+
+      // Bottom-Right Technical Title Block (Explicit NTS & Non-Manufacturing Disclosure)
+      html += `
+        <g font-family='ui-monospace, "Cascadia Mono", Consolas, monospace'>
+          <rect x="506" y="486" width="220" height="40" fill="#faf9f5" stroke="#15171a" stroke-width="1"/>
+          <line x1="506" y1="504" x2="726" y2="504" stroke="#c8c2b4" stroke-width="0.8"/>
+          <line x1="652" y1="504" x2="652" y2="526" stroke="#c8c2b4" stroke-width="0.8"/>
+          <text x="514" y="498.5" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif' font-size="9.5" font-weight="700" fill="#15171a">65% 机械键盘六层结构拆解（概念示意）</text>
+          <text x="514" y="518.5" font-size="8.5" fill="#5e626a">非制造公差图 · SINGLE MODEL</text>
+          <text x="689" y="518.5" text-anchor="middle" font-size="9.5" font-weight="700" fill="#b94a2c">NTS</text>
+        </g>
+        <text x="26" y="516" font-family='ui-monospace, "Cascadia Mono", Consolas, monospace' font-size="8.8" fill="#7c8088">CONCEPT TEARDOWN · 6 LAYERS · COAXIAL Z-AXIS</text>
+      `;
+
+      svg.innerHTML = html;
+
+      // Bind interactive SVG hover & click isolation
+      svg.querySelectorAll("[data-layer]").forEach((el) => {
+        const id = el.dataset.layer;
+        el.addEventListener("mouseenter", () => {
+          if (state.hoverId !== id) {
+            state.hoverId = id;
+            syncHoverHighlight();
+          }
+        });
+        el.addEventListener("mouseleave", () => {
+          if (state.hoverId === id) {
+            state.hoverId = null;
+            syncHoverHighlight();
+          }
+        });
+        el.addEventListener("click", () => {
+          state.isolatedId = state.isolatedId === id ? null : id;
+          state.hoverId = null;
+          updateIsolateBanner();
+          renderDiagram();
+          syncBomList();
+        });
+      });
+    }
+
+    // Fast DOM highlight without full SVG rebuild on mouseover
+    function syncHoverHighlight() {
+      const focus = state.isolatedId || state.hoverId;
+      document.querySelectorAll("#teardown-svg .layer-group, #teardown-svg .callout-group").forEach((g) => {
+        g.classList.toggle("dimmed", Boolean(focus && g.dataset.layer !== focus));
+      });
+      document.querySelectorAll(".bom-item").forEach((row) => {
+        row.classList.toggle("active", row.dataset.layer === focus);
+      });
+    }
+
+    function updateIsolateBanner() {
+      const pill = document.getElementById("isolate-pill");
+      if (state.isolatedId) {
+        const l = LAYERS.find((x) => x.id === state.isolatedId);
+        document.getElementById("isolate-label").textContent = `单件隔离 · ${l.num} ${l.name}`;
+        pill.classList.add("visible");
+      } else {
+        pill.classList.remove("visible");
+      }
+    }
+
+    function syncBomList() {
+      const wrap = document.getElementById("bom-list");
+      wrap.innerHTML = LAYERS.map((l) => `
+        <div class="bom-item ${state.isolatedId === l.id ? "isolated" : ""}" data-layer="${l.id}">
+          <span class="bom-num">${l.num}</span>
+          <div class="bom-info">
+            <strong><i class="bom-swatch" style="background:${l.swatch}"></i>${l.name}</strong>
+            <p>${l.desc}</p>
+          </div>
+          <div class="bom-right">
+            <span class="bom-qty">×${l.qty}</span>
+            <span class="bom-ev">${l.evidence}</span>
+          </div>
+        </div>
+      `).join("");
+
+      wrap.querySelectorAll(".bom-item").forEach((row) => {
+        const id = row.dataset.layer;
+        row.addEventListener("mouseenter", () => {
+          state.hoverId = id;
+          syncHoverHighlight();
+        });
+        row.addEventListener("mouseleave", () => {
+          state.hoverId = null;
+          syncHoverHighlight();
+        });
+        row.addEventListener("click", () => {
+          state.isolatedId = state.isolatedId === id ? null : id;
+          state.hoverId = null;
+          updateIsolateBanner();
+          renderDiagram();
+          syncBomList();
+        });
+      });
+    }
+
+    // =========================================================================
+    // 4. VIEWER CONTROLS
+    // =========================================================================
+    function setSpacing(val) {
+      state.spacing = Math.max(0, Math.min(150, Number(val)));
+      document.getElementById("spacing-slider").value = state.spacing;
+      document.getElementById("spacing-val").textContent = `${state.spacing}%`;
+      document.querySelectorAll(".seg-btn").forEach((b) => {
+        b.classList.toggle("active", Number(b.dataset.spacing) === state.spacing);
+      });
+      renderDiagram();
+    }
+
+    document.querySelectorAll(".seg-btn").forEach((b) => {
+      b.addEventListener("click", () => setSpacing(b.dataset.spacing));
+    });
+    document.getElementById("spacing-slider").addEventListener("input", (e) => setSpacing(e.target.value));
+
+    document.getElementById("btn-tint").addEventListener("click", (e) => {
+      state.tintOn = !state.tintOn;
+      e.target.classList.toggle("active", state.tintOn);
+      renderDiagram();
+    });
+
+    document.getElementById("btn-callouts").addEventListener("click", (e) => {
+      state.calloutsOn = !state.calloutsOn;
+      e.target.classList.toggle("active", state.calloutsOn);
+      renderDiagram();
+    });
+
+    document.getElementById("btn-clear-isolate").addEventListener("click", () => {
+      state.isolatedId = null;
+      updateIsolateBanner();
+      renderDiagram();
+      syncBomList();
+    });
+
+    document.getElementById("btn-export").addEventListener("click", () => {
+      const svg = document.getElementById("teardown-svg");
+      const clone = svg.cloneNode(true);
+      clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+      const xml = '<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(clone);
+      const blob = new Blob([xml], { type: "image/svg+xml;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `65机械键盘拆解-spacing-${state.spacing}.svg`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+
+    syncBomList();
+    renderDiagram();
+  </script>
+</body>
+</html>

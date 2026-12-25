@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>云桥发布台 · 部署监控面板（未校准 HSL 基线）</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 20px;
+      /* 缺陷：发灰发浑的 HSL 背景，缺少清晰表面层级 */
+      background: hsl(225, 22%, 93%);
+      color: hsl(225, 16%, 28%);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    .app {
+      max-width: 920px;
+      margin: 0 auto;
+      background: hsl(225, 20%, 96%);
+      border: 1px solid hsl(225, 18%, 85%);
+      border-radius: 10px;
+      padding: 20px 24px;
+    }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid hsl(225, 18%, 85%);
+      margin-bottom: 16px;
+    }
+    /* 缺陷：把强调蓝滥用到非交互标题，混淆可点击语义 */
+    .title {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+      color: hsl(220, 88%, 54%);
+    }
+    /* 缺陷：次要文字借用边框浅灰，对比度仅 2.52:1（未达 WCAG AA 4.5:1） */
+    .subtitle {
+      margin: 2px 0 0;
+      font-size: 13px;
+      color: #9aa4b2;
+    }
+    /* 缺陷：同屏三个按钮全实心彩色填满，互相抢焦点 */
+    .actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      border: none;
+      border-radius: 6px;
+      padding: 7px 13px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      color: #ffffff;
+    }
+    .btn-a { background: hsl(218, 92%, 56%); }
+    .btn-b { background: hsl(234, 82%, 58%); }
+    .btn-c { background: hsl(182, 68%, 45%); }
+
+    /* 缺陷：HSL 纯改亮度产生的发浑灰阶 + 高饱和蓝紫漂移 */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .kpi {
+      background: hsl(225, 18%, 92%);
+      border: 1px solid hsl(225, 18%, 84%);
+      border-radius: 8px;
+      padding: 12px 14px;
+    }
+    .kpi-label {
+      font-size: 12px;
+      color: #9aa4b2;
+    }
+    .kpi-val {
+      font-size: 22px;
+      font-weight: 700;
+      color: hsl(220, 84%, 52%);
+      margin-top: 2px;
+    }
+    .kpi-sub {
+      font-size: 12px;
+      color: #9aa4b2;
+      margin-top: 2px;
+    }
+
+    .panel {
+      background: #ffffff;
+      border: 1px solid hsl(225, 18%, 85%);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 14px;
+      background: hsl(225, 20%, 95%);
+      border-bottom: 1px solid hsl(225, 18%, 85%);
+    }
+    .panel-head h2 {
+      margin: 0;
+      font-size: 15px;
+      color: hsl(220, 82%, 52%);
+    }
+    .panel-head span {
+      font-size: 12px;
+      color: #9aa4b2;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th, td {
+      padding: 10px 14px;
+      border-bottom: 1px solid hsl(225, 18%, 89%);
+      text-align: left;
+    }
+    th {
+      color: #9aa4b2;
+      font-weight: 500;
+      font-size: 12px;
+    }
+    .muted {
+      color: #9aa4b2;
+      font-size: 12px;
+    }
+    /* 缺陷：状态胶囊对比度崩坏（白字叠明黄 1.92:1 / 白字叠亮绿 1.74:1），且"运行中"与品牌蓝仅差 6 度撞色，无图标仅靠颜色 */
+    .pill {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .pill-ok {
+      background: #4ade80;
+      color: #ffffff;
+    }
+    .pill-warn {
+      background: #eab308;
+      color: #ffffff;
+    }
+    .pill-info {
+      background: hsl(224, 90%, 58%);
+      color: #ffffff;
+    }
+    .pill-err {
+      background: #f87171;
+      color: #ffffff;
+    }
+    .row-link {
+      color: hsl(220, 88%, 54%);
+      text-decoration: none;
+      font-weight: 500;
+    }
+    .footer-note {
+      margin-top: 12px;
+      font-size: 12px;
+      color: #9aa4b2;
+      display: flex;
+      justify-content: space-between;
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div>
+        <h1 class="title">云桥工单 · 生产发布监控台</h1>
+        <p class="subtitle">华东一区集群 · 最近同步 14:28:09 · 仅凭肉眼配出的 HSL 色板</p>
+      </div>
+      <div class="actions">
+        <button class="btn btn-a" type="button">发布生产版本</button>
+        <button class="btn btn-b" type="button">导出审计日志</button>
+        <button class="btn btn-c" type="button">灰度流量配置</button>
+      </div>
+    </header>
+
+    <section class="kpi-grid">
+      <div class="kpi">
+        <div class="kpi-label">今日发布次数</div>
+        <div class="kpi-val">28</div>
+        <div class="kpi-sub">较昨日 +14%</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">自动化门禁通过率</div>
+        <div class="kpi-val">96.4%</div>
+        <div class="kpi-sub">拦截 2 次高危变更</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">平均回滚耗时</div>
+        <div class="kpi-val">42s</div>
+        <div class="kpi-sub">SLA 目标 &lt; 60s</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">待审批工单</div>
+        <div class="kpi-val">3</div>
+        <div class="kpi-sub">均等待安全复核</div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2>最近发布流水</h2>
+        <span>每 30 秒自动刷新</span>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>服务与版本</th>
+            <th>负责人</th>
+            <th>状态</th>
+            <th>耗时</th>
+            <th>操作</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>payment-gateway</strong> <span class="muted">v4.18.2</span></td>
+            <td class="muted">陈砚秋 · 支付核心</td>
+            <td><span class="pill pill-ok">发布成功</span></td>
+            <td class="muted">01m 18s</td>
+            <td><a class="row-link" href="#log">查看日志</a></td>
+          </tr>
+          <tr>
+            <td><strong>order-ledger</strong> <span class="muted">v2.9.0-rc3</span></td>
+            <td class="muted">林景川 · 账务清结算</td>
+            <td><span class="pill pill-warn">等待审批</span></td>
+            <td class="muted">00m 42s</td>
+            <td><a class="row-link" href="#log">查看日志</a></td>
+          </tr>
+          <tr>
+            <td><strong>edge-router</strong> <span class="muted">v6.2.1</span></td>
+            <td class="muted">苏明哲 · 网关组</td>
+            <td><span class="pill pill-info">灰度发布中</span></td>
+            <td class="muted">02m 05s</td>
+            <td><a class="row-link" href="#log">查看日志</a></td>
+          </tr>
+          <tr>
+            <td><strong>invoice-worker</strong> <span class="muted">v1.14.7</span></td>
+            <td class="muted">周清禾 · 税务开票</td>
+            <td><span class="pill pill-err">校验失败</span></td>
+            <td class="muted">00m 29s</td>
+            <td><a class="row-link" href="#log">查看日志</a></td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <div class="footer-note">
+      <span>集群状态：主备同步正常 · 节点 12/12 在线</span>
+      <span>未校验对比度 · 颜色混用硬编码 Hex 与 HSL</span>
+    </div>
+  </main>
+</body>
+</html>

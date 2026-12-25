@@ -1,0 +1,140 @@
+{
+  "schema_version": "1.1",
+  "assets_mode": "external",
+  "direction_choice": "default",
+  "title": "WCAG 2.2 AA 工程审计实战：禾木智选订单结算与优惠券弹窗",
+  "lead": "对照 accessibility-engineering 四阶段闭环与双引擎核查基线，对「禾木智选」订单结算与优惠券弹窗页开展合规审计：筛出 8 条 P0–P2 实证违规（含点击 div 假按钮、弹窗无焦点陷阱、低对比错误态与 18px 触控热区），按原生语义优先给出根因修法并诚实标注读屏待人工验证状态。",
+  "hero_preview": {
+    "case_id": "hemu-checkout-a11y-audit",
+    "summary": "订单结算与优惠券弹窗 WCAG 2.2 AA 深度审计：定位 3 项阻断级键盘/表单/弹窗违规与 5 项严重/中度违规，给出原生语义根因修法并严守诚实验签红线。",
+    "metric_highlight": "8 项 WCAG 2.2 AA 违规 · P0×3 / P1×3 / P2×2",
+    "thumb": "assets/hero-thumb.png"
+  },
+  "cases": [
+    {
+      "id": "hemu-checkout-a11y-audit",
+      "kind": "critique_report",
+      "title": "「禾木智选」订单结算与优惠券弹窗 · WCAG 2.2 AA 合规审计清单",
+      "tags": [
+        "WCAG 2.2 AA",
+        "键盘与焦点陷阱",
+        "双引擎基线",
+        "诚实验签"
+      ],
+      "brief": "在上线前对既有订单结算与优惠券弹窗页做完整无障碍工程审计：覆盖自动化静态规则（对照 axe-core 4.13.0 与 pa11y 9.1.1 规则集）与人工键盘、视觉对比度、触控目标及动态播报核验，按四档严重度输出根因优先修复方案。",
+      "preset_used": null,
+      "baseline": {
+        "label": "待审目标页面 · 禾木智选订单结算与优惠券弹窗",
+        "html_src": "assets/baseline.html",
+        "caption": "可交互待审结算页：可尝试按 Tab 键与 Esc 键实测伪按钮无法聚焦、弹窗焦点逃逸且无法按 Esc 关闭，并可直观查看浅粉红低对比错误文案与 18×18px 数量按钮。"
+      },
+      "findings": [
+        {
+          "id": "f1",
+          "severity": "P0",
+          "title": "支付提交、更换优惠券与券项选择均用普通 div 实现，键盘完全不可操作",
+          "note": "位置：baseline.html 第 231、240、249、256 行；违反标准：WCAG 2.1.1（键盘）与 4.1.2（名称、角色、值）。核心结账按钮「确认支付」与「更换优惠券」均无原生 button 语义、无 tabindex、无回车/空格触发逻辑，纯键盘与读屏用户无法完成下单。",
+          "fix": "第一顺位根因修复：全部改用原生 button（提交用 type=\"submit\"，券选择用单选组 radio），切忌仅往 div 堆砌 ARIA 补丁。"
+        },
+        {
+          "id": "f2",
+          "severity": "P0",
+          "title": "优惠券弹窗缺失对话框语义、焦点陷阱、Esc 关闭与焦点归位",
+          "note": "位置：baseline.html 第 244–264 行；违反标准：WCAG 2.1.2 / 2.4.3 / 4.1.2。弹窗以普通 div 渲染，缺 role=\"dialog\" 与 aria-modal=\"true\"；打开时焦点不移入，按 Tab 直接穿透到底层输入框，按 Escape 无法关闭，关闭后焦点也未回到触发按钮。",
+          "fix": "优先改用原生 dialog 元素配 showModal()（或规范焦点陷阱封装），绑定 aria-labelledby，支持 Escape 关闭并在关闭时把焦点归还至触发按钮。"
+        },
+        {
+          "id": "f3",
+          "severity": "P0",
+          "title": "收件人、手机号、税号与安全码四个输入框全无关联 label 与自动填充属性",
+          "note": "位置：baseline.html 第 201–211 行；违反标准：WCAG 1.3.1 / 1.3.5 / 3.3.2。所有字段仅靠 placeholder 示意，用户输入后标签消失，读屏器无法识别字段名，也缺少 autocomplete 语义属性。",
+          "fix": "为四个输入框补充可见 label 并通过 for/id 精确关联，补齐 autocomplete（name、tel、cc-csc）与显式必填标记。"
+        },
+        {
+          "id": "f4",
+          "severity": "P1",
+          "title": "表单报错文字对比度仅 2.38:1 且仅靠红色边框标错，未绑定字段错误语义",
+          "note": "位置：baseline.html 第 66–77、203–211 行；违反标准：WCAG 1.4.3（≥4.5:1，严禁向上凑数）、1.4.1（不只靠颜色）与 3.3.1。报错提示 #eb8686 置于 #fff5f5 底对比度仅 2.38:1，输入框只变淡红边框，缺错误图标、aria-invalid=\"true\" 与 aria-describedby 关联。",
+          "fix": "将报错文字加深至 #b91c1c（与 #fff5f5 对比度 6.1:1），增加警告图标与 aria-invalid/aria-describedby 关联，提交汇总区加 role=\"alert\" 并将焦点移至首个错误项。"
+        },
+        {
+          "id": "f5",
+          "severity": "P1",
+          "title": "全局移除焦点外框（outline: none），且页面缺失跳至主内容链接与 main 地标",
+          "note": "位置：baseline.html 第 8、188–196 行；违反标准：WCAG 2.4.1 / 2.4.7。*:focus { outline: none } 使键盘用户失去视觉焦点定位；页面全部使用 div 嵌套，缺少 header/main 地标与首行跳至正文快捷链接。",
+          "fix": "删除全局 outline: none，统一定义高对比 :focus-visible 2px 实线外框；引入 header 与 main 语义地标并在页首加入键盘聚焦可见的「跳至主要内容」链接。"
+        },
+        {
+          "id": "f6",
+          "severity": "P1",
+          "title": "商品主图缺失 alt 描述，弹窗关闭 × 与数量增减按钮缺少可访问名称",
+          "note": "位置：baseline.html 第 217、222–224、247 行；违反标准：WCAG 1.1.1 与 4.1.2。商品缩略图 img 未写 alt，读屏器会朗读冗长数据 URI；弹窗右上角「×」与「-」「+」按钮无 aria-label，用户听不出按钮作用于哪件商品。",
+          "fix": "商品图补写 alt=\"禾木静音人体工学机械键盘 Pro 松石灰\"；按钮分别补充 aria-label=\"关闭优惠券弹窗\"、\"减少商品数量\"与\"增加商品数量\"。"
+        },
+        {
+          "id": "f7",
+          "severity": "P2",
+          "title": "数量增减与弹窗关闭按钮仅 18×18px 且间距 4px，未达 SC 2.5.8 触控目标下限",
+          "note": "位置：baseline.html 第 103–115、164–176 行；违反标准：WCAG 2.2 AA SC 2.5.8（触控目标尺寸至少 24×24 CSS 像素或留足间距；AAA 增强目标为 44×44px）。紧贴排布的 18px 方块在触屏与精细运动障碍场景下极易误触。",
+          "fix": "将步进器与弹窗关闭按钮扩大至至少 28×28px（推荐移动端 44×44px）并保持 ≥ 8px 间距。"
+        },
+        {
+          "id": "f8",
+          "severity": "P2",
+          "title": "标题层级从 h1 直接跳至 h4，且金额实时更新缺少 aria-live 状态播报",
+          "note": "位置：baseline.html 第 198–236 行；违反标准：WCAG 1.3.1 / 4.1.3。跳过 h2/h3 破坏读屏标题大纲导航；增减数量或切换优惠券导致应付总额变化时，视觉数字刷新但未设 aria-live=\"polite\"，辅助技术用户无从得知金额变更。",
+          "fix": "将各区块小标题改为 h2 保持连续大纲；为费用汇总应付总额容器增加 aria-live=\"polite\" 与 aria-atomic=\"true\"。"
+        }
+      ],
+      "metrics_table": [
+        {
+          "metric": "WCAG 2.2 AA 阻断与严重违规项",
+          "before": "6",
+          "after": "0",
+          "better": "lower",
+          "target": "上线前 Critical/Serious 归零",
+          "how": "优先替换原生 button/dialog/label 语义根因，再补 ARIA 桥接并重跑双引擎复测"
+        },
+        {
+          "metric": "报错提示文字对比度（SC 1.4.3）",
+          "before": "2.38",
+          "after": "6.1",
+          "better": "higher",
+          "target": "≥ 4.5:1（严禁四舍五入凑数）",
+          "how": "由 #eb8686/#fff5f5 加深至 #b91c1c/#fff5f5 并辅以错误图标与文字说明"
+        },
+        {
+          "metric": "最小交互触控目标尺寸（px）",
+          "before": "18",
+          "after": "28",
+          "better": "higher",
+          "target": "AA ≥ 24×24px（AAA 44×44px）",
+          "how": "扩大数量步进器与弹窗关闭热区，消除 4px 紧贴误触风险"
+        },
+        {
+          "metric": "键盘闭环与 Escape 关闭覆盖项",
+          "before": "0%",
+          "after": "100%",
+          "better": "higher",
+          "target": "全控件 Tab/Enter/Esc 可达无陷阱",
+          "how": "清除 div 伪按钮与全局去焦点轮廓，使用原生 dialog 焦点闭环并归位焦点"
+        }
+      ],
+      "basis": [
+        "严守第一阶段范围分流（A11Y-05）：本案例针对既有待上线结账页开展合规审计与根因方案制定，不重复搭建新组件库。",
+        "遵循双引擎扫描与 fail-closed 守卫规范（A11Y-01 / A11Y-06）：依据锁定版 axe-core 4.13.0 与 pa11y 9.1.1 规则集对源码逐项核查，并按阻断、严重、中等三档分诊排重。",
+        "落实第三阶段人工复核红线（A11Y-02 / A11Y-07）：除静态标签与对比度外，逐项核查键盘顺序、弹窗焦点陷阱、Escape 关闭、SC 2.5.8 的 24px 触控下限及严禁向上取整凑对比度。",
+        "遵循根因优先修复顺序（A11Y-08）：全部 8 条修复建议均坚持「先换原生 button/label/dialog/h2 语义，原生不足再补 aria-live 与 aria-describedby」。",
+        "严守诚实验签红线（A11Y-04）：明确区分已完成的静态/键盘审计项与未在实机运行的 VoiceOver / NVDA 读屏项，绝不将未实测读屏标为已通过。"
+      ],
+      "notes": "本案例重点呈现无障碍工程中「自动化只能做冒烟，人工复核抓出核心阻断」的真实差异：像商品图缺 alt、输入框缺 label、2.38:1 低对比属于双引擎静态必抓项，而弹窗焦点逃逸、关闭后未归位焦点、金额变更无播报与 18px 误触则必须依赖 Phase 3 键盘与视觉核查才能完整兜住。十项上线验签单中，VoiceOver（macOS）与 NVDA（Windows）读屏路径导航严格标注为「待人工实测」。",
+      "limits": "本离线环境未联网拉取并运行 npx 版的 axe-core@4.13.0 与 pa11y@9.1.1 命令行工具，8 条违规均依据两套工具规则口径与 WCAG 2.2 AA 检查表对 baseline.html 逐行核实得出；真实浏览器 200% 缩放、Windows 高对比度模式与 VoiceOver/NVDA 读屏测试均按红线 A11Y-04 如实记为「待人工实测」，未冒充已验证。",
+      "prompts": [
+        "请用 accessibility-engineering 对「禾木智选」订单结算与优惠券弹窗页做上线前 WCAG 2.2 AA 审计，按严重度列出全部违规、给出原生语义优先的根因修法，并如实区分自动化核查与读屏待人工验证项。"
+      ],
+      "source": {
+        "label": "按 addyosmani/agent-skills@accessibility-engineering WCAG 2.2 AA 基线与诚实验签协议实测"
+      }
+    }
+  ]
+}

@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>砚台云 · 2026 计费重构说明与方案表（排版工程精修）</title>
+  <style>
+    /* 1. 遵循 better-typography：不擅自换字族，使用语义化字阶与无单位行高 */
+    :root {
+      --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+
+      /* 语义字阶（字号 / 无单位行高 / 字重三位一体，18px 下字重 >= 400） */
+      --text-display-size: 2rem;      /* 32px */
+      --text-display-lh: 1.15;
+      --text-display-ls: -0.02em;
+
+      --text-title-size: 1.375rem;    /* 22px */
+      --text-title-lh: 1.25;
+      --text-title-ls: -0.015em;
+
+      --text-heading-size: 1rem;      /* 16px */
+      --text-heading-lh: 1.35;
+
+      --text-body-size: 1rem;         /* 16px 起步，rem 声明 */
+      --text-body-lh: 1.6;
+
+      --text-caption-size: 0.8125rem; /* 13px */
+      --text-caption-lh: 1.45;
+
+      --ink-1: #0f172a;
+      --ink-2: #334155;
+      --ink-3: #64748b;
+      --surface: #ffffff;
+      --canvas: #f4f6f9;
+      --subtle: #f8fafc;
+      --border: #e2e8f0;
+      --accent: #1d4ed8;
+      --accent-soft: #eff6ff;
+
+      /* 根级平滑渲染，避免在子组件重复声明 */
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 18px 20px 36px;
+      background: var(--canvas);
+      color: var(--ink-1);
+      font-family: var(--font-sans);
+      font-size: var(--text-body-size);
+      line-height: var(--text-body-lh);
+      font-weight: 400;
+      /* 保留正文可选中 */
+      user-select: text;
+    }
+
+    ::selection {
+      background: #dbeafe;
+      color: #1e3a8a;
+    }
+
+    .shell {
+      max-width: 920px;
+      margin: 0 auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: 0 8px 28px rgba(15, 23, 42, 0.05);
+      overflow: hidden;
+    }
+
+    .doc-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      padding: 22px 28px 24px;
+      gap: 18px;
+    }
+
+    /* 顶部双栏：左列严格控宽 62ch 阅读区，右列为实时等宽数字测算卡 */
+    .hero-split {
+      display: grid;
+      grid-template-columns: minmax(0, 62ch) minmax(240px, 1fr);
+      gap: 24px;
+      align-items: start;
+    }
+
+    /* 页眉与正文区：严格控宽至 62ch（落入 60–75 字符阅读舒适区） */
+    .editorial {
+      max-width: 62ch;
+    }
+
+    .summary-rail {
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .rail-kicker {
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--ink-3);
+      line-height: 1.3;
+    }
+
+    .rail-price {
+      font-size: 1.75rem;
+      font-weight: 700;
+      line-height: 1.1;
+      letter-spacing: -0.02em;
+      color: var(--ink-1);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .rail-price small {
+      font-size: 0.8125rem;
+      font-weight: 500;
+      color: var(--ink-3);
+      margin-left: 4px;
+    }
+
+    .rail-facts {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 6px 10px;
+      margin: 0;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+      font-size: 0.8125rem;
+      line-height: 1.4;
+    }
+
+    .rail-facts dt {
+      color: var(--ink-3);
+      font-weight: 400;
+    }
+
+    .rail-facts dd {
+      margin: 0;
+      color: var(--ink-1);
+      font-weight: 600;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .eyebrow {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 600;
+      line-height: 1.3;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+      white-space: nowrap;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: 1.75rem;
+      line-height: var(--text-display-lh);
+      letter-spacing: var(--text-display-ls);
+      font-weight: 700;
+      color: var(--ink-1);
+      text-wrap: balance;
+    }
+
+    .meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 14px;
+      font-size: var(--text-caption-size);
+      line-height: var(--text-caption-lh);
+      font-weight: 400;
+      color: var(--ink-3);
+      margin-bottom: 12px;
+    }
+
+    .meta span {
+      white-space: nowrap;
+    }
+
+    .meta bdi {
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-2);
+      font-weight: 500;
+    }
+
+    /* 正文：无单位行高 1.6、起始对齐、pretty 断行、比例数字、排印标点 */
+    .editorial p {
+      margin: 0 0 12px;
+      font-size: var(--text-body-size);
+      line-height: var(--text-body-lh);
+      font-weight: 400;
+      letter-spacing: 0;
+      text-align: start;
+      text-wrap: pretty;
+      overflow-wrap: break-word;
+      color: var(--ink-2);
+    }
+
+    .editorial p:last-child {
+      margin-bottom: 0;
+    }
+
+    .editorial a {
+      color: var(--accent);
+      font-weight: 500;
+      text-underline-position: from-font;
+      text-decoration-thickness: from-font;
+      text-underline-offset: 3px;
+      text-decoration-color: rgba(29, 78, 216, 0.45);
+      transition: text-decoration-color 180ms ease-out;
+    }
+
+    .editorial a:hover {
+      text-decoration-color: var(--accent);
+    }
+
+    /* 三栏要点：折行超过 3 行强制 >= 1.45 无单位行高，字重 >= 400 */
+    .notes-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .note-card {
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+
+    .note-card h3 {
+      margin: 0 0 6px;
+      font-size: var(--text-heading-size);
+      line-height: var(--text-heading-lh);
+      font-weight: 600;
+      color: var(--ink-1);
+      text-wrap: balance;
+    }
+
+    .note-card p {
+      margin: 0;
+      font-size: 0.875rem;
+      line-height: 1.5;
+      font-weight: 400;
+      color: var(--ink-2);
+      text-align: start;
+      text-wrap: pretty;
+    }
+
+    /* 方案定价表与交互测算栏：高层属性 font-variant-numeric: tabular-nums 锁定等宽数字 */
+    .pricing-section {
+      border-top: 1px solid var(--border);
+      padding-top: 20px;
+    }
+
+    .pricing-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .pricing-head h2 {
+      margin: 0;
+      font-size: var(--text-title-size);
+      line-height: var(--text-title-lh);
+      letter-spacing: var(--text-title-ls);
+      font-weight: 650;
+      color: var(--ink-1);
+      text-wrap: balance;
+    }
+
+    .calc-bar {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px 12px;
+      font-size: 0.875rem;
+      line-height: 1.4;
+      color: var(--ink-2);
+    }
+
+    .calc-step {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .calc-bar button {
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: var(--ink-1);
+      font-family: inherit;
+      font-size: 0.8125rem;
+      font-weight: 600;
+      line-height: 1;
+      padding: 5px 9px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-variant-numeric: tabular-nums;
+      transition: background 150ms ease, border-color 150ms ease;
+    }
+
+    .calc-bar button:hover {
+      background: var(--accent-soft);
+      border-color: #93c5fd;
+    }
+
+    .calc-bar .seat-pill {
+      min-width: 3.2ch;
+      text-align: center;
+      font-weight: 600;
+      color: var(--ink-1);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .cycle-toggle {
+      display: inline-flex;
+      background: #e2e8f0;
+      padding: 2px;
+      border-radius: 7px;
+      gap: 2px;
+    }
+
+    .cycle-toggle button {
+      border: none;
+      background: transparent;
+      padding: 4px 8px;
+      border-radius: 5px;
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: var(--ink-2);
+    }
+
+    .cycle-toggle button.is-on {
+      background: #ffffff;
+      color: var(--accent);
+      font-weight: 600;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+    }
+
+    .live-total {
+      min-width: 11ch;
+      text-align: right;
+      font-size: 1.125rem;
+      font-weight: 700;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9375rem;
+      line-height: 1.45;
+    }
+
+    th, td {
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--border);
+      text-align: start;
+      font-weight: 400;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    th {
+      background: var(--subtle);
+      color: var(--ink-3);
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+    }
+
+    th.num, td.num {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    td.plan-name {
+      font-weight: 600;
+      color: var(--ink-1);
+    }
+
+    .badge-rec {
+      display: inline-block;
+      margin-left: 6px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      line-height: 1.2;
+      background: var(--accent-soft);
+      color: var(--accent);
+      white-space: nowrap;
+    }
+
+    tr.is-highlight {
+      background: #f8fbff;
+    }
+
+    td.strong-num {
+      font-weight: 600;
+      color: var(--ink-1);
+    }
+
+    /* 移动端 16px 输入框防 iOS 聚焦放大（桌面按 0.875rem / 移动端 1rem） */
+    .quote-form {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+
+    .quote-form label {
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: var(--ink-1);
+      white-space: nowrap;
+    }
+
+    .quote-form input {
+      flex: 1 1 240px;
+      font-family: inherit;
+      font-size: 1rem; /* 16px，杜绝 iOS 自动放大页面 */
+      line-height: 1.4;
+      font-weight: 400;
+      padding: 7px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 7px;
+      background: #ffffff;
+      color: var(--ink-1);
+      caret-color: var(--accent);
+    }
+
+    .quote-form input:focus {
+      outline: 2px solid rgba(29, 78, 216, 0.25);
+      border-color: var(--accent);
+    }
+
+    .quote-form button {
+      font-family: inherit;
+      font-size: 0.875rem;
+      font-weight: 600;
+      line-height: 1.2;
+      padding: 9px 16px;
+      background: var(--accent);
+      color: #ffffff;
+      border: none;
+      border-radius: 7px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .quote-status {
+      font-size: var(--text-caption-size);
+      color: #047857;
+      font-weight: 500;
+    }
+
+    @media (max-width: 720px) {
+      .doc-grid { padding: 20px 18px; }
+      .hero-split { grid-template-columns: 1fr; }
+      .notes-row { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <div class="doc-grid">
+      <div class="hero-split">
+        <header class="editorial">
+          <span class="eyebrow">Yantai Cloud · Billing 2025–2026</span>
+          <h1>砚台云 2026 年度席位与算力阶梯计费重构说明</h1>
+          <div class="meta">
+            <span>发布：<bdi>2026-03-18</bdi></span>
+            <span>周期：<bdi>2025–2026</bdi></span>
+            <span>编号：<bdi>YT-2026-Q2-09</bdi></span>
+          </div>
+          <p>自 2026 年 4 月 1 日起，砚台云将把原先分散在「席位包」「对象存储」与「批处理调用」三张账单中的计费项，统一收口为按活跃席位与弹性算力包合并结算的阶梯模型——完整细则见 <a href="#pricing">2025–2026 迁移对照条款</a>。</p>
+          <p>每个账期第 25 天自动出具「旧口径与新口径」并行模拟账单；若新口径高于原合同价格，系统按较低金额结算，过渡期最长覆盖 180&nbsp;天。</p>
+        </header>
+
+        <aside class="summary-rail" aria-label="团队进阶版即时测算">
+          <span class="rail-kicker">团队进阶版 · 当前配置</span>
+          <div class="rail-price"><span id="railTotal">¥1,881.00</span><small id="railUnit">/ 月</small></div>
+          <dl class="rail-facts">
+            <dt>计费活跃席位</dt><dd id="railSeats">19 席位</dd>
+            <dt>月度算力额度</dt><dd>880 小时</dd>
+            <dt>可用性 SLA</dt><dd>99.91%</dd>
+            <dt>低价保底过渡</dt><dd>180 天</dd>
+          </dl>
+        </aside>
+      </div>
+
+      <section class="pricing-section" id="pricing">
+        <div class="pricing-head">
+          <h2>2026 方案定价与 SLA 参数对照</h2>
+          <div class="calc-bar" role="group" aria-label="席位费用实时测算">
+            <div class="cycle-toggle" role="group" aria-label="结算周期">
+              <button type="button" id="btnMonth" class="is-on">月付</button>
+              <button type="button" id="btnYear">年付 85 折</button>
+            </div>
+            <div class="calc-step">
+              <span>席位</span>
+              <button type="button" id="decBtn" aria-label="减少 7 个席位">−7</button>
+              <span class="seat-pill" id="seatVal">19</span>
+              <button type="button" id="incBtn" aria-label="增加 7 个席位">+7</button>
+            </div>
+            <span class="live-total" id="liveTotal">¥1,881.00</span>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>方案层级</th>
+                <th class="num">席位单价</th>
+                <th class="num">含算力包</th>
+                <th class="num">超额单价</th>
+                <th class="num">SLA 承诺</th>
+                <th class="num">年化总价（19&nbsp;席位）</th>
+              </tr>
+            </thead>
+            <tbody id="tierBody">
+              <tr>
+                <td class="plan-name">基础协作版</td>
+                <td class="num" data-unit="49">¥49.00</td>
+                <td class="num">120&nbsp;小时</td>
+                <td class="num">¥1.15 / 时</td>
+                <td class="num">99.10%</td>
+                <td class="num strong-num" data-annual="49">¥11,172.00</td>
+              </tr>
+              <tr class="is-highlight">
+                <td class="plan-name">团队进阶版<span class="badge-rec">推荐</span></td>
+                <td class="num" data-unit="99">¥99.00</td>
+                <td class="num">880&nbsp;小时</td>
+                <td class="num">¥0.88 / 时</td>
+                <td class="num">99.91%</td>
+                <td class="num strong-num" data-annual="99">¥22,572.00</td>
+              </tr>
+              <tr>
+                <td class="plan-name">企业旗舰版</td>
+                <td class="num" data-unit="189">¥189.00</td>
+                <td class="num">4,110&nbsp;小时</td>
+                <td class="num">¥0.61 / 时</td>
+                <td class="num">99.99%</td>
+                <td class="num strong-num" data-annual="189">¥43,092.00</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="notes-row" aria-label="计费调整要点">
+        <div class="note-card">
+          <h3>按日折算活跃席位</h3>
+          <p>月中新增成员仅按实际启用的自然日折算当月费用；离职成员在 24&nbsp;小时内回收席位后不再计入次日账单，避免为闲置账号持续付费。</p>
+        </div>
+        <div class="note-card">
+          <h3>弹性算力包自动结转</h3>
+          <p>当月未用完的预购算力额度可按 100% 比例结转至下一账期；连续三个月低负载时，系统会自动建议下调档位并退回差额。</p>
+        </div>
+        <div class="note-card">
+          <h3>双活灾备与合规留存</h3>
+          <p>企业版默认开启华东与华北双活只读副本，审计日志留存覆盖 365&nbsp;天，并支持按需导出标准归档包以配合外部合规核查。</p>
+        </div>
+      </section>
+
+      <form class="quote-form" id="quoteForm">
+        <label for="email">接收测算账单</label>
+        <input id="email" type="email" value="ops-team@yantai.cloud" placeholder="输入工作邮箱，例如 finance@company.cn">
+        <button type="submit">发送模拟账单</button>
+        <span class="quote-status" id="quoteStatus" aria-live="polite"></span>
+      </form>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      var seats = 19;
+      var annual = false;
+      var seatEl = document.getElementById("seatVal");
+      var totalEl = document.getElementById("liveTotal");
+      var railTotalEl = document.getElementById("railTotal");
+      var railUnitEl = document.getElementById("railUnit");
+      var railSeatsEl = document.getElementById("railSeats");
+      var btnMonth = document.getElementById("btnMonth");
+      var btnYear = document.getElementById("btnYear");
+      var annualHeader = document.querySelector("thead th:last-child");
+
+      function fmt(n) {
+        return "¥" + n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      }
+
+      function render() {
+        var factor = annual ? 0.85 : 1;
+        var monthly = seats * 99 * factor;
+        seatEl.textContent = String(seats);
+        totalEl.textContent = fmt(monthly);
+        railTotalEl.textContent = fmt(monthly);
+        railSeatsEl.textContent = seats + " 席位";
+        railUnitEl.textContent = annual ? "/ 月（年付折后）" : "/ 月";
+        annualHeader.innerHTML = "年化总价（" + seats + "&nbsp;席位）";
+        document.querySelectorAll("[data-unit]").forEach(function (cell) {
+          var base = Number(cell.getAttribute("data-unit"));
+          cell.textContent = fmt(base * factor);
+        });
+        document.querySelectorAll("[data-annual]").forEach(function (cell) {
+          var base = Number(cell.getAttribute("data-annual"));
+          cell.textContent = fmt(base * factor * seats * 12);
+        });
+      }
+
+      document.getElementById("decBtn").addEventListener("click", function () {
+        seats = Math.max(5, seats - 7);
+        render();
+      });
+      document.getElementById("incBtn").addEventListener("click", function () {
+        seats = Math.min(250, seats + 7);
+        render();
+      });
+      btnMonth.addEventListener("click", function () {
+        annual = false;
+        btnMonth.classList.add("is-on");
+        btnYear.classList.remove("is-on");
+        render();
+      });
+      btnYear.addEventListener("click", function () {
+        annual = true;
+        btnYear.classList.add("is-on");
+        btnMonth.classList.remove("is-on");
+        render();
+      });
+      document.getElementById("quoteForm").addEventListener("submit", function (e) {
+        e.preventDefault();
+        document.getElementById("quoteStatus").textContent = "已生成 " + seats + " 席位模拟账单";
+      });
+    })();
+  </script>
+</body>
+</html>

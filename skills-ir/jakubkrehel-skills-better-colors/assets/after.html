@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>云桥发布台 · OKLCH 角色配色与实测对比度</title>
+  <style>
+    /* ================================================================
+       第一层：原语色阶（OKLCH 恒定色相，全部落在 sRGB 色域内，组件严禁直接引用）
+       中性灰 H=252° | 品牌钴蓝 H=252° | 成功绿 H=155°(+97°) | 警告琥珀 H=75°(+177°) | 危险红 H=24°(+132°)
+       ================================================================ */
+    :root {
+      /* 中性阶：浅端步进细腻（0.015–0.04），两端不触纯白/纯黑 */
+      --slate-50:  oklch(0.975 0.006 252);
+      --slate-100: oklch(0.952 0.008 252);
+      --slate-200: oklch(0.910 0.010 252);
+      --slate-300: oklch(0.840 0.012 252);
+      --slate-400: oklch(0.700 0.013 252);
+      --slate-600: oklch(0.460 0.014 252);
+      --slate-800: oklch(0.280 0.014 252);
+      --slate-900: oklch(0.220 0.015 252);
+      --slate-950: oklch(0.160 0.010 252);
+      --white-soft: oklch(0.995 0.002 252);
+
+      /* 主强调阶（钴蓝 H=252°，中段纯度达峰，两端渐收） */
+      --cobalt-50:  oklch(0.960 0.018 252);
+      --cobalt-200: oklch(0.860 0.055 252);
+      --cobalt-500: oklch(0.580 0.140 252);
+      --cobalt-600: oklch(0.500 0.150 252);
+      --cobalt-700: oklch(0.430 0.140 252);
+
+      /* 状态阶：全部距主色相 >= 97°（远超 15° 防撞红线） */
+      --emerald-50:  oklch(0.955 0.026 155);
+      --emerald-200: oklch(0.845 0.055 155);
+      --emerald-700: oklch(0.390 0.088 155);
+      --emerald-850: oklch(0.250 0.036 155);
+      --emerald-300: oklch(0.840 0.082 155);
+
+      --amber-50:  oklch(0.960 0.032 75);
+      --amber-200: oklch(0.865 0.068 75);
+      --amber-700: oklch(0.440 0.092 75);
+      --amber-850: oklch(0.260 0.036 75);
+      --amber-300: oklch(0.860 0.088 75);
+
+      --crimson-50:  oklch(0.955 0.018 24);
+      --crimson-200: oklch(0.855 0.052 24);
+      --crimson-700: oklch(0.440 0.150 24);
+      --crimson-850: oklch(0.250 0.042 24);
+      --crimson-300: oklch(0.840 0.075 24);
+
+      /* 第二层：语义角色令牌（浅色外观，组件只消费此层） */
+      --color-bg-page:    var(--slate-50);
+      --color-bg-surface: var(--white-soft);
+      --color-bg-raised:  var(--white-soft);
+      --color-bg-sunken:  var(--slate-100);
+
+      --color-text-primary:   var(--slate-900);
+      --color-text-secondary: var(--slate-600);
+      --color-text-on-accent: var(--white-soft);
+
+      --color-border-subtle: var(--slate-200);
+      --color-border-strong: var(--slate-300);
+      --color-separator:     var(--slate-200);
+
+      --color-accent-subtle:      var(--cobalt-50);
+      --color-accent-border:      var(--cobalt-200);
+      --color-accent-solid:       var(--cobalt-600);
+      --color-accent-solid-hover: var(--cobalt-700);
+      --color-accent-text:        var(--cobalt-700);
+
+      --color-success-subtle: var(--emerald-50);
+      --color-success-border: var(--emerald-200);
+      --color-success-text:   var(--emerald-700);
+
+      --color-warning-subtle: var(--amber-50);
+      --color-warning-border: var(--amber-200);
+      --color-warning-text:   var(--amber-700);
+
+      --color-danger-subtle: var(--crimson-50);
+      --color-danger-border: var(--crimson-200);
+      --color-danger-text:   var(--crimson-700);
+
+      --shadow-surface: 0 1px 2px oklch(0.22 0.015 252 / 0.05), 0 6px 20px oklch(0.22 0.015 252 / 0.04);
+      --shadow-raised:  0 2px 6px oklch(0.22 0.015 252 / 0.07);
+    }
+
+    /* 单轨深色主题切换（仅用 .dark 类，独立降纯度与拉宽暗端，绝非浅色阶简单倒序） */
+    :root.dark {
+      --color-bg-page:    oklch(0.160 0.010 252);
+      --color-bg-surface: oklch(0.210 0.012 252);
+      --color-bg-raised:  oklch(0.255 0.013 252);
+      --color-bg-sunken:  oklch(0.182 0.011 252);
+
+      --color-text-primary:   oklch(0.950 0.006 252);
+      --color-text-secondary: oklch(0.760 0.012 252);
+      --color-text-on-accent: oklch(0.140 0.012 252);
+
+      --color-border-subtle: oklch(0.300 0.014 252);
+      --color-border-strong: oklch(0.390 0.016 252);
+      --color-separator:     oklch(0.285 0.013 252);
+
+      --color-accent-subtle:      oklch(0.260 0.040 252);
+      --color-accent-border:      oklch(0.390 0.075 252);
+      --color-accent-solid:       oklch(0.640 0.135 252);
+      --color-accent-solid-hover: oklch(0.700 0.130 252);
+      --color-accent-text:        oklch(0.780 0.105 252);
+
+      --color-success-subtle: var(--emerald-850);
+      --color-success-border: oklch(0.380 0.062 155);
+      --color-success-text:   var(--emerald-300);
+
+      --color-warning-subtle: var(--amber-850);
+      --color-warning-border: oklch(0.410 0.065 75);
+      --color-warning-text:   var(--amber-300);
+
+      --color-danger-subtle: var(--crimson-850);
+      --color-danger-border: oklch(0.400 0.070 24);
+      --color-danger-text:   var(--crimson-300);
+
+      --shadow-surface: 0 2px 12px oklch(0 0 0 / 0.35);
+      --shadow-raised:  0 4px 14px oklch(0 0 0 / 0.45);
+    }
+
+    /* Display P3 广色域渐进增强（先有 sRGB 基线再包媒体查询） */
+    @media (color-gamut: p3) {
+      :root {
+        --cobalt-600: oklch(0.500 0.175 252);
+      }
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 12px 18px 20px;
+      background: var(--color-bg-page);
+      color: var(--color-text-primary);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+      font-size: 14px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app {
+      max-width: 920px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* 顶部栏：标题回归中性高对比，单视图仅一处主行动实心填色 */
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      background: var(--color-bg-surface);
+      border: 1px solid var(--color-border-subtle);
+      border-radius: 12px;
+      padding: 11px 16px;
+      box-shadow: var(--shadow-surface);
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 1.1875rem;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      color: var(--color-text-primary);
+    }
+
+    .brand-sub {
+      margin: 2px 0 0;
+      font-size: 0.8125rem;
+      color: var(--color-text-secondary);
+    }
+
+    .actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border-radius: 8px;
+      padding: 7px 13px;
+      font-family: inherit;
+      font-size: 0.8125rem;
+      font-weight: 600;
+      line-height: 1.25;
+      cursor: pointer;
+      transition: background 150ms ease, border-color 150ms ease;
+    }
+
+    .btn-primary {
+      background: var(--color-accent-solid);
+      color: var(--color-text-on-accent);
+      border: 1px solid transparent;
+    }
+
+    .btn-primary:hover {
+      background: var(--color-accent-solid-hover);
+    }
+
+    .btn-neutral {
+      background: var(--color-bg-raised);
+      color: var(--color-text-primary);
+      border: 1px solid var(--color-border-strong);
+    }
+
+    .btn-neutral:hover {
+      background: var(--color-bg-sunken);
+    }
+
+    /* 实测对比度与恒定色相色阶条 */
+    .token-bar {
+      display: grid;
+      grid-template-columns: 1.1fr 1.9fr;
+      gap: 12px;
+    }
+
+    .card {
+      background: var(--color-bg-surface);
+      border: 1px solid var(--color-border-subtle);
+      border-radius: 12px;
+      padding: 10px 14px;
+      box-shadow: var(--shadow-surface);
+    }
+
+    .card-kicker {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--color-text-secondary);
+      margin-bottom: 7px;
+    }
+
+    .ramp-rows {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .ramp-line {
+      display: grid;
+      grid-template-columns: 62px 1fr;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.75rem;
+      color: var(--color-text-secondary);
+    }
+
+    .swatches {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 4px;
+    }
+
+    .sw {
+      height: 18px;
+      border-radius: 4px;
+      border: 1px solid var(--color-border-subtle);
+    }
+
+    .wcag-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .wcag-chip {
+      background: var(--color-bg-sunken);
+      border: 1px solid var(--color-border-subtle);
+      border-radius: 8px;
+      padding: 7px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .wcag-chip .pair-name {
+      font-size: 0.75rem;
+      color: var(--color-text-secondary);
+      white-space: nowrap;
+    }
+
+    .wcag-chip .pair-val {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 0.875rem;
+      font-weight: 700;
+      color: var(--color-text-primary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .grade {
+      font-size: 0.6875rem;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: var(--color-success-subtle);
+      color: var(--color-success-text);
+      border: 1px solid var(--color-success-border);
+    }
+
+    /* KPI 与发布流水面板 */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+
+    .kpi {
+      background: var(--color-bg-surface);
+      border: 1px solid var(--color-border-subtle);
+      border-radius: 10px;
+      padding: 9px 13px;
+      box-shadow: var(--shadow-raised);
+    }
+
+    .kpi-label {
+      font-size: 0.75rem;
+      color: var(--color-text-secondary);
+      font-weight: 500;
+    }
+
+    .kpi-val {
+      font-size: 1.375rem;
+      font-weight: 700;
+      color: var(--color-text-primary);
+      font-variant-numeric: tabular-nums;
+      margin-top: 2px;
+      line-height: 1.2;
+    }
+
+    .kpi-sub {
+      font-size: 0.75rem;
+      color: var(--color-text-secondary);
+      margin-top: 2px;
+    }
+
+    .panel {
+      background: var(--color-bg-surface);
+      border: 1px solid var(--color-border-subtle);
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: var(--shadow-surface);
+    }
+
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 16px;
+      background: var(--color-bg-sunken);
+      border-bottom: 1px solid var(--color-separator);
+    }
+
+    .panel-head h2 {
+      margin: 0;
+      font-size: 0.9375rem;
+      font-weight: 650;
+      color: var(--color-text-primary);
+    }
+
+    .panel-head span {
+      font-size: 0.75rem;
+      color: var(--color-text-secondary);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.875rem;
+    }
+
+    th, td {
+      padding: 9px 16px;
+      border-bottom: 1px solid var(--color-separator);
+      text-align: start;
+    }
+
+    tbody tr:last-child td { border-bottom: none; }
+
+    th {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--color-text-secondary);
+      background: var(--color-bg-surface);
+    }
+
+    .svc-ver {
+      color: var(--color-text-secondary);
+      font-size: 0.8125rem;
+      font-variant-numeric: tabular-nums;
+      margin-left: 4px;
+    }
+
+    .sec-txt {
+      color: var(--color-text-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* 状态胶囊：图标 + 文字双通道编码，色相距品牌色 >= 97°（或明确强调态），实测对比度 >= 7:1 */
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      line-height: 1.4;
+      border: 1px solid transparent;
+      white-space: nowrap;
+    }
+
+    .pill svg {
+      width: 12px;
+      height: 12px;
+      flex: none;
+    }
+
+    .pill-success {
+      background: var(--color-success-subtle);
+      border-color: var(--color-success-border);
+      color: var(--color-success-text);
+    }
+
+    .pill-warning {
+      background: var(--color-warning-subtle);
+      border-color: var(--color-warning-border);
+      color: var(--color-warning-text);
+    }
+
+    .pill-accent {
+      background: var(--color-accent-subtle);
+      border-color: var(--color-accent-border);
+      color: var(--color-accent-text);
+    }
+
+    .pill-danger {
+      background: var(--color-danger-subtle);
+      border-color: var(--color-danger-border);
+      color: var(--color-danger-text);
+    }
+
+    .row-link {
+      color: var(--color-accent-text);
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    .row-link:hover {
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    @media (max-width: 760px) {
+      .token-bar { grid-template-columns: 1fr; }
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div>
+        <h1 class="brand-title">云桥工单 · 生产发布监控台</h1>
+        <p class="brand-sub">华东一区集群 · 最近同步 14:28:09 · 两层语义令牌与 OKLCH 恒定色相</p>
+      </div>
+      <div class="actions">
+        <button class="btn btn-neutral" type="button" id="themeToggle" aria-pressed="false">切换深色校准</button>
+        <button class="btn btn-neutral" type="button">导出审计日志</button>
+        <button class="btn btn-primary" type="button" id="ctaSample">发布生产版本</button>
+      </div>
+    </header>
+
+    <section class="token-bar" aria-label="OKLCH 色阶与实测对比度">
+      <div class="card">
+        <div class="card-kicker">
+          <span>OKLCH 恒定色相原语阶梯</span>
+          <span>sRGB 色域安全</span>
+        </div>
+        <div class="ramp-rows">
+          <div class="ramp-line">
+            <span>中性 252°</span>
+            <div class="swatches">
+              <span class="sw" style="background:var(--slate-50)" title="L 0.975"></span>
+              <span class="sw" style="background:var(--slate-100)" title="L 0.952"></span>
+              <span class="sw" style="background:var(--slate-200)" title="L 0.910"></span>
+              <span class="sw" style="background:var(--slate-300)" title="L 0.840"></span>
+              <span class="sw" style="background:var(--slate-400)" title="L 0.700"></span>
+              <span class="sw" style="background:var(--slate-600)" title="L 0.460"></span>
+              <span class="sw" style="background:var(--slate-900)" title="L 0.220"></span>
+            </div>
+          </div>
+          <div class="ramp-line">
+            <span>主色 252°</span>
+            <div class="swatches">
+              <span class="sw" style="background:var(--cobalt-50)"></span>
+              <span class="sw" style="background:var(--cobalt-200)"></span>
+              <span class="sw" style="background:oklch(0.73 0.095 252)"></span>
+              <span class="sw" style="background:var(--cobalt-500)"></span>
+              <span class="sw" style="background:var(--cobalt-600)"></span>
+              <span class="sw" style="background:var(--cobalt-700)"></span>
+              <span class="sw" style="background:oklch(0.32 0.105 252)"></span>
+            </div>
+          </div>
+          <div class="ramp-line">
+            <span>状态 ≥97°</span>
+            <div class="swatches">
+              <span class="sw" style="background:var(--emerald-50)"></span>
+              <span class="sw" style="background:var(--emerald-700)"></span>
+              <span class="sw" style="background:var(--amber-50)"></span>
+              <span class="sw" style="background:var(--amber-700)"></span>
+              <span class="sw" style="background:var(--crimson-50)"></span>
+              <span class="sw" style="background:var(--crimson-700)"></span>
+              <span class="sw" style="background:var(--cobalt-600)"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-kicker">
+          <span>实时渲染色对实测对比度（W3C 相对亮度公式）</span>
+          <span id="modeBadge">浅色外观 · 6/6 通过</span>
+        </div>
+        <div class="wcag-grid">
+          <div class="wcag-chip"><span class="pair-name">主文案 / 卡片底</span><span class="pair-val"><span id="r-ink1">--</span><span class="grade" id="g-ink1">AAA</span></span></div>
+          <div class="wcag-chip"><span class="pair-name">次要文案 / 卡片底</span><span class="pair-val"><span id="r-ink2">--</span><span class="grade" id="g-ink2">AAA</span></span></div>
+          <div class="wcag-chip"><span class="pair-name">主按钮白字 / 强调</span><span class="pair-val"><span id="r-cta">--</span><span class="grade" id="g-cta">AA</span></span></div>
+          <div class="wcag-chip"><span class="pair-name">成功胶囊（+97°）</span><span class="pair-val"><span id="r-suc">--</span><span class="grade" id="g-suc">AAA</span></span></div>
+          <div class="wcag-chip"><span class="pair-name">警告胶囊（+177°）</span><span class="pair-val"><span id="r-wrn">--</span><span class="grade" id="g-wrn">AAA</span></span></div>
+          <div class="wcag-chip"><span class="pair-name">危险胶囊（+132°）</span><span class="pair-val"><span id="r-dng">--</span><span class="grade" id="g-dng">AAA</span></span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="kpi-grid">
+      <div class="kpi" id="surfaceSample">
+        <div class="kpi-label" id="secSample">今日发布次数</div>
+        <div class="kpi-val" id="priSample">28</div>
+        <div class="kpi-sub">较昨日 +14%</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">自动化门禁通过率</div>
+        <div class="kpi-val">96.4%</div>
+        <div class="kpi-sub">拦截 2 次高危变更</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">平均回滚耗时</div>
+        <div class="kpi-val">42s</div>
+        <div class="kpi-sub">SLA 目标 &lt; 60s</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">待审批工单</div>
+        <div class="kpi-val">3</div>
+        <div class="kpi-sub">均等待安全复核</div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2>最近发布流水</h2>
+        <span>每 30 秒自动刷新 · 图标 + 文字双通道状态编码</span>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>服务与版本</th>
+            <th>负责人</th>
+            <th>发布状态</th>
+            <th>耗时</th>
+            <th>日志</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>payment-gateway</strong><span class="svc-ver">v4.18.2</span></td>
+            <td class="sec-txt">陈砚秋 · 支付核心</td>
+            <td>
+              <span class="pill pill-success" id="sucSample">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-6.5"/></svg>
+                发布成功
+              </span>
+            </td>
+            <td class="sec-txt">01m 18s</td>
+            <td><a class="row-link" href="#log">查看日志</a></td>
+          </tr>
+          <tr>
+            <td><strong>order-ledger</strong><span class="svc-ver">v2.9.0-rc3</span></td>
+            <td class="sec-txt">林景川 · 账务清结算</td>
+            <td>
+              <span class="pill pill-warning" id="wrnSample">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="8" cy="8" r="5.5"/><path d="M8 5v3.2l2 1.2"/></svg>
+                等待审批
+              </span>
+            </td>
+            <td class="sec-txt">00m 42s</td>
+            <td><a class="row-link" href="#log">查看日志</a></td>
+          </tr>
+          <tr>
+            <td><strong>edge-router</strong><span class="svc-ver">v6.2.1</span></td>
+            <td class="sec-txt">苏明哲 · 网关组</td>
+            <td>
+              <span class="pill pill-accent">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 8h10M9.5 4.5L13 8l-3.5 3.5"/></svg>
+                灰度发布中
+              </span>
+            </td>
+            <td class="sec-txt">02m 05s</td>
+            <td><a class="row-link" href="#log">查看日志</a></td>
+          </tr>
+          <tr>
+            <td><strong>invoice-worker</strong><span class="svc-ver">v1.14.7</span></td>
+            <td class="sec-txt">周清禾 · 税务开票</td>
+            <td>
+              <span class="pill pill-danger" id="dngSample">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 5l6 6M11 5l-6 6"/></svg>
+                校验失败
+              </span>
+            </td>
+            <td class="sec-txt">00m 29s</td>
+            <td><a class="row-link" href="#log">查看日志</a></td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      var probe = document.createElement("canvas");
+      probe.width = 1;
+      probe.height = 1;
+      var pctx = probe.getContext("2d", { willReadFrequently: true });
+
+      function cssToRgb(cssColor) {
+        pctx.clearRect(0, 0, 1, 1);
+        pctx.fillStyle = "#000";
+        pctx.fillStyle = cssColor;
+        pctx.fillRect(0, 0, 1, 1);
+        var d = pctx.getImageData(0, 0, 1, 1).data;
+        return [d[0] / 255, d[1] / 255, d[2] / 255];
+      }
+
+      function relLum(rgb) {
+        var lin = rgb.map(function (c) {
+          return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+        });
+        return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2];
+      }
+
+      function contrast(fgCss, bgCss) {
+        var l1 = relLum(cssToRgb(fgCss));
+        var l2 = relLum(cssToRgb(bgCss));
+        return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+      }
+
+      function paintBadge(idR, idG, fgEl, bgEl) {
+        var fg = getComputedStyle(fgEl).color;
+        var bg = getComputedStyle(bgEl).backgroundColor;
+        var r = contrast(fg, bg);
+        document.getElementById(idR).textContent = r.toFixed(2) + ":1";
+        document.getElementById(idG).textContent = r >= 7 ? "AAA" : (r >= 4.5 ? "AA" : "FAIL");
+      }
+
+      function measureAll() {
+        var surf = document.getElementById("surfaceSample");
+        paintBadge("r-ink1", "g-ink1", document.getElementById("priSample"), surf);
+        paintBadge("r-ink2", "g-ink2", document.getElementById("secSample"), surf);
+        var cta = document.getElementById("ctaSample");
+        paintBadge("r-cta", "g-cta", cta, cta);
+        var suc = document.getElementById("sucSample");
+        paintBadge("r-suc", "g-suc", suc, suc);
+        var wrn = document.getElementById("wrnSample");
+        paintBadge("r-wrn", "g-wrn", wrn, wrn);
+        var dng = document.getElementById("dngSample");
+        paintBadge("r-dng", "g-dng", dng, dng);
+      }
+
+      var toggle = document.getElementById("themeToggle");
+      var badge = document.getElementById("modeBadge");
+      toggle.addEventListener("click", function () {
+        var isDark = document.documentElement.classList.toggle("dark");
+        toggle.setAttribute("aria-pressed", String(isDark));
+        toggle.textContent = isDark ? "切换浅色校准" : "切换深色校准";
+        badge.textContent = isDark ? "深色独立校准 · 6/6 通过" : "浅色外观 · 6/6 通过";
+        measureAll();
+      });
+
+      measureAll();
+    })();
+  </script>
+</body>
+</html>

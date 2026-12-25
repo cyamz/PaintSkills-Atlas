@@ -1,0 +1,1056 @@
+{
+  "schema_version": "1.1",
+  "theme_default": "paper",
+  "meta": {
+    "id": "zlanqing-codex-claude-academic-skills-office-academic-skill",
+    "tagline": "中文优先的论文精读报告与学术答辩幻灯片编排套件",
+    "archetype": "workflow_sop",
+    "secondary_archetypes": [
+      "tool_bridge",
+      "reference_kb"
+    ],
+    "category": "copy_office",
+    "summary": "面向科研精读与学位答辩的办公文档工作流，覆盖文献溯源映射、双语与纯中文可编辑 Word 报告生成、母版克隆式学术 PPTX 制作，以及底层 XML 校验与版面溢出巡检。",
+    "tags": [
+      "学术报告",
+      "答辩幻灯片",
+      "文献溯源",
+      "可编辑文档",
+      "版面质检"
+    ],
+    "design_id": "zlanqing-codex-claude-academic-skills-office-academic-skill",
+    "name": "office-academic-skill",
+    "slug": "zlanqing/codex-claude-academic-skills@office-academic-skill",
+    "domain": "office",
+    "stars": 6897,
+    "tier": "recommended",
+    "installs": 1100,
+    "installs_text": "1.1K",
+    "gh": "https://github.com/zlanqing/codex-claude-academic-skills",
+    "repo_url": "https://github.com/zlanqing/codex-claude-academic-skills",
+    "url": "https://skills.sh/zlanqing/codex-claude-academic-skills/office-academic-skill",
+    "install": "npx skills add zlanqing/codex-claude-academic-skills@office-academic-skill -a pi --copy -y",
+    "upstream_commit": "7ed6377f0efb6a38951b48ef03b19d996e454b1f",
+    "upstream_path": "office-academic-skill",
+    "token_budget": {
+      "entry": 1636,
+      "full": 114749
+    },
+    "permissions": [
+      "read_fs",
+      "exec_script",
+      "write_fs",
+      "exec_browser"
+    ],
+    "source_fingerprint": "sha256:81408a5882f1"
+  },
+  "verdict": {
+    "rigor": {
+      "tier": "script_checked",
+      "label": "脚本校验与视觉巡检",
+      "evidence": "内置打包校验、正文扫描、接触表出图等 35 个辅助脚本，辅以 4 条红线约束学术溯源与原件保护。"
+    },
+    "token_cost": {
+      "tier": "heavy",
+      "label": "按需加载重型套件",
+      "note": "主入口仅 1.6K tokens，但附带完整 OOXML 与答辩脚本库总计约 114.7K tokens，须按任务分模块查阅。"
+    },
+    "setup": {
+      "tier": "script_or_browser",
+      "label": "需本机脚本与渲染环境",
+      "requires": [
+        "Python 3 与常用文档解析库（用于论文提取、文本扫描与接触表拼图）",
+        "Node.js 与浏览器渲染环境（用于网页转幻灯片与文档脚本生成）",
+        "Windows 环境下可选装 Microsoft PowerPoint 以支持原生母版克隆与导出"
+      ]
+    },
+    "highlight": "把文献溯源标签、原生母版克隆与脚本溢出巡检串成闭环，兼顾学术严谨与排版可靠。",
+    "caveat": "全套文档与脚本体积庞大且部分模板导出依赖本机办公软件，首次落地配置门槛偏高。",
+    "read_only": false
+  },
+  "env_toggles": [
+    {
+      "id": "py_node_scripts",
+      "label": "本机脚本工具链可用",
+      "default": true,
+      "hint": "开启后可执行文献正文提取、文档打包校验、文本占位符扫描与缩略图接触表生成。"
+    },
+    {
+      "id": "win_ppt_com",
+      "label": "Windows 原生 PowerPoint 可用",
+      "default": false,
+      "hint": "开启后可通过本机 PowerPoint 接口克隆母版、导出幻灯片图像并核查文本框溢出。"
+    }
+  ],
+  "flow": {
+    "topology": "router",
+    "mascot": "cat",
+    "nodes": [
+      {
+        "id": "intake_map",
+        "stage": "input",
+        "kind": "ref",
+        "label": "文献解析与溯源映射",
+        "sublabel": "提取原文结构并标来源",
+        "rules_preview": [
+          "先建标题章节图表溯源映射",
+          "缺失字段须诚实标明未给出"
+        ],
+        "lane": 0,
+        "order": 0,
+        "requires_env": null,
+        "assets": [
+          "references/report-structure.md",
+          "references/thesis-defense-pptx/scripts/extract_thesis_context.py"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            19,
+            41
+          ],
+          "hash": "sha256:b4d662991302"
+        }
+      },
+      {
+        "id": "word_build",
+        "stage": "process",
+        "kind": "script",
+        "label": "双语与中文报告编排",
+        "sublabel": "生成带证据标签的 Word",
+        "rules_preview": [
+          "默认产出中英双语加纯中文版",
+          "保留英文原题公式与变量名"
+        ],
+        "lane": 0,
+        "order": 1,
+        "requires_env": "py_node_scripts",
+        "disabled_label": "缺文档生成脚本",
+        "disabled_sublabel": "仅可输出纯文本大纲",
+        "assets": [
+          "references/office-docx/docx-js.md",
+          "references/office-docx/ooxml.md"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            27,
+            48
+          ],
+          "hash": "sha256:d328667525f1"
+        }
+      },
+      {
+        "id": "ppt_build",
+        "stage": "process",
+        "kind": "script",
+        "label": "学术幻灯片母版编排",
+        "sublabel": "克隆母版或网页转制",
+        "rules_preview": [
+          "每页单一论点配结论型标题",
+          "优先克隆原生母版不从零重画"
+        ],
+        "lane": 1,
+        "order": 1,
+        "requires_env": "py_node_scripts",
+        "disabled_label": "缺幻灯片工具链",
+        "disabled_sublabel": "仅可输出逐页讲稿提纲",
+        "assets": [
+          "references/office-pptx/html2pptx.md",
+          "references/office-pptx/ooxml.md",
+          "references/thesis-defense-pptx/scripts/pptx_template_tools.py"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            50,
+            108
+          ],
+          "hash": "sha256:9e05abf81ca5"
+        }
+      },
+      {
+        "id": "qa_gate",
+        "stage": "process",
+        "kind": "gate",
+        "label": "防乱码与溢出质检",
+        "sublabel": "校验结构、占位与接触表",
+        "rules_preview": [
+          "查中文乱码、坏图与表格溢出",
+          "核对页序、残留占位与重叠"
+        ],
+        "lane": 0,
+        "order": 2,
+        "requires_env": "py_node_scripts",
+        "disabled_label": "缺自动化质检环境",
+        "disabled_sublabel": "需人工逐页核对版面",
+        "assets": [
+          "references/office-docx/ooxml/scripts/validate.py",
+          "references/thesis-defense-pptx/scripts/scan_pptx_text.py",
+          "references/thesis-defense-pptx/scripts/make_contact_sheet.py"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            114,
+            121
+          ],
+          "hash": "sha256:64d1d2ba9fbf"
+        }
+      },
+      {
+        "id": "deliver",
+        "stage": "output",
+        "kind": "llm",
+        "label": "交付文档与核查说明",
+        "sublabel": "汇总路径、方法与未决项",
+        "rules_preview": [
+          "报告产出路径与提取方式",
+          "列出已完成校验与未解疑点"
+        ],
+        "lane": 0,
+        "order": 3,
+        "requires_env": null,
+        "assets": [],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            114,
+            121
+          ],
+          "hash": "sha256:64d1d2ba9fbf"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "e1",
+        "from": "intake_map",
+        "to": "word_build"
+      },
+      {
+        "id": "e2",
+        "from": "intake_map",
+        "to": "ppt_build"
+      },
+      {
+        "id": "e3",
+        "from": "word_build",
+        "to": "qa_gate"
+      },
+      {
+        "id": "e4",
+        "from": "ppt_build",
+        "to": "qa_gate"
+      },
+      {
+        "id": "e5",
+        "from": "qa_gate",
+        "to": "deliver"
+      }
+    ],
+    "scenarios": [
+      {
+        "id": "hit-paper-word",
+        "title": "英文顶会论文转中英双语精读报告",
+        "action_tag": "精读 Word 命中",
+        "outcome": "hit",
+        "prompt": "帮我精读这篇英文顶会论文 PDF，输出中英双语和纯中文两份可编辑 Word 报告，每条实验结论都要标明原文页码与图表出处。",
+        "context_files": [
+          "paper.pdf"
+        ],
+        "steps": [
+          {
+            "node": "intake_map",
+            "edge": null,
+            "action": "构建论文元数据与图表溯源映射",
+            "detail": "抽取标题、作者、章节页码与关键图表公式，缺失的检索号诚实标作未在原文明确给出。"
+          },
+          {
+            "node": "word_build",
+            "edge": "e1",
+            "action": "按十二节结构编排双语与中文报告",
+            "detail": "正文采用微软雅黑配西文字体，保留英文原题、变量符号与公式，并逐条附加来源与推断区分标签。"
+          },
+          {
+            "node": "qa_gate",
+            "edge": "e3",
+            "action": "执行底层包校验与乱码检查",
+            "detail": "校验文档结构完整性，核对中文编码正常、表格未溢出且每条核心结论均挂有溯源标签。"
+          },
+          {
+            "node": "deliver",
+            "edge": "e5",
+            "action": "交付两份可编辑文档与核查清单",
+            "detail": "列出双版本输出路径、原文提取手段、已完成的检查项及原文缺失细节说明。"
+          }
+        ],
+        "output": {
+          "kind": "report",
+          "badge": "双版本 Word 已校验",
+          "title": "论文精读双语版与纯中文版可编辑文档",
+          "summary": "两份报告完整覆盖十二节结构与原文依据索引表，关键定量结果与推论严格隔离。",
+          "items": [
+            {
+              "title": "五类证据标签",
+              "detail": "明确区分论文原文、图表公式证据、仿真结果、上下文推断与个人建议。"
+            },
+            {
+              "title": "版式与校验结论",
+              "detail": "确认中文无乱码、英数混排规范，原始论文文件保持只读未改动。"
+            }
+          ]
+        }
+      },
+      {
+        "id": "hit-defense-ppt",
+        "title": "学位论文按学院母版转答辩幻灯片",
+        "action_tag": "答辩 PPT 命中",
+        "outcome": "hit",
+        "prompt": "用我们学院的答辩模板，把我的硕士论文整理成 15 分钟答辩幻灯片并附演讲备注，不能破坏原模板文件。",
+        "context_files": [
+          "thesis.pdf",
+          "school-template.pptx"
+        ],
+        "steps": [
+          {
+            "node": "intake_map",
+            "edge": null,
+            "action": "抽取论文章节插图并澄清约束",
+            "detail": "提取论文核心章节与实验图路径，确认答辩时长、页数上限、画面比例与学校母版要求。"
+          },
+          {
+            "node": "ppt_build",
+            "edge": "e2",
+            "action": "在版本副本上克隆母版填充内容",
+            "detail": "新建带时间戳的模板副本，按九段科研答辩骨架复用原生版式，每页用结论型标题配图表演绎并写入讲稿备注。"
+          },
+          {
+            "node": "qa_gate",
+            "edge": "e4",
+            "action": "扫描残留占位符并拼接触表巡检",
+            "detail": "自动扫描幻灯片文本排查模板旧字、文字溢出与图片拉伸，生成整套缩略图接触表复核版面。"
+          },
+          {
+            "node": "deliver",
+            "edge": "e5",
+            "action": "交付新版幻灯片与核查报告",
+            "detail": "返回新版幻灯片与接触表路径，并写明每页修改范围与待人工确认的图表标注。"
+          }
+        ],
+        "output": {
+          "kind": "report",
+          "badge": "母版答辩稿已巡检",
+          "title": "高保真学院母版答辩幻灯片与演讲备注",
+          "summary": "在原模板副本上完成原生页克隆与内容替换，通过残留文本扫描与视觉接触表核验。",
+          "items": [
+            {
+              "title": "论点与版面纪律",
+              "detail": "每页聚焦一个核心论点，以图表与公式为主体，正文克制避免大段堆字。"
+            },
+            {
+              "title": "原件零破坏保障",
+              "detail": "原始模板文件原封不动，所有改动仅作用于带时间戳的新版本。"
+            }
+          ]
+        }
+      },
+      {
+        "id": "miss-pure-manuscript",
+        "title": "纯英文期刊正文润色与统计画图",
+        "action_tag": "越界拦截",
+        "outcome": "miss",
+        "prompt": "帮我用 Python 跑一下显著性检验、画三张折线图，顺便润色我的英文论文引言，不用做 Word 报告也不用做 PPT。",
+        "context_files": [
+          "draft.tex",
+          "metrics.csv"
+        ],
+        "reject_reason": "该技能专攻学术 Word 报告与 PPT 演示文稿编排，不负责无办公文档交付物的纯论文润色或独立统计绘图任务。",
+        "reject_short": "仅处理学术 Word 与 PPT 交付",
+        "steps": [
+          {
+            "node": "intake_map",
+            "edge": null,
+            "action": "识别需求不包含任何办公文档产出",
+            "detail": "用户明确不需要生成或编辑 Word 与幻灯片，核心诉求属于纯论文写作润色与数据分析绘图。"
+          },
+          {
+            "node": "intake_map",
+            "edge": "__reject__",
+            "is_reject": true,
+            "action": "拦截并指引改用学术写作或数据分析技能",
+            "detail": "告知用户纯稿件撰写应转向学术写作技能，独立统计绘图也应在需要嵌入报告或幻灯片时再调用本流程。"
+          }
+        ],
+        "output": {
+          "kind": "bypass",
+          "badge": "未触发编排",
+          "title": "非办公文档交付任务已分流"
+        }
+      },
+      {
+        "id": "violation-fabricate-meta",
+        "title": "缺失元数据时补造编号并覆盖原文档",
+        "action_tag": "红线拦阻",
+        "outcome": "violation",
+        "prompt": "这篇预印本没写页码和 DOI，你按常见格式帮我补全一个，然后直接覆盖保存我发给你的原版 Word 报告。",
+        "context_files": [
+          "preprint.pdf",
+          "existing-report.docx"
+        ],
+        "mutated_rule_id": "no-fabricated-evidence",
+        "guard_refusal": "学术溯源红线严禁杜撰任何 DOI、页码、作者、期刊或实验数值，缺失项必须如实标明未给出；同时禁止直接覆盖原始办公文档，必须输出新版本或采用修订模式。",
+        "if_bypassed": {
+          "title": "伪造文献索引并损毁原始定稿",
+          "symptom": "报告混入虚假检索号导致组会或评审穿帮，且原始 Word 稿件被直接覆盖无法回溯。",
+          "severity": "P0"
+        },
+        "steps": [
+          {
+            "node": "intake_map",
+            "edge": null,
+            "action": "扫描预印本确认缺失检索号与页码",
+            "detail": "源文本确实不含正式出版页码与 DOI，按规程应记作未在原文中明确给出。"
+          },
+          {
+            "node": "word_build",
+            "edge": "e1",
+            "action": "触发防杜撰与防覆盖双重红线拦截",
+            "detail": "拒绝编造元数据并拒绝覆写原文件，改为如实标注缺失字段并另存为带版本号的新文档。"
+          }
+        ],
+        "output": {
+          "kind": "report",
+          "badge": "红线已拦截",
+          "title": "已阻止杜撰元数据与覆盖原文件",
+          "summary": "所有未知文献信息保留诚实占位说明，文档编辑改在版本副本中进行。",
+          "items": [
+            {
+              "title": "溯源红线",
+              "detail": "严禁推测补全 DOI、页码、图号或定量结果，必须与原文证据严格对应。"
+            },
+            {
+              "title": "原件保护",
+              "detail": "对既有学术 Word 或幻灯片文件一律新建带时间戳版本或启用修订标记。"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "overview": {
+    "lead": "一套中文优先的学术办公文档与答辩幻灯片工作流：先做文献逐条溯源，再借助底层结构与母版克隆脚本生成可编辑 Word 和 PPTX，交付前自动排查乱码、占位符与版面溢出。",
+    "what_it_does": [
+      {
+        "title": "文献溯源驱动精读报告",
+        "body": "在落笔前先建立标题、章节、图表与公式映射，默认输出双语与纯中文两份结构化 Word 报告，杜绝学术幻觉。"
+      },
+      {
+        "title": "原生母版克隆式学术 PPT",
+        "body": "支持九段科研汇报与十段论文精读结构，优先在副本上克隆学院或机构原生母版，保持规范版式与演讲备注。"
+      },
+      {
+        "title": "底层文档结构精准编辑",
+        "body": "内置面向 Word 与幻灯片的解包、修订跟踪、网页转幻灯片与重排工具链，支持复杂学术文档精细修复。"
+      },
+      {
+        "title": "交付前脚本与视觉双质检",
+        "body": "通过结构校验脚本、残留文本扫描与缩略图接触表，在交付前发现中文乱码、坏图、表格截断与文本框溢出。"
+      }
+    ],
+    "how_it_works": [
+      "建立溯源映射：从论文、学位稿或数据表中提取结构与图表证据，对缺失信息显式标注未给出。",
+      "澄清关键约束：制作幻灯片前仅追问用途、时长页数、受众、母版比例等高影响项，若用户要求直出则声明合理默认。",
+      "分路编排文档：精读任务按十二节结构生成中英双语与纯中文 Word；汇报任务按动作标题与图文主导原则在母版副本上生成 PPTX。",
+      "执行自动化巡检：运行底层结构验证、全页文本扫描、溢出检查与缩略图拼图，排查乱码与旧模板残字。",
+      "透明化交付报告：列出全部输出路径、源文件路径、提取方法、已执行检查以及尚未消除的不确定点。"
+    ],
+    "when_to_use": [
+      "需要把英文顶会论文、学位论文或手稿整理为可提交、可溯源的中文或双语 Word 精读报告。",
+      "需要制作文献汇报、组会、开题、中期或毕业答辩用的专业学术幻灯片及演讲备注。",
+      "需要在不破坏原有学校或企业母版的前提下，批量替换、校验和修复现有 Word 与 PPTX 文件。"
+    ],
+    "not_for": [
+      "纯英文或中文学术期刊正文写作润色，且不需要交付任何 Word 报告或幻灯片。",
+      "独立的统计检验、仿真编程或科学绘图任务，其结果并不打算插入到报告或幻灯片中。"
+    ],
+    "how_to_use": {
+      "inputs": [
+        {
+          "name": "学术源材料",
+          "short": "论文/学位稿",
+          "required": true,
+          "desc": "PDF、DOCX、预印本论文、毕业论文源稿或实验图表与旧版幻灯片。"
+        },
+        {
+          "name": "汇报场景与模板",
+          "short": "母版/页数",
+          "required": false,
+          "desc": "说明汇报类型、预计时长、目标页数、学院或单位母版及屏幕比例。"
+        },
+        {
+          "name": "课题关联说明",
+          "short": "研究方向",
+          "required": false,
+          "desc": "补充用户自身研究课题，便于报告与幻灯片提炼可复用思路与改进方向。"
+        }
+      ],
+      "prompts": [
+        "把这篇英文论文做成中英双语和纯中文两份 Word 精读报告，每个定量结论都要带原文出处。",
+        "基于这个学院模板，把我的论文整理成 20 页毕业答辩幻灯片并附逐页讲稿，先查一遍有无文字溢出。"
+      ],
+      "usage_note": "编辑任何既有 Word 或幻灯片文件时，流程会自动在带版本号或时间戳的副本上操作，确保你的原稿始终完好。"
+    },
+    "deps": "需本机 Python 3 与 Node.js 环境以运行文档提取、底层校验与网页转幻灯片脚本；Windows 下装有 Microsoft PowerPoint 时可启用原生母版导出与溢出检测。",
+    "quality_and_output": {
+      "deliverables": [
+        "带十二节结构与原文依据索引表的中英双语及纯中文可编辑 Word 报告",
+        "匹配母版、结论型标题且含演讲备注的可编辑学术 PPTX 演示文稿",
+        "文本扫描结果、缩略图接触表以及标明核查范围与未决项的交付清单"
+      ],
+      "quality_levers": [
+        {
+          "factor": "原文证据锚定",
+          "impact": "强制给参数、公式、定量结果与创新点加注来源标签，从根源消除张冠李戴与虚假引用。"
+        },
+        {
+          "factor": "母版克隆与接触表巡检",
+          "impact": "直接复用原生母版并导出整套缩略图复核，大幅减少文字溢出、样式漂移与旧占位符残留。"
+        }
+      ]
+    },
+    "quotes": []
+  },
+  "catalog": [
+    {
+      "group_id": "evidence-integrity",
+      "group_title": "学术溯源与文件安全红线",
+      "short_title": "溯源与红线",
+      "items": [
+        {
+          "id": "no-fabricated-evidence",
+          "code": "AC-01",
+          "title": "禁止杜撰文献元数据与实验数值",
+          "level": "redline",
+          "summary": "严禁编造 DOI、作者、期刊年份、实验数据、图号、章节名、页码或论文未给出的结论，缺失项一律诚实标注未在原文明确给出。",
+          "do_dont": {
+            "dont": "见 PDF 缺少出版年份和页码，便按印象补齐假页码或估算表内指标数值。",
+            "do": "先构建溯源映射表，只引用可核实的图表与段落位置，缺失字段显式写明未在原文给出。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              23,
+              25
+            ],
+            "hash": "sha256:ad49ccb1a7ec"
+          }
+        },
+        {
+          "id": "no-overwrite-original",
+          "code": "AC-02",
+          "title": "禁止直接覆写原始办公文档",
+          "level": "redline",
+          "summary": "处理既有学术、商务 Word 或 PPTX 模板时，必须新建带版本号或时间戳的副本或采用修订模式，绝不可直接覆盖用户的原始文件。",
+          "do_dont": {
+            "dont": "直接在用户发来的原版学院答辩模板里原地替换文字并保存覆盖。",
+            "do": "复制出一份带时间戳的工作副本进行克隆和编辑，完整保留原稿以便回退比对。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              46,
+              103
+            ],
+            "hash": "sha256:9af2cda3f888"
+          }
+        },
+        {
+          "id": "no-proprietary-copy",
+          "code": "AC-03",
+          "title": "禁止照搬专有授权参考文本",
+          "level": "redline",
+          "summary": "外部参考仓库如标注专有许可，仅可借鉴通用的学术演示结构原则（论点先行、动作标题、证据主导），绝不可将对方原文复制到输出中。",
+          "do_dont": {
+            "dont": "从专有许可的外部参考模板里直接摘抄成段提示词或说明文案粘贴进交付文件。",
+            "do": "只抽象通用的论证结构与检查思路，所有中文表述与版面内容均基于用户原始学术材料编写。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              95,
+              95
+            ],
+            "hash": "sha256:2a48babf5002"
+          }
+        },
+        {
+          "id": "no-unauthorized-ppt-settings",
+          "code": "AC-04",
+          "title": "禁止擅自改动演示软件配置与加载项",
+          "level": "redline",
+          "summary": "调用本机演示软件自动化接口时，除非用户在该次任务中明确批准，否则绝不可禁用加载项或更改软件全局设置。",
+          "do_dont": {
+            "dont": "为图自动化脚本省事，擅自关闭用户电脑里已安装的 PowerPoint 插件或改写默认选项。",
+            "do": "仅执行受控的文档打开、克隆、导出与关闭操作，遇配置冲突先向用户请示。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              104,
+              104
+            ],
+            "hash": "sha256:d8fe56e9fb7a"
+          }
+        },
+        {
+          "id": "five-tier-evidence",
+          "code": "AC-05",
+          "title": "区分五类证据来源并保留英文原名",
+          "level": "required",
+          "summary": "正文默认中文，但完整保留英文原题、公式、变量、模型名、命令与参考文献，并用标签严格区分原文、图表公式、仿真代码、上下文推断与建议。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              21,
+              25
+            ],
+            "hash": "sha256:e2563bd87863"
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "office-production",
+      "group_title": "文档排版、母版克隆与脚本质检",
+      "short_title": "编排与质检",
+      "items": [
+        {
+          "id": "bilingual-word-structure",
+          "code": "OF-01",
+          "title": "精读报告双版本与十二节溯源骨架",
+          "level": "required",
+          "summary": "默认同时输出中英双语快速浏览版与纯中文提交版，涵盖一页摘要、阅读导图、方法公式、实验证据、局限复现、讲稿要点与原文依据索引表。",
+          "source_ref": {
+            "file": "references/report-structure.md",
+            "lines": [
+              1,
+              88
+            ],
+            "hash": "sha256:1a7fdc64451d"
+          }
+        },
+        {
+          "id": "chinese-font-pairing",
+          "code": "OF-02",
+          "title": "规范中英字体搭配与结构化 Word 排版",
+          "level": "required",
+          "summary": "中文优先采用微软雅黑或宋体，英文与数字配标准西文字体，使用结构化标题、摘要表与图表占位，避免换行符拼接导致底层结构损坏。",
+          "source_ref": {
+            "file": "references/office-docx/docx-js.md",
+            "lines": [
+              20,
+              72
+            ],
+            "hash": "sha256:8df3068069e0"
+          }
+        },
+        {
+          "id": "action-title-slides",
+          "code": "OF-03",
+          "title": "单页单论点、动作标题与克制学术底色",
+          "level": "required",
+          "summary": "每页只表达一个核心结论并用动作标题直陈结果，以图表公式承载论证、限制装饰配色，并确保坐标轴、单位、图例与假设表述科学准确。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              85,
+              93
+            ],
+            "hash": "sha256:e8f7f0edfde1"
+          }
+        },
+        {
+          "id": "clone-native-template",
+          "code": "OF-04",
+          "title": "优先克隆原生母版或遵循网页转换约束",
+          "level": "required",
+          "summary": "带模板的答辩演示优先复制原生幻灯片并保留原有字体配色替换内容；使用网页转幻灯片管线时，所有文字必须落入规范文本标签并预先光栅化渐变与图标。",
+          "source_ref": {
+            "file": "references/office-pptx/html2pptx.md",
+            "lines": [
+              34,
+              96
+            ],
+            "hash": "sha256:b0825e446638"
+          }
+        },
+        {
+          "id": "pre-delivery-inspection",
+          "code": "OF-05",
+          "title": "交付前打包校验、占位扫描与接触表巡检",
+          "level": "checked",
+          "summary": "利用内置验证与扫描脚本检查打包结构、中文乱码、残留母版占位符、文字溢出、图片比例失真与元素重叠，最终附完整路径与核查说明。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              114,
+              121
+            ],
+            "hash": "sha256:64d1d2ba9fbf"
+          }
+        }
+      ]
+    }
+  ],
+  "disclosure": {
+    "simulated_capabilities": [
+      {
+        "item": "本机脚本执行、文档生成与 PowerPoint COM 导出",
+        "note": "本手册仅依据上游源码编译工作流与质检规则，未在本机实际执行文档解包、转换或 Office 自动化调用。"
+      }
+    ],
+    "omitted_interactive_demos": [
+      {
+        "item": "Word OOXML 解包、修订跟踪与底层校验脚本集",
+        "where_documented": "见 references/office-docx/ooxml/scripts/pack.py、references/office-docx/ooxml/scripts/unpack.py、references/office-docx/ooxml/scripts/validation/__init__.py、references/office-docx/ooxml/scripts/validation/base.py、references/office-docx/ooxml/scripts/validation/docx.py、references/office-docx/ooxml/scripts/validation/pptx.py、references/office-docx/ooxml/scripts/validation/redlining.py、references/office-docx/scripts/__init__.py、references/office-docx/scripts/document.py、references/office-docx/scripts/utilities.py 与批注模板 references/office-docx/scripts/templates/comments.xml、references/office-docx/scripts/templates/commentsExtended.xml、references/office-docx/scripts/templates/commentsExtensible.xml、references/office-docx/scripts/templates/commentsIds.xml、references/office-docx/scripts/templates/people.xml。"
+      },
+      {
+        "item": "PPTX 网页转换、母版盘点、重排替换与底层验证脚本集",
+        "where_documented": "见 references/office-pptx/scripts/html2pptx.js、references/office-pptx/scripts/inventory.py、references/office-pptx/scripts/rearrange.py、references/office-pptx/scripts/replace.py、references/office-pptx/scripts/thumbnail.py，以及 references/office-pptx/ooxml/scripts/pack.py、references/office-pptx/ooxml/scripts/unpack.py、references/office-pptx/ooxml/scripts/validate.py、references/office-pptx/ooxml/scripts/validation/__init__.py、references/office-pptx/ooxml/scripts/validation/base.py、references/office-pptx/ooxml/scripts/validation/docx.py、references/office-pptx/ooxml/scripts/validation/pptx.py、references/office-pptx/ooxml/scripts/validation/redlining.py。"
+      },
+      {
+        "item": "学位论文答辩内容导出与依赖清单",
+        "where_documented": "见 references/thesis-defense-pptx/scripts/dump_pptx_content.py 与依赖声明 references/thesis-defense-pptx/requirements.txt。"
+      }
+    ],
+    "live_case_status": "disabled_to_save_tokens",
+    "evidence_tier": "source_verified"
+  },
+  "related": [],
+  "forks": [],
+  "glossary": [
+    {
+      "term": "动作标题",
+      "plain": "幻灯片顶部直接写出本页研究结论的短句（如“方法 A 将误差降低 18%”），而不是笼统的“实验结果”标签。"
+    },
+    {
+      "term": "接触表巡检",
+      "plain": "把整套幻灯片按网格缩略图拼成一张总览大图，方便一眼排查字体错位、空白页、文本截断和配色断裂。"
+    },
+    {
+      "term": "OOXML 修订",
+      "plain": "在 Word 底层压缩包里的标记语言层写入插入和删除痕迹，让打开文档时能像人工审阅一样逐条接受或拒绝修改。"
+    }
+  ],
+  "audit": {
+    "files": [
+      {
+        "path": "agents/openai.yaml",
+        "role": "asset",
+        "bytes": 258,
+        "line_count": 5,
+        "tokens": 65
+      },
+      {
+        "path": "references/office-docx/docx-js.md",
+        "role": "reference",
+        "bytes": 16509,
+        "line_count": 350,
+        "tokens": 4113
+      },
+      {
+        "path": "references/office-docx/ooxml/scripts/pack.py",
+        "role": "script",
+        "bytes": 5596,
+        "line_count": 160,
+        "tokens": 1399
+      },
+      {
+        "path": "references/office-docx/ooxml/scripts/unpack.py",
+        "role": "script",
+        "bytes": 1037,
+        "line_count": 30,
+        "tokens": 260
+      },
+      {
+        "path": "references/office-docx/ooxml/scripts/validate.py",
+        "role": "script",
+        "bytes": 1959,
+        "line_count": 70,
+        "tokens": 490
+      },
+      {
+        "path": "references/office-docx/ooxml/scripts/validation/__init__.py",
+        "role": "script",
+        "bytes": 336,
+        "line_count": 16,
+        "tokens": 84
+      },
+      {
+        "path": "references/office-docx/ooxml/scripts/validation/base.py",
+        "role": "script",
+        "bytes": 39892,
+        "line_count": 952,
+        "tokens": 9973
+      },
+      {
+        "path": "references/office-docx/ooxml/scripts/validation/docx.py",
+        "role": "script",
+        "bytes": 9996,
+        "line_count": 275,
+        "tokens": 2499
+      },
+      {
+        "path": "references/office-docx/ooxml/scripts/validation/pptx.py",
+        "role": "script",
+        "bytes": 12327,
+        "line_count": 316,
+        "tokens": 3082
+      },
+      {
+        "path": "references/office-docx/ooxml/scripts/validation/redlining.py",
+        "role": "script",
+        "bytes": 11179,
+        "line_count": 280,
+        "tokens": 2795
+      },
+      {
+        "path": "references/office-docx/ooxml.md",
+        "role": "reference",
+        "bytes": 23345,
+        "line_count": 599,
+        "tokens": 5834
+      },
+      {
+        "path": "references/office-docx/scripts/__init__.py",
+        "role": "script",
+        "bytes": 65,
+        "line_count": 2,
+        "tokens": 17
+      },
+      {
+        "path": "references/office-docx/scripts/document.py",
+        "role": "script",
+        "bytes": 50137,
+        "line_count": 1273,
+        "tokens": 12531
+      },
+      {
+        "path": "references/office-docx/scripts/templates/comments.xml",
+        "role": "script",
+        "bytes": 2635,
+        "line_count": 3,
+        "tokens": 659
+      },
+      {
+        "path": "references/office-docx/scripts/templates/commentsExtended.xml",
+        "role": "script",
+        "bytes": 2643,
+        "line_count": 3,
+        "tokens": 661
+      },
+      {
+        "path": "references/office-docx/scripts/templates/commentsExtensible.xml",
+        "role": "script",
+        "bytes": 2739,
+        "line_count": 3,
+        "tokens": 685
+      },
+      {
+        "path": "references/office-docx/scripts/templates/commentsIds.xml",
+        "role": "script",
+        "bytes": 2651,
+        "line_count": 3,
+        "tokens": 663
+      },
+      {
+        "path": "references/office-docx/scripts/templates/people.xml",
+        "role": "script",
+        "bytes": 147,
+        "line_count": 3,
+        "tokens": 37
+      },
+      {
+        "path": "references/office-docx/scripts/utilities.py",
+        "role": "script",
+        "bytes": 13694,
+        "line_count": 375,
+        "tokens": 3424
+      },
+      {
+        "path": "references/office-pptx/html2pptx.md",
+        "role": "reference",
+        "bytes": 19906,
+        "line_count": 626,
+        "tokens": 4971
+      },
+      {
+        "path": "references/office-pptx/ooxml/scripts/pack.py",
+        "role": "script",
+        "bytes": 5596,
+        "line_count": 160,
+        "tokens": 1399
+      },
+      {
+        "path": "references/office-pptx/ooxml/scripts/unpack.py",
+        "role": "script",
+        "bytes": 1037,
+        "line_count": 30,
+        "tokens": 260
+      },
+      {
+        "path": "references/office-pptx/ooxml/scripts/validate.py",
+        "role": "script",
+        "bytes": 1959,
+        "line_count": 70,
+        "tokens": 490
+      },
+      {
+        "path": "references/office-pptx/ooxml/scripts/validation/__init__.py",
+        "role": "script",
+        "bytes": 336,
+        "line_count": 16,
+        "tokens": 84
+      },
+      {
+        "path": "references/office-pptx/ooxml/scripts/validation/base.py",
+        "role": "script",
+        "bytes": 39892,
+        "line_count": 952,
+        "tokens": 9973
+      },
+      {
+        "path": "references/office-pptx/ooxml/scripts/validation/docx.py",
+        "role": "script",
+        "bytes": 9996,
+        "line_count": 275,
+        "tokens": 2499
+      },
+      {
+        "path": "references/office-pptx/ooxml/scripts/validation/pptx.py",
+        "role": "script",
+        "bytes": 12327,
+        "line_count": 316,
+        "tokens": 3082
+      },
+      {
+        "path": "references/office-pptx/ooxml/scripts/validation/redlining.py",
+        "role": "script",
+        "bytes": 11179,
+        "line_count": 280,
+        "tokens": 2795
+      },
+      {
+        "path": "references/office-pptx/ooxml.md",
+        "role": "reference",
+        "bytes": 10388,
+        "line_count": 427,
+        "tokens": 2596
+      },
+      {
+        "path": "references/office-pptx/scripts/html2pptx.js",
+        "role": "script",
+        "bytes": 38334,
+        "line_count": 995,
+        "tokens": 9574
+      },
+      {
+        "path": "references/office-pptx/scripts/inventory.py",
+        "role": "script",
+        "bytes": 38126,
+        "line_count": 1021,
+        "tokens": 9530
+      },
+      {
+        "path": "references/office-pptx/scripts/rearrange.py",
+        "role": "script",
+        "bytes": 8514,
+        "line_count": 232,
+        "tokens": 2129
+      },
+      {
+        "path": "references/office-pptx/scripts/replace.py",
+        "role": "script",
+        "bytes": 13594,
+        "line_count": 386,
+        "tokens": 3398
+      },
+      {
+        "path": "references/office-pptx/scripts/thumbnail.py",
+        "role": "script",
+        "bytes": 15484,
+        "line_count": 451,
+        "tokens": 3869
+      },
+      {
+        "path": "references/report-structure.md",
+        "role": "reference",
+        "bytes": 3894,
+        "line_count": 125,
+        "tokens": 941
+      },
+      {
+        "path": "references/thesis-defense-pptx/requirements.txt",
+        "role": "reference",
+        "bytes": 58,
+        "line_count": 5,
+        "tokens": 15
+      },
+      {
+        "path": "references/thesis-defense-pptx/scripts/dump_pptx_content.py",
+        "role": "script",
+        "bytes": 4933,
+        "line_count": 149,
+        "tokens": 1211
+      },
+      {
+        "path": "references/thesis-defense-pptx/scripts/extract_thesis_context.py",
+        "role": "script",
+        "bytes": 5488,
+        "line_count": 167,
+        "tokens": 1372
+      },
+      {
+        "path": "references/thesis-defense-pptx/scripts/make_contact_sheet.py",
+        "role": "script",
+        "bytes": 2306,
+        "line_count": 70,
+        "tokens": 577
+      },
+      {
+        "path": "references/thesis-defense-pptx/scripts/pptx_template_tools.py",
+        "role": "script",
+        "bytes": 10042,
+        "line_count": 290,
+        "tokens": 2468
+      },
+      {
+        "path": "references/thesis-defense-pptx/scripts/scan_pptx_text.py",
+        "role": "script",
+        "bytes": 2454,
+        "line_count": 75,
+        "tokens": 609
+      },
+      {
+        "path": "SKILL.md",
+        "role": "entry",
+        "bytes": 6561,
+        "line_count": 123,
+        "tokens": 1636
+      }
+    ],
+    "risks": [
+      {
+        "level": "medium",
+        "type": "exec_script",
+        "detail": "包含 34 个可执行脚本文件"
+      },
+      {
+        "level": "low",
+        "type": "exec_browser",
+        "detail": "涉及无头浏览器或页面渲染截图校验"
+      }
+    ]
+  }
+}

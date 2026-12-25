@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>禾木智选 — 订单结算页</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  /* P1 WCAG 2.4.7 violation: strips focus ring globally */
+  *:focus { outline: none; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: #f5f6f8;
+    color: #1f2329;
+    line-height: 1.5;
+  }
+
+  .topbar {
+    background: #ffffff;
+    border-bottom: 1px solid #e5e7eb;
+    padding: 13px 26px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .brand { font-size: 16px; font-weight: 700; color: #111827; display: flex; align-items: center; gap: 8px; }
+  .brand-dot { width: 10px; height: 10px; border-radius: 3px; background: #0f766e; }
+  .steps { display: flex; gap: 18px; font-size: 12px; color: #9ca3af; }
+  .steps .cur { color: #0f766e; font-weight: 600; }
+
+  .wrap {
+    max-width: 940px;
+    margin: 18px auto 32px;
+    padding: 0 20px;
+    display: grid;
+    grid-template-columns: 1.25fr 1fr;
+    gap: 18px;
+    position: relative;
+  }
+
+  .card {
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    padding: 18px 20px;
+    margin-bottom: 14px;
+  }
+  /* P2 WCAG 1.3.1 violation: heading jumps from h1 to h4 */
+  .page-h1 { font-size: 18px; font-weight: 700; margin-bottom: 14px; color: #111827; }
+  .sec-h4 { font-size: 14px; font-weight: 600; color: #374151; margin-bottom: 12px; }
+
+  /* P0 WCAG 1.3.1 / 3.3.2: placeholder-only inputs, no <label>, no autocomplete */
+  .field-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .inp {
+    width: 100%;
+    height: 38px;
+    padding: 0 11px;
+    border: 1px solid #d1d5db;
+    border-radius: 6px;
+    font-size: 13px;
+    color: #1f2937;
+    background: #ffffff;
+  }
+  /* P1 WCAG 1.4.1 / 1.4.3 violation: color-only red border + low-contrast #eb8686 on #fff5f5 (~2.38:1) */
+  .inp.err {
+    border-color: #f87171;
+    background: #fff5f5;
+  }
+  .err-msg {
+    font-size: 12px;
+    color: #eb8686;
+    background: #fff5f5;
+    padding: 4px 8px;
+    border-radius: 4px;
+    margin-top: 6px;
+  }
+
+  /* Product line item */
+  .sku-row {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    padding: 10px 0;
+    border-bottom: 1px solid #f3f4f6;
+  }
+  .sku-thumb {
+    width: 56px;
+    height: 56px;
+    border-radius: 8px;
+    border: 1px solid #e5e7eb;
+    flex-shrink: 0;
+  }
+  .sku-info { flex: 1; }
+  .sku-name { font-size: 13px; font-weight: 600; color: #111827; }
+  .sku-spec { font-size: 12px; color: #9ca3af; }
+  /* P2 WCAG 2.5.8 violation: 18x18px touch targets spaced only 4px apart */
+  .stepper {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .step-btn {
+    width: 18px;
+    height: 18px;
+    border: 1px solid #cbd5e1;
+    background: #f9fafb;
+    border-radius: 3px;
+    font-size: 12px;
+    line-height: 1;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    color: #4b5563;
+  }
+  .step-qty { font-size: 13px; min-width: 18px; text-align: center; }
+
+  .summary-line {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    color: #4b5563;
+    padding: 5px 0;
+  }
+  .summary-total {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid #e5e7eb;
+    font-size: 14px;
+    font-weight: 700;
+  }
+  .total-price { font-size: 20px; color: #0f766e; }
+
+  /* P0 WCAG 2.1.1 / 4.1.2 violation: clickable <div> buttons without tabindex/role/keyboard */
+  .div-trigger {
+    margin: 10px 0;
+    padding: 9px 12px;
+    border: 1px dashed #0f766e;
+    border-radius: 6px;
+    background: #f0fdfa;
+    color: #0f766e;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .div-pay-btn {
+    margin-top: 14px;
+    width: 100%;
+    padding: 11px 16px;
+    border-radius: 8px;
+    background: #0f766e;
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 600;
+    text-align: center;
+    cursor: pointer;
+    user-select: none;
+  }
+  .div-pay-btn:hover { background: #115e59; }
+
+  /* P0 WCAG 2.1.2 / 2.4.3 violation: Modal dialog without role="dialog", aria-modal, focus trap, or Esc handler */
+  .coupon-modal {
+    background: #ffffff;
+    border: 1.5px solid #0f766e;
+    border-radius: 12px;
+    box-shadow: 0 14px 36px rgba(15, 23, 42, 0.16);
+    padding: 16px 18px;
+    position: relative;
+  }
+  .coupon-modal.hidden { display: none; }
+  .modal-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid #f3f4f6;
+  }
+  .modal-title { font-size: 14px; font-weight: 700; color: #111827; }
+  /* P1 & P2: icon-only close button without aria-label AND 18x18px touch target */
+  .modal-x {
+    width: 18px;
+    height: 18px;
+    border: 1px solid #d1d5db;
+    background: #f9fafb;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 12px;
+    line-height: 1;
+    color: #6b7280;
+    display: grid;
+    place-items: center;
+  }
+  .coupon-item {
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    cursor: pointer;
+  }
+  .coupon-item.selected {
+    border-color: #0f766e;
+    background: #f0fdfa;
+  }
+  .c-amt { font-size: 16px; font-weight: 700; color: #0f766e; }
+  .c-desc { font-size: 12px; color: #4b5563; }
+  .c-exp { font-size: 11px; color: #b5bcc7; } /* low contrast */
+  .modal-note {
+    font-size: 11px;
+    color: #9ca3af;
+    margin-top: 6px;
+  }
+</style>
+</head>
+<body>
+  <!-- Missing skip-to-content link & semantic <main> landmark -->
+  <div class="topbar">
+    <div class="brand"><span class="brand-dot"></span>禾木智选 · 订单结算台</div>
+    <div class="steps">
+      <span>1. 购物车</span>
+      <span class="cur">2. 确认与支付</span>
+      <span>3. 完成下单</span>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <div>
+      <div class="card">
+        <h1 class="page-h1">收货与支付信息</h1>
+        <h4 class="sec-h4">收件人联系方式</h4>
+        <div class="field-grid">
+          <input class="inp" type="text" placeholder="收件人姓名 *" value="林嘉禾" />
+          <input class="inp err" id="phoneInput" type="text" placeholder="手机号码 *" value="1380013" />
+        </div>
+        <div class="err-msg" id="phoneErr">手机号格式不正确，请检查是否缺少位数</div>
+
+        <h4 class="sec-h4" style="margin-top:14px;">发票与银行卡核验</h4>
+        <div class="field-grid">
+          <input class="inp" type="text" placeholder="企业税号（选填）" />
+          <input class="inp err" id="cvcInput" type="text" placeholder="卡背面安全码 CVC *" value="12" />
+        </div>
+        <div class="err-msg" id="cvcErr">安全码须为 3 位数字</div>
+      </div>
+
+      <div class="card">
+        <h4 class="sec-h4">待结算商品清单</h4>
+        <div class="sku-row">
+          <!-- Missing alt attribute on meaningful product image (inline SVG data URI so 0 broken imgs) -->
+          <img class="sku-thumb" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='8' fill='%23eef2f0'/%3E%3Crect x='14' y='16' width='36' height='26' rx='4' fill='%230f766e'/%3E%3Crect x='22' y='45' width='20' height='4' rx='2' fill='%2364748b'/%3E%3C/svg%3E" />
+          <div class="sku-info">
+            <div class="sku-name">禾木静音人体工学机械键盘 Pro</div>
+            <div class="sku-spec">松石灰 · 无线三模 · 87 键</div>
+          </div>
+          <div class="stepper">
+            <button type="button" class="step-btn" id="qtyMinus">-</button>
+            <span class="step-qty" id="qtyVal">2</span>
+            <button type="button" class="step-btn" id="qtyPlus">+</button>
+          </div>
+          <div style="font-size:13px;font-weight:600;min-width:68px;text-align:right;">¥699</div>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="card">
+        <h4 class="sec-h4">费用汇总</h4>
+        <div class="summary-line"><span>商品小计</span><span id="subTotal">¥1,398.00</span></div>
+        <div class="summary-line"><span>优惠券抵扣</span><span id="discVal">-¥100.00</span></div>
+        <div class="summary-line"><span>顺丰保价运费</span><span>¥0.00</span></div>
+
+        <div class="div-trigger" id="openCoupon">
+          <span id="couponLabel">已选：满 1000 减 100 办公券</span>
+          <span>更换 ›</span>
+        </div>
+
+        <div class="summary-total">
+          <span>应付总额</span>
+          <span class="total-price" id="grandTotal">¥1,298.00</span>
+        </div>
+
+        <div class="div-pay-btn" id="payDivBtn">确认支付 ¥1,298.00</div>
+        <div class="err-msg" id="payResult" style="display:none;margin-top:8px;"></div>
+      </div>
+
+      <!-- Modal open on load so both checkout + dialog violations are visible & testable -->
+      <div class="coupon-modal" id="couponModal">
+        <div class="modal-head">
+          <span class="modal-title">选择可用优惠券</span>
+          <button type="button" class="modal-x" id="closeModalBtn">×</button>
+        </div>
+        <div class="coupon-item selected" data-disc="100" data-name="满 1000 减 100 办公券">
+          <div>
+            <div class="c-desc">满 1000 减 100 办公券</div>
+            <div class="c-exp">有效期至 2026-05-31 · 全场外设可用</div>
+          </div>
+          <div class="c-amt">¥100</div>
+        </div>
+        <div class="coupon-item" data-disc="50" data-name="新客无门槛立减 50 元">
+          <div>
+            <div class="c-desc">新客无门槛立减 50 元</div>
+            <div class="c-exp">有效期至 2026-04-30 · 不可叠加</div>
+          </div>
+          <div class="c-amt">¥50</div>
+        </div>
+        <div class="modal-note">提示：此弹窗未设焦点陷阱与 Esc 关闭，按 Tab 会直接逃逸至底层表单。</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var qty = 2;
+      var unit = 699;
+      var disc = 100;
+      var qtyVal = document.getElementById("qtyVal");
+      var subTotal = document.getElementById("subTotal");
+      var discVal = document.getElementById("discVal");
+      var grandTotal = document.getElementById("grandTotal");
+      var payBtn = document.getElementById("payDivBtn");
+      var modal = document.getElementById("couponModal");
+
+      function updateTotal() {
+        var sub = qty * unit;
+        var finalAmt = Math.max(0, sub - disc);
+        qtyVal.textContent = String(qty);
+        subTotal.textContent = "¥" + sub.toLocaleString("zh-CN", { minimumFractionDigits: 2 });
+        discVal.textContent = "-¥" + disc.toFixed(2);
+        var formatted = "¥" + finalAmt.toLocaleString("zh-CN", { minimumFractionDigits: 2 });
+        grandTotal.textContent = formatted;
+        payBtn.textContent = "确认支付 " + formatted;
+      }
+
+      document.getElementById("qtyMinus").addEventListener("click", function () {
+        if (qty > 1) { qty--; updateTotal(); }
+      });
+      document.getElementById("qtyPlus").addEventListener("click", function () {
+        qty++; updateTotal();
+      });
+      document.getElementById("openCoupon").addEventListener("click", function () {
+        modal.classList.remove("hidden");
+      });
+      document.getElementById("closeModalBtn").addEventListener("click", function () {
+        modal.classList.add("hidden");
+      });
+      document.querySelectorAll(".coupon-item").forEach(function (item) {
+        item.addEventListener("click", function () {
+          document.querySelectorAll(".coupon-item").forEach(function (x) { x.classList.remove("selected"); });
+          item.classList.add("selected");
+          disc = Number(item.dataset.disc);
+          document.getElementById("couponLabel").textContent = "已选：" + item.dataset.name;
+          updateTotal();
+        });
+      });
+      payBtn.addEventListener("click", function () {
+        var res = document.getElementById("payResult");
+        res.style.display = "block";
+        res.textContent = "表单存在 2 处错误，无法提交订单";
+      });
+    })();
+  </script>
+</body>
+</html>

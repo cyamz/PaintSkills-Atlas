@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>云帆 SaaS · 三层高管 KPI 决策看板</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #f6f8fb;
+    --surface: #ffffff;
+    --surface-2: #f1f5f9;
+    --border: #e2e8f0;
+    --border-strong: #cbd5e1;
+    --ink: #0f172a;
+    --muted: #475569;
+    --subtle: #64748b;
+    --brand: #1d4ed8;
+    --brand-soft: #eff6ff;
+    --ok: #047857;
+    --ok-soft: #ecfdf5;
+    --bad: #dc2626;
+    --bad-soft: #fef2f2;
+    --warn: #b45309;
+    --warn-soft: #fffbeb;
+    --font-sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --font-mono: "SF Mono", "Cascadia Code", "Consolas", monospace;
+  }
+  body {
+    font-family: var(--font-sans);
+    background: var(--bg);
+    color: var(--ink);
+    padding: 12px 16px;
+    min-height: 100vh;
+    line-height: 1.4;
+  }
+  .shell { max-width: 960px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
+
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+    padding: 8px 13px;
+  }
+  .brand { display: flex; align-items: center; gap: 9px; }
+  .brand h1 { font-size: 14.5px; font-weight: 700; letter-spacing: -0.01em; }
+  .pill {
+    font-family: var(--font-mono); font-size: 10px; font-weight: 600;
+    padding: 2px 7px; border-radius: 999px; border: 1px solid var(--border);
+    background: var(--surface-2); color: var(--muted); white-space: nowrap;
+  }
+  .pill-olap { background: var(--ok-soft); border-color: #a7f3d0; color: var(--ok); }
+  .tier-nav { display: flex; align-items: center; gap: 4px; background: var(--surface-2); padding: 3px; border-radius: 8px; border: 1px solid var(--border); }
+  .tier-btn {
+    font-family: var(--font-sans); font-size: 11px; font-weight: 600;
+    padding: 4px 10px; border-radius: 6px; border: none; background: transparent;
+    color: var(--muted); cursor: pointer; transition: all 0.15s;
+  }
+  .tier-btn[aria-selected="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(15,23,42,0.08); }
+
+  /* Tier 1: 5 Core KPIs (1 North Star + 4 Leading / User-perceived) */
+  .kpi-row {
+    display: grid;
+    grid-template-columns: 1.38fr 1fr 1fr 1fr 1.08fr;
+    gap: 8px;
+  }
+  .kpi {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+    padding: 10px 11px 9px; display: flex; flex-direction: column; justify-content: space-between; gap: 5px;
+    position: relative;
+  }
+  .kpi.is-star {
+    border-color: #93c5fd;
+    background: linear-gradient(180deg, #ffffff 0%, #f8fbff 100%);
+    box-shadow: inset 3px 0 0 var(--brand);
+  }
+  .kpi.is-alert { border-color: #fca5a5; box-shadow: inset 3px 0 0 var(--bad); }
+  .kpi-top { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+  .kpi-label { font-size: 10.5px; font-weight: 600; color: var(--muted); }
+  .star-tag {
+    font-family: var(--font-mono); font-size: 9px; font-weight: 700;
+    padding: 1.5px 5px; border-radius: 4px; background: var(--brand-soft); color: var(--brand);
+  }
+  .ux-tag {
+    font-family: var(--font-mono); font-size: 9px; font-weight: 700;
+    padding: 1.5px 5px; border-radius: 4px; background: var(--bad-soft); color: var(--bad);
+  }
+  .kpi-mid { display: flex; align-items: flex-end; justify-content: space-between; gap: 6px; }
+  .kpi-val {
+    font-size: 21px; font-weight: 800; letter-spacing: -0.02em; color: var(--ink);
+    font-variant-numeric: tabular-nums; line-height: 1.05;
+  }
+  .kpi.is-star .kpi-val { font-size: 24px; color: var(--brand); }
+  .spark { width: 58px; height: 22px; flex-shrink: 0; }
+  .kpi-meta { display: flex; align-items: center; justify-content: space-between; gap: 4px; font-size: 10px; font-variant-numeric: tabular-nums; }
+  .delta { font-weight: 700; padding: 1px 5px; border-radius: 4px; }
+  .delta.good { background: var(--ok-soft); color: var(--ok); }
+  .delta.bad { background: var(--bad-soft); color: var(--bad); }
+  .bench { color: var(--subtle); font-size: 9.8px; }
+  .formula {
+    font-family: var(--font-mono); font-size: 9px; color: var(--subtle);
+    padding-top: 4px; border-top: 1px dashed var(--border);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+
+  /* Tier 2: Charts Grid */
+  .charts-row {
+    display: grid;
+    grid-template-columns: 1.16fr 1fr;
+    gap: 10px;
+  }
+  .panel {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+    padding: 10px 13px;
+  }
+  .panel-head {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
+    margin-bottom: 7px;
+  }
+  .panel-head h2 { font-size: 12.5px; font-weight: 700; color: var(--ink); }
+  .panel-head span { font-family: var(--font-mono); font-size: 9.5px; color: var(--subtle); }
+
+  /* Cohort Table */
+  table.cohort { width: 100%; border-collapse: separate; border-spacing: 3px; font-size: 10.5px; font-variant-numeric: tabular-nums; }
+  table.cohort th { font-size: 9.8px; font-weight: 600; color: var(--subtle); padding: 2px 3px; text-align: center; }
+  table.cohort th.left { text-align: left; }
+  table.cohort td { text-align: center; padding: 5.5px 4px; border-radius: 5px; font-weight: 700; }
+  table.cohort td.coh-m { text-align: left; font-family: var(--font-mono); font-size: 10px; color: var(--ink); font-weight: 600; background: transparent; padding-left: 2px; }
+  table.cohort td.coh-n { font-family: var(--font-mono); font-size: 10px; color: var(--muted); font-weight: 500; background: var(--surface-2); }
+  table.cohort td.empty { background: #f8fafc; color: #cbd5e1; font-weight: 400; }
+  .h-100 { background: #1d4ed8; color: #ffffff; }
+  .h-85 { background: #3b82f6; color: #ffffff; }
+  .h-78 { background: #60a5fa; color: #0f172a; }
+  .h-72 { background: #93c5fd; color: #0f172a; }
+  .h-68 { background: #bfdbfe; color: #0f172a; }
+  .coh-note { font-size: 9.8px; color: var(--muted); margin-top: 6px; display: flex; justify-content: space-between; }
+
+  /* Tier 3: Dynamic ±2σ Alerts */
+  .alerts {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+  }
+  .alert-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+    padding: 7px 11px;
+  }
+  .alert-item.is-red { border-left: 3.5px solid var(--bad); background: #fffafa; }
+  .alert-item.is-amber { border-left: 3.5px solid var(--warn); background: #fffdf7; }
+  .alert-txt { font-size: 11px; color: var(--ink); }
+  .alert-txt strong { font-weight: 700; margin-right: 4px; }
+  .alert-txt.red strong { color: var(--bad); }
+  .alert-txt.amber strong { color: var(--warn); }
+  .drill-btn {
+    font-family: var(--font-sans); font-size: 10.5px; font-weight: 600;
+    padding: 3.5px 8px; border-radius: 6px; border: 1px solid var(--border-strong);
+    background: var(--surface); color: var(--ink); cursor: pointer; white-space: nowrap;
+  }
+  .drill-btn:hover { border-color: var(--brand); color: var(--brand); }
+
+  /* Department & Drilldown views */
+  .view-pane { display: none; flex-direction: column; gap: 10px; }
+  .view-pane.is-active { display: flex; }
+  .dept-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .dept-list { list-style: none; display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+  .dept-list li {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 6px 8px; background: var(--surface-2); border-radius: 6px;
+    font-size: 11.5px; font-variant-numeric: tabular-nums;
+  }
+  .dept-list li strong { font-family: var(--font-mono); }
+  .sql-box {
+    font-family: var(--font-mono); font-size: 10.5px; line-height: 1.5;
+    background: #0f172a; color: #e2e8f0; border-radius: 8px; padding: 10px 12px;
+    overflow-x: auto;
+  }
+  @media (max-width: 820px) {
+    .kpi-row { grid-template-columns: repeat(2, 1fr); }
+    .charts-row, .alerts, .dept-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="topbar">
+    <div class="brand">
+      <h1>云帆 SaaS · 经营决策看板</h1>
+      <span class="pill">2026-11 月度</span>
+      <span class="pill pill-olap">预聚合快照 · 每 5 分钟刷新</span>
+    </div>
+    <nav class="tier-nav" role="tablist" aria-label="看板层级切换">
+      <button class="tier-btn" role="tab" data-view="exec" aria-selected="true" type="button">L1 战略总览</button>
+      <button class="tier-btn" role="tab" data-view="dept" aria-selected="false" type="button">L2 部门拆解</button>
+      <button class="tier-btn" role="tab" data-view="drill" aria-selected="false" type="button">L3 根因与口径</button>
+    </nav>
+  </header>
+
+  <!-- VIEW 1: Executive Summary (Default) -->
+  <section class="view-pane is-active" id="view-exec">
+    <div class="kpi-row">
+      <!-- 1. North Star -->
+      <article class="kpi is-star">
+        <div class="kpi-top">
+          <span class="kpi-label">月度经常性收入 MRR</span>
+          <span class="star-tag">北极星</span>
+        </div>
+        <div class="kpi-mid">
+          <div class="kpi-val">¥142.8万</div>
+          <svg class="spark" viewBox="0 0 60 22" aria-hidden="true">
+            <polyline fill="none" stroke="#1d4ed8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="2,18 11,16 20,14 29,12 38,9 48,6 58,3"/>
+            <circle cx="58" cy="3" r="2.5" fill="#1d4ed8"/>
+          </svg>
+        </div>
+        <div class="kpi-meta">
+          <span class="delta good">▲ +11.4% 环比</span>
+          <span class="bench">目标 ¥138万 ✓</span>
+        </div>
+        <div class="formula" title="年付÷12 · 季付÷3 · 剔除试用与一次性费">口径：年付/12 · 季付/3 · 除试用</div>
+      </article>
+
+      <!-- 2. NRR -->
+      <article class="kpi">
+        <div class="kpi-top"><span class="kpi-label">净收入留存 NRR</span></div>
+        <div class="kpi-mid">
+          <div class="kpi-val">114.2%</div>
+          <svg class="spark" viewBox="0 0 60 22" aria-hidden="true">
+            <polyline fill="none" stroke="#047857" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" points="2,16 12,15 22,13 32,12 42,9 50,7 58,5"/>
+            <circle cx="58" cy="5" r="2.2" fill="#047857"/>
+          </svg>
+        </div>
+        <div class="kpi-meta">
+          <span class="delta good">▲ +2.6pt</span>
+          <span class="bench">基准 ≥110%</span>
+        </div>
+        <div class="formula">增购 +4.8% · 缩减 -1.2%</div>
+      </article>
+
+      <!-- 3. Net Churn (Lower is better -> green!) -->
+      <article class="kpi">
+        <div class="kpi-top"><span class="kpi-label">月度净流失率</span></div>
+        <div class="kpi-mid">
+          <div class="kpi-val">1.6%</div>
+          <svg class="spark" viewBox="0 0 60 22" aria-hidden="true">
+            <polyline fill="none" stroke="#047857" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" points="2,5 12,7 22,9 32,12 42,14 50,16 58,18"/>
+            <circle cx="58" cy="18" r="2.2" fill="#047857"/>
+          </svg>
+        </div>
+        <div class="kpi-meta">
+          <span class="delta good">▼ -0.4pt</span>
+          <span class="bench">警戒 ≤3.0%</span>
+        </div>
+        <div class="formula">毛流失 3.1% · 增购抵消</div>
+      </article>
+
+      <!-- 4. LTV/CAC -->
+      <article class="kpi">
+        <div class="kpi-top"><span class="kpi-label">LTV / CAC 比值</span></div>
+        <div class="kpi-mid">
+          <div class="kpi-val">5.4x</div>
+          <svg class="spark" viewBox="0 0 60 22" aria-hidden="true">
+            <polyline fill="none" stroke="#1d4ed8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" points="2,15 12,14 22,12 32,11 42,10 50,8 58,7"/>
+            <circle cx="58" cy="7" r="2.2" fill="#1d4ed8"/>
+          </svg>
+        </div>
+        <div class="kpi-meta">
+          <span class="delta good">回本 4.8 月</span>
+          <span class="bench">基准 ≥3.0x</span>
+        </div>
+        <div class="formula">按月先聚花费与新客再除</div>
+      </article>
+
+      <!-- 5. User-perceived quality (paired with green API uptime!) -->
+      <article class="kpi is-alert">
+        <div class="kpi-top">
+          <span class="kpi-label">P95 结算页耗时</span>
+          <span class="ux-tag">体感</span>
+        </div>
+        <div class="kpi-mid">
+          <div class="kpi-val">1.42s</div>
+          <svg class="spark" viewBox="0 0 60 22" aria-hidden="true">
+            <polyline fill="none" stroke="#dc2626" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" points="2,16 12,15 22,14 32,13 42,11 50,7 58,4"/>
+            <circle cx="58" cy="4" r="2.2" fill="#dc2626"/>
+          </svg>
+        </div>
+        <div class="kpi-meta">
+          <span class="delta bad">▲ +0.34s 超标</span>
+          <span class="bench">目标 ≤1.20s</span>
+        </div>
+        <div class="formula">API 可用 99.95% · 体感告警</div>
+      </article>
+    </div>
+
+    <div class="charts-row">
+      <!-- Flat 2D MRR Trend + Rolling Band -->
+      <section class="panel">
+        <div class="panel-head">
+          <h2>12 个月 MRR 增长趋势与 30 日动态基线（万元）</h2>
+          <span>平面折线 · 财务口径对齐</span>
+        </div>
+        <svg viewBox="0 0 430 198" style="width:100%;height:auto;display:block" role="img" aria-label="12个月MRR增长折线图">
+          <!-- Subtle horizontal gridlines -->
+          <g stroke="#e2e8f0" stroke-width="1">
+            <line x1="36" y1="24" x2="414" y2="24"/>
+            <line x1="36" y1="62" x2="414" y2="62"/>
+            <line x1="36" y1="100" x2="414" y2="100"/>
+            <line x1="36" y1="138" x2="414" y2="138"/>
+            <line x1="36" y1="172" x2="414" y2="172" stroke="#cbd5e1"/>
+          </g>
+          <!-- Y labels -->
+          <g font-family="monospace" font-size="9.5" fill="#64748b" text-anchor="end">
+            <text x="30" y="27">160</text>
+            <text x="30" y="65">120</text>
+            <text x="30" y="103">80</text>
+            <text x="30" y="141">40</text>
+            <text x="30" y="175">0</text>
+          </g>
+          <!-- Target dashed line at 138w (y=45) -->
+          <line x1="36" y1="45" x2="414" y2="45" stroke="#047857" stroke-width="1.1" stroke-dasharray="4 3"/>
+          <text x="44" y="39" text-anchor="start" font-size="9" fill="#047857" font-weight="700">Q4 目标线 138万</text>
+          <!-- Rolling ±2σ normal band -->
+          <polygon fill="rgba(29, 78, 216, 0.09)" points="48,118 81,111 114,104 147,96 180,89 213,82 246,74 279,66 312,59 345,51 378,43 406,33 406,57 378,66 345,73 312,80 279,86 246,94 213,101 180,108 147,114 114,121 81,128 48,134"/>
+          <!-- Actual MRR line -->
+          <polyline fill="none" stroke="#1d4ed8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"
+            points="48,125 81,119 114,113 147,106 180,99 213,92 246,85 279,77 312,69 345,62 378,53 406,40"/>
+          <!-- Data dots -->
+          <g fill="#ffffff" stroke="#1d4ed8" stroke-width="2">
+            <circle cx="48" cy="125" r="2.8"/><circle cx="114" cy="113" r="2.8"/>
+            <circle cx="180" cy="99" r="2.8"/><circle cx="246" cy="85" r="2.8"/>
+            <circle cx="312" cy="69" r="2.8"/><circle cx="378" cy="53" r="2.8"/>
+            <circle cx="406" cy="40" r="3.8" fill="#1d4ed8"/>
+          </g>
+          <!-- Direct callout on latest point -->
+          <rect x="350" y="14" width="64" height="17" rx="4" fill="#eff6ff" stroke="#93c5fd" stroke-width="1"/>
+          <text x="382" y="25.5" text-anchor="middle" font-family="monospace" font-size="9.5" font-weight="700" fill="#1d4ed8">¥142.8万</text>
+          <!-- X labels -->
+          <g font-family="monospace" font-size="9" fill="#64748b" text-anchor="middle">
+            <text x="48" y="187">12月</text><text x="114" y="187">2月</text>
+            <text x="180" y="187">4月</text><text x="246" y="187">6月</text>
+            <text x="312" y="187">8月</text><text x="378" y="187">10月</text>
+            <text x="406" y="187" fill="#0f172a" font-weight="700">11月</text>
+          </g>
+        </svg>
+      </section>
+
+      <!-- Fixed Monthly Cohort Heatmap -->
+      <section class="panel">
+        <div class="panel-head">
+          <h2>按月队列留存热力图（已修分母口径）</h2>
+          <span>DATE_TRUNC('month')</span>
+        </div>
+        <table class="cohort">
+          <thead>
+            <tr>
+              <th class="left">注册队列</th>
+              <th>基数</th>
+              <th>M0</th>
+              <th>M1</th>
+              <th>M2</th>
+              <th>M3</th>
+              <th>M4</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="coh-m">2026-07</td><td class="coh-n">412</td>
+              <td class="h-100">100%</td><td class="h-85">85%</td><td class="h-78">78%</td><td class="h-72">73%</td><td class="h-68">70%</td>
+            </tr>
+            <tr>
+              <td class="coh-m">2026-08</td><td class="coh-n">468</td>
+              <td class="h-100">100%</td><td class="h-85">86%</td><td class="h-78">80%</td><td class="h-72">75%</td><td class="empty">—</td>
+            </tr>
+            <tr>
+              <td class="coh-m">2026-09</td><td class="coh-n">504</td>
+              <td class="h-100">100%</td><td class="h-85">88%</td><td class="h-78">81%</td><td class="empty">—</td><td class="empty">—</td>
+            </tr>
+            <tr>
+              <td class="coh-m">2026-10</td><td class="coh-n">540</td>
+              <td class="h-100">100%</td><td class="h-85">89%</td><td class="empty">—</td><td class="empty">—</td><td class="empty">—</td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="coh-note">
+          <span>先固定注册月队列基数，再左连接月度活跃</span>
+          <span style="color:var(--ok);font-weight:700">M1 连续 4 月提升 +4pt</span>
+        </div>
+      </section>
+    </div>
+
+    <!-- Tier 3: Rolling Mean ±2σ Dynamic Alerts -->
+    <div class="alerts">
+      <div class="alert-item is-red">
+        <div class="alert-txt red">
+          <strong>动态告警 (+2.4σ)：</strong>企业版结算页 P95 升至 1.42s，7 日客诉工单同步上升 26%（已排除 99.95% 绿灯盲区）。
+        </div>
+        <button class="drill-btn" data-jump="drill" type="button">下钻根因 →</button>
+      </div>
+      <div class="alert-item is-amber">
+        <div class="alert-txt amber">
+          <strong>续费关注 (+1.9σ)：</strong>基础版 90 天内到期账户使用率跌破 45%，建议触发客户成功主动回访。
+        </div>
+        <button class="drill-btn" data-jump="dept" type="button">部门视图 →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIEW 2: Department Views -->
+  <section class="view-pane" id="view-dept">
+    <div class="dept-grid">
+      <div class="panel">
+        <div class="panel-head"><h2>销售部门视图（周度）</h2><span>驱动 MRR 与转化</span></div>
+        <ul class="dept-list">
+          <li><span>商机漏斗总额</span><strong>¥680万 (+9%)</strong></li>
+          <li><span>中大客户赢单率</span><strong>28.4% (+1.8pt)</strong></li>
+          <li><span>平均成交周期</span><strong>34 天 (-4 天)</strong></li>
+        </ul>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h2>市场与增长视图（周度）</h2><span>按月先聚后除 CAC</span></div>
+        <ul class="dept-list">
+          <li><span>综合获客成本 CAC</span><strong>¥3,420 (-6.2%)</strong></li>
+          <li><span>MQL → SQL 转化率</span><strong>36.5% (+2.1pt)</strong></li>
+          <li><span>CAC 回收周期</span><strong>4.8 个月</strong></li>
+        </ul>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h2>产品与体验视图（日度）</h2><span>补齐用户体感指标</span></div>
+        <ul class="dept-list">
+          <li><span>核心任务完成率</span><strong style="color:var(--bad)">93.1% (-2.4pt)</strong></li>
+          <li><span>DAU / MAU 黏性</span><strong>44.8% (+1.2pt)</strong></li>
+          <li><span>净推荐值 NPS</span><strong>68 (+4 pts)</strong></li>
+        </ul>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h2>财务对账视图（月度）</h2><span>年付/12 · 季付/3</span></div>
+        <ul class="dept-list">
+          <li><span>标准化 ARR</span><strong>¥1,713.6万</strong></li>
+          <li><span>SaaS 毛利率</span><strong>81.4% (+0.6pt)</strong></li>
+          <li><span>应收账款周转天数</span><strong>18.5 天</strong></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIEW 3: Root Cause & Methodology Drilldown -->
+  <section class="view-pane" id="view-drill">
+    <div class="panel">
+      <div class="panel-head">
+        <h2>L3 根因下钻 · 标准化口径与离线快照保护</h2>
+        <span>彻底修复 100% 留存假象与财务口径冲突</span>
+      </div>
+      <pre class="sql-box">-- 1. 标准化 MRR（年付÷12、季付÷3，剔除试用与一次性费，不按今日状态过滤历史流失）
+CASE subscription_interval
+  WHEN 'monthly'   THEN amount
+  WHEN 'quarterly' THEN amount / 3.0
+  WHEN 'yearly'    THEN amount / 12.0
+END AS normalized_mrr
+
+-- 2. 留存分母隔离：先按月锁定注册队列人数，再左连接月度活跃
+WITH cohorts AS (
+  SELECT user_id, DATE_TRUNC('month', created_at) AS cohort_month FROM users
+), cohort_sizes AS (
+  SELECT cohort_month, COUNT(*) AS cohort_size FROM cohorts GROUP BY 1
+) -- 定时 5 分钟刷入 kpi_snapshot 汇总表，禁止看板直查 OLTP 主库</pre>
+    </div>
+  </section>
+</div>
+
+<script>
+(function () {
+  const tabs = Array.from(document.querySelectorAll(".tier-btn"));
+  const panes = {
+    exec: document.getElementById("view-exec"),
+    dept: document.getElementById("view-dept"),
+    drill: document.getElementById("view-drill")
+  };
+  function switchView(key) {
+    tabs.forEach(t => t.setAttribute("aria-selected", String(t.dataset.view === key)));
+    Object.entries(panes).forEach(([k, el]) => el.classList.toggle("is-active", k === key));
+  }
+  tabs.forEach(t => t.addEventListener("click", () => switchView(t.dataset.view)));
+  document.querySelectorAll("[data-jump]").forEach(b => b.addEventListener("click", () => switchView(b.dataset.jump)));
+})();
+</script>
+</body>
+</html>

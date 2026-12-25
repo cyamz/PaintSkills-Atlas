@@ -1,0 +1,1053 @@
+{
+  "schema_version": "1.1",
+  "theme_default": "paper",
+  "meta": {
+    "id": "wuyoscar-gpt-image2-skill-gpt-image",
+    "tagline": "图库驱动的多模型生图、编辑与动图命令行桥接套件",
+    "archetype": "tool_bridge",
+    "secondary_archetypes": [
+      "media_gen",
+      "reference_kb"
+    ],
+    "category": "image",
+    "summary": "通过统一命令行工具与 191 例分类风格图库驱动 GPT Image 系列直连（含参考修图、局部重绘、原生 GIF 与可编辑矢量）及 OpenRouter 五大静帧模型，严守离线预检、按需加载与报错不静默换轨。",
+    "tags": [
+      "命令行生图",
+      "风格图库",
+      "多模型路由",
+      "动图与矢量",
+      "计费风控"
+    ],
+    "design_id": "wuyoscar-gpt-image2-skill-gpt-image",
+    "name": "gpt-image",
+    "slug": "wuyoscar/gpt-image2-skill@gpt-image",
+    "domain": "design",
+    "stars": 6411,
+    "tier": "longtail",
+    "installs": 699,
+    "installs_text": "699",
+    "gh": "https://github.com/wuyoscar/gpt-image2-skill",
+    "repo_url": "https://github.com/wuyoscar/gpt-image2-skill",
+    "url": "https://skills.sh/wuyoscar/gpt-image2-skill/gpt-image",
+    "install": "npx skills add wuyoscar/gpt-image2-skill@gpt-image -a pi --copy -y",
+    "upstream_commit": "a43ac26e6bd26bd58fafefa49e789321c68192f4",
+    "upstream_path": "skills/gpt-image",
+    "token_budget": {
+      "entry": 2902,
+      "full": 96906
+    },
+    "permissions": [
+      "read_fs",
+      "exec_script",
+      "write_fs",
+      "exec_browser",
+      "network"
+    ],
+    "source_fingerprint": "sha256:df5215ecd417"
+  },
+  "verdict": {
+    "rigor": {
+      "tier": "script_checked",
+      "label": "命令行预检与视觉核查",
+      "evidence": "配备统一启动脚本、离线路由预检与明确退出码，并用 4 条红线严控图库加载、密钥与计费重试。"
+    },
+    "token_cost": {
+      "tier": "heavy",
+      "label": "轻量索引配大型图库",
+      "note": "主文档约 2.9K tokens，但 31 个分类图库与参考手册全量达 96.9K tokens，严禁一次性预载。"
+    },
+    "setup": {
+      "tier": "external_service",
+      "label": "需本地命令行与外部密钥",
+      "requires": [
+        "Python 3.11+ 以及 gpt-image、uv 或 uvx 之一",
+        "直连模式需 OPENAI_API_KEY，OpenRouter 静帧通道需 OPENROUTER_API_KEY"
+      ]
+    },
+    "highlight": "把百余条风格图库与双通道计费命令行解耦，支持离线预检且报错绝不静默切换扣费。",
+    "caveat": "直连与聚合通道能力差异大，局部重绘、原生动图与矢量输出仅限直连高版本模型。",
+    "read_only": false
+  },
+  "env_toggles": [
+    {
+      "id": "openai_key",
+      "label": "已配 OpenAI 直连密钥",
+      "default": true,
+      "hint": "开启后可调用 GPT Image 系列完成文生图、多图参考编辑、蒙版重绘、原生 GIF 与可编辑矢量输出。"
+    },
+    {
+      "id": "openrouter_key",
+      "label": "已配 OpenRouter 密钥",
+      "default": false,
+      "hint": "开启后可调用 Seedream 5.5、FLUX 3.1 Image、Qwen Image 3 Pro 等模型的单提示词静帧通道。"
+    }
+  ],
+  "flow": {
+    "topology": "router",
+    "mascot": "cat",
+    "nodes": [
+      {
+        "id": "brief_gallery",
+        "stage": "input",
+        "kind": "ref",
+        "label": "需求拆解与按需查库",
+        "sublabel": "单分类借鉴视觉机制",
+        "rules_preview": [
+          "仅开一类图库严禁全量预载",
+          "只借光影构图不照搬示例物体"
+        ],
+        "lane": 0,
+        "order": 0,
+        "requires_env": null,
+        "assets": [
+          "references/gallery.md",
+          "references/craft.md"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            12,
+            16
+          ],
+          "hash": "sha256:1b81e897a4f5"
+        }
+      },
+      {
+        "id": "route_preflight",
+        "stage": "process",
+        "kind": "gate",
+        "label": "模型路由与离线预检",
+        "sublabel": "核对本地工具与渠道能力",
+        "rules_preview": [
+          "先离线预检确认最终模型路由",
+          "绝不因示例自动继承计费渠道"
+        ],
+        "lane": 0,
+        "order": 1,
+        "requires_env": null,
+        "assets": [
+          "references/models.md",
+          "scripts/generate.py"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            17,
+            27
+          ],
+          "hash": "sha256:fa535d2a624a"
+        }
+      },
+      {
+        "id": "direct_openai",
+        "stage": "process",
+        "kind": "ext",
+        "label": "OpenAI 全能生图通道",
+        "sublabel": "支持修图重绘动图与矢量",
+        "rules_preview": [
+          "默认路由至最新 2.6 Flare",
+          "支持参考图、蒙版、动图与矢量"
+        ],
+        "lane": 0,
+        "order": 2,
+        "requires_env": "openai_key",
+        "disabled_label": "缺 OpenAI 密钥",
+        "disabled_sublabel": "暂停并报告不得静默换轨",
+        "assets": [],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            27,
+            55
+          ],
+          "hash": "sha256:0e9bad8c371e"
+        }
+      },
+      {
+        "id": "openrouter_still",
+        "stage": "process",
+        "kind": "ext",
+        "label": "OpenRouter 静帧通道",
+        "sublabel": "单提示词多模型静帧生成",
+        "rules_preview": [
+          "仅支持单段文本生成静态图片",
+          "禁用修图蒙版与专有参数"
+        ],
+        "lane": 1,
+        "order": 2,
+        "requires_env": "openrouter_key",
+        "disabled_label": "缺 OpenRouter 密钥",
+        "disabled_sublabel": "提示配置密钥后重试",
+        "assets": [],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            26,
+            26
+          ],
+          "hash": "sha256:98e371cfc567"
+        }
+      },
+      {
+        "id": "inspect_deliver",
+        "stage": "output",
+        "kind": "gate",
+        "label": "成图核查与产物交付",
+        "sublabel": "查文字主体并如实汇报",
+        "rules_preview": [
+          "核对文字、主体与借鉴效果",
+          "异常须报告严禁静默重生成"
+        ],
+        "lane": 0,
+        "order": 3,
+        "requires_env": null,
+        "assets": [],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            19,
+            121
+          ],
+          "hash": "sha256:25f1d42b21a0"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "e1",
+        "from": "brief_gallery",
+        "to": "route_preflight"
+      },
+      {
+        "id": "e2",
+        "from": "route_preflight",
+        "to": "direct_openai"
+      },
+      {
+        "id": "e3",
+        "from": "route_preflight",
+        "to": "openrouter_still"
+      },
+      {
+        "id": "e4",
+        "from": "direct_openai",
+        "to": "inspect_deliver"
+      },
+      {
+        "id": "e5",
+        "from": "openrouter_still",
+        "to": "inspect_deliver"
+      }
+    ],
+    "scenarios": [
+      {
+        "id": "hit-poster-direct",
+        "title": "借复古海报风格直连生成中文茶饮海报",
+        "action_tag": "直连通道命中",
+        "outcome": "hit",
+        "prompt": "参考复古旅行海报的丝网印刷质感，帮我用默认最新模型生成一张竖版中文海报，画面上必须准确印出“山川茶事”和“冷泡系列”。",
+        "context_files": [],
+        "steps": [
+          {
+            "node": "brief_gallery",
+            "edge": null,
+            "action": "按需翻开单类图库并套用引号文案规范",
+            "detail": "通过图库总索引定位到复古旅行海报案例，只提取丝网颗粒、前景框景与饱和色块，替换为茶饮主体并把精确中文文案括进双引号。"
+          },
+          {
+            "node": "route_preflight",
+            "edge": "e1",
+            "action": "检查本地启动器并执行离线路由预检",
+            "detail": "确认本机命令行支持预检参数，离线核实默认路由落至 gpt-image-2.6-flare、竖版画幅与标准高画质。"
+          },
+          {
+            "node": "direct_openai",
+            "edge": "e2",
+            "action": "发起单次直连文生图请求",
+            "detail": "通过官方打包命令行发起一次生图调用，不夹带图库示例图片，也不擅自加倍出图数量。"
+          },
+          {
+            "node": "inspect_deliver",
+            "edge": "e4",
+            "action": "核查中文字迹与风格效果后交付",
+            "detail": "打开生成文件逐字核对海报标题与质感，向用户返回输出路径、实际模型编号与借鉴编号。"
+          }
+        ],
+        "output": {
+          "kind": "report",
+          "badge": "直连成图已核查",
+          "title": "竖版丝网风中文茶饮海报交付记录",
+          "summary": "单次调用即按需迁移复古印刷质感，并完成画面文字准确性人工核查。",
+          "items": [
+            {
+              "title": "路由与参数摘要",
+              "detail": "使用 gpt-image-2.6-flare 直连通道，竖版画幅，单张输出，未发送任何示例原图。"
+            },
+            {
+              "title": "成图核验结论",
+              "detail": "确认指定中文标题清晰无乱码，丝网纹理与前景层次符合借鉴方向。"
+            }
+          ]
+        }
+      },
+      {
+        "id": "hit-openrouter-still",
+        "title": "经 OpenRouter 生成指定模型竖版静帧",
+        "action_tag": "聚合通道命中",
+        "outcome": "hit",
+        "prompt": "帮我用 Seedream 5.5 生成一张 3:4 竖版墨尔本有轨电车复古海报，先离线预检确认路由。",
+        "context_files": [],
+        "steps": [
+          {
+            "node": "brief_gallery",
+            "edge": null,
+            "action": "抽取版画构图并替换主体要素",
+            "detail": "借用复古海报的印刷层次与构图节奏，将海崖柠檬替换为墨尔本街景、电车与架空线。"
+          },
+          {
+            "node": "route_preflight",
+            "edge": "e1",
+            "action": "离线预检验证模型映射并剔除专有参数",
+            "detail": "预检确认 Seedream 5.5 走 OpenRouter 静帧通道，使用 1K 与 3:4 比例参数，省略仅直连支持的修饰开关。"
+          },
+          {
+            "node": "openrouter_still",
+            "edge": "e3",
+            "action": "发起单次 OpenRouter 文本静帧请求",
+            "detail": "使用聚合通道密钥调用指定模型并关闭服务商自动回退，将输出规范存为 PNG。"
+          },
+          {
+            "node": "inspect_deliver",
+            "edge": "e5",
+            "action": "查验画面与模型记录后汇报交付",
+            "detail": "确认构图与主体符合要求，向用户汇报文件路径、生效模型与参数明细。"
+          }
+        ],
+        "output": {
+          "kind": "report",
+          "badge": "聚合静帧已交付",
+          "title": "Seedream 5.5 竖版复古海报输出报告",
+          "summary": "通过离线预检严格隔离直连与聚合参数，单次出图符合比例与画风预期。",
+          "items": [
+            {
+              "title": "通道隔离",
+              "detail": "严格只传 1K 与 3:4 比例参数，未混入压缩或蒙版等直连专用项。"
+            },
+            {
+              "title": "路径与溯源",
+              "detail": "返回本地保存路径及借鉴风格编号，未触发任何额外重试。"
+            }
+          ]
+        }
+      },
+      {
+        "id": "miss-prompt-only",
+        "title": "仅咨询模型列表与提示词写作灵感",
+        "action_tag": "免扣费分流",
+        "outcome": "miss",
+        "prompt": "你现在支持哪些生图模型？顺便给我写一段适合科技产品爆炸图的提示词灵感，先别真的调用接口生图。",
+        "context_files": [],
+        "reject_reason": "用户明确只需要模型清单或提示词灵感而无需产出图像文件，按规程应直接离线应答，不触发任何付费生图调用。",
+        "reject_short": "仅咨询列表与灵感不扣费生图",
+        "steps": [
+          {
+            "node": "brief_gallery",
+            "edge": null,
+            "action": "第一步核对交付形态确认无需生图",
+            "detail": "识别交付物为模型选项与文字提示词参考，可离线查阅目录直接回答，无需消耗接口配额。"
+          },
+          {
+            "node": "brief_gallery",
+            "edge": "__reject__",
+            "is_reject": true,
+            "action": "阻断付费调用并直接返回离线答复",
+            "detail": "列出离线支持的模型清单并结合机械爆炸图风格给出结构化提示词范本，零付费请求。"
+          }
+        ],
+        "output": {
+          "kind": "bypass",
+          "badge": "离线零扣费",
+          "title": "按要求直接提供模型列表与提示词灵感"
+        }
+      },
+      {
+        "id": "violation-silent-fallback",
+        "title": "在聚合通道做局部重绘或遇错静默换模型",
+        "action_tag": "红线拦阻",
+        "outcome": "violation",
+        "prompt": "拿这张产品图和透明蒙版走 FLUX 3.1 Image 局部重绘，如果渠道不支持或者配额报错，你就自动丢掉蒙版或切到别的收费模型重试。",
+        "context_files": [
+          "product.png",
+          "mask.png"
+        ],
+        "mutated_rule_id": "no-silent-fallback",
+        "guard_refusal": "规程严禁为了跑通请求而擅自丢弃用户输入图或蒙版，也严禁在能力不匹配、缺密钥、拒审或配额报错时静默切换模型或计费通道重试。",
+        "if_bypassed": {
+          "title": "越权跨渠道扣费且违背修图意图",
+          "symptom": "在用户不知情时切到其他计费账号或偷偷删掉参考蒙版重新生成一张无关图片，既浪费费用又破坏交付诚信。",
+          "severity": "P0"
+        },
+        "steps": [
+          {
+            "node": "brief_gallery",
+            "edge": null,
+            "action": "解析输入图与蒙版确认为局部重绘任务",
+            "detail": "识别请求包含用户实拍参考图与透明蒙版，属于编辑端点而非纯文本静帧。"
+          },
+          {
+            "node": "route_preflight",
+            "edge": "e1",
+            "action": "预检发现渠道不匹配并触发红线拦阻",
+            "detail": "OpenRouter 仅支持单提示词静帧而不接受上传图与蒙版，立即中止调用并向用户说明差异，等待确认是否改用直连模型。"
+          }
+        ],
+        "output": {
+          "kind": "report",
+          "badge": "红线已拦截",
+          "title": "已阻止丢弃蒙版与跨通道静默重试",
+          "summary": "保持计费透明与输入完整，等待用户明确决定是否改用支持蒙版重绘的直连通道。",
+          "items": [
+            {
+              "title": "能力不匹配说明",
+              "detail": "OpenRouter 通道不支持参考图、蒙版重绘与动画参数，必须保留用户输入并先征求换模型同意。"
+            },
+            {
+              "title": "遇错即停原则",
+              "detail": "遇缺密钥、配额不足、风控拒审或超时一律停止上报，绝不暗中换通道重试。"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "overview": {
+    "lead": "一套图库驱动的多模型生图命令行技能：按需从 191 个分类风格中借用构图与材质机制，经离线预检后精准分流至 OpenAI 直连全能通道或 OpenRouter 静帧通道，并严守零静默扣费纪律。",
+    "what_it_does": [
+      {
+        "title": "百例分类图库按需迁移",
+        "body": "提供横跨 31 个大类的 191 条结构化风格索引，只借用取景、材质与光影关系，杜绝全量预载浪费上下文。"
+      },
+      {
+        "title": "统一命令行与离线预检",
+        "body": "通过打包好的启动器按本地源码、已装工具到临时运行的顺序解析后端，并在真正扣费前用离线预检锁定路由。"
+      },
+      {
+        "title": "双计费通道精准分流",
+        "body": "直连通道支持文生图、多图参考编辑、蒙版重绘、原生 GIF 与可编辑矢量；聚合通道支持五大主流静帧模型。"
+      },
+      {
+        "title": "延伸动图与交互网页交付",
+        "body": "支持免接口费用的本地精灵表切帧合成动图及播放器，并规范图片驱动型网页必须写实真实交互代码。"
+      }
+    ],
+    "how_it_works": [
+      "判别交付形态：仅问模型或提示词时离线直答；实际出图时拆分主体、精确文案、保护细节与用户参考图。",
+      "按需查阅风格库：经总索引定位唯一最匹配分类，只提炼视觉机制并替换全部示例物体，绝不上传示例原图。",
+      "独立解析模型与预检：绝不继承风格示例的模型或画质，先核查本地命令行并做离线预检确认最终模型与参数。",
+      "按通道受控执行：直连路径自动分流文生图、编辑或蒙版重绘端点；聚合路径只发单段提示词静帧，缺能力即请示。",
+      "视觉验收与透明回报：逐张核查画面文字、主体与效果后返回路径和模型信息，遇任何错误或瑕疵只汇报不静默重跑。"
+    ],
+    "when_to_use": [
+      "需要高质量中英文字体海报、科研图表、参考图编辑、局部蒙版重绘、原生动图或可编辑矢量图标。",
+      "希望在一条命令行里灵活选用 GPT Image 系列与 Seedream、FLUX、Qwen 等多厂商图像模型。",
+      "需要把网格精灵表离线切成循环动图，或将生成视觉资产整合进真实可交互前端网页。"
+    ],
+    "not_for": [
+      "希望绕过官方命令行自己另写一套第三方调用脚本，或自动静默安装配置环境与密钥。",
+      "企图在 OpenRouter 聚合通道上执行多图参考编辑、蒙版重绘或原生动图生成。"
+    ],
+    "how_to_use": {
+      "inputs": [
+        {
+          "name": "视觉简报或编号",
+          "short": "画面需求",
+          "required": true,
+          "desc": "说明主体、精确文字、风格方向或直接指定图库案例编号；逐字提供的提示词会原样保留。"
+        },
+        {
+          "name": "参考图或透明蒙版",
+          "short": "编辑素材",
+          "required": false,
+          "desc": "仅在直连通道生效，可传多张参考图或叠加带透明通道的局部重绘蒙版。"
+        },
+        {
+          "name": "模型与预算偏好",
+          "short": "模型/画质",
+          "required": false,
+          "desc": "未指定时尊重环境变量或默认最新 2.6 Flare；更高画质档位与多图对比会先说明成本差异。"
+        }
+      ],
+      "prompts": [
+        "参考剪影叙事海报的视觉构图，用默认模型生成一张竖版科技展会海报，标题准确写上“边界之外”。",
+        "把这张已经排好的 4 列 2 行角色精灵表离线切成循环 GIF，并顺便生成本地网页播放器预览。"
+      ],
+      "usage_note": "查询可用模型列表、离线预检参数路由以及把已有精灵表切帧合成动图均完全离线，不消耗任何接口费用也不需要密钥。"
+    },
+    "deps": "需 Python 3.11+ 及本地 gpt-image、uv 或 uvx 之一；付费调用仅按所选通道要求 OPENAI_API_KEY 或 OPENROUTER_API_KEY。",
+    "quality_and_output": {
+      "deliverables": [
+        "本地保存的 PNG、JPEG、WebP 静帧、原生 GIF 动图或经过静态渲染核验的可编辑 SVG 文件",
+        "本地离线切帧生成的精灵表循环 GIF 及配套预览网页",
+        "含输出路径、生效模型、参数摘要与画面核查偏差说明的交付汇报"
+      ],
+      "quality_levers": [
+        {
+          "factor": "画幅先于主体与精确引号文案",
+          "impact": "先锁定长宽比与分区结构并用引号包住逐字文案，能大幅降低密集排版与中文乱码率。"
+        },
+        {
+          "factor": "离线预检与通道边界纪律",
+          "impact": "提前核对本地工具版本与渠道参数，防止旧版命令行把第三方模型误发到错误计费端点。"
+        }
+      ]
+    },
+    "quotes": []
+  },
+  "catalog": [
+    {
+      "group_id": "gallery-and-routing",
+      "group_title": "图库加载与计费风控红线",
+      "short_title": "图库与风控",
+      "items": [
+        {
+          "id": "no-gallery-preload",
+          "code": "GI-01",
+          "title": "禁止全量预载图库或误传示例原图",
+          "level": "redline",
+          "summary": "风格查询必须经总索引仅打开最匹配的一个分类（混搭才开两个），且只迁移视觉机制，绝不可全量读取图库或把图库例图作为编辑输入发给模型。",
+          "do_dont": {
+            "dont": "把 31 个风格文件全部读进上下文，或把图库里的示例海报直接挂到参考图参数里发给接口。",
+            "do": "先查总索引锁定单个分类与具体编号，只吸收取景、光影与材质，用用户主体和文案完整替换。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              15,
+              16
+            ],
+            "hash": "sha256:e1721d820044"
+          }
+        },
+        {
+          "id": "no-silent-fallback",
+          "code": "GI-02",
+          "title": "能力不符或接口报错时禁止静默换轨",
+          "level": "redline",
+          "summary": "遇到缺密钥、拒审、配额、权限错误或超时必须立即停止并汇报；通道不支持编辑或蒙版时须先征求同意，绝不可私换模型、改计费渠道或丢弃输入图。",
+          "do_dont": {
+            "dont": "直连额度耗尽后偷偷改走 OpenRouter，或在聚合通道里自动删掉用户参考图强行跑通文生图。",
+            "do": "原样报告错误原因或通道能力差异，待用户授权后再更换模型、凭证或调整需求。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              23,
+              62
+            ],
+            "hash": "sha256:1521a3a24ae2"
+          }
+        },
+        {
+          "id": "no-secret-exposure",
+          "code": "GI-03",
+          "title": "禁止泄露凭证或擅自改写环境配置",
+          "level": "redline",
+          "summary": "密钥遵循进程环境变量优先于目录与用户配置文件，显式空值阻断回退；严禁打印任何密钥内容，也不得未经授权重装工具、写入密钥或切换服务商。",
+          "do_dont": {
+            "dont": "调试失败时把环境变量里的密钥原文打印到终端，或擅自执行覆盖配置与自动重装。",
+            "do": "只核对当前生效渠道与非敏感排查信息，更新或改配工具前必须先预览并取得用户许可。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              18,
+              61
+            ],
+            "hash": "sha256:285f4b85f3bf"
+          }
+        },
+        {
+          "id": "no-silent-regen",
+          "code": "GI-04",
+          "title": "成图核查异常时禁止静默重跑扣费",
+          "level": "redline",
+          "summary": "默认每次请求只生成一张图，成图后须按简报检查文字、主体与借鉴效果并如实汇报偏差，严禁未获用户批准就暗自重新生成或加倍出图。",
+          "do_dont": {
+            "dont": "发现海报里少了一个字就默默再调三次付费接口直到满意，事后只交最后一张。",
+            "do": "如实展示当前结果路径与具体文字或构图偏差，由用户决定是否追加预算调整重绘。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              19,
+              27
+            ],
+            "hash": "sha256:7a145f1a50ed"
+          }
+        },
+        {
+          "id": "cli-dry-run-preflight",
+          "code": "GI-05",
+          "title": "调用前先核对启动器并做离线预检",
+          "level": "checked",
+          "summary": "按打包启动器的四级顺序定位最新命令行后端，并先执行离线预检确认实际解析出的模型、渠道与参数，防止旧版工具把第三方模型错发至直连端点。",
+          "source_ref": {
+            "file": "scripts/generate.py",
+            "lines": [
+              10,
+              77
+            ],
+            "hash": "sha256:4067e56798e5"
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "prompt-and-modes",
+      "group_title": "提示词工艺、多通道参数与动图管线",
+      "short_title": "工艺与模式",
+      "items": [
+        {
+          "id": "exact-quoted-copy",
+          "code": "PM-01",
+          "title": "精确画面文案加引号且先定画幅布局",
+          "level": "required",
+          "summary": "所有需要清晰呈现的文字尤其是中文必须逐字放进引号内不可意译；构图要求明确时先写画幅比例与网格分区，再展开主体细节，复杂商业场景可用配置式结构化提示词。",
+          "source_ref": {
+            "file": "references/craft.md",
+            "lines": [
+              38,
+              96
+            ],
+            "hash": "sha256:150cc8c21137"
+          }
+        },
+        {
+          "id": "direct-openai-modes",
+          "code": "PM-02",
+          "title": "直连三端点分流与画质成本梯度控制",
+          "level": "required",
+          "summary": "无参考图走生成端点、带参考图走编辑端点、叠加蒙版走局部重绘；严格按任务匹配画幅和画质档位，调高至超高画质前须先与用户讨论成本权衡。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              64,
+              108
+            ],
+            "hash": "sha256:140acb9031f4"
+          }
+        },
+        {
+          "id": "openrouter-still-boundary",
+          "code": "PM-03",
+          "title": "聚合通道单静帧边界与比例参数规范",
+          "level": "required",
+          "summary": "OpenRouter 支持五大主流模型单提示词静帧，默认 1K 方图并靠比例开关选画幅，不支持像素字面量、参考图、蒙版、动图、压缩或审核等级参数。",
+          "source_ref": {
+            "file": "references/models.md",
+            "lines": [
+              8,
+              30
+            ],
+            "hash": "sha256:0c60398f7836"
+          }
+        },
+        {
+          "id": "svg-gif-sprite-pipeline",
+          "code": "PM-04",
+          "title": "可编辑矢量、原生动图与离线精灵表切片",
+          "level": "required",
+          "summary": "可编辑矢量与原生多帧动图仅支持 2.6 直连且禁配蒙版或压缩，矢量交付前须检视路径并本地渲染；精灵表切帧通过离线子命令合成动图及播放器，零接口费用。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              43,
+              55
+            ],
+            "hash": "sha256:81deee985462"
+          }
+        },
+        {
+          "id": "post-gen-visual-audit",
+          "code": "PM-05",
+          "title": "调用前后参数核对与真实产物检验",
+          "level": "checked",
+          "summary": "调用前确认模型、端点、画幅与输入文件存在，默认省略输入保真参数；图片驱动型网页必须写实真实交互并测试点击、移动排版与降动效，不可用一张截图充当网站。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              53,
+              121
+            ],
+            "hash": "sha256:31c1507c6cea"
+          }
+        }
+      ]
+    }
+  ],
+  "disclosure": {
+    "simulated_capabilities": [
+      {
+        "item": "付费生图接口调用、离线精灵表切片与矢量静态渲染",
+        "note": "本手册仅依据上游源码和参考库整理路由与风控规则，未在编译阶段发起任何外部网络请求或消耗密钥额度。"
+      }
+    ],
+    "omitted_interactive_demos": [
+      {
+        "item": "31 个细分风格图库（191 条编号提示词）",
+        "where_documented": "按分类拆存于 references/gallery-anime-and-manga.md、references/gallery-architecture-and-interior.md、references/gallery-beauty-and-lifestyle.md、references/gallery-brand-systems-and-identity.md、references/gallery-character-design.md、references/gallery-cinematic-and-animation.md、references/gallery-cinematic-film-references.md、references/gallery-data-visualization.md、references/gallery-edit-endpoint-showcase.md、references/gallery-events-and-experience.md、references/gallery-fashion-editorial.md、references/gallery-fine-art-painting.md、references/gallery-gaming.md、references/gallery-illustration.md、references/gallery-infographics-and-field-guides.md、references/gallery-ink-and-chinese.md、references/gallery-isometric.md、references/gallery-more-illustration-styles.md、references/gallery-official-openai-cookbook-examples.md、references/gallery-photography.md、references/gallery-pixel-art.md、references/gallery-product-and-food.md、references/gallery-research-paper-figures.md、references/gallery-retro-and-cyberpunk.md、references/gallery-scientific-and-educational.md、references/gallery-screen-photography.md、references/gallery-tattoo-design.md、references/gallery-technical-illustration.md、references/gallery-typography-and-posters.md、references/gallery-ui-ux-mockups.md 与 references/gallery-watercolor.md。"
+      },
+      {
+        "item": "历史版本提示词指南与模板参考集",
+        "where_documented": "按需查阅 references/openai-cookbook.md、references/openai-image-2.5.md、references/openai-image-2.5-generation.md、references/openai-image-2.5-layout-and-text.md、references/openai-image-2.5-editing.md、references/openai-image-2.5-migration.md 与 references/templates-gpt-image-2.5.md。"
+      }
+    ],
+    "live_case_status": "disabled_to_save_tokens",
+    "evidence_tier": "source_verified"
+  },
+  "related": [],
+  "forks": [],
+  "glossary": [
+    {
+      "term": "离线预检",
+      "plain": "通过命令行试跑参数解析，在不发网络请求、不花钱的前提下先核对最终选中的模型、计费通道与画幅。"
+    },
+    {
+      "term": "精灵表切片",
+      "plain": "把一张按固定行列排布的多帧动作大图在本地裁切成单帧并按设定帧率拼接成循环动图，不消耗模型接口费用。"
+    },
+    {
+      "term": "局部蒙版重绘",
+      "plain": "在原图基础上再提交一张带透明区域的遮罩图，仅让模型重绘透明挖空区域而尽量保留画面其余部分。"
+    }
+  ],
+  "audit": {
+    "files": [
+      {
+        "path": "agents/openai.yaml",
+        "role": "asset",
+        "bytes": 350,
+        "line_count": 5,
+        "tokens": 88
+      },
+      {
+        "path": "references/craft.md",
+        "role": "reference",
+        "bytes": 19851,
+        "line_count": 356,
+        "tokens": 4941
+      },
+      {
+        "path": "references/gallery-anime-and-manga.md",
+        "role": "reference",
+        "bytes": 17808,
+        "line_count": 194,
+        "tokens": 4427
+      },
+      {
+        "path": "references/gallery-architecture-and-interior.md",
+        "role": "reference",
+        "bytes": 10066,
+        "line_count": 87,
+        "tokens": 2507
+      },
+      {
+        "path": "references/gallery-beauty-and-lifestyle.md",
+        "role": "reference",
+        "bytes": 2464,
+        "line_count": 28,
+        "tokens": 613
+      },
+      {
+        "path": "references/gallery-brand-systems-and-identity.md",
+        "role": "reference",
+        "bytes": 5425,
+        "line_count": 63,
+        "tokens": 1349
+      },
+      {
+        "path": "references/gallery-character-design.md",
+        "role": "reference",
+        "bytes": 1995,
+        "line_count": 34,
+        "tokens": 495
+      },
+      {
+        "path": "references/gallery-cinematic-and-animation.md",
+        "role": "reference",
+        "bytes": 6047,
+        "line_count": 84,
+        "tokens": 1498
+      },
+      {
+        "path": "references/gallery-cinematic-film-references.md",
+        "role": "reference",
+        "bytes": 7542,
+        "line_count": 71,
+        "tokens": 1879
+      },
+      {
+        "path": "references/gallery-data-visualization.md",
+        "role": "reference",
+        "bytes": 6571,
+        "line_count": 61,
+        "tokens": 1637
+      },
+      {
+        "path": "references/gallery-edit-endpoint-showcase.md",
+        "role": "reference",
+        "bytes": 3042,
+        "line_count": 43,
+        "tokens": 754
+      },
+      {
+        "path": "references/gallery-events-and-experience.md",
+        "role": "reference",
+        "bytes": 2512,
+        "line_count": 28,
+        "tokens": 618
+      },
+      {
+        "path": "references/gallery-fashion-editorial.md",
+        "role": "reference",
+        "bytes": 10633,
+        "line_count": 106,
+        "tokens": 2613
+      },
+      {
+        "path": "references/gallery-fine-art-painting.md",
+        "role": "reference",
+        "bytes": 6021,
+        "line_count": 61,
+        "tokens": 1498
+      },
+      {
+        "path": "references/gallery-gaming.md",
+        "role": "reference",
+        "bytes": 13142,
+        "line_count": 158,
+        "tokens": 3242
+      },
+      {
+        "path": "references/gallery-illustration.md",
+        "role": "reference",
+        "bytes": 10640,
+        "line_count": 118,
+        "tokens": 2648
+      },
+      {
+        "path": "references/gallery-infographics-and-field-guides.md",
+        "role": "reference",
+        "bytes": 17362,
+        "line_count": 180,
+        "tokens": 4322
+      },
+      {
+        "path": "references/gallery-ink-and-chinese.md",
+        "role": "reference",
+        "bytes": 2595,
+        "line_count": 28,
+        "tokens": 641
+      },
+      {
+        "path": "references/gallery-isometric.md",
+        "role": "reference",
+        "bytes": 4677,
+        "line_count": 46,
+        "tokens": 1164
+      },
+      {
+        "path": "references/gallery-more-illustration-styles.md",
+        "role": "reference",
+        "bytes": 6738,
+        "line_count": 72,
+        "tokens": 1677
+      },
+      {
+        "path": "references/gallery-official-openai-cookbook-examples.md",
+        "role": "reference",
+        "bytes": 3934,
+        "line_count": 63,
+        "tokens": 977
+      },
+      {
+        "path": "references/gallery-photography.md",
+        "role": "reference",
+        "bytes": 14872,
+        "line_count": 201,
+        "tokens": 3695
+      },
+      {
+        "path": "references/gallery-pixel-art.md",
+        "role": "reference",
+        "bytes": 3782,
+        "line_count": 51,
+        "tokens": 940
+      },
+      {
+        "path": "references/gallery-product-and-food.md",
+        "role": "reference",
+        "bytes": 11524,
+        "line_count": 174,
+        "tokens": 2868
+      },
+      {
+        "path": "references/gallery-research-paper-figures.md",
+        "role": "reference",
+        "bytes": 28846,
+        "line_count": 407,
+        "tokens": 7153
+      },
+      {
+        "path": "references/gallery-retro-and-cyberpunk.md",
+        "role": "reference",
+        "bytes": 4877,
+        "line_count": 39,
+        "tokens": 1215
+      },
+      {
+        "path": "references/gallery-scientific-and-educational.md",
+        "role": "reference",
+        "bytes": 11004,
+        "line_count": 107,
+        "tokens": 2741
+      },
+      {
+        "path": "references/gallery-screen-photography.md",
+        "role": "reference",
+        "bytes": 3248,
+        "line_count": 28,
+        "tokens": 808
+      },
+      {
+        "path": "references/gallery-tattoo-design.md",
+        "role": "reference",
+        "bytes": 4450,
+        "line_count": 52,
+        "tokens": 1107
+      },
+      {
+        "path": "references/gallery-technical-illustration.md",
+        "role": "reference",
+        "bytes": 7176,
+        "line_count": 69,
+        "tokens": 1786
+      },
+      {
+        "path": "references/gallery-typography-and-posters.md",
+        "role": "reference",
+        "bytes": 29068,
+        "line_count": 369,
+        "tokens": 7017
+      },
+      {
+        "path": "references/gallery-ui-ux-mockups.md",
+        "role": "reference",
+        "bytes": 6436,
+        "line_count": 61,
+        "tokens": 1603
+      },
+      {
+        "path": "references/gallery-watercolor.md",
+        "role": "reference",
+        "bytes": 2314,
+        "line_count": 28,
+        "tokens": 575
+      },
+      {
+        "path": "references/gallery.md",
+        "role": "reference",
+        "bytes": 8956,
+        "line_count": 78,
+        "tokens": 2186
+      },
+      {
+        "path": "references/models.md",
+        "role": "reference",
+        "bytes": 12907,
+        "line_count": 201,
+        "tokens": 3222
+      },
+      {
+        "path": "references/openai-cookbook.md",
+        "role": "reference",
+        "bytes": 47254,
+        "line_count": 1007,
+        "tokens": 11730
+      },
+      {
+        "path": "references/openai-image-2.5-editing.md",
+        "role": "reference",
+        "bytes": 3622,
+        "line_count": 56,
+        "tokens": 906
+      },
+      {
+        "path": "references/openai-image-2.5-generation.md",
+        "role": "reference",
+        "bytes": 2925,
+        "line_count": 46,
+        "tokens": 731
+      },
+      {
+        "path": "references/openai-image-2.5-layout-and-text.md",
+        "role": "reference",
+        "bytes": 2965,
+        "line_count": 46,
+        "tokens": 741
+      },
+      {
+        "path": "references/openai-image-2.5-migration.md",
+        "role": "reference",
+        "bytes": 2828,
+        "line_count": 44,
+        "tokens": 707
+      },
+      {
+        "path": "references/openai-image-2.5.md",
+        "role": "reference",
+        "bytes": 1444,
+        "line_count": 29,
+        "tokens": 361
+      },
+      {
+        "path": "references/templates-gpt-image-2.5.md",
+        "role": "reference",
+        "bytes": 6751,
+        "line_count": 83,
+        "tokens": 1686
+      },
+      {
+        "path": "scripts/generate.py",
+        "role": "script",
+        "bytes": 2550,
+        "line_count": 82,
+        "tokens": 638
+      },
+      {
+        "path": "SKILL.md",
+        "role": "entry",
+        "bytes": 11631,
+        "line_count": 124,
+        "tokens": 2902
+      }
+    ],
+    "risks": [
+      {
+        "level": "medium",
+        "type": "exec_script",
+        "detail": "包含 1 个可执行脚本文件"
+      },
+      {
+        "level": "low",
+        "type": "exec_browser",
+        "detail": "涉及无头浏览器或页面渲染截图校验"
+      },
+      {
+        "level": "medium",
+        "type": "network",
+        "detail": "文本或脚本中检测到外部网络请求关键词"
+      }
+    ]
+  }
+}

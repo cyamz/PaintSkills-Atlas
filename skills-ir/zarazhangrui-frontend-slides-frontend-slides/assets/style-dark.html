@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>零云端延迟：边缘智能推理引擎 · 暗黑遥测演示稿</title>
+  <style>
+    /* === THEME TOKENS: DARK TELEMETRY / TERMINAL HUD === */
+    :root {
+      --stage-bg: #05080d;
+      --slide-bg: #0a0f18;
+      --panel: #101826;
+      --panel-hi: #162235;
+      --line: #21324b;
+      --ink: #ecf4ff;
+      --muted: #8aa0bd;
+      --green: #39d353;
+      --green-dim: rgba(57, 211, 83, 0.16);
+      --cyan: #38bdf8;
+      --amber: #f59e0b;
+      --font-mono: "Cascadia Code", "JetBrains Mono", "SFMono-Regular", Consolas, monospace;
+      --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      --ease-tech: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* === FIXED 16:9 STAGE: MANDATORY BASE STYLES (1920x1080) === */
+    html, body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+      background: var(--stage-bg);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .deck-viewport {
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+      background: var(--stage-bg);
+    }
+
+    .deck-stage {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+      transform-origin: 0 0;
+      background: var(--slide-bg);
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+      display: block;
+      visibility: hidden;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.4s ease, visibility 0.4s;
+      color: var(--ink);
+      background: var(--slide-bg);
+    }
+
+    .slide.active {
+      visibility: visible;
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .reveal-l {
+      opacity: 0;
+      transform: translateX(-34px);
+      transition: opacity 0.55s var(--ease-tech), transform 0.55s var(--ease-tech);
+    }
+
+    .reveal-s {
+      opacity: 0;
+      transform: scale(0.95);
+      transition: opacity 0.55s var(--ease-tech), transform 0.55s var(--ease-tech);
+    }
+
+    .slide.visible .reveal-l,
+    .slide.visible .reveal-s { opacity: 1; transform: none; }
+    .slide.visible .d1 { transition-delay: 0.06s; }
+    .slide.visible .d2 { transition-delay: 0.16s; }
+    .slide.visible .d3 { transition-delay: 0.26s; }
+    .slide.visible .d4 { transition-delay: 0.36s; }
+
+    /* === TELEMETRY HUD CANVAS === */
+    .hud {
+      position: relative;
+      width: 1920px;
+      height: 1080px;
+      padding: 64px 84px 60px;
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      background:
+        linear-gradient(rgba(57, 211, 83, 0.04) 1px, transparent 1px) 0 0 / 64px 64px,
+        linear-gradient(90deg, rgba(57, 211, 83, 0.04) 1px, transparent 1px) 0 0 / 64px 64px,
+        radial-gradient(circle at 78% 24%, rgba(56, 189, 248, 0.14), transparent 44%),
+        radial-gradient(circle at 18% 82%, rgba(57, 211, 83, 0.12), transparent 42%),
+        var(--slide-bg);
+    }
+
+    .hud-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 22px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      font-family: var(--font-mono);
+      font-size: 20px;
+      color: var(--muted);
+    }
+
+    .hud-live {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--green);
+      font-weight: 700;
+    }
+
+    .hud-live::before {
+      content: "";
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 12px var(--green);
+    }
+
+    /* Slide 1: Cover Telemetry Console */
+    .hud-cover {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1.08fr 0.92fr;
+      gap: 56px;
+      align-items: center;
+      padding: 24px 0;
+    }
+
+    .prompt-tag {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 22px;
+      color: var(--green);
+      background: var(--green-dim);
+      border: 1px solid rgba(57, 211, 83, 0.4);
+      padding: 8px 18px;
+      border-radius: 6px;
+      margin-bottom: 28px;
+    }
+
+    .hud-h1 {
+      margin: 0 0 28px;
+      font-size: 86px;
+      font-weight: 800;
+      line-height: 1.12;
+      letter-spacing: -0.02em;
+      color: #ffffff;
+    }
+
+    .hud-h1 span { color: var(--green); }
+
+    .hud-sub {
+      margin: 0 0 42px;
+      font-size: 28px;
+      line-height: 1.58;
+      color: var(--muted);
+      max-width: 820px;
+    }
+
+    .hud-chips {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+    }
+
+    .hud-chip {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-left: 4px solid var(--green);
+      border-radius: 8px;
+      padding: 18px 22px;
+    }
+
+    .hud-chip strong {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 38px;
+      color: #ffffff;
+    }
+
+    .hud-chip span {
+      display: block;
+      margin-top: 6px;
+      font-size: 18px;
+      color: var(--muted);
+    }
+
+    .scope-panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 28px 32px;
+      box-shadow: 0 0 40px rgba(57, 211, 83, 0.08);
+    }
+
+    .scope-head {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 19px;
+      color: var(--cyan);
+      margin-bottom: 18px;
+    }
+
+    /* Slide 2: Latency Comparison & Telemetry Readout */
+    .hud-h2 {
+      margin: 30px 0 26px;
+      font-size: 56px;
+      font-weight: 800;
+      letter-spacing: -0.015em;
+    }
+
+    .bench-grid {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1.35fr 0.65fr;
+      gap: 32px;
+      align-items: stretch;
+    }
+
+    .bench-card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 34px 38px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .bar-row {
+      margin-bottom: 28px;
+    }
+
+    .bar-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 24px;
+      margin-bottom: 12px;
+    }
+
+    .bar-meta strong {
+      font-family: var(--font-mono);
+      font-size: 28px;
+    }
+
+    .bar-track {
+      height: 36px;
+      background: #0b111c;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 5px;
+    }
+
+    .readout-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .readout {
+      flex: 1;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 26px 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .readout .rk {
+      font-family: var(--font-mono);
+      font-size: 18px;
+      color: var(--cyan);
+      margin-bottom: 10px;
+    }
+
+    .readout .rv {
+      font-family: var(--font-mono);
+      font-size: 58px;
+      font-weight: 700;
+      color: var(--green);
+      line-height: 1.05;
+    }
+
+    .readout p {
+      margin: 10px 0 0;
+      font-size: 21px;
+      line-height: 1.5;
+      color: var(--muted);
+    }
+
+    /* Slide 3: Zero-Copy Pipeline Schematic */
+    .pipe-panel {
+      flex: 1;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 36px 42px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .pipe-cards {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 28px;
+    }
+
+    .pipe-node {
+      background: var(--panel-hi);
+      border: 1px solid var(--line);
+      border-top: 3px solid var(--green);
+      border-radius: 10px;
+      padding: 26px;
+    }
+
+    .pipe-node.is-cyan { border-top-color: var(--cyan); }
+    .pipe-node.is-amber { border-top-color: var(--amber); }
+
+    .pipe-code {
+      font-family: var(--font-mono);
+      font-size: 18px;
+      color: var(--green);
+      margin-bottom: 10px;
+    }
+
+    .pipe-node h3 {
+      margin: 0 0 12px;
+      font-size: 30px;
+      color: #ffffff;
+    }
+
+    .pipe-node p {
+      margin: 0;
+      font-size: 22px;
+      line-height: 1.55;
+      color: var(--muted);
+    }
+
+    .hud-foot {
+      margin-top: 22px;
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 18px;
+      color: var(--muted);
+    }
+
+    .deck-nav {
+      position: fixed;
+      left: 50%;
+      bottom: 10px;
+      transform: translateX(-50%);
+      z-index: 40;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 10px;
+      border-radius: 8px;
+      background: rgba(16, 24, 38, 0.9);
+      border: 1px solid #2a3e5c;
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 12px;
+    }
+
+    .deck-nav button {
+      background: #162235;
+      color: var(--green);
+      border: 1px solid #2a3e5c;
+      border-radius: 5px;
+      padding: 4px 11px;
+      font-family: inherit;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .deck-nav button:hover:not(:disabled) { background: rgba(57, 211, 83, 0.2); border-color: var(--green); }
+    .deck-nav button:disabled { opacity: 0.35; cursor: not-allowed; }
+    .deck-nav span { min-width: 44px; text-align: center; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .slide, .reveal-l, .reveal-s { transition: none !important; transform: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="deck-viewport">
+    <div class="deck-stage" id="stage">
+      <!-- SLIDE 1: COVER -->
+      <section class="slide active visible" aria-label="第 1 页 封面">
+        <div class="hud">
+          <div class="hud-bar reveal-l d1">
+            <span class="hud-live">ONLINE // NPU_12W_LOCAL_RUNTIME</span>
+            <span>KEYNOTE 2026.03 // 林致远 · 架构负责人</span>
+          </div>
+          <div class="hud-cover">
+            <div>
+              <div class="prompt-tag reveal-l d1">&gt;_ EDGE_RUNTIME :: ZERO_CLOUD_RTT</div>
+              <h1 class="hud-h1 reveal-l d2">零云端延迟：<br><span>12W 端侧</span>实时多模态</h1>
+              <p class="hud-sub reveal-l d3">把视觉编码、4-bit 混合精度权重与语音解码压缩进 12W 功耗包络内，让边缘设备在断网环境下以 60 FPS 持续理解物理世界。</p>
+              <div class="hud-chips reveal-l d4">
+                <div class="hud-chip"><strong>18 ms</strong><span>P50 首字延迟</span></div>
+                <div class="hud-chip"><strong>11.4 W</strong><span>满载实测功耗</span></div>
+                <div class="hud-chip"><strong>0 byte</strong><span>隐私数据出网</span></div>
+              </div>
+            </div>
+            <div class="scope-panel reveal-s d3">
+              <div class="scope-head">
+                <span>FRAME_LATENCY_TRACE (ms)</span>
+                <span>P99 = 23.6ms</span>
+              </div>
+              <svg viewBox="0 0 680 420" width="100%" height="420">
+                <g stroke="#21324b" stroke-width="1">
+                  <line x1="40" y1="60" x2="650" y2="60" stroke-dasharray="4 6"/>
+                  <line x1="40" y1="140" x2="650" y2="140" stroke-dasharray="4 6"/>
+                  <line x1="40" y1="220" x2="650" y2="220" stroke-dasharray="4 6"/>
+                  <line x1="40" y1="300" x2="650" y2="300" stroke-dasharray="4 6"/>
+                  <line x1="40" y1="360" x2="650" y2="360"/>
+                </g>
+                <!-- 云端抖动曲线（高延迟） -->
+                <polyline fill="none" stroke="#f59e0b" stroke-width="3" stroke-dasharray="8 6" opacity="0.75"
+                  points="40,120 110,95 180,152 250,74 320,136 390,82 460,160 530,90 600,128 650,104"/>
+                <!-- 本地端侧稳定曲线 -->
+                <polygon fill="rgba(57,211,83,0.14)"
+                  points="40,360 40,318 110,314 180,320 250,312 320,316 390,315 460,319 530,313 600,317 650,315 650,360"/>
+                <polyline fill="none" stroke="#39d353" stroke-width="4"
+                  points="40,318 110,314 180,320 250,312 320,316 390,315 460,319 530,313 600,317 650,315"/>
+                <g fill="#8aa0bd" font-family="monospace" font-size="16">
+                  <text x="48" y="84" fill="#f59e0b">CLOUD API: 280–390ms (NETWORK JITTER)</text>
+                  <text x="48" y="294" fill="#39d353">LOCAL NPU: 17.8–23.6ms (DETERMINISTIC)</text>
+                  <text x="40" y="392">T+0s</text><text x="230" y="392">T+20s</text><text x="430" y="392">T+40s</text><text x="605" y="392">T+60s</text>
+                </g>
+              </svg>
+            </div>
+          </div>
+          <div class="hud-foot">
+            <span>STAR_CORE // EDGE_INFERENCE_ENGINE_v4.2</span>
+            <span>SLIDE [01 / 03]</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 2: BENCHMARK TELEMETRY -->
+      <section class="slide" aria-label="第 2 页 延迟与功耗遥测">
+        <div class="hud">
+          <div class="hud-bar reveal-l d1">
+            <span class="hud-live">BENCHMARK // 72H_THERMAL_SOAK</span>
+            <span>7B MULTIMODAL INT4-MIXED</span>
+          </div>
+          <h2 class="hud-h2 reveal-l d2">实测端到端延迟压缩 94.7%，片外带宽压力下降 63%</h2>
+          <div class="bench-grid">
+            <div class="bench-card reveal-l d2">
+              <div>
+                <div class="bar-row">
+                  <div class="bar-meta"><span>传统云端往返（编码 + 传输 + 排队）</span><strong style="color:#f59e0b;">340 ms</strong></div>
+                  <div class="bar-track"><div class="bar-fill" style="width:96%;background:linear-gradient(90deg,#b45309,#f59e0b);"></div></div>
+                </div>
+                <div class="bar-row">
+                  <div class="bar-meta"><span>端侧未融合 FP16 运行时</span><strong style="color:#38bdf8;">112 ms</strong></div>
+                  <div class="bar-track"><div class="bar-fill" style="width:34%;background:linear-gradient(90deg,#0284c7,#38bdf8);"></div></div>
+                </div>
+                <div class="bar-row" style="margin-bottom:0;">
+                  <div class="bar-meta"><span>本引擎（零拷贝 + INT4 融合内核）</span><strong style="color:#39d353;">18 ms</strong></div>
+                  <div class="bar-track"><div class="bar-fill" style="width:7%;background:#39d353;box-shadow:0 0 18px rgba(57,211,83,0.65);"></div></div>
+                </div>
+              </div>
+              <div style="border-top:1px solid #21324b;padding-top:22px;font-family:var(--font-mono);font-size:20px;color:#8aa0bd;display:flex;justify-content:space-between;">
+                <span>MEMORY_FOOTPRINT: 4.18 GB</span>
+                <span>THROUGHPUT: 64.2 tok/s</span>
+                <span>THERMAL_THROTTLE: 0</span>
+              </div>
+            </div>
+            <div class="readout-stack">
+              <div class="readout reveal-s d3">
+                <div class="rk">POWER_ENVELOPE</div>
+                <div class="rv">11.4 W</div>
+                <p>无风扇被动散热连续运行 72 小时无降频，适配车载与工业巡检终端。</p>
+              </div>
+              <div class="readout reveal-s d4">
+                <div class="rk">ACCURACY_RETENTION</div>
+                <div class="rv" style="color:#38bdf8;">99.2%</div>
+                <p>注意力敏感层保 FP16、前馈权重分组 INT4，评测集零明显掉点。</p>
+              </div>
+            </div>
+          </div>
+          <div class="hud-foot">
+            <span>SOURCE: INTERNAL_TELEMETRY_SUITE_2026Q1</span>
+            <span>SLIDE [02 / 03]</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 3: PIPELINE SCHEMATIC -->
+      <section class="slide" aria-label="第 3 页 零拷贝管线架构">
+        <div class="hud">
+          <div class="hud-bar reveal-l d1">
+            <span class="hud-live">ARCHITECTURE // ZERO_COPY_PIPELINE</span>
+            <span>END-TO-END DETERMINISTIC FLOW</span>
+          </div>
+          <h2 class="hud-h2 reveal-l d2">三级确定性数据管线：采集、融合推理与本地脱敏闭环</h2>
+          <div class="pipe-panel">
+            <svg viewBox="0 0 1660 210" width="100%" height="210" class="reveal-s d2">
+              <defs>
+                <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+                  <path d="M0,1 L9,5 L0,9 z" fill="#39d353"/>
+                </marker>
+              </defs>
+              <rect x="20" y="34" width="460" height="140" rx="12" fill="#0d1522" stroke="#39d353" stroke-width="2.5"/>
+              <text x="54" y="84" fill="#39d353" font-family="monospace" font-size="20">STAGE_01 // DMA_DIRECT</text>
+              <text x="54" y="132" fill="#ffffff" font-family="sans-serif" font-size="30" font-weight="700">ISP 共享显存直通</text>
+
+              <line x1="480" y1="104" x2="588" y2="104" stroke="#39d353" stroke-width="3.5" marker-end="url(#arr)"/>
+              <text x="534" y="86" text-anchor="middle" fill="#8aa0bd" font-family="monospace" font-size="16">0 copy</text>
+
+              <rect x="600" y="34" width="460" height="140" rx="12" fill="#0d1522" stroke="#38bdf8" stroke-width="2.5"/>
+              <text x="634" y="84" fill="#38bdf8" font-family="monospace" font-size="20">STAGE_02 // FUSED_KERNEL</text>
+              <text x="634" y="132" fill="#ffffff" font-family="sans-serif" font-size="30" font-weight="700">INT4 算子融合内核</text>
+
+              <line x1="1060" y1="104" x2="1168" y2="104" stroke="#39d353" stroke-width="3.5" marker-end="url(#arr)"/>
+              <text x="1114" y="86" text-anchor="middle" fill="#8aa0bd" font-family="monospace" font-size="16">18ms</text>
+
+              <rect x="1180" y="34" width="460" height="140" rx="12" fill="#0d1522" stroke="#f59e0b" stroke-width="2.5"/>
+              <text x="1214" y="84" fill="#f59e0b" font-family="monospace" font-size="20">STAGE_03 // SANDBOX_OUT</text>
+              <text x="1214" y="132" fill="#ffffff" font-family="sans-serif" font-size="30" font-weight="700">本地脱敏与指令下发</text>
+            </svg>
+            <div class="pipe-cards">
+              <div class="pipe-node reveal-l d2">
+                <div class="pipe-code">−4.2ms 访存开销</div>
+                <h3>统一地址空间映射</h3>
+                <p>传感器原始张量直接进入片上缓存，杜绝 CPU/NPU 间多次拷贝与格式转换。</p>
+              </div>
+              <div class="pipe-node is-cyan reveal-l d3">
+                <div class="pipe-code">2.7× 算力利用率</div>
+                <h3>单次访存反量化</h3>
+                <p>将归一化、旋转编码与分组反量化融合成单指令流，突破端侧带宽瓶颈。</p>
+              </div>
+              <div class="pipe-node is-amber reveal-l d4">
+                <div class="pipe-code">0 byte 外部上报</div>
+                <h3>推理即焚安全沙箱</h3>
+                <p>帧缓存推理完毕即原地清零，模型热更采用签名差分包离线校验安装。</p>
+              </div>
+            </div>
+          </div>
+          <div class="hud-foot">
+            <span>SDK RELEASE: 2026 Q2 // APACHE-2.0 RUNTIME</span>
+            <span>SLIDE [03 / 03]</span>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <nav class="deck-nav" aria-label="幻灯片翻页">
+    <button type="button" id="prevBtn">&lt; PREV</button>
+    <span id="counter">1 / 3</span>
+    <button type="button" id="nextBtn">NEXT &gt;</button>
+  </nav>
+
+  <script>
+    (function () {
+      var stage = document.getElementById("stage");
+      var slides = Array.prototype.slice.call(document.querySelectorAll(".slide"));
+      var prevBtn = document.getElementById("prevBtn");
+      var nextBtn = document.getElementById("nextBtn");
+      var counter = document.getElementById("counter");
+      var idx = 0;
+
+      function fit() {
+        var vw = window.innerWidth;
+        var vh = window.innerHeight;
+        var s = Math.min(vw / 1920, vh / 1080);
+        var tx = (vw - 1920 * s) / 2;
+        var ty = (vh - 1080 * s) / 2;
+        stage.style.transform = "translate(" + tx.toFixed(1) + "px," + ty.toFixed(1) + "px) scale(" + s.toFixed(4) + ")";
+      }
+
+      function go(n) {
+        idx = Math.max(0, Math.min(slides.length - 1, n));
+        slides.forEach(function (el, i) {
+          var on = i === idx;
+          el.classList.toggle("active", on);
+          el.classList.toggle("visible", on);
+        });
+        counter.textContent = (idx + 1) + " / " + slides.length;
+        prevBtn.disabled = idx === 0;
+        nextBtn.disabled = idx === slides.length - 1;
+      }
+
+      prevBtn.addEventListener("click", function () { go(idx - 1); });
+      nextBtn.addEventListener("click", function () { go(idx + 1); });
+      window.addEventListener("keydown", function (e) {
+        if (e.key === "ArrowRight" || e.key === " ") { e.preventDefault(); go(idx + 1); }
+        else if (e.key === "ArrowLeft") { e.preventDefault(); go(idx - 1); }
+      });
+      window.addEventListener("resize", fit);
+      fit();
+      go(0);
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,1004 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>潮汐谐波 · 确定性种子流场生成艺术查看器</title>
+  <style>
+    /* Anthropic Brand Palette & Light Viewer Skeleton */
+    :root {
+      --anthropic-dark: #141413;
+      --anthropic-light: #faf9f5;
+      --anthropic-mid-gray: #b0aea5;
+      --anthropic-light-gray: #e8e6dc;
+      --anthropic-orange: #d97757;
+      --anthropic-blue: #6a9bcc;
+      --anthropic-green: #788c5d;
+      --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif;
+      --serif: "Songti SC", "Noto Serif SC", Georgia, serif;
+      --mono: ui-monospace, "Cascadia Mono", "SFMono-Regular", Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(135deg, var(--anthropic-light) 0%, #f3f0e8 100%);
+      color: var(--anthropic-dark);
+      font-family: var(--sans);
+      -webkit-font-smoothing: antialiased;
+      overflow: hidden;
+    }
+
+    .app {
+      width: 100%;
+      height: 100vh;
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 12px 14px;
+      display: grid;
+      grid-template-columns: 274px 1fr;
+      gap: 14px;
+      align-items: stretch;
+    }
+
+    /* Fixed Brand Light Sidebar */
+    .sidebar {
+      background: rgba(255, 255, 255, 0.94);
+      border: 1px solid var(--anthropic-light-gray);
+      border-radius: 12px;
+      padding: 10px 12px;
+      box-shadow: 0 4px 18px rgba(20, 20, 19, 0.045);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 6px;
+      overflow-y: auto;
+    }
+
+    .brand-head {
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--anthropic-light-gray);
+    }
+
+    .brand-kicker {
+      font-family: var(--mono);
+      font-size: 9px;
+      letter-spacing: 0.14em;
+      color: var(--anthropic-orange);
+      text-transform: uppercase;
+      margin-bottom: 1px;
+    }
+
+    .brand-head h1 {
+      font-family: var(--serif);
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--anthropic-dark);
+      letter-spacing: 0.03em;
+      white-space: nowrap;
+    }
+
+    .brand-head p {
+      font-size: 10.5px;
+      color: #6b685f;
+      margin-top: 2px;
+      line-height: 1.25;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .section {
+      display: flex;
+      flex-direction: column;
+      gap: 4.5px;
+    }
+
+    .section-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: #5c5950;
+      text-transform: uppercase;
+    }
+
+    .seed-readout {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--anthropic-dark);
+      background: var(--anthropic-light);
+      border: 1px solid var(--anthropic-light-gray);
+      border-radius: 6px;
+      padding: 3px 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .seed-readout small {
+      font-weight: 500;
+      font-size: 9.5px;
+      color: #827f75;
+    }
+
+    .btn-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+    }
+
+    .btn-row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+    }
+
+    .jump-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 4px;
+    }
+
+    .seed-input {
+      width: 100%;
+      height: 23px;
+      padding: 0 7px;
+      border-radius: 5px;
+      border: 1px solid var(--anthropic-light-gray);
+      background: var(--anthropic-light);
+      color: var(--anthropic-dark);
+      font-family: var(--mono);
+      font-size: 11px;
+      outline: none;
+    }
+
+    .seed-input:focus {
+      border-color: var(--anthropic-orange);
+      background: #ffffff;
+    }
+
+    .btn {
+      height: 23px;
+      padding: 0 7px;
+      border-radius: 5px;
+      border: 1px solid var(--anthropic-light-gray);
+      background: var(--anthropic-light);
+      color: var(--anthropic-dark);
+      font-family: var(--sans);
+      font-size: 10.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.14s ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      background: #ffffff;
+      border-color: var(--anthropic-mid-gray);
+    }
+
+    .btn-accent {
+      background: var(--anthropic-dark);
+      border-color: var(--anthropic-dark);
+      color: var(--anthropic-light);
+      font-weight: 600;
+    }
+
+    .btn-accent:hover {
+      background: #2b2b28;
+      border-color: #2b2b28;
+      color: #ffffff;
+    }
+
+    .btn-warm {
+      background: var(--anthropic-orange);
+      border-color: var(--anthropic-orange);
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    .btn-warm:hover {
+      background: #c56546;
+      border-color: #c56546;
+      color: #ffffff;
+    }
+
+    .preset-seeds {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .seed-chip {
+      flex: 1;
+      height: 20px;
+      border-radius: 5px;
+      border: 1px solid var(--anthropic-light-gray);
+      background: #ffffff;
+      color: #5c5950;
+      font-family: var(--mono);
+      font-size: 9.8px;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .seed-chip:hover { border-color: var(--anthropic-orange); color: var(--anthropic-dark); }
+    .seed-chip.active {
+      border-color: var(--anthropic-orange);
+      background: #fdf2ee;
+      color: #a94c2f;
+      font-weight: 700;
+    }
+
+    /* Parameter Sliders */
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .control-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 10.5px;
+      color: #3d3b36;
+    }
+
+    .value-display {
+      font-family: var(--mono);
+      font-size: 10px;
+      color: #6b685f;
+      font-weight: 600;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 4px;
+      border-radius: 99px;
+      background: var(--anthropic-light-gray);
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: var(--anthropic-orange);
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 3px rgba(20, 20, 19, 0.28);
+      cursor: pointer;
+    }
+
+    /* Palette Picker */
+    .palette-list {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+    }
+
+    .pal-card {
+      padding: 4px 4px 3px;
+      border-radius: 6px;
+      border: 1px solid var(--anthropic-light-gray);
+      background: var(--anthropic-light);
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.14s ease;
+    }
+
+    .pal-card:hover { border-color: var(--anthropic-mid-gray); background: #ffffff; }
+    .pal-card.active {
+      border-color: var(--anthropic-orange);
+      background: #ffffff;
+      box-shadow: 0 1px 4px rgba(217, 119, 87, 0.16);
+    }
+
+    .pal-swatches {
+      display: flex;
+      justify-content: center;
+      gap: 2px;
+      margin-bottom: 2px;
+    }
+
+    .pal-swatches i {
+      width: 8px;
+      height: 8px;
+      border-radius: 2px;
+      display: block;
+    }
+
+    .pal-card span {
+      display: block;
+      font-size: 9.8px;
+      font-weight: 600;
+      color: var(--anthropic-dark);
+    }
+
+    .divider {
+      height: 1px;
+      background: var(--anthropic-light-gray);
+    }
+
+    /* Main Canvas Stage */
+    .stage {
+      background: rgba(255, 255, 255, 0.88);
+      border: 1px solid var(--anthropic-light-gray);
+      border-radius: 12px;
+      padding: 12px 14px 10px;
+      box-shadow: 0 6px 24px rgba(20, 20, 19, 0.055);
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 0;
+    }
+
+    .canvas-wrap {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 8px;
+      overflow: hidden;
+      background: #f6f3eb;
+      border: 1px solid #e4e0d5;
+      position: relative;
+    }
+
+    #art-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    .stage-foot {
+      padding-top: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--mono);
+      font-size: 10px;
+      color: #7c796f;
+      gap: 10px;
+    }
+
+    .stage-foot-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .status-dot {
+      display: inline-block;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--anthropic-green);
+      margin-right: 4px;
+      vertical-align: middle;
+    }
+
+    /* Philosophy Modal */
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      background: rgba(20, 20, 19, 0.42);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s ease;
+      z-index: 40;
+    }
+
+    .modal-bg.open { opacity: 1; pointer-events: auto; }
+
+    .modal-box {
+      width: min(560px, 92vw);
+      max-height: 84vh;
+      overflow-y: auto;
+      background: var(--anthropic-light);
+      border: 1px solid var(--anthropic-light-gray);
+      border-radius: 12px;
+      padding: 22px 26px;
+      box-shadow: 0 24px 54px rgba(20, 20, 19, 0.25);
+    }
+
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 10px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid var(--anthropic-light-gray);
+    }
+
+    .modal-head h2 {
+      font-family: var(--serif);
+      font-size: 18px;
+      color: var(--anthropic-dark);
+    }
+
+    .modal-text {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 13px;
+      line-height: 1.75;
+      color: #2f2e2a;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- FIXED SIDEBAR SKELETON: Header -> Seed -> Parameters -> Colors -> Actions -->
+    <aside class="sidebar">
+      <div class="brand-head">
+        <div class="brand-kicker">Algorithmic Art · 确定性流场</div>
+        <h1>潮汐谐波 · Tidal</h1>
+        <p>双播种 Mulberry32 + Perlin 双星流场</p>
+      </div>
+
+      <!-- 1. SEED SECTION (FIXED) -->
+      <div class="section">
+        <div class="section-title">
+          <span>随机种子 · Seed</span>
+          <span id="render-time" style="font-family:var(--mono);font-weight:500;">0 ms</span>
+        </div>
+        <div class="seed-readout">
+          <span id="seed-display">#4207</span>
+          <small>同种像素级复现</small>
+        </div>
+        <div class="btn-row">
+          <button class="btn" id="btn-prev" type="button">← 上一个</button>
+          <button class="btn" id="btn-next" type="button">下一个 →</button>
+          <button class="btn btn-warm" id="btn-random" type="button">随机</button>
+        </div>
+        <div class="jump-row">
+          <input class="seed-input" id="seed-input" type="number" min="1" max="999999" value="4207" aria-label="输入种子编号" />
+          <button class="btn" id="btn-jump" type="button">跳转</button>
+        </div>
+        <div class="preset-seeds" aria-label="精选种子">
+          <button class="seed-chip active" data-seed="4207" type="button">#4207</button>
+          <button class="seed-chip" data-seed="1842" type="button">#1842</button>
+          <button class="seed-chip" data-seed="8619" type="button">#8619</button>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <!-- 2. PARAMETERS SECTION (VARIABLE) -->
+      <div class="section">
+        <div class="section-title"><span>演化参数 · Parameters</span></div>
+
+        <div class="control-group">
+          <div class="control-label">
+            <label for="param-count">粒子密度</label>
+            <span class="value-display" id="val-count">2200</span>
+          </div>
+          <input type="range" id="param-count" min="600" max="3400" step="100" value="2200" />
+        </div>
+
+        <div class="control-group">
+          <div class="control-label">
+            <label for="param-scale">噪声频率尺度</label>
+            <span class="value-display" id="val-scale">0.0036</span>
+          </div>
+          <input type="range" id="param-scale" min="0.0018" max="0.0072" step="0.0002" value="0.0036" />
+        </div>
+
+        <div class="control-group">
+          <div class="control-label">
+            <label for="param-coupling">双星引力耦合</label>
+            <span class="value-display" id="val-coupling">0.76</span>
+          </div>
+          <input type="range" id="param-coupling" min="0.00" max="1.40" step="0.04" value="0.76" />
+        </div>
+
+        <div class="control-group">
+          <div class="control-label">
+            <label for="param-alpha">轨线叠加浓度</label>
+            <span class="value-display" id="val-alpha">0.34</span>
+          </div>
+          <input type="range" id="param-alpha" min="0.14" max="0.58" step="0.02" value="0.34" />
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <!-- 3. COLORS SECTION (OPTIONAL) -->
+      <div class="section">
+        <div class="section-title"><span>色板映射 · Palette</span></div>
+        <div class="palette-list" id="palette-list">
+          <button class="pal-card active" data-pal="ceramic" type="button">
+            <span class="pal-swatches">
+              <i style="background:#d97757"></i><i style="background:#6a9bcc"></i><i style="background:#788c5d"></i><i style="background:#242320"></i>
+            </span>
+            <span>陶土青瓷</span>
+          </button>
+          <button class="pal-card" data-pal="abyss" type="button">
+            <span class="pal-swatches">
+              <i style="background:#101824"></i><i style="background:#e07a5f"></i><i style="background:#5eb1bf"></i><i style="background:#f2cc8f"></i>
+            </span>
+            <span>深海潮汐</span>
+          </button>
+          <button class="pal-card" data-pal="ink" type="button">
+            <span class="pal-swatches">
+              <i style="background:#1c2329"></i><i style="background:#b8422a"></i><i style="background:#4b6e66"></i><i style="background:#c79647"></i>
+            </span>
+            <span>松烟朱砂</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <!-- 4. ACTIONS SECTION (FIXED) -->
+      <div class="section">
+        <div class="btn-row-2">
+          <button class="btn btn-accent" id="btn-regen" type="button">重新演化</button>
+          <button class="btn" id="btn-reset" type="button">恢复默认</button>
+        </div>
+        <div class="btn-row-2">
+          <button class="btn" id="btn-manifesto" type="button">算法哲学</button>
+          <button class="btn" id="btn-export" type="button">导出 PNG</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN CANVAS AREA -->
+    <main class="stage">
+      <div class="canvas-wrap" id="canvas-wrap">
+        <canvas id="art-canvas" width="1320" height="1060" aria-label="潮汐谐波确定性流场生成艺术画布"></canvas>
+      </div>
+      <div class="stage-foot">
+        <span id="foot-summary"><span class="status-dot"></span>SEED #4207 · MULBERRY32 + 2D PERLIN · 2200 TRAILS</span>
+        <div class="stage-foot-right">
+          <span id="foot-hash">指纹: 0x0000</span>
+          <span>100% 离线原生 Canvas</span>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Algorithmic Philosophy Modal -->
+  <div class="modal-bg" id="modal-bg">
+    <article class="modal-box" role="dialog" aria-modal="true" aria-labelledby="phil-title">
+      <div class="modal-head">
+        <h2 id="phil-title">计算美学哲学：潮汐谐波（Tidal Harmonics）</h2>
+        <button class="btn" id="btn-close-modal" type="button">关闭</button>
+      </div>
+      <div class="modal-text">
+        <p><strong>一 · 受控混沌与涌现过程</strong>美并不诞生于静态贴图，而涌现于数千个微小粒子遵循统一数学法则时的缓慢汇聚。每一笔轨线都由确定性的初始坐标出发，在多倍频连续噪声与双质心旋转力场的叠加中积分前进，最终沉积出兼具丝绸质感与流体力学秩序的密度图谱。</p>
+        <p><strong>二 · 隐性双星力学暗线</strong>双星系统的潮汐拉扯被隐性转译为画布内两枚由种子定位的共轭奇点：一枚施加温和的顺时针切向涡旋，另一枚产生逆向拉格朗日鞍点牵引。无需绘制任何具象星球，观者便能在流线的疏密编织与静默涡眼里直观感受到引力共振。</p>
+        <p><strong>三 · 双播种绝对复现机制</strong>系统使用独立的 Mulberry32 伪随机数发生器与同源双播种二维梯度 Perlin 噪声置换表，彻底消除非确定性抖动。只要整数种子编号与四项演化参数一致，在任何浏览器中重新运行都能逐像素还原同一幅作品。</p>
+        <p><strong>四 · 速度色温与克制色域</strong>粒子的线宽沿生命周期呈正弦包络渐起渐隐，其颜色由局部流速与场角共同插值映射至经过调校的克制色板，避免杂乱荧光噪点，让不同参数区间都能稳稳落在高雅耐看的审美安全带内。</p>
+      </div>
+    </article>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. DETERMINISTIC PRNG (mulberry32) & SEEDED 2D GRADIENT PERLIN NOISE
+    // =========================================================================
+    function mulberry32(seed) {
+      let a = (seed >>> 0) || 1;
+      return function () {
+        a |= 0;
+        a = (a + 0x6d2b79f5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function createPerlin2D(seed) {
+      const rand = mulberry32((seed ^ 0x9e3779b9) >>> 0);
+      const p = new Uint8Array(256);
+      for (let i = 0; i < 256; i++) p[i] = i;
+      for (let i = 255; i > 0; i--) {
+        const j = Math.floor(rand() * (i + 1));
+        const tmp = p[i];
+        p[i] = p[j];
+        p[j] = tmp;
+      }
+      const perm = new Uint8Array(512);
+      for (let i = 0; i < 512; i++) perm[i] = p[i & 255];
+
+      const grads = [
+        [1, 1], [-1, 1], [1, -1], [-1, -1],
+        [1, 0], [-1, 0], [0, 1], [0, -1],
+        [0.7071, 0.7071], [-0.7071, 0.7071], [0.7071, -0.7071], [-0.7071, -0.7071],
+        [0.9239, 0.3827], [-0.9239, 0.3827], [0.3827, -0.9239], [-0.3827, 0.9239]
+      ];
+
+      const fade = (t) => t * t * t * (t * (t * 6 - 15) + 10);
+      const lerp = (a, b, t) => a + t * (b - a);
+
+      function noise(x, y) {
+        const X = Math.floor(x) & 255;
+        const Y = Math.floor(y) & 255;
+        const xf = x - Math.floor(x);
+        const yf = y - Math.floor(y);
+        const u = fade(xf);
+        const v = fade(yf);
+
+        const g00 = grads[perm[perm[X] + Y] & 15];
+        const g10 = grads[perm[perm[X + 1] + Y] & 15];
+        const g01 = grads[perm[perm[X] + Y + 1] & 15];
+        const g11 = grads[perm[perm[X + 1] + Y + 1] & 15];
+
+        const d00 = g00[0] * xf + g00[1] * yf;
+        const d10 = g10[0] * (xf - 1) + g10[1] * yf;
+        const d01 = g01[0] * xf + g01[1] * (yf - 1);
+        const d11 = g11[0] * (xf - 1) + g11[1] * (yf - 1);
+
+        return lerp(lerp(d00, d10, u), lerp(d01, d11, u), v);
+      }
+
+      return function fbm(x, y) {
+        return noise(x, y) * 0.64 + noise(x * 2.03 + 17.3, y * 2.03 - 9.1) * 0.26 + noise(x * 4.07 - 5.2, y * 4.07 + 13.7) * 0.10;
+      };
+    }
+
+    // =========================================================================
+    // 2. PARAMETERS & PALETTES (SINGLE SOURCE OF TRUTH)
+    // =========================================================================
+    const PALETTES = {
+      ceramic: {
+        name: "陶土青瓷",
+        bg: "#f7f4ec",
+        vignette: "rgba(182, 172, 152, 0.22)",
+        inkAxis: "rgba(20, 20, 19, 0.08)",
+        colors: ["#d97757", "#6a9bcc", "#788c5d", "#262522", "#c8964e"]
+      },
+      abyss: {
+        name: "深海潮汐",
+        bg: "#101824",
+        vignette: "rgba(5, 8, 14, 0.45)",
+        inkAxis: "rgba(242, 204, 143, 0.12)",
+        colors: ["#e07a5f", "#5eb1bf", "#f2cc8f", "#81b29a", "#cedbe6"]
+      },
+      ink: {
+        name: "松烟朱砂",
+        bg: "#f5f0e4",
+        vignette: "rgba(145, 134, 114, 0.20)",
+        inkAxis: "rgba(28, 35, 41, 0.09)",
+        colors: ["#1c2329", "#b8422a", "#4b6e66", "#c79647", "#5a636a"]
+      }
+    };
+
+    const DEFAULTS = {
+      seed: 4207,
+      count: 2500,
+      scale: 0.0036,
+      coupling: 0.78,
+      alpha: 0.42,
+      palette: "ceramic"
+    };
+
+    let params = { ...DEFAULTS };
+
+    function hexToRgb(hex) {
+      const n = parseInt(hex.slice(1), 16);
+      return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+    }
+
+    // =========================================================================
+    // 3. GENERATIVE FLOW-FIELD ENGINE (TIDAL HARMONICS)
+    // =========================================================================
+    function renderArt() {
+      const t0 = performance.now();
+      const canvas = document.getElementById("art-canvas");
+      const ctx = canvas.getContext("2d");
+      const W = canvas.width;
+      const H = canvas.height;
+
+      // Dual-seeded determinism
+      const rand = mulberry32(params.seed);
+      const fbm = createPerlin2D(params.seed);
+      const pal = PALETTES[params.palette];
+      const rgbList = pal.colors.map(hexToRgb);
+
+      // 1) Archival base surface + subtle radial depth
+      ctx.globalCompositeOperation = "source-over";
+      ctx.fillStyle = pal.bg;
+      ctx.fillRect(0, 0, W, H);
+
+      const bgGrad = ctx.createRadialGradient(W * 0.5, H * 0.5, W * 0.14, W * 0.5, H * 0.5, W * 0.72);
+      bgGrad.addColorStop(0, "rgba(255,255,255,0)");
+      bgGrad.addColorStop(1, pal.vignette);
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, W, H);
+
+      // Subtle deterministic paper grain dots
+      ctx.fillStyle = params.palette === "abyss" ? "rgba(255,255,255,0.03)" : "rgba(20,20,19,0.025)";
+      for (let i = 0; i < 900; i++) {
+        const gx = rand() * W;
+        const gy = rand() * H;
+        ctx.fillRect(gx, gy, 1.4, 1.4);
+      }
+
+      // 2) Seed-derived binary-star attractors (hidden conceptual backbone)
+      const angleBase = rand() * Math.PI * 2;
+      const separation = W * (0.17 + rand() * 0.10);
+      const cx = W * (0.48 + (rand() - 0.5) * 0.08);
+      const cy = H * (0.50 + (rand() - 0.5) * 0.08);
+
+      const stars = [
+        {
+          x: cx + Math.cos(angleBase) * separation,
+          y: cy + Math.sin(angleBase) * separation * 0.85,
+          spin: 1,
+          pull: 0.24,
+          radius: 170 + rand() * 70
+        },
+        {
+          x: cx - Math.cos(angleBase) * separation,
+          y: cy - Math.sin(angleBase) * separation * 0.85,
+          spin: -1,
+          pull: -0.18,
+          radius: 170 + rand() * 70
+        }
+      ];
+
+      // Subtle harmonic guide rings (museum-grade scientific whisper)
+      ctx.save();
+      ctx.strokeStyle = pal.inkAxis;
+      ctx.lineWidth = 1;
+      for (const s of stars) {
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.radius * 0.52, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.radius * 1.15, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      const noiseOffX = rand() * 1000;
+      const noiseOffY = rand() * 1000;
+      const twistFreq = 2.4 + rand() * 1.6;
+
+      // Vector field sampler: Curl-like Perlin + Binary Tidal Coupling
+      function sampleField(x, y) {
+        const nx = (x + noiseOffX) * params.scale;
+        const ny = (y + noiseOffY) * params.scale;
+        const eps = 0.015;
+        const n0 = fbm(nx, ny);
+        const nX = fbm(nx + eps, ny);
+        const nY = fbm(nx, ny + eps);
+
+        // Curl-blended angle for silky laminar ribbons
+        let vx = (nY - n0) / eps * 0.42 + Math.cos(n0 * Math.PI * twistFreq);
+        let vy = -(nX - n0) / eps * 0.42 + Math.sin(n0 * Math.PI * twistFreq);
+
+        // Binary attractor tidal harmonic perturbation
+        if (params.coupling > 0.001) {
+          for (const s of stars) {
+            const dx = x - s.x;
+            const dy = y - s.y;
+            const d2 = dx * dx + dy * dy + 2800;
+            const d = Math.sqrt(d2);
+            const falloff = Math.exp(-d / (s.radius * 1.65)) * params.coupling;
+            // Tangential swirl + gentle radial breathing
+            vx += ((-dy / d) * s.spin + (dx / d) * s.pull) * falloff * 2.1;
+            vy += ((dx / d) * s.spin + (dy / d) * s.pull) * falloff * 2.1;
+          }
+        }
+
+        const mag = Math.hypot(vx, vy) || 1;
+        return { vx: vx / mag, vy: vy / mag, speed: mag, n: n0 };
+      }
+
+      // 3) Advect deterministic particle streamlines
+      const margin = 44;
+      const steps = 72;
+      const stepLen = 5.6;
+      let checksum = params.seed >>> 0;
+
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+
+      for (let i = 0; i < params.count; i++) {
+        // Stratified + clustered orbital seeding for balanced composition
+        let x, y;
+        const mode = rand();
+        if (mode < 0.28) {
+          const s = stars[i & 1];
+          const a = rand() * Math.PI * 2;
+          const r = (0.35 + rand() * 1.45) * s.radius;
+          x = s.x + Math.cos(a) * r;
+          y = s.y + Math.sin(a) * r;
+        } else {
+          x = margin + rand() * (W - margin * 2);
+          y = margin + rand() * (H - margin * 2);
+        }
+
+        // Determine particle color from local phase & star proximity
+        const fInit = sampleField(x, y);
+        const angleNorm = ((Math.atan2(fInit.vy, fInit.vx) + Math.PI) / (Math.PI * 2));
+        const colPos = (angleNorm * 1.35 + (fInit.n + 0.6) * 0.7 + rand() * 0.14) % 1;
+        const idxFloat = Math.abs(colPos) * (rgbList.length - 1);
+        const cA = rgbList[Math.floor(idxFloat) % rgbList.length];
+        const cB = rgbList[(Math.floor(idxFloat) + 1) % rgbList.length];
+        const tCol = idxFloat - Math.floor(idxFloat);
+        const rC = Math.round(cA[0] + (cB[0] - cA[0]) * tCol);
+        const gC = Math.round(cA[1] + (cB[1] - cA[1]) * tCol);
+        const bC = Math.round(cA[2] + (cB[2] - cA[2]) * tCol);
+
+        const isHeroStroke = rand() < 0.11;
+        const baseW = isHeroStroke ? (2.1 + rand() * 1.4) : (0.75 + rand() * 1.05);
+        const alpha = Math.min(0.88, params.alpha * (isHeroStroke ? 1.35 : (0.72 + rand() * 0.45)));
+
+        const pts = [[x, y]];
+        for (let s = 0; s < steps; s++) {
+          const f1 = sampleField(x, y);
+          // Midpoint RK2 integration for smooth organic curves
+          const mx = x + f1.vx * stepLen * 0.5;
+          const my = y + f1.vy * stepLen * 0.5;
+          const f2 = sampleField(mx, my);
+          x += f2.vx * stepLen;
+          y += f2.vy * stepLen;
+          if (x < margin || x > W - margin || y < margin || y > H - margin) break;
+          pts.push([x, y]);
+        }
+
+        if (pts.length < 4) continue;
+        checksum = (Math.imul(checksum ^ Math.round(x * 13), 2654435761) ^ Math.round(y * 7)) >>> 0;
+
+        ctx.beginPath();
+        ctx.moveTo(pts[0][0], pts[0][1]);
+        for (let k = 1; k < pts.length - 1; k++) {
+          const xc = (pts[k][0] + pts[k + 1][0]) * 0.5;
+          const yc = (pts[k][1] + pts[k + 1][1]) * 0.5;
+          ctx.quadraticCurveTo(pts[k][0], pts[k][1], xc, yc);
+        }
+        ctx.strokeStyle = `rgba(${rC},${gC},${bC},${alpha.toFixed(3)})`;
+        ctx.lineWidth = baseW;
+        ctx.stroke();
+
+        // Occasional delicate pearl terminal node on hero currents
+        if (isHeroStroke && pts.length > 26 && rand() < 0.35) {
+          const end = pts[pts.length - 1];
+          ctx.beginPath();
+          ctx.arc(end[0], end[1], baseW * 0.9, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(${rC},${gC},${bC},${Math.min(0.92, alpha * 1.4).toFixed(3)})`;
+          ctx.fill();
+        }
+      }
+
+      // 4) Crisp gallery inner passepartout border inside canvas
+      ctx.strokeStyle = params.palette === "abyss" ? "rgba(255,255,255,0.14)" : "rgba(20,20,19,0.14)";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(margin - 12, margin - 12, W - (margin - 12) * 2, H - (margin - 12) * 2);
+
+      // Subtle archival edition stamp inside bottom-right mat
+      ctx.font = '500 13px ui-monospace, "Cascadia Mono", Consolas, monospace';
+      ctx.fillStyle = params.palette === "abyss" ? "rgba(242,204,143,0.58)" : "rgba(20,20,19,0.45)";
+      ctx.textAlign = "right";
+      ctx.fillText(`TIDAL HARMONICS · SEED #${params.seed} · ${pal.name}`, W - margin + 6, H - 15);
+      ctx.textAlign = "left";
+      ctx.fillText(`N=${params.count} · F=${params.scale.toFixed(4)} · K=${params.coupling.toFixed(2)}`, margin - 6, H - 15);
+
+      const elapsed = Math.max(1, Math.round(performance.now() - t0));
+      document.getElementById("render-time").textContent = `${elapsed} ms`;
+      document.getElementById("foot-summary").innerHTML = `<span class="status-dot"></span>SEED #${params.seed} · MULBERRY32 + 2D PERLIN · ${params.count} TRAILS`;
+      document.getElementById("foot-hash").textContent = `指纹: 0x${checksum.toString(16).padStart(8, "0").slice(0, 6).toUpperCase()}`;
+    }
+
+    // =========================================================================
+    // 4. UI SYNC & CONTROLS
+    // =========================================================================
+    function syncUI() {
+      document.getElementById("seed-display").textContent = `#${params.seed}`;
+      document.getElementById("seed-input").value = params.seed;
+      document.getElementById("param-count").value = params.count;
+      document.getElementById("val-count").textContent = params.count;
+      document.getElementById("param-scale").value = params.scale;
+      document.getElementById("val-scale").textContent = params.scale.toFixed(4);
+      document.getElementById("param-coupling").value = params.coupling;
+      document.getElementById("val-coupling").textContent = params.coupling.toFixed(2);
+      document.getElementById("param-alpha").value = params.alpha;
+      document.getElementById("val-alpha").textContent = params.alpha.toFixed(2);
+
+      document.querySelectorAll(".seed-chip").forEach((c) => {
+        c.classList.toggle("active", Number(c.dataset.seed) === params.seed);
+      });
+      document.querySelectorAll(".pal-card").forEach((c) => {
+        c.classList.toggle("active", c.dataset.pal === params.palette);
+      });
+    }
+
+    function setSeed(next) {
+      const s = Math.max(1, Math.min(999999, Math.floor(Number(next) || 1)));
+      params.seed = s;
+      syncUI();
+      renderArt();
+    }
+
+    document.getElementById("btn-prev").addEventListener("click", () => setSeed(params.seed - 1));
+    document.getElementById("btn-next").addEventListener("click", () => setSeed(params.seed + 1));
+    document.getElementById("btn-random").addEventListener("click", () => setSeed(Math.floor(Math.random() * 99999) + 1));
+    document.getElementById("btn-jump").addEventListener("click", () => setSeed(document.getElementById("seed-input").value));
+    document.getElementById("seed-input").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") setSeed(e.target.value);
+    });
+
+    document.querySelectorAll(".seed-chip").forEach((chip) => {
+      chip.addEventListener("click", () => setSeed(chip.dataset.seed));
+    });
+
+    document.getElementById("param-count").addEventListener("input", (e) => {
+      params.count = Number(e.target.value);
+      document.getElementById("val-count").textContent = params.count;
+      renderArt();
+    });
+    document.getElementById("param-scale").addEventListener("input", (e) => {
+      params.scale = Number(e.target.value);
+      document.getElementById("val-scale").textContent = params.scale.toFixed(4);
+      renderArt();
+    });
+    document.getElementById("param-coupling").addEventListener("input", (e) => {
+      params.coupling = Number(e.target.value);
+      document.getElementById("val-coupling").textContent = params.coupling.toFixed(2);
+      renderArt();
+    });
+    document.getElementById("param-alpha").addEventListener("input", (e) => {
+      params.alpha = Number(e.target.value);
+      document.getElementById("val-alpha").textContent = params.alpha.toFixed(2);
+      renderArt();
+    });
+
+    document.querySelectorAll(".pal-card").forEach((card) => {
+      card.addEventListener("click", () => {
+        params.palette = card.dataset.pal;
+        syncUI();
+        renderArt();
+      });
+    });
+
+    document.getElementById("btn-regen").addEventListener("click", () => renderArt());
+    document.getElementById("btn-reset").addEventListener("click", () => {
+      params = { ...DEFAULTS };
+      syncUI();
+      renderArt();
+    });
+
+    document.getElementById("btn-export").addEventListener("click", () => {
+      const canvas = document.getElementById("art-canvas");
+      const a = document.createElement("a");
+      a.href = canvas.toDataURL("image/png");
+      a.download = `潮汐谐波-seed-${params.seed}-${params.palette}.png`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    });
+
+    const modalBg = document.getElementById("modal-bg");
+    document.getElementById("btn-manifesto").addEventListener("click", () => modalBg.classList.add("open"));
+    document.getElementById("btn-close-modal").addEventListener("click", () => modalBg.classList.remove("open"));
+    modalBg.addEventListener("click", (e) => {
+      if (e.target === modalBg) modalBg.classList.remove("open");
+    });
+
+    syncUI();
+    renderArt();
+  </script>
+</body>
+</html>

@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>零云端延迟：边缘智能推理引擎 · 2026 春季技术演讲</title>
+  <style>
+    /* === THEME TOKENS: EDITORIAL PAPER & INK === */
+    :root {
+      --stage-bg: #1e1b18;
+      --slide-bg: #faf9f7;
+      --paper-tint: #f2eee6;
+      --ink: #1a1816;
+      --ink-muted: #5c564f;
+      --crimson: #c41e3a;
+      --rule: #ddd6c9;
+      --font-serif: "Songti SC", "STSong", "Noto Serif CJK SC", "SimSun", Georgia, serif;
+      --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      --ease-editorial: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    /* === FIXED 16:9 STAGE: MANDATORY BASE STYLES (1920x1080) === */
+    html, body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+      background: var(--stage-bg);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .deck-viewport {
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+      background: var(--stage-bg);
+    }
+
+    .deck-stage {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+      transform-origin: 0 0;
+      background: var(--slide-bg);
+      box-shadow: 0 30px 90px rgba(0, 0, 0, 0.45);
+    }
+
+    /* Slide visibility strictly via visibility/opacity/pointer-events (never display:none) */
+    .slide {
+      position: absolute;
+      inset: 0;
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+      display: block;
+      visibility: hidden;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.55s var(--ease-editorial), visibility 0.55s;
+      color: var(--ink);
+      background: var(--slide-bg);
+    }
+
+    .slide.active {
+      visibility: visible;
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .reveal {
+      opacity: 0;
+      transform: translateY(28px);
+      transition: opacity 0.7s var(--ease-editorial), transform 0.7s var(--ease-editorial);
+    }
+
+    .slide.visible .reveal { opacity: 1; transform: translateY(0); }
+    .slide.visible .d1 { transition-delay: 0.08s; }
+    .slide.visible .d2 { transition-delay: 0.18s; }
+    .slide.visible .d3 { transition-delay: 0.30s; }
+    .slide.visible .d4 { transition-delay: 0.42s; }
+
+    /* === EDITORIAL LAYOUT ARCHITECTURE === */
+    .sheet {
+      position: relative;
+      width: 1920px;
+      height: 1080px;
+      padding: 78px 112px 72px;
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      background:
+        radial-gradient(circle at 86% 18%, rgba(196, 30, 58, 0.045), transparent 46%),
+        var(--slide-bg);
+    }
+
+    .folio-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 22px;
+      border-bottom: 3px double var(--ink);
+      font-size: 20px;
+      letter-spacing: 0.12em;
+      color: var(--ink-muted);
+      text-transform: uppercase;
+    }
+
+    .folio-top strong {
+      color: var(--crimson);
+      font-weight: 700;
+    }
+
+    .folio-foot {
+      margin-top: auto;
+      padding-top: 22px;
+      border-top: 1px solid var(--rule);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 20px;
+      color: var(--ink-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Slide 1: Magazine Spread Cover */
+    .cover-spread {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1.28fr 0.72fr;
+      gap: 84px;
+      align-items: center;
+      padding: 36px 0;
+    }
+
+    .kicker-line {
+      display: inline-flex;
+      align-items: center;
+      gap: 16px;
+      font-size: 24px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      color: var(--crimson);
+      margin-bottom: 28px;
+    }
+
+    .kicker-line::before {
+      content: "";
+      width: 48px;
+      height: 2px;
+      background: var(--crimson);
+    }
+
+    .ed-h1 {
+      margin: 0 0 34px;
+      font-family: var(--font-serif);
+      font-size: 98px;
+      font-weight: 700;
+      line-height: 1.14;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+    }
+
+    .ed-lead {
+      margin: 0 0 48px;
+      font-size: 32px;
+      line-height: 1.62;
+      color: var(--ink-muted);
+      max-width: 820px;
+    }
+
+    .byline {
+      display: flex;
+      align-items: center;
+      gap: 44px;
+      padding-top: 28px;
+      border-top: 1px solid var(--rule);
+      font-size: 22px;
+      color: var(--ink);
+    }
+
+    .byline span {
+      color: var(--ink-muted);
+    }
+
+    .pull-column {
+      border-left: 1px solid var(--rule);
+      padding-left: 64px;
+      display: flex;
+      flex-direction: column;
+      gap: 36px;
+    }
+
+    .monogram {
+      font-family: var(--font-serif);
+      font-size: 168px;
+      line-height: 0.9;
+      color: var(--crimson);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.04em;
+    }
+
+    .monogram small {
+      font-size: 46px;
+      letter-spacing: 0;
+      color: var(--ink);
+      margin-left: 8px;
+    }
+
+    .pull-quote {
+      margin: 0;
+      padding-left: 24px;
+      border-left: 4px solid var(--crimson);
+      font-family: var(--font-serif);
+      font-size: 30px;
+      line-height: 1.55;
+      color: var(--ink);
+    }
+
+    .caption-note {
+      font-size: 21px;
+      line-height: 1.6;
+      color: var(--ink-muted);
+    }
+
+    /* Slide 2: Editorial Thesis + Three Serif Numerals */
+    .ed-h2 {
+      margin: 34px 0 18px;
+      font-family: var(--font-serif);
+      font-size: 62px;
+      line-height: 1.2;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .ed-deck {
+      margin: 0 0 46px;
+      font-size: 27px;
+      line-height: 1.55;
+      color: var(--ink-muted);
+      max-width: 1180px;
+    }
+
+    .stat-columns {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      border-top: 2px solid var(--ink);
+      border-bottom: 1px solid var(--rule);
+      flex: 1;
+    }
+
+    .stat-col {
+      padding: 44px 44px 36px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .stat-col + .stat-col {
+      border-left: 1px solid var(--rule);
+    }
+
+    .stat-col:first-child { padding-left: 0; }
+    .stat-col:last-child { padding-right: 0; }
+
+    .stat-idx {
+      font-family: var(--font-serif);
+      font-size: 22px;
+      color: var(--crimson);
+      margin-bottom: 18px;
+      font-weight: 700;
+    }
+
+    .stat-figure {
+      font-family: var(--font-serif);
+      font-size: 102px;
+      line-height: 1;
+      font-weight: 700;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+      margin-bottom: 16px;
+    }
+
+    .stat-label {
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: 14px;
+    }
+
+    .stat-desc {
+      margin: 0;
+      font-size: 23px;
+      line-height: 1.65;
+      color: var(--ink-muted);
+    }
+
+    /* Slide 3: Three-Chapter Folio Architecture */
+    .chapter-list {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      justify-content: center;
+      margin-top: 16px;
+    }
+
+    .chapter-row {
+      display: grid;
+      grid-template-columns: 140px 420px 1fr 240px;
+      gap: 36px;
+      align-items: baseline;
+      padding: 38px 0;
+      border-top: 1px solid var(--rule);
+    }
+
+    .chapter-row:last-child {
+      border-bottom: 1px solid var(--rule);
+    }
+
+    .ch-roman {
+      font-family: var(--font-serif);
+      font-size: 46px;
+      font-weight: 700;
+      color: var(--crimson);
+    }
+
+    .ch-title {
+      font-family: var(--font-serif);
+      font-size: 36px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .ch-body {
+      font-size: 24px;
+      line-height: 1.6;
+      color: var(--ink-muted);
+    }
+
+    .ch-metric {
+      text-align: right;
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Floating Stage Navigation (outside slide chrome) */
+    .deck-nav {
+      position: fixed;
+      left: 50%;
+      bottom: 10px;
+      transform: translateX(-50%);
+      z-index: 40;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(26, 24, 22, 0.86);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #faf9f7;
+      font-size: 12px;
+      backdrop-filter: blur(8px);
+    }
+
+    .deck-nav button {
+      background: transparent;
+      color: #faf9f7;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 999px;
+      padding: 4px 12px;
+      font-family: inherit;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .deck-nav button:hover:not(:disabled) {
+      background: rgba(196, 30, 58, 0.85);
+      border-color: #c41e3a;
+    }
+
+    .deck-nav button:disabled { opacity: 0.35; cursor: not-allowed; }
+    .deck-nav span { min-width: 44px; text-align: center; font-variant-numeric: tabular-nums; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .slide, .reveal { transition: none !important; transform: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="deck-viewport" id="viewport">
+    <div class="deck-stage" id="stage">
+      <!-- SLIDE 1: COVER -->
+      <section class="slide active visible" aria-label="第 1 页 封面">
+        <div class="sheet">
+          <div class="folio-top reveal d1">
+            <span><strong>NO. 04</strong> · 2026 春季架构主题演讲</span>
+            <span>端侧多模态推理引擎技术报告</span>
+          </div>
+          <div class="cover-spread">
+            <div>
+              <div class="kicker-line reveal d1">零云端往返 · 端侧实时理解</div>
+              <h1 class="ed-h1 reveal d2">在 12 瓦芯片上<br>重构实时多模态推理</h1>
+              <p class="ed-lead reveal d3">当算子融合、4-bit 混合精度量化与内存零拷贝管线汇合，视觉与语音理解便不再依赖云端往返，而成为设备本能。</p>
+              <div class="byline reveal d4">
+                <div><strong>林致远</strong> <span>· 端侧引擎架构负责人</span></div>
+                <div><span>上海 · 2026 年 3 月</span></div>
+              </div>
+            </div>
+            <aside class="pull-column reveal d3">
+              <div class="monogram">18<small>ms</small></div>
+              <blockquote class="pull-quote">「真正的实时交互不是把模型压得更小，而是让每一字节显存带宽都只为当前帧服务。」</blockquote>
+              <p class="caption-note">首字输出延迟 18 毫秒，较云端往返路径缩短 94.7%，全程断网亦可稳定运行。</p>
+            </aside>
+          </div>
+          <div class="folio-foot">
+            <span>星核端侧计算实验室 · 公开技术稿</span>
+            <span>01 / 03</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 2: CORE BREAKTHROUGH -->
+      <section class="slide" aria-label="第 2 页 核心性能突破">
+        <div class="sheet">
+          <div class="folio-top reveal d1">
+            <span><strong>PART I</strong> · 实测性能跃升</span>
+            <span>端侧推理基线对比</span>
+          </div>
+          <h2 class="ed-h2 reveal d2">端侧三项核心约束同时破局：低延迟、低功耗、零精度折损</h2>
+          <p class="ed-deck reveal d2">基于 12W 消费级神经处理单元的连续 72 小时高温压测结果，核心指标全面满足工业巡检与车载交互门禁。</p>
+          <div class="stat-columns">
+            <article class="stat-col reveal d2">
+              <div class="stat-idx">01 · 首字响应延迟</div>
+              <div class="stat-figure">18ms</div>
+              <div class="stat-label">较云端 API 提速 18.8 倍</div>
+              <p class="stat-desc">消除跨网序列化与排队抖动，99 分位尾延迟稳定控制在 24 毫秒以内，支撑 60 帧实时视觉追踪。</p>
+            </article>
+            <article class="stat-col reveal d3">
+              <div class="stat-idx">02 · 持续峰值功耗</div>
+              <div class="stat-figure">11.4W</div>
+              <div class="stat-label">无风扇被动散热持续运行</div>
+              <p class="stat-desc">通过动态 KV 缓存分层压缩，将片外内存搬运量降低 63%，避免端侧设备长时推理降频。</p>
+            </article>
+            <article class="stat-col reveal d4">
+              <div class="stat-idx">03 · 混合量化保真度</div>
+              <div class="stat-figure">99.2%</div>
+              <div class="stat-label">较全精度基准几乎无损</div>
+              <p class="stat-desc">敏感注意力头保留 FP16，前馈权重采用分组 INT4，在文档解析与代码识别评测集上零退化。</p>
+            </article>
+          </div>
+          <div class="folio-foot">
+            <span>测试平台：12W 端侧模组 · 7B 多模态权重 · 2026 Q1 基准套件</span>
+            <span>02 / 03</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 3: ARCHITECTURE & DEPLOYMENT -->
+      <section class="slide" aria-label="第 3 页 三层架构与落地路线">
+        <div class="sheet">
+          <div class="folio-top reveal d1">
+            <span><strong>PART II</strong> · 工程管线与部署</span>
+            <span>端侧引擎三层结构</span>
+          </div>
+          <h2 class="ed-h2 reveal d2">三层极简运行时：从图像采集到结构化输出零额外拷贝</h2>
+          <div class="chapter-list">
+            <div class="chapter-row reveal d2">
+              <div class="ch-roman">I</div>
+              <div class="ch-title">共享帧缓冲直通层</div>
+              <div class="ch-body">摄像头 ISP 输出直接映射至神经处理单元统一地址空间，跳过主机内存来回拷贝与格式重编码。</div>
+              <div class="ch-metric">−4.2 ms 延迟</div>
+            </div>
+            <div class="chapter-row reveal d3">
+              <div class="ch-roman">II</div>
+              <div class="ch-title">算子融合与块状量化内核</div>
+              <div class="ch-body">将层归一化、旋转位置编码与矩阵乘反量化合并为单次访存内核，充分榨干片上高速缓存带宽。</div>
+              <div class="ch-metric">2.7× 吞吐提升</div>
+            </div>
+            <div class="chapter-row reveal d4">
+              <div class="ch-roman">III</div>
+              <div class="ch-title">隐私本地沙箱与热更新</div>
+              <div class="ch-body">所有图像与语音帧在推理结束后立即覆写清零，权重补丁采用差分签名包离线增量同步。</div>
+              <div class="ch-metric">0 字节出网</div>
+            </div>
+          </div>
+          <div class="folio-foot">
+            <span>结语：离线优先、功耗可控、全栈开源运行时将于 2026 Q2 开放下载</span>
+            <span>03 / 03</span>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <nav class="deck-nav" aria-label="幻灯片翻页">
+    <button type="button" id="prevBtn">‹ 上一页</button>
+    <span id="counter">1 / 3</span>
+    <button type="button" id="nextBtn">下一页 ›</button>
+  </nav>
+
+  <script>
+    (function () {
+      var stage = document.getElementById("stage");
+      var slides = Array.prototype.slice.call(document.querySelectorAll(".slide"));
+      var prevBtn = document.getElementById("prevBtn");
+      var nextBtn = document.getElementById("nextBtn");
+      var counter = document.getElementById("counter");
+      var idx = 0;
+
+      function fit() {
+        var vw = window.innerWidth;
+        var vh = window.innerHeight;
+        var s = Math.min(vw / 1920, vh / 1080);
+        var tx = (vw - 1920 * s) / 2;
+        var ty = (vh - 1080 * s) / 2;
+        stage.style.transform = "translate(" + tx.toFixed(1) + "px," + ty.toFixed(1) + "px) scale(" + s.toFixed(4) + ")";
+      }
+
+      function go(n) {
+        idx = Math.max(0, Math.min(slides.length - 1, n));
+        slides.forEach(function (el, i) {
+          var on = i === idx;
+          el.classList.toggle("active", on);
+          el.classList.toggle("visible", on);
+        });
+        counter.textContent = (idx + 1) + " / " + slides.length;
+        prevBtn.disabled = idx === 0;
+        nextBtn.disabled = idx === slides.length - 1;
+      }
+
+      prevBtn.addEventListener("click", function () { go(idx - 1); });
+      nextBtn.addEventListener("click", function () { go(idx + 1); });
+      window.addEventListener("keydown", function (e) {
+        if (e.key === "ArrowRight" || e.key === " ") { e.preventDefault(); go(idx + 1); }
+        else if (e.key === "ArrowLeft") { e.preventDefault(); go(idx - 1); }
+      });
+      window.addEventListener("resize", fit);
+      fit();
+      go(0);
+    })();
+  </script>
+</body>
+</html>

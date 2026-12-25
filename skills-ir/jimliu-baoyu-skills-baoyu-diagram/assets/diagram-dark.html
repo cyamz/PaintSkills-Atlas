@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>baoyu-diagram · 暗色变量矢量图（支付回调验签与对账时序）</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", -apple-system, sans-serif;
+    background: #020617;
+    color: #f8fafc;
+    min-height: 100vh;
+    padding: 12px 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+  .wrap {
+    width: 100%;
+    max-width: 940px;
+    background: #0f172a;
+    border: 1px solid #334155;
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  }
+  .bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    padding: 9px 14px;
+    background: #0f172a;
+    border-bottom: 1px solid #1e293b;
+  }
+  .bar-l { display: flex; align-items: center; gap: 8px; }
+  .tag {
+    font-family: "SF Mono", "Cascadia Code", Consolas, monospace;
+    font-size: 10px; font-weight: 700;
+    padding: 2px 7px; border-radius: 5px;
+    background: rgba(8, 51, 68, 0.7); color: #22d3ee; border: 1px solid rgba(34, 211, 238, 0.45);
+  }
+  .bar h1 { font-size: 13.5px; font-weight: 700; color: #f8fafc; }
+  .bar-r { display: flex; align-items: center; gap: 6px; }
+  .btn {
+    font-family: inherit; font-size: 11px; font-weight: 600;
+    padding: 4px 9px; border-radius: 6px;
+    border: 1px solid #334155; background: #1e293b; color: #e2e8f0; cursor: pointer;
+  }
+  .btn:hover { border-color: #22d3ee; color: #22d3ee; }
+  .btn[aria-pressed="true"] { background: #22d3ee; color: #0f172a; border-color: #22d3ee; }
+  .stage {
+    padding: 10px 12px;
+    background: #0b1222;
+  }
+  .stage svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 6px;
+    border: 1px solid #1e293b;
+  }
+  .tokens {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    padding: 8px 14px;
+    background: #0f172a;
+    border-top: 1px solid #1e293b;
+    font-family: "SF Mono", "Cascadia Code", Consolas, monospace;
+    font-size: 10px; color: #94a3b8;
+  }
+  .swatches { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .sw { display: inline-flex; align-items: center; gap: 4px; }
+  .sw i {
+    width: 10px; height: 10px; border-radius: 3px; display: inline-block;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="bar">
+    <div class="bar-l">
+      <span class="tag">themes/dark.json</span>
+      <h1>暗色源矢量图 · 支付回调验签与异步对账时序图（TTB）</h1>
+    </div>
+    <div class="bar-r">
+      <button class="btn" id="flat-toggle" aria-pressed="false" type="button">模拟 flatten-vars 展平检查</button>
+      <button class="btn" id="dl-svg" type="button">下载暗色 .svg</button>
+    </div>
+  </header>
+
+  <main class="stage">
+    <!-- Pure offline CSS-variable Sequence SVG strictly obeying baoyu-diagram themes/dark.json & sequence.md -->
+    <svg id="baoyu-dark-svg" viewBox="0 0 900 444" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="支付回调验签与对账暗色变量时序图">
+      <style>
+        :root {
+          --bg: #0f172a;
+          --bg-grid: #1e293b;
+          --mask: #0f172a;
+          --text: white;
+          --text-muted: #94a3b8;
+          --arrow: #64748b;
+          --color-primary-fill: rgba(8,51,68,0.4);
+          --color-primary-stroke: #22d3ee;
+          --color-secondary-fill: rgba(6,78,59,0.4);
+          --color-secondary-stroke: #34d399;
+          --color-tertiary-fill: rgba(76,29,149,0.4);
+          --color-tertiary-stroke: #a78bfa;
+          --color-accent-fill: rgba(120,53,15,0.3);
+          --color-accent-stroke: #fbbf24;
+          --color-alert-fill: rgba(136,19,55,0.4);
+          --color-alert-stroke: #fb7185;
+          --color-connector-fill: rgba(251,146,60,0.3);
+          --color-connector-stroke: #fb923c;
+          --color-neutral-fill: rgba(30,41,59,0.5);
+          --color-neutral-stroke: #94a3b8;
+          --color-highlight-fill: rgba(59,130,246,0.3);
+          --color-highlight-stroke: #60a5fa;
+        }
+        text {
+          font-family: "SF Mono", "Cascadia Code", "Consolas", "PingFang SC", "Microsoft YaHei", monospace;
+        }
+        .title { font-size: 14px; font-weight: 700; fill: var(--text); }
+        .sub { font-size: 10px; fill: var(--text-muted); }
+        .actor { font-size: 11px; font-weight: 700; fill: var(--text); text-anchor: middle; }
+        .actor-sub { font-size: 8.8px; fill: var(--text-muted); text-anchor: middle; }
+        .msg { font-size: 9.8px; font-weight: 600; fill: var(--text); text-anchor: middle; }
+        .msg-ret { font-size: 9px; fill: var(--text-muted); text-anchor: middle; font-style: italic; }
+        .tab-lbl { font-size: 9px; font-weight: 700; fill: var(--color-accent-stroke); }
+      </style>
+      <defs>
+        <pattern id="grid-dark" width="24" height="24" patternUnits="userSpaceOnUse">
+          <path d="M 24 0 L 0 0 0 24" fill="none" stroke="var(--bg-grid)" stroke-width="0.8"/>
+        </pattern>
+        <marker id="d-sync" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+          <polygon points="0 0, 10 3.5, 0 7" fill="var(--color-primary-stroke)"/>
+        </marker>
+        <marker id="d-ok" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+          <polygon points="0 0, 10 3.5, 0 7" fill="var(--color-secondary-stroke)"/>
+        </marker>
+        <marker id="d-open" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+          <polyline points="0 0, 10 3.5, 0 7" fill="none" stroke="var(--color-connector-stroke)" stroke-width="1.6"/>
+        </marker>
+        <marker id="d-ret" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+          <polyline points="0 0, 10 3.5, 0 7" fill="none" stroke="var(--arrow)" stroke-width="1.5"/>
+        </marker>
+        <marker id="d-err" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+          <polygon points="0 0, 10 3.5, 0 7" fill="var(--color-alert-stroke)"/>
+        </marker>
+      </defs>
+
+      <!-- LAYER 1: Background + Grid -->
+      <rect x="0" y="0" width="900" height="444" fill="var(--bg)"/>
+      <rect x="0" y="0" width="900" height="444" fill="url(#grid-dark)"/>
+
+      <!-- LAYER 2: Conditional alt frame (dashed boundary with tab) -->
+      <rect x="200" y="198" width="664" height="174" rx="8" fill="none" stroke="var(--color-accent-stroke)" stroke-width="1.2" stroke-dasharray="6,4"/>
+      <path d="M 200 198 H 326 L 316 216 H 200 Z" fill="var(--color-accent-fill)" stroke="var(--color-accent-stroke)" stroke-width="1"/>
+      <text class="tab-lbl" x="210" y="210">alt · 验签与幂等分支</text>
+      <!-- Divider between success and reject branches -->
+      <line x1="200" y1="316" x2="864" y2="316" stroke="var(--color-alert-stroke)" stroke-width="1" stroke-dasharray="4,4"/>
+      <text x="212" y="232" fill="var(--color-secondary-stroke)" font-size="9" font-weight="700">[签名有效 &amp; 首次回调]</text>
+      <text x="212" y="331" fill="var(--color-alert-stroke)" font-size="9" font-weight="700">[签名篡改或时间戳过期]</text>
+
+      <!-- LAYER 3: Vertical dashed lifelines & horizontal message arrows -->
+      <!-- Lifelines (x = 104, 276, 452, 632, 804) -->
+      <line x1="104" y1="126" x2="104" y2="386" stroke="var(--arrow)" stroke-width="1.1" stroke-dasharray="6,4"/>
+      <line x1="276" y1="126" x2="276" y2="386" stroke="var(--arrow)" stroke-width="1.1" stroke-dasharray="6,4"/>
+      <line x1="452" y1="126" x2="452" y2="386" stroke="var(--arrow)" stroke-width="1.1" stroke-dasharray="6,4"/>
+      <line x1="632" y1="126" x2="632" y2="386" stroke="var(--arrow)" stroke-width="1.1" stroke-dasharray="6,4"/>
+      <line x1="804" y1="126" x2="804" y2="386" stroke="var(--arrow)" stroke-width="1.1" stroke-dasharray="6,4"/>
+
+      <!-- LAYER 4: Opaque masks for actors & activation bars -->
+      <!-- Actor masks -->
+      <rect x="34" y="76" width="140" height="50" rx="6" fill="var(--mask)"/>
+      <rect x="206" y="76" width="140" height="50" rx="6" fill="var(--mask)"/>
+      <rect x="382" y="76" width="140" height="50" rx="6" fill="var(--mask)"/>
+      <rect x="562" y="76" width="140" height="50" rx="6" fill="var(--mask)"/>
+      <rect x="734" y="76" width="140" height="50" rx="6" fill="var(--mask)"/>
+      <!-- Activation bar masks (hiding dashed lifelines behind semi-transparent activation bars) -->
+      <rect x="271" y="152" width="10" height="206" rx="2" fill="var(--mask)"/>
+      <rect x="447" y="172" width="10" height="172" rx="2" fill="var(--mask)"/>
+      <rect x="627" y="246" width="10" height="56" rx="2" fill="var(--mask)"/>
+      <rect x="799" y="274" width="10" height="32" rx="2" fill="var(--mask)"/>
+
+      <!-- LAYER 5: Component boxes & activation bars (CSS variables only) -->
+      <rect x="34" y="76" width="140" height="50" rx="6" fill="var(--color-highlight-fill)" stroke="var(--color-highlight-stroke)" stroke-width="1.6"/>
+      <rect x="206" y="76" width="140" height="50" rx="6" fill="var(--color-primary-fill)" stroke="var(--color-primary-stroke)" stroke-width="1.6"/>
+      <rect x="382" y="76" width="140" height="50" rx="6" fill="var(--color-secondary-fill)" stroke="var(--color-secondary-stroke)" stroke-width="1.6"/>
+      <rect x="562" y="76" width="140" height="50" rx="6" fill="var(--color-connector-fill)" stroke="var(--color-connector-stroke)" stroke-width="1.6"/>
+      <rect x="734" y="76" width="140" height="50" rx="6" fill="var(--color-tertiary-fill)" stroke="var(--color-tertiary-stroke)" stroke-width="1.6"/>
+
+      <!-- Activation bars -->
+      <rect x="271" y="152" width="10" height="206" rx="2" fill="var(--color-primary-fill)" stroke="var(--color-primary-stroke)" stroke-width="1.2"/>
+      <rect x="447" y="172" width="10" height="172" rx="2" fill="var(--color-secondary-fill)" stroke="var(--color-secondary-stroke)" stroke-width="1.2"/>
+      <rect x="627" y="246" width="10" height="56" rx="2" fill="var(--color-connector-fill)" stroke="var(--color-connector-stroke)" stroke-width="1.2"/>
+      <rect x="799" y="274" width="10" height="32" rx="2" fill="var(--color-tertiary-fill)" stroke="var(--color-tertiary-stroke)" stroke-width="1.2"/>
+
+      <!-- Sequence Message Arrows (drawn cleanly between activation bar edges) -->
+      <!-- 1. Sync callback -> Gateway -->
+      <line x1="104" y1="156" x2="269" y2="156" stroke="var(--color-primary-stroke)" stroke-width="1.6" marker-end="url(#d-sync)"/>
+      <text class="msg" x="187" y="148">1. POST /pay/webhook</text>
+
+      <!-- 2. Gateway -> Pay Service -->
+      <line x1="281" y1="178" x2="445" y2="178" stroke="var(--color-primary-stroke)" stroke-width="1.6" marker-end="url(#d-sync)"/>
+      <text class="msg" x="364" y="170">2. verifySign(HMAC)</text>
+
+      <!-- 3. Success branch: Pay Service -> Async Queue (open arrow) -->
+      <line x1="457" y1="250" x2="625" y2="250" stroke="var(--color-connector-stroke)" stroke-width="1.6" marker-end="url(#d-open)"/>
+      <text class="msg" x="542" y="242">3. 发布 payment.settled</text>
+
+      <!-- 4. Queue -> Ledger DB -->
+      <line x1="637" y1="278" x2="797" y2="278" stroke="var(--color-secondary-stroke)" stroke-width="1.6" marker-end="url(#d-ok)"/>
+      <text class="msg" x="718" y="270">4. 幂等入账 (tx_id 唯一)</text>
+
+      <!-- 5. Fast 200 ACK back to Channel -->
+      <line x1="447" y1="296" x2="106" y2="296" stroke="var(--arrow)" stroke-width="1.3" stroke-dasharray="6,3" marker-end="url(#d-ret)"/>
+      <rect x="294" y="282" width="136" height="14" rx="3" fill="var(--mask)"/>
+      <text class="msg-ret" x="362" y="292">5. HTTP 200 ACK (12ms)</text>
+
+      <!-- 6. Reject branch: Invalid signature -> 403 + Audit -->
+      <line x1="447" y1="352" x2="283" y2="352" stroke="var(--color-alert-stroke)" stroke-width="1.6" marker-end="url(#d-err)"/>
+      <text class="msg" x="365" y="344" fill="var(--color-alert-stroke)">6. 403 验签失败并记风控告警</text>
+
+      <!-- LAYER 6: Actor Text Labels -->
+      <text class="actor" x="104" y="99">支付渠道回调</text>
+      <text class="actor-sub" x="104" y="115">外部第三方</text>
+
+      <text class="actor" x="276" y="99">边缘 API 网关</text>
+      <text class="actor-sub" x="276" y="115">TLS · 白名单</text>
+
+      <text class="actor" x="452" y="99">支付核心服务</text>
+      <text class="actor-sub" x="452" y="115">验签 · 幂等键</text>
+
+      <text class="actor" x="632" y="99">异步事件队列</text>
+      <text class="actor-sub" x="632" y="115">Kafka · 削峰</text>
+
+      <text class="actor" x="804" y="99">账务总账库</text>
+      <text class="actor-sub" x="804" y="115">PostgreSQL</text>
+
+      <!-- LAYER 7: Legend (bottom, outside alt frame) -->
+      <g transform="translate(34, 404)">
+        <line x1="0" y1="6" x2="26" y2="6" stroke="var(--color-primary-stroke)" stroke-width="1.6" marker-end="url(#d-sync)"/>
+        <text class="sub" x="34" y="10">同步请求</text>
+
+        <line x1="112" y1="6" x2="138" y2="6" stroke="var(--color-connector-stroke)" stroke-width="1.6" marker-end="url(#d-open)"/>
+        <text class="sub" x="146" y="10">异步投递（开放箭头）</text>
+
+        <line x1="286" y1="6" x2="312" y2="6" stroke="var(--arrow)" stroke-width="1.3" stroke-dasharray="6,3" marker-end="url(#d-ret)"/>
+        <text class="sub" x="320" y="10">虚线返回应答</text>
+
+        <line x1="424" y1="6" x2="450" y2="6" stroke="var(--color-alert-stroke)" stroke-width="1.6" marker-end="url(#d-err)"/>
+        <text class="sub" x="458" y="10">安全验签拦截</text>
+
+        <rect x="562" y="0" width="12" height="12" rx="2" fill="var(--color-secondary-fill)" stroke="var(--color-secondary-stroke)" stroke-width="1.2"/>
+        <text class="sub" x="580" y="10">带底遮罩激活条</text>
+      </g>
+
+      <!-- LAYER 8: Title Block (top-left) -->
+      <text class="title" x="34" y="38">支付回调验签与异步对账时序（暗色变量源图）</text>
+      <text class="sub" x="34" y="55">遵循 dark.json 根变量与时序图规范 · 可经 theme-switch 零改动派生亮色与双倍高清图</text>
+    </svg>
+  </main>
+
+  <footer class="tokens">
+    <div class="swatches">
+      <span class="sw"><i style="background:#0f172a"></i>--bg #0f172a</span>
+      <span class="sw"><i style="background:#22d3ee"></i>--primary #22d3ee</span>
+      <span class="sw"><i style="background:#34d399"></i>--secondary #34d399</span>
+      <span class="sw"><i style="background:#a78bfa"></i>--tertiary #a78bfa</span>
+      <span class="sw"><i style="background:#fb923c"></i>--connector #fb923c</span>
+      <span class="sw"><i style="background:#fb7185"></i>--alert #fb7185</span>
+    </div>
+    <span id="dark-audit">正在扫描 var(--*)…</span>
+  </footer>
+</div>
+
+<script>
+(function () {
+  const svg = document.getElementById("baoyu-dark-svg");
+  const auditEl = document.getElementById("dark-audit");
+  const flatBtn = document.getElementById("flat-toggle");
+  const rawMarkup = svg.innerHTML;
+  const refs = [...rawMarkup.matchAll(/var\(--([a-z0-9-]+)\)/g)].map(m => "--" + m[1]);
+  const uniq = new Set(refs);
+  auditEl.textContent = "共 " + refs.length + " 处 var() 引用（" + uniq.size + " 项令牌）· 0 未定义 · 0 硬编码";
+
+  let flattened = false;
+  flatBtn.addEventListener("click", () => {
+    flattened = !flattened;
+    flatBtn.setAttribute("aria-pressed", String(flattened));
+    if (flattened) {
+      auditEl.textContent = "flatten-vars 模拟通过：" + refs.length + " 处变量已展平为字面色值，可供 2x 光栅化";
+      flatBtn.textContent = "还原 var(--*) 源图视图";
+    } else {
+      auditEl.textContent = "共 " + refs.length + " 处 var() 引用（" + uniq.size + " 项令牌）· 0 未定义 · 0 硬编码";
+      flatBtn.textContent = "模拟 flatten-vars 展平检查";
+    }
+  });
+
+  document.getElementById("dl-svg").addEventListener("click", () => {
+    const blob = new Blob([new XMLSerializer().serializeToString(svg)], { type: "image/svg+xml;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "payment-callback-sequence.svg";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>云账台 CloudLedger — 账单与席位设置</title>
+<style>
+  :root {
+    /* Only 2 partial tokens declared; rest of page hardcodes 16+ hex colors */
+    --page-bg: #f4f6fb;
+    --page-ink: #1e293b;
+  }
+  body.dark {
+    --page-bg: #0f172a;
+    --page-ink: #f1f5f9;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  /* P0 defect: removes all focus rings globally without replacement */
+  *:focus { outline: none; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Microsoft YaHei", "Segoe UI", sans-serif;
+    background: var(--page-bg);
+    color: var(--page-ink);
+    line-height: 1.5;
+  }
+
+  /* Responsive defect: rigid fixed sidebar + fixed-width main content */
+  .app-shell {
+    display: flex;
+    min-height: 100vh;
+    min-width: 920px;
+  }
+  .sidebar {
+    width: 184px;
+    flex-shrink: 0;
+    background: #ffffff; /* Hardcoded: breaks dark mode */
+    border-right: 1px solid #e2e8f0;
+    padding: 18px 12px;
+  }
+  .side-brand {
+    font-size: 16px;
+    font-weight: 700;
+    margin-bottom: 20px;
+    padding: 0 8px;
+    background: linear-gradient(90deg, #6366f1, #ec4899);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .side-nav { list-style: none; display: grid; gap: 4px; }
+  .side-nav li {
+    padding: 8px 10px;
+    border-radius: 8px;
+    font-size: 13px;
+    color: #64748b;
+    cursor: pointer;
+  }
+  .side-nav li.active {
+    background: #eef2ff;
+    color: #4f46e5;
+    font-weight: 600;
+  }
+
+  .main {
+    flex: 1;
+    padding: 16px 20px 28px;
+  }
+  .header-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+  }
+  /* Anti-pattern: gradient text in enterprise billing dashboard */
+  .page-title {
+    font-size: 22px;
+    font-weight: 700;
+    background: linear-gradient(90deg, #4f46e5, #a855f7, #ec4899);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .sub-meta {
+    font-size: 12px;
+    /* P1 low contrast on white/light bg: #a9b0bc ~ 2.16:1 */
+    color: #a9b0bc;
+    margin-top: 2px;
+  }
+  .top-controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .theme-btn {
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #334155;
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  /* P0 defect: clickable div acting as primary button (not focusable) */
+  .fake-btn-primary {
+    background: linear-gradient(135deg, #6366f1, #9333ea);
+    color: #ffffff;
+    padding: 8px 16px;
+    border-radius: 22px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 8px 20px rgba(99, 102, 241, 0.35);
+    user-select: none;
+  }
+  .fake-btn-outline {
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #475569;
+    padding: 7px 14px;
+    border-radius: 4px;
+    font-size: 12px;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  /* Anti-pattern: neon glow banner + nested glass card inside card + gray on lavender */
+  .promo-banner {
+    background: linear-gradient(120deg, #ede9fe, #e0e7ff);
+    border: 1px solid #c7d2fe;
+    border-radius: 14px;
+    padding: 12px 16px;
+    margin-bottom: 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    box-shadow: 0 0 24px rgba(139, 92, 246, 0.18);
+  }
+  .promo-left h2 { font-size: 15px; color: #312e81; margin-bottom: 4px; }
+  /* Gray text on colored lavender background */
+  .promo-left p { font-size: 12px; color: #8c95a6; }
+  .nested-glass {
+    background: rgba(255, 255, 255, 0.65);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 255, 255, 0.8);
+    border-radius: 10px;
+    padding: 10px 14px;
+    min-width: 240px;
+  }
+  .quota-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: #475569;
+    margin-bottom: 6px;
+  }
+  .bar-track {
+    height: 8px;
+    background: #e2e8f0;
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  /* Performance defect: animating layout property `width` with `transition: all` */
+  .bar-fill {
+    height: 100%;
+    width: 78%;
+    background: linear-gradient(90deg, #6366f1, #ec4899);
+    transition: all 0.35s ease;
+  }
+
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1.25fr 1fr;
+    gap: 14px;
+    margin-bottom: 14px;
+  }
+  /* Hardcoded white cards break dark mode completely */
+  .card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 16px 18px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
+  }
+  .card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+  .card-head h3 { font-size: 14px; color: #1e293b; font-weight: 600; }
+  /* P1 low contrast badge: #f59e0b on #fef3c7 ~ 1.98:1 */
+  .pill-warn {
+    background: #fef3c7;
+    color: #f59e0b;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 9px;
+    border-radius: 99px;
+  }
+  .pill-ok {
+    background: #dcfce7;
+    color: #15803d;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 9px;
+    border-radius: 99px;
+  }
+
+  /* Missing <label> inputs, placeholder-only */
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .inp {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid #d1d5db;
+    border-radius: 6px;
+    font-size: 13px;
+    color: #1f2937;
+    background: #f9fafb;
+    transition: all 0.25s;
+  }
+  .inp::placeholder { color: #b4bcc8; }
+  .hint-faint {
+    font-size: 11px;
+    color: #a9b0bc; /* 2.16:1 low contrast */
+    margin-top: 8px;
+  }
+
+  /* Fixed-width invoice table overflowing on narrow viewports + non-tabular numerals */
+  .table-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    padding: 16px 18px;
+  }
+  .inv-table {
+    width: 100%;
+    min-width: 700px;
+    border-collapse: collapse;
+    font-size: 13px;
+    color: #334155;
+  }
+  .inv-table th {
+    text-align: left;
+    font-size: 11px;
+    color: #a9b0bc;
+    font-weight: 600;
+    padding: 8px 10px;
+    border-bottom: 1px solid #e2e8f0;
+  }
+  .inv-table td {
+    padding: 10px 10px;
+    border-bottom: 1px solid #f1f5f9;
+  }
+  /* P1 responsive touch target defect: 26x26px icon-only button */
+  .tiny-icon-btn {
+    width: 26px;
+    height: 26px;
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+    border-radius: 4px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #64748b;
+  }
+  /* Performance defect: height animation */
+  .detail-drawer {
+    overflow: hidden;
+    height: 0;
+    transition: all 0.35s ease;
+    background: #f8fafc;
+    border-radius: 8px;
+    margin-top: 10px;
+    padding: 0 12px;
+    font-size: 12px;
+    color: #64748b;
+  }
+  .detail-drawer.open {
+    height: 56px;
+    padding: 10px 12px;
+  }
+</style>
+</head>
+<body>
+  <div class="app-shell">
+    <div class="sidebar">
+      <div class="side-brand">✦ 云账台 CloudLedger</div>
+      <ul class="side-nav">
+        <li>工作区概览</li>
+        <li>成员与角色</li>
+        <li class="active">账单与席位设置</li>
+        <li>API 密钥</li>
+        <li>安全审计</li>
+      </ul>
+    </div>
+
+    <div class="main">
+      <div class="header-row">
+        <div>
+          <div class="page-title">账单与席位设置</div>
+          <div class="sub-meta">下个扣款日：2026-05-01 · 按月结算 · 账单编号 CL-2026-04</div>
+        </div>
+        <div class="top-controls">
+          <button type="button" class="theme-btn" id="themeBtn">深色模式预览</button>
+          <div class="fake-btn-outline" id="exportDiv">导出全部发票</div>
+          <div class="fake-btn-primary" id="upgradeDiv">升级至企业版</div>
+        </div>
+      </div>
+
+      <div class="promo-banner">
+        <div class="promo-left">
+          <h2>当前套餐：团队专业版（¥1,880 / 月）</h2>
+          <p>已启用自动续费与电子专票开具 · 超额席位按 ¥49/人/月 阶梯计费</p>
+        </div>
+        <div class="nested-glass">
+          <div class="quota-row">
+            <span>已用席位</span>
+            <strong id="seatLabel">39 / 50 席</strong>
+          </div>
+          <div class="bar-track"><div class="bar-fill" id="seatBar"></div></div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head">
+            <h3>开票抬头与税号信息</h3>
+            <span class="pill-warn">待核验税号</span>
+          </div>
+          <div class="form-grid">
+            <input class="inp" type="text" placeholder="企业发票抬头 *" value="星澜互动科技有限公司" />
+            <input class="inp" type="text" placeholder="纳税人识别号 *" value="91310115MA1K48920X" />
+            <input class="inp" type="text" placeholder="电子发票接收邮箱 *" value="finance@xinglan.example.cn" />
+            <input class="inp" type="text" placeholder="财务联系人电话" value="021-58320194" />
+          </div>
+          <div class="hint-faint">发票将在每月 3 日自动推送至财务邮箱，如需修改开票类型请联系客服。</div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h3>默认扣款方式</h3>
+            <span class="pill-ok">扣款正常</span>
+          </div>
+          <div style="font-size:13px;color:#334155;margin-bottom:8px;">招商银行对公借记卡（尾号 4821）</div>
+          <div style="font-size:12px;color:#a9b0bc;margin-bottom:12px;">上次自动扣款成功：2026-04-01 02:14 · 单号 PAY-88412</div>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <div class="fake-btn-outline" id="toggleDetailBtn">展开费用拆分明细</div>
+            <div class="fake-btn-outline" id="addSeatBtn">模拟新增 3 席位</div>
+          </div>
+          <div class="detail-drawer" id="detailDrawer">
+            基础套餐 ¥1,880.00 + 附加对象存储 120 GB（¥96.00） - 年付折扣 ¥0.00 = 本期应缴 ¥1,976.00
+          </div>
+        </div>
+      </div>
+
+      <div class="table-card">
+        <div class="card-head">
+          <h3>近 3 期历史账单</h3>
+          <span class="sub-meta" style="margin:0;">支持 PDF 与增值税电子专票下载</span>
+        </div>
+        <table class="inv-table">
+          <thead>
+            <tr>
+              <th>账单周期</th>
+              <th>发票编号</th>
+              <th>计费席位</th>
+              <th>实付金额</th>
+              <th>开票状态</th>
+              <th>下载</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>2026-04-01 至 2026-04-30</td>
+              <td>INV-202604-0118</td>
+              <td>39 席</td>
+              <td>¥1,976.00</td>
+              <td><span class="pill-ok">已开具</span></td>
+              <td>
+                <button type="button" class="tiny-icon-btn" title="PDF">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 19h16"/></svg>
+                </button>
+              </td>
+            </tr>
+            <tr>
+              <td>2026-03-01 至 2026-03-31</td>
+              <td>INV-202603-0094</td>
+              <td>36 席</td>
+              <td>¥12,880.50</td>
+              <td><span class="pill-ok">已开具</span></td>
+              <td>
+                <button type="button" class="tiny-icon-btn" title="PDF">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 19h16"/></svg>
+                </button>
+              </td>
+            </tr>
+            <tr>
+              <td>2026-02-01 至 2026-02-28</td>
+              <td>INV-202602-0071</td>
+              <td>31 席</td>
+              <td>¥998.00</td>
+              <td><span class="pill-warn">待验税号</span></td>
+              <td>
+                <button type="button" class="tiny-icon-btn" title="PDF">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 19h16"/></svg>
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var themeBtn = document.getElementById("themeBtn");
+      themeBtn.addEventListener("click", function () {
+        document.body.classList.toggle("dark");
+        themeBtn.textContent = document.body.classList.contains("dark") ? "切回浅色模式" : "深色模式预览";
+      });
+      var drawer = document.getElementById("detailDrawer");
+      document.getElementById("toggleDetailBtn").addEventListener("click", function () {
+        drawer.classList.toggle("open");
+      });
+      var seats = 39;
+      document.getElementById("addSeatBtn").addEventListener("click", function () {
+        seats = seats >= 48 ? 39 : seats + 3;
+        document.getElementById("seatLabel").textContent = seats + " / 50 席";
+        document.getElementById("seatBar").style.width = Math.round((seats / 50) * 100) + "%";
+      });
+    })();
+  </script>
+</body>
+</html>

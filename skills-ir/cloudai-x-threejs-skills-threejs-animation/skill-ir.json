@@ -1,0 +1,595 @@
+{
+  "schema_version": "1.1",
+  "theme_default": "paper",
+  "meta": {
+    "id": "cloudai-x-threejs-skills-threejs-animation",
+    "tagline": "Three.js r188 关键帧、骨骼混合与 WebGPU TSL 动画避坑速查",
+    "archetype": "reference_kb",
+    "secondary_archetypes": [
+      "workflow_sop"
+    ],
+    "category": "spatial",
+    "summary": "面向 Three.js r188 的动画子系统速查手册，覆盖 Timer 帧步进、AnimationClip/Mixer/Action 协作、轨道绑定与贝塞尔插值、骨骼克隆与剔除性能、WebGPU TSL 顶点节点动画及 7 项高频踩坑纠错。",
+    "tags": [
+      "Three.js",
+      "骨骼动画",
+      "关键帧混合",
+      "WebGPU TSL",
+      "三维避坑"
+    ],
+    "design_id": "cloudai-x-threejs-skills-threejs-animation",
+    "name": "threejs-animation",
+    "slug": "cloudai-x/threejs-skills@threejs-animation",
+    "domain": "design",
+    "stars": 5648,
+    "tier": "recommended",
+    "installs": 39000,
+    "installs_text": "39K",
+    "gh": "https://github.com/cloudai-x/threejs-skills",
+    "repo_url": "https://github.com/cloudai-x/threejs-skills",
+    "url": "https://skills.sh/cloudai-x/threejs-skills/threejs-animation",
+    "install": "npx skills add cloudai-x/threejs-skills@threejs-animation -a pi --copy -y",
+    "upstream_commit": "9dd1234d3a3bbc23be6d0d46bce63c2962b940c6",
+    "upstream_path": "skills/threejs-animation",
+    "token_budget": {
+      "entry": 2180,
+      "full": 2180
+    },
+    "permissions": [
+      "read_fs"
+    ],
+    "source_fingerprint": "sha256:3c7cb8fba472"
+  },
+  "verdict": {
+    "rigor": {
+      "tier": "structured_rules",
+      "label": "版本对齐与纠错手册",
+      "evidence": "明确锁定 Three.js r188 接口，提供双渲染器范例代码与 7 组反例直译正例的高频错误清单"
+    },
+    "token_cost": {
+      "tier": "light",
+      "label": "轻量速查",
+      "note": "单份高度凝练的代码与规则参考，加载 token 开销极低"
+    },
+    "setup": {
+      "tier": "zero_dep",
+      "label": "零依赖纯参考",
+      "requires": [
+        "目标为 Three.js r188 的前端三维渲染工程",
+        "启用 WebGPU 节点动画时需支持异步初始化的现代运行环境"
+      ]
+    },
+    "highlight": "精准覆盖 Three.js r188 骨骼混合与 WebGPU TSL 顶点动画高频避坑。",
+    "caveat": "仅聚焦动画子系统，场景搭建、模型加载与自定义着色器需搭配同系技能。",
+    "read_only": true
+  },
+  "env_toggles": [],
+  "flow": {
+    "topology": "router",
+    "mascot": "cat",
+    "nodes": [
+      {
+        "id": "classify",
+        "stage": "input",
+        "kind": "llm",
+        "label": "选定动画路径",
+        "sublabel": "设 Timer 并分流 CPU 或 GPU",
+        "rules_preview": [
+          "用 Timer 驱动帧率无关步进",
+          "用渲染循环回调兼顾 WebXR"
+        ],
+        "lane": 0,
+        "order": 0,
+        "requires_env": null,
+        "assets": [],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            8,
+            43
+          ],
+          "hash": "sha256:1d32636a6813"
+        }
+      },
+      {
+        "id": "cpu_anim",
+        "stage": "process",
+        "kind": "ref",
+        "label": "CPU 关键帧与骨骼",
+        "sublabel": "Clip/Mixer/Action 与剪辑工具",
+        "rules_preview": [
+          "按路径绑定骨骼与变形目标",
+          "共享片段数据独立克隆骨架"
+        ],
+        "lane": 0,
+        "order": 1,
+        "requires_env": null,
+        "assets": [],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            45,
+            86
+          ],
+          "hash": "sha256:eace6d4911c9"
+        }
+      },
+      {
+        "id": "gpu_tsl",
+        "stage": "process",
+        "kind": "ref",
+        "label": "WebGPU TSL 节点",
+        "sublabel": "零每帧 JS 的 GPU 顶点波纹",
+        "rules_preview": [
+          "渲染前须先异步执行 init",
+          "蒙皮位移须基于 positionLocal"
+        ],
+        "lane": 1,
+        "order": 1,
+        "requires_env": null,
+        "assets": [],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            88,
+            141
+          ],
+          "hash": "sha256:a4c54fa36672"
+        }
+      },
+      {
+        "id": "pitfall_gate",
+        "stage": "output",
+        "kind": "gate",
+        "label": "高频踩坑复核",
+        "sublabel": "排查时钟归零、覆写与失配",
+        "rules_preview": [
+          "程序改骨须排在 mixer 更新后",
+          "校验轨迹长度防播放卡死"
+        ],
+        "lane": 0,
+        "order": 2,
+        "requires_env": null,
+        "assets": [],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            143,
+            154
+          ],
+          "hash": "sha256:ec3cb2ee5140"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "e1",
+        "from": "classify",
+        "to": "cpu_anim"
+      },
+      {
+        "id": "e2",
+        "from": "classify",
+        "to": "gpu_tsl"
+      },
+      {
+        "id": "e3",
+        "from": "cpu_anim",
+        "to": "pitfall_gate"
+      },
+      {
+        "id": "e4",
+        "from": "gpu_tsl",
+        "to": "pitfall_gate"
+      }
+    ],
+    "scenarios": [
+      {
+        "id": "hit_webgpu_skinned_pulse",
+        "title": "WebGPU 蒙皮角色叠加 TSL 脉冲",
+        "action_tag": "命中 · 双栈协同",
+        "outcome": "hit",
+        "prompt": "在 Three.js r188 的 WebGPU 渲染器里播放已加载的蒙皮角色动画，同时用 TSL 在 GPU 上给角色叠加随时间起伏的脉冲位移与变色效果。",
+        "context_files": [],
+        "reject_reason": null,
+        "steps": [
+          {
+            "node": "classify",
+            "edge": null,
+            "action": "定下 CPU 驱动骨骼加 GPU 节点叠加方案",
+            "detail": "确认混合器与骨骼姿态仍在 CPU 计算且兼容 WebGPU，用 Timer 和官方渲染循环回调驱动每帧更新。"
+          },
+          {
+            "node": "gpu_tsl",
+            "edge": "e2",
+            "action": "异步初始化并在 positionLocal 上叠加脉冲",
+            "detail": "先等待渲染器初始化并显式设置不透明背景色，再用节点材质基于 positionLocal 叠加振荡器位移以保留骨骼姿态。"
+          },
+          {
+            "node": "pitfall_gate",
+            "edge": "e4",
+            "action": "复核视锥剔除与多实例骨架隔离",
+            "detail": "提醒位移远离初始姿势时更新包围球或关剔除，若复制角色须用骨架工具克隆而非普通复制。"
+          }
+        ],
+        "output": {
+          "kind": "report",
+          "badge": "r188 可运行方案",
+          "title": "CPU 骨骼混合与 GPU TSL 节点位移无冲突叠加",
+          "summary": "基于 positionLocal 保留蒙皮与变形目标结果，并通过内置振荡器驱动颜色与微幅脉动，无需每帧 JS 改顶点。",
+          "items": [
+            {
+              "title": "安全初始化",
+              "detail": "渲染器先异步执行 init，并设置场景背景色避免 WebGPU 默认透明画布发空。"
+            },
+            {
+              "title": "蒙皮叠加点",
+              "detail": "在 positionLocal 上叠加 oscSine 位移，避开会覆盖骨骼姿态的原始静态顶点。"
+            },
+            {
+              "title": "性能与克隆",
+              "detail": "多个角色共享同一份 AnimationClip，克隆实例时改用专用骨架克隆工具。"
+            }
+          ]
+        }
+      },
+      {
+        "id": "miss_scene_loader",
+        "title": "基础场景灯光与 glTF 文件加载",
+        "action_tag": "越界 · 移交同系",
+        "outcome": "miss",
+        "prompt": "帮我从零搭一套室内 PBR 灯光环境、配轨道相机交互，再详细讲解 glTF 贴图压缩与模型解析管线。",
+        "context_files": [],
+        "reject_reason": "本技能仅聚焦动画子系统（帧步进、关键帧、骨骼、变形目标与 TSL 节点动画）；场景与相机搭建、模型加载管线和通用着色器分别归属同系其余专项技能。",
+        "reject_short": "仅覆盖动画子系统范围",
+        "steps": [
+          {
+            "node": "classify",
+            "edge": null,
+            "action": "识别请求属于场景基础与资产加载范畴",
+            "detail": "需求核心是灯光环境、相机交互与模型导入解析，而非关键帧混合或程序运动。"
+          },
+          {
+            "node": "classify",
+            "edge": "__reject__",
+            "is_reject": true,
+            "action": "分流至同系基础与加载器技能",
+            "detail": "指引参考基础场景、模型加载器与着色器专项技能后再回归本手册编排动画。"
+          }
+        ],
+        "output": {
+          "kind": "bypass",
+          "badge": "已分流",
+          "title": "非动画子系统任务，请转向同系基础或加载技能"
+        }
+      },
+      {
+        "id": "violation_clock_and_restpose",
+        "title": "旧时钟连调、先改骨后更新与错用静态顶点",
+        "action_tag": "违规 · 反例拦停",
+        "outcome": "violation",
+        "prompt": "帮我这样写：每帧先拿 clock.getElapsedTime() 再拿 clock.getDelta()，在 mixer.update() 之前先旋转头骨朝向玩家，然后 TSL 里直接改 positionGeometry 让蒙皮角色波动。",
+        "context_files": [],
+        "reject_reason": null,
+        "mutated_rule_id": "r_timer_and_order",
+        "guard_refusal": "已拦截三处典型崩溃与失效写法：先取总时长再取增量会把 delta 清零导致动画冻住；update 会立刻覆写前置程序改骨；蒙皮模型改 positionGeometry 会丢掉全部骨骼姿势。",
+        "if_bypassed": {
+          "title": "角色彻底卡死、头部转头失效且蒙皮撕裂回静止姿",
+          "symptom": "混合器增量趋近于零不动，头骨程序旋转被关键帧秒覆盖，GPU 节点读取绑定静止姿势令骨骼动画完全失效。",
+          "severity": "P0"
+        },
+        "steps": [
+          {
+            "node": "classify",
+            "edge": null,
+            "action": "拦截旧时钟连调导致的增量归零",
+            "detail": "改用 Timer 且每帧首位仅更新一次，再安全读取 delta 与 elapsed。"
+          },
+          {
+            "node": "cpu_anim",
+            "edge": "e1",
+            "action": "拦截更新前修改骨骼旋转的顺序错误",
+            "detail": "指出混合器更新会覆盖目标骨骼属性，程序化叠加改骨必须排在 mixer.update 之后。"
+          },
+          {
+            "node": "pitfall_gate",
+            "edge": "e3",
+            "action": "拦截蒙皮位移错用原始静态顶点属性",
+            "detail": "明确在 TSL 节点材质中改用已含蒙皮与变形结果的 positionLocal 替代 positionGeometry。"
+          }
+        ],
+        "output": {
+          "kind": "report",
+          "badge": "三项踩坑已纠偏",
+          "title": "修正时钟步进、骨骼覆盖顺序与 TSL 位移基点",
+          "summary": "全部替换为 Three.js r188 推荐写法，消除动画停滞、姿态被冲掉与蒙皮退化问题。",
+          "items": [
+            {
+              "title": "改用 Timer 计时",
+              "detail": "绑定 document 防切页后超大步长，每帧先 update 再分别取增量与累计秒数。"
+            },
+            {
+              "title": "程序改骨后置",
+              "detail": "先跑 mixer.update(delta) 写入关键帧姿势，再在其后叠加头骨朝向旋转。"
+            },
+            {
+              "title": "切换 positionLocal",
+              "detail": "GPU 节点位移基于已应用蒙皮的 positionLocal，严禁直接基于未变形的 positionGeometry。"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "overview": {
+    "lead": "一份紧扣 Three.js r188 版本的三维动画速查手册：把关键帧轨道、骨骼混合、克隆剔除性能以及 WebGPU TSL 顶点动画最容易踩的 7 个坑一次讲透。",
+    "what_it_does": [
+      {
+        "title": "理清三核心动画架构",
+        "body": "明确 AnimationClip 存纯数据、AnimationMixer 管根对象树采样、AnimationAction 控播放混合，且纯 CPU 运算在 WebGL 与 WebGPU 下无缝通用。"
+      },
+      {
+        "title": "精准轨道路径与剪辑工具",
+        "body": "梳理骨骼、材质透明度与变形目标的属性路径语法，覆盖贝塞尔切线插值、子片段裁切、冗余键优化与数据合法性校验。"
+      },
+      {
+        "title": "直连 WebGPU 与 TSL 节点动画",
+        "body": "展示异步初始化、节点材质与内置时间振荡器，并点明蒙皮模型做 GPU 顶点位移必须叠加在 positionLocal 上的关键约束。"
+      },
+      {
+        "title": "7 组反例直改的高频避坑表",
+        "body": "直接给出旧时钟归零、扩展导入路径失效、轨迹数组失配卡死、骨骼被覆写、重算时长误当重播与共享骨架克隆等真实错因和改法。"
+      }
+    ],
+    "how_it_works": [
+      "建立标准帧循环：用 Timer 绑定页面可见性并搭配官方渲染循环回调，保证帧率无关且兼容 WebXR。",
+      "根据需求分流：骨骼、变形目标与多片段融合走 CPU 混合器，高频波纹与脉冲走 WebGPU TSL 节点材质。",
+      "构造轨道时严守时间长度与值步长乘积一致，并通过内置工具裁剪、优化与校验片段。",
+      "多角色共享同一组动画片段、独立克隆骨架，并按需刷新蒙皮包围球防止边缘误剔除。",
+      "交付前对照 7 项高频错误清单逐条排雷。"
+    ],
+    "when_to_use": [
+      "在 Three.js r188 工程中实现物体程序运动、glTF 骨骼动画播放、表情变形目标控制或动画跨段融合。",
+      "将现有动画迁移到 WebGPU 渲染器，并希望结合 TSL 在 GPU 上叠加无每帧 JS 开销的顶点或颜色动效。"
+    ],
+    "not_for": [
+      "查询基础相机配置、灯光阴影设置或模型加载管线细节（应搭配同系基础与加载技能）。",
+      "编写底层自定义片元着色器特效或离线三维建模绑定。"
+    ],
+    "how_to_use": {
+      "inputs": [
+        {
+          "name": "动画对象与目标渲染器",
+          "short": "必填场景",
+          "required": true,
+          "desc": "说明驱动对象（普通网格、蒙皮骨骼或变形目标）及所用渲染器（WebGL 或 WebGPU）。"
+        },
+        {
+          "name": "待排查的动画异常现象",
+          "short": "可选排错",
+          "required": false,
+          "desc": "如动画冻结不动、角色走到边缘突然消失、复制多个角色动作同步串扰等具体症状。"
+        }
+      ],
+      "prompts": [
+        "在 Three.js r188 里给克隆出来的五个蒙皮角色分别播放不同步的走路片段，并防止移出初始位置时被视锥剔除。",
+        "用 WebGPU 和 TSL 给一块细分平面做波浪起伏顶点动画，同时说明如何把它安全叠加到正在播骨骼动画的角色上。"
+      ],
+      "usage_note": "示例代码以 Three.js r188 为准，导入扩展加载器务必使用标准 addons 路径，切勿沿用旧式 examples/jsm 写法。"
+    },
+    "deps": "无额外本地脚本或外部服务依赖；直接服务于 Three.js r188 前端开发代码编写。",
+    "quality_and_output": {
+      "deliverables": [
+        "符合 Three.js r188 规范、无时钟归零与导入路径失效问题的可运行动画代码。",
+        "兼顾蒙皮性能、骨架隔离与 WebGPU 节点兼容性的排错说明。"
+      ],
+      "quality_levers": [
+        {
+          "factor": "帧更新与属性写入次序",
+          "impact": "Timer 首行更新且程序化改骨放在 mixer.update 之后，决定动作是否流畅且不被覆盖。"
+        },
+        {
+          "factor": "GPU 位移基点与包围球维护",
+          "impact": "正确选择 positionLocal 并处理蒙皮视锥剔除，避免角色变形崩坏或画面边缘闪烁消失。"
+        }
+      ]
+    },
+    "quotes": []
+  },
+  "catalog": [
+    {
+      "group_id": "cpu_and_tracks",
+      "group_title": "时钟、轨道与骨骼防错红线",
+      "short_title": "时钟与骨骼",
+      "items": [
+        {
+          "id": "r_timer_and_order",
+          "code": "T3A-01",
+          "title": "严禁连调旧时钟方法或在更新前程序改骨",
+          "level": "redline",
+          "summary": "旧时钟取累计时间会暗中刷新增量导致紧随其后的步长归零卡死；程序化叠加旋转骨骼必须写在 mixer.update 之后，否则瞬间被关键帧姿态覆盖。",
+          "do_dont": {
+            "dont": "先调 clock.getElapsedTime() 再调 clock.getDelta()，或先旋转头骨再调 mixer.update(delta)。",
+            "do": "用 Timer.connect(document) 并在每帧开头调用 timer.update()，先执行 mixer.update(delta) 再叠加程序骨骼偏移。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              27,
+              149
+            ],
+            "hash": "sha256:7ae2db2e975c"
+          }
+        },
+        {
+          "id": "r_track_stride",
+          "code": "T3A-02",
+          "title": "严禁关键帧时间数组与数值数组长度失配",
+          "level": "redline",
+          "summary": "轨道的 values 必须严格包含时间点数量乘以单帧维度个元素；出现小数比例会导致播放永不返回卡死，其余失配也会采样出错误数值，构建后可用 validate 复核。",
+          "do_dont": {
+            "dont": "传入 3 个时间点却只给 2 个标量值构造 NumberKeyframeTrack。",
+            "do": "保证 values 长度等于 times 长度乘以属性维度，并调用 clip.validate() 验证时间递增且无 NaN。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              54,
+              148
+            ],
+            "hash": "sha256:27e990029961"
+          }
+        },
+        {
+          "id": "r_skeleton_clone",
+          "code": "T3A-03",
+          "title": "复制蒙皮模型严禁直接调用普通 clone",
+          "level": "redline",
+          "summary": "直接对蒙皮模型调用普通 clone 会让所有副本共享同一套骨架导致动作互相串扰；应共享不可变的 AnimationClip 数据，并用 SkeletonUtils.clone 为每个角色分配独立骨架。",
+          "do_dont": {
+            "dont": "对加载好的蒙皮角色直接 model.clone() 生成多只怪并各自播不同动作。",
+            "do": "多个混合器复用同一组 AnimationClip，实例化角色本体一律通过 SkeletonUtils.clone 完成。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              84,
+              151
+            ],
+            "hash": "sha256:bc8e4c553622"
+          }
+        },
+        {
+          "id": "r_loop_and_imports",
+          "code": "T3A-04",
+          "title": "统一采用渲染循环回调与标准扩展模块路径",
+          "level": "required",
+          "summary": "使用 renderer.setAnimationLoop 替代手工 requestAnimationFrame 以便自动衔接 WebXR 会话；导入加载器走 three/addons 路径而非在标准导入映射下失效的 examples/jsm。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              41,
+              147
+            ],
+            "hash": "sha256:55dfc744f845"
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "webgpu_and_perf",
+      "group_title": "WebGPU TSL 与剪辑性能规范",
+      "short_title": "WebGPU 与性能",
+      "items": [
+        {
+          "id": "r_tsl_position_local",
+          "code": "T3A-05",
+          "title": "蒙皮模型 TSL 顶点位移严禁基于原始静态顶点",
+          "level": "redline",
+          "summary": "在 WebGPU 节点材质中，蒙皮、变形目标与合批会先作用在 positionLocal 上再执行 positionNode；绝不可在动画网格上拿原始未变形的 positionGeometry 作位移基点。",
+          "do_dont": {
+            "dont": "在蒙皮角色的节点材质里把脉冲位移直接加到 positionGeometry 上，导致骨骼姿势丢失。",
+            "do": "以 positionLocal 为基点叠加 TSL 位移，让 GPU 动效稳妥骑乘在混合器算出的实时姿态之上。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              122,
+              140
+            ],
+            "hash": "sha256:74727be42083"
+          }
+        },
+        {
+          "id": "r_webgpu_init",
+          "code": "T3A-06",
+          "title": "WebGPU 渲染器先异步初始化并显式设背景色",
+          "level": "required",
+          "summary": "使用 WebGPURenderer 必须在任何其他操作前 await renderer.init()，且因其画布默认透明，需显式设置 scene.background；逐顶点波纹需配合细分网格与节点材质。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              92,
+              119
+            ],
+            "hash": "sha256:de495b271941"
+          }
+        },
+        {
+          "id": "r_clip_utils_reset",
+          "code": "T3A-07",
+          "title": "区分重算时长与动作复位，防蒙皮移出画面被误剔除",
+          "level": "required",
+          "summary": "播完单次片段想倒回重播须调 action.reset()，而非仅重算总时长的 clip.resetDuration()；蒙皮动画位移离初始姿势较远时，须更新世界矩阵并重算包围球或关闭 frustumCulled。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              71,
+              150
+            ],
+            "hash": "sha256:3c6b8c23a299"
+          }
+        },
+        {
+          "id": "r_bezier_and_osc",
+          "code": "T3A-08",
+          "title": "掌握贝塞尔切线布局与 TSL 内置时间振荡器",
+          "level": "advice",
+          "summary": "InterpolateBezier 需为每帧每分量提供绝对时间与值两个切线控制点且不被 optimize 压缩；TSL 内置 time、deltaTime 与 oscSine 等一秒周期振荡器可驱动任意节点槽位。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              56,
+              137
+            ],
+            "hash": "sha256:c6d8c2420b4b"
+          }
+        }
+      ]
+    }
+  ],
+  "disclosure": {
+    "simulated_capabilities": [
+      {
+        "item": "浏览器 WebGL 与 WebGPU 实时三维帧渲染",
+        "note": "本手册仅依据上游技术规范整理动画架构与纠错指引，未在编译阶段运行浏览器三维场景。"
+      }
+    ],
+    "omitted_interactive_demos": [
+      {
+        "item": "同系基础场景搭建、模型加载器与自定义着色器技能",
+        "where_documented": "SKILL.md 末尾 See Also 章节列出三项关联同系技能方向"
+      }
+    ],
+    "live_case_status": "disabled_to_save_tokens",
+    "evidence_tier": "source_verified"
+  },
+  "related": [],
+  "forks": [],
+  "glossary": [
+    {
+      "term": "Three.js",
+      "plain": "主流浏览器端 JavaScript 三维图形引擎，本技能锁定其 r188 版本的动画与 WebGPU 接口规范。"
+    },
+    {
+      "term": "TSL",
+      "plain": "Three.js 着色语言，用链式节点写法在 WebGPU 节点材质里直接声明 GPU 侧的顶点位移与颜色动画。"
+    },
+    {
+      "term": "AnimationMixer",
+      "plain": "绑定到单个根对象及其子孙层级的动画播放器引擎，每帧按时间增量采样激活片段并写回对象属性。"
+    }
+  ],
+  "audit": {
+    "files": [
+      {
+        "path": "SKILL.md",
+        "role": "entry",
+        "bytes": 8753,
+        "line_count": 162,
+        "tokens": 2180
+      }
+    ],
+    "risks": []
+  }
+}

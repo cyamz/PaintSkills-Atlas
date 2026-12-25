@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>反常识钩子型 · 清账通自动对账 竖屏信息流创意审核稿</title>
+<style>
+  :root {
+    --bg: #f6f2e8;
+    --paper: #fffdf7;
+    --ink: #142238;
+    --ink-2: #3d4b60;
+    --muted: #6c7788;
+    --cobalt: #1b4b8a;
+    --cobalt-soft: #e8f0fa;
+    --amber: #c2591a;
+    --line: #e2dac9;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.5;
+    padding: 16px 20px 26px;
+  }
+  .layout {
+    max-width: 920px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 340px 1fr;
+    gap: 20px;
+    align-items: start;
+  }
+
+  /* Left: Realistic Vertical 9:16 / Short-Video Feed Phone Mockup with Safe-Zone Overlay Toggle */
+  .phone-frame {
+    background: #101726;
+    border-radius: 22px;
+    padding: 10px;
+    box-shadow: 0 14px 34px rgba(20, 34, 56, 0.18);
+  }
+  .screen {
+    position: relative;
+    background: var(--paper);
+    border-radius: 14px;
+    height: 540px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  /* Platform safe-zone bands (scaled from 1080x1920: top 11.5%, bottom 26%, right 16.5%) */
+  .safe-overlay {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 8;
+    opacity: 0;
+    transition: opacity 180ms ease;
+  }
+  .safe-overlay.is-on { opacity: 1; }
+  .sz-top { position: absolute; top: 0; left: 0; right: 0; height: 62px; background: rgba(194, 89, 26, 0.24); border-bottom: 1.5px dashed #c2591a; }
+  .sz-bot { position: absolute; bottom: 0; left: 0; right: 0; height: 136px; background: rgba(194, 89, 26, 0.24); border-top: 1.5px dashed #c2591a; }
+  .sz-right { position: absolute; top: 62px; bottom: 136px; right: 0; width: 52px; background: rgba(194, 89, 26, 0.16); border-left: 1.5px dashed #c2591a; }
+  .sz-label {
+    position: absolute; top: 68px; left: 10px;
+    background: #c2591a; color: #fff; font-size: 10px; font-weight: 700;
+    padding: 2px 6px; border-radius: 3px;
+  }
+
+  .screen-top {
+    padding: 12px 14px 0;
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--muted);
+    position: relative;
+    z-index: 2;
+  }
+  /* Centered safe-band editorial contrarian memo card */
+  .safe-band {
+    padding: 12px 54px 8px 18px;
+    position: relative;
+    z-index: 3;
+  }
+  .memo-chip {
+    display: inline-block;
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--cobalt);
+    background: var(--cobalt-soft);
+    padding: 2px 8px;
+    border-radius: 3px;
+    margin-bottom: 10px;
+  }
+  .hook-h1 {
+    font-size: 21px;
+    font-weight: 800;
+    line-height: 1.28;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+    margin-bottom: 12px;
+  }
+  .hook-sub {
+    font-size: 12.5px;
+    color: var(--ink-2);
+    margin-bottom: 12px;
+  }
+  .diagram-card {
+    background: #ffffff;
+    border: 1.5px solid var(--ink);
+    border-radius: 8px;
+    padding: 10px;
+    box-shadow: 3px 3px 0 var(--ink);
+  }
+
+  /* Simulated right action rail + bottom caption/CTA stack */
+  .action-rail {
+    position: absolute;
+    right: 10px;
+    bottom: 146px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    z-index: 4;
+    font-size: 10px;
+    color: var(--ink-2);
+  }
+  .rail-dot {
+    width: 30px; height: 30px; border-radius: 50%;
+    background: rgba(20, 34, 56, 0.08);
+    display: grid; place-items: center; font-size: 12px; font-weight: 700;
+  }
+  .bottom-stack {
+    background: linear-gradient(180deg, rgba(20, 34, 56, 0) 0%, #142238 22%);
+    color: #f8fafc;
+    padding: 22px 14px 12px;
+    position: relative;
+    z-index: 4;
+  }
+  .handle { font-size: 12px; font-weight: 700; margin-bottom: 3px; }
+  .ad-caption { font-size: 11.5px; color: #dbe5f4; line-height: 1.4; margin-bottom: 9px; }
+  .ad-cta-bar {
+    background: #ffffff;
+    color: var(--cobalt);
+    font-size: 12px;
+    font-weight: 700;
+    padding: 8px 12px;
+    border-radius: 7px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  /* Right: Three-Track Hook Matrix, Safe-Zone Toggle & Spec Panel */
+  .right-col { display: grid; gap: 12px; }
+  .panel {
+    background: #ffffff;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 14px 16px;
+  }
+  .panel-hd {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .sz-btn {
+    border: 1px solid var(--cobalt);
+    background: var(--cobalt-soft);
+    color: var(--cobalt);
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  .sz-btn.is-on { background: var(--cobalt); color: #fff; }
+
+  .trio-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  .trio-cell {
+    background: #faf8f2;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 9px 10px;
+  }
+  .trio-k { font-size: 10.5px; font-weight: 700; color: var(--amber); margin-bottom: 4px; }
+  .trio-v { font-size: 12px; color: var(--ink-2); line-height: 1.45; }
+
+  .meter-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    font-size: 12px;
+  }
+  .m-box {
+    background: #faf8f2;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 9px 11px;
+  }
+  .m-num { font-size: 15px; font-weight: 700; color: var(--cobalt); font-variant-numeric: tabular-nums; margin-top: 2px; }
+
+  .sw-row { display: grid; gap: 6px; }
+  .sw-btn {
+    text-align: left;
+    border: 1px solid var(--line);
+    background: #faf8f2;
+    border-radius: 7px;
+    padding: 7px 10px;
+    font-size: 12px;
+    color: var(--ink);
+    cursor: pointer;
+  }
+  .sw-btn.active { border-color: var(--cobalt); background: var(--cobalt-soft); font-weight: 600; }
+
+  .ground-box {
+    font-size: 12px;
+    color: var(--ink-2);
+    background: #fbf8f1;
+    border-left: 3px solid var(--cobalt);
+    padding: 8px 10px;
+    border-radius: 0 6px 6px 0;
+  }
+
+  @media (max-width: 780px) {
+    .layout { grid-template-columns: 1fr; }
+    .trio-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+  <div class="layout">
+    <div class="phone-frame" aria-label="竖屏信息流反常识钩子预览">
+      <div class="screen">
+        <div class="safe-overlay" id="safeOverlay">
+          <div class="sz-top"></div>
+          <div class="sz-bot"></div>
+          <div class="sz-right"></div>
+          <span class="sz-label">跨平台安全视区 720×1200</span>
+        </div>
+
+        <div class="screen-top">
+          <span>推荐 · 财务实战</span>
+          <span>9:16 竖屏安全区</span>
+        </div>
+
+        <div class="safe-band">
+          <span class="memo-chip">角度 C · 反常识钩子</span>
+          <h1 class="hook-h1" id="vHookTitle">月底对账拖到凌晨，根因从来不在财务手速慢</h1>
+          <p class="hook-sub" id="vHookSub">90% 耗时耗在银行回单、ERP 订单与税控盘三套字段命名不一致。</p>
+
+          <div class="diagram-card">
+            <svg viewBox="0 0 236 104" width="100%" height="104" role="img" aria-label="三端字段断层与清账通自动映射示意图">
+              <rect x="4" y="6" width="64" height="28" rx="4" fill="#eef3fa" stroke="#1b4b8a"/>
+              <text x="36" y="24" fill="#142238" font-size="10" font-weight="600" text-anchor="middle">银行回单</text>
+              <rect x="86" y="6" width="64" height="28" rx="4" fill="#eef3fa" stroke="#1b4b8a"/>
+              <text x="118" y="24" fill="#142238" font-size="10" font-weight="600" text-anchor="middle">ERP 订单</text>
+              <rect x="168" y="6" width="64" height="28" rx="4" fill="#eef3fa" stroke="#1b4b8a"/>
+              <text x="200" y="24" fill="#142238" font-size="10" font-weight="600" text-anchor="middle">税控发票</text>
+
+              <path d="M36 34 L36 52 M118 34 L118 52 M200 34 L200 52" stroke="#c2591a" stroke-width="1.6" stroke-dasharray="3 2"/>
+              <text x="118" y="64" fill="#c2591a" font-size="10" font-weight="700" text-anchor="middle">× 人工复制粘贴对齐字段 = 返工根源</text>
+
+              <rect x="22" y="74" width="192" height="24" rx="5" fill="#1b4b8a"/>
+              <text x="118" y="90" fill="#ffffff" font-size="10.5" font-weight="600" text-anchor="middle">清账通自动对账 · 规则引擎统一映射</text>
+            </svg>
+          </div>
+        </div>
+
+        <div class="action-rail" aria-hidden="true">
+          <div><div class="rail-dot">♥</div><div style="text-align:center;">328</div></div>
+          <div><div class="rail-dot">评</div><div style="text-align:center;">46</div></div>
+          <div><div class="rail-dot">藏</div><div style="text-align:center;">194</div></div>
+        </div>
+
+        <div class="bottom-stack">
+          <div class="handle">@清账通自动对账 · 广告</div>
+          <div class="ad-caption" id="vCaption">给财务招再多助理，不打通三端字段照样月底加班。看清账通自动对账如何一次配好规则长期复用。</div>
+          <div class="ad-cta-bar">
+            <span>预约 15 分钟对账演示</span>
+            <span>›</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <aside class="right-col">
+      <section class="panel">
+        <div class="panel-hd">
+          <span>前三秒三轨互补钩子矩阵（零复读原则）</span>
+          <button type="button" class="sz-btn" id="szToggle">显示安全区红线</button>
+        </div>
+        <div class="trio-grid">
+          <div class="trio-cell">
+            <div class="trio-k">01 画面动作（停滑）</div>
+            <div class="trio-v">红笔划掉三张命名冲突的表格表头，引出三端断层图。</div>
+          </div>
+          <div class="trio-cell">
+            <div class="trio-k">02 口播首句（开环）</div>
+            <div class="trio-v">“别再怪会计月底核账慢了，表头对不上谁来都要加班。”</div>
+          </div>
+          <div class="trio-cell">
+            <div class="trio-k">03 屏幕字幕（锚定）</div>
+            <div class="trio-v">主标题钉在居中安全带，静音刷屏也能 1 秒读懂主张。</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-hd"><span>竖屏广告字符上限与安全视区校核</span></div>
+        <div class="meter-grid">
+          <div class="m-box">
+            <div style="color:var(--muted);font-size:11px;">信息流正文（推荐 ≤ 80 字）</div>
+            <div class="m-num" id="tkCapLen">43 / 80 字 ✓</div>
+          </div>
+          <div class="m-box">
+            <div style="color:var(--muted);font-size:11px;">品牌展示名（上限 40 字）</div>
+            <div class="m-num">7 / 40 字 ✓</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-hd"><span>切换 3 版反常识钩子（规避“不是甲而是乙”套话）</span></div>
+        <div class="sw-row">
+          <button type="button" class="sw-btn active" data-title="月底对账拖到凌晨，根因从来不在财务手速慢" data-sub="90% 耗时耗在银行回单、ERP 订单与税控盘三套字段命名不一致。">
+            V1 · 替财务正名：矛头直指三端字段断层（19 字）
+          </button>
+          <button type="button" class="sw-btn" data-title="多招一名对账会计，为什么月底照样核不平" data-sub="每新增一个收款渠道，人工核对的组合复杂度就会翻倍。">
+            V2 · 反直觉设问：加人反增核对成本（18 字）
+          </button>
+          <button type="button" class="sw-btn" data-title="把 VLOOKUP 练到极致，也防不住一张重复专票" data-sub="公式只查单表匹配，跨月重付必须靠跨期唯一键自动拦截。">
+            V3 · 破除工具迷信：单表公式防不住跨月重付（20 字）
+          </button>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-hd"><span>评论区异议溯源与停滑率假设</span></div>
+        <div class="ground-box">
+          <strong>出处 #C-118（历史广告评论区高频异议）：</strong>“我们会计用 Excel 宏很快啊，根本不需要买软件，月底慢只是单据多。”（来自近期投放帖高赞评论）。
+        </div>
+        <p style="font-size:11.5px;color:var(--muted);margin-top:8px;">
+          <strong style="color:var(--ink);">可证伪假设：</strong>面向持「Excel 足够用」观念的冷启动企业主与财务总监，用反常识便签图正面拆解三端字段断层，预期 3 秒停滑率由 24.5% 提升至 ≥ 33.0%，锁定 CTA「预约 15 分钟对账演示」。
+        </p>
+      </section>
+    </aside>
+  </div>
+
+  <script>
+    (function () {
+      var overlay = document.getElementById("safeOverlay");
+      var szBtn = document.getElementById("szToggle");
+      szBtn.addEventListener("click", function () {
+        var on = overlay.classList.toggle("is-on");
+        szBtn.classList.toggle("is-on", on);
+        szBtn.textContent = on ? "隐藏安全区红线" : "显示安全区红线";
+      });
+
+      var titleEl = document.getElementById("vHookTitle");
+      var subEl = document.getElementById("vHookSub");
+      var capEl = document.getElementById("vCaption");
+      document.getElementById("tkCapLen").textContent = capEl.textContent.trim().length + " / 80 字 ✓";
+
+      document.querySelectorAll(".sw-btn").forEach(function (b) {
+        b.addEventListener("click", function () {
+          document.querySelectorAll(".sw-btn").forEach(function (x) { x.classList.remove("active"); });
+          b.classList.add("active");
+          titleEl.textContent = b.dataset.title;
+          subEl.textContent = b.dataset.sub;
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

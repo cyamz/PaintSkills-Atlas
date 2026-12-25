@@ -1,0 +1,877 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Remotion Studio 帧驱动预览 · 脉冲引擎 v4.0 发布短片（120 帧 @ 30fps）</title>
+  <style>
+    /* 严格遵循确定性帧驱动原则：舞台内所有动画元素零 CSS transition / 零 CSS @keyframes */
+    :root {
+      --bg: #0c0f16;
+      --panel: #131823;
+      --panel-2: #1a2130;
+      --border: #252f42;
+      --ink: #eef3fb;
+      --muted: #8a99b3;
+      --accent: #3b82f6;
+      --cyan: #22d3ee;
+      --green: #34d399;
+      --amber: #f59e0b;
+      --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+      --font-mono: "Cascadia Code", "JetBrains Mono", "SFMono-Regular", Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .studio {
+      display: grid;
+      grid-template-rows: 36px 1fr 126px;
+      height: 100vh;
+      width: 100vw;
+    }
+
+    /* 顶部 Studio 工具栏 */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 14px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      gap: 10px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .comp-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 9px;
+      border-radius: 6px;
+      background: rgba(59, 130, 246, 0.16);
+      border: 1px solid rgba(59, 130, 246, 0.4);
+      color: #93c5fd;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .comp-meta {
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      white-space: nowrap;
+    }
+
+    .top-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: none;
+    }
+
+    .guard-tag {
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(52, 211, 153, 0.12);
+      border: 1px solid rgba(52, 211, 153, 0.35);
+      color: #6ee7b7;
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    /* 中央工作区：左侧 16:9 舞台 + 右侧可编辑参数检查器 */
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 236px;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .stage-host {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px 12px;
+      background: #080b10;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .canvas-shell {
+      position: relative;
+      width: 100%;
+      max-width: 100%;
+      aspect-ratio: 16 / 9;
+      max-height: 100%;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid #263147;
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.55);
+      background: #0b101d;
+    }
+
+    .canvas-shell svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* 右侧 Interactive 参数检查器 */
+    .inspector {
+      background: var(--panel);
+      border-left: 1px solid var(--border);
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      overflow: hidden;
+      min-width: 0;
+    }
+
+    .insp-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--muted);
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      padding-bottom: 5px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .readout-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 5px;
+    }
+
+    .ro-box {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 4px 7px;
+      min-width: 0;
+    }
+
+    .ro-k {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .ro-v {
+      margin-top: 1px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .prop-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .prop-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10px;
+      color: var(--muted);
+    }
+
+    .prop-label code {
+      font-family: var(--font-mono);
+      color: #93c5fd;
+      font-size: 10px;
+    }
+
+    .prop-input {
+      width: 100%;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 4px 7px;
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 11px;
+    }
+
+    .swatch-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 5px;
+    }
+
+    .sw-btn {
+      height: 18px;
+      border-radius: 4px;
+      border: 2px solid transparent;
+      cursor: pointer;
+    }
+
+    .sw-btn.is-on {
+      border-color: #ffffff;
+    }
+
+    .damp-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+    }
+
+    .seg-btn {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 3px 0;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 10px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .seg-btn.is-on {
+      background: rgba(59, 130, 246, 0.22);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .curve-card {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 8px;
+      margin-top: auto;
+    }
+
+    .curve-head {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--muted);
+      margin-bottom: 3px;
+    }
+
+    /* 底部多轨道时间轴与逐帧控制器 */
+    .timeline-dock {
+      background: var(--panel);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-rows: 34px 1fr;
+    }
+
+    .transport {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .t-btn {
+      background: var(--panel-2);
+      color: var(--ink);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .t-btn:hover { background: #232d42; }
+    .t-btn.is-play { background: var(--accent); border-color: var(--accent); color: #ffffff; }
+
+    .scrubber {
+      flex: 1;
+      accent-color: var(--accent);
+      cursor: pointer;
+      height: 6px;
+    }
+
+    .tc-readout {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+      min-width: 138px;
+      text-align: right;
+    }
+
+    .tracks-wrap {
+      position: relative;
+      padding: 7px 14px 8px;
+      display: grid;
+      grid-template-rows: repeat(4, 1fr);
+      gap: 4px;
+    }
+
+    .track-row {
+      display: grid;
+      grid-template-columns: 124px 1fr;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .track-name {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .track-lane {
+      position: relative;
+      height: 17px;
+      background: #0d121c;
+      border: 1px solid #1e2738;
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .seq-bar {
+      position: absolute;
+      top: 1px;
+      bottom: 1px;
+      border-radius: 3px;
+      font-family: var(--font-mono);
+      font-size: 9px;
+      font-weight: 600;
+      padding: 0 6px;
+      display: flex;
+      align-items: center;
+      white-space: nowrap;
+      overflow: hidden;
+      color: #ffffff;
+    }
+
+    .playhead-line {
+      position: absolute;
+      top: 4px;
+      bottom: 4px;
+      width: 2px;
+      background: #f43f5e;
+      pointer-events: none;
+      z-index: 5;
+    }
+  </style>
+</head>
+<body>
+  <div class="studio">
+    <header class="topbar">
+      <div class="brand">
+        <span class="comp-pill">Composition · LaunchMetricsReel</span>
+        <span class="comp-meta">1920×1080 · 30 fps · 120 frames (4.00s) · ZERO CSS transitions</span>
+      </div>
+      <div class="top-right">
+        <span class="guard-tag">Studio 实时预览态 · 渲染待显式指令</span>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <main class="stage-host">
+        <div class="canvas-shell">
+          <!-- 16:9 确定性帧驱动 SVG 舞台（所有坐标、透明度、裁切与数值 100% 由 frame=f 纯函数计算） -->
+          <svg id="stageSvg" viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Remotion 帧驱动 16:9 动效预览">
+            <defs>
+              <radialGradient id="haloA" cx="22%" cy="22%" r="58%">
+                <stop id="haloStopA" offset="0%" stop-color="#3b82f6" stop-opacity="0.34"/>
+                <stop offset="100%" stop-color="#0b101d" stop-opacity="0"/>
+              </radialGradient>
+              <radialGradient id="haloB" cx="84%" cy="76%" r="54%">
+                <stop offset="0%" stop-color="#22d3ee" stop-opacity="0.22"/>
+                <stop offset="100%" stop-color="#0b101d" stop-opacity="0"/>
+              </radialGradient>
+              <clipPath id="clipTitle1"><rect x="76" y="108" width="660" height="86"/></clipPath>
+              <clipPath id="clipTitle2"><rect x="76" y="196" width="660" height="86"/></clipPath>
+              <clipPath id="clipSub"><rect x="76" y="294" width="600" height="66"/></clipPath>
+            </defs>
+
+            <!-- 背景与几何网格 -->
+            <rect width="1280" height="720" fill="#0b101d"/>
+            <rect id="bgHaloA" width="1280" height="720" fill="url(#haloA)"/>
+            <rect id="bgHaloB" width="1280" height="720" fill="url(#haloB)"/>
+            <g stroke="#ffffff" stroke-opacity="0.04" stroke-width="1">
+              <line x1="0" y1="144" x2="1280" y2="144"/><line x1="0" y1="288" x2="1280" y2="288"/>
+              <line x1="0" y1="432" x2="1280" y2="432"/><line x1="0" y1="576" x2="1280" y2="576"/>
+              <line x1="256" y1="0" x2="256" y2="720"/><line x1="512" y1="0" x2="512" y2="720"/>
+              <line x1="768" y1="0" x2="768" y2="720"/><line x1="1024" y1="0" x2="1024" y2="720"/>
+            </g>
+
+            <!-- 顶部动态角标与帧码水印 -->
+            <g id="badgeGroup">
+              <rect id="badgeRect" x="76" y="56" width="292" height="36" rx="18" fill="#3b82f6" fill-opacity="0.18" stroke="#3b82f6" stroke-opacity="0.55"/>
+              <circle id="badgeDot" cx="98" cy="74" r="5" fill="#22d3ee"/>
+              <text x="114" y="79" fill="#cbd5e1" font-size="16" font-weight="600" font-family="sans-serif">PULSE ENGINE v4.0 · 工程基准</text>
+            </g>
+
+            <g font-family="monospace" font-size="15" fill="#7c8da8" text-anchor="end">
+              <text id="stageFrameBadge" x="1204" y="79">FRAME 064 / 120 · 2.13s</text>
+            </g>
+
+            <!-- Track 1: 动能排版标题（由 spring(f - delay) + clipPath 纯帧驱动） -->
+            <g clip-path="url(#clipTitle1)">
+              <text id="titleLine1" x="76" y="176" fill="#ffffff" font-size="68" font-weight="800" font-family="sans-serif" letter-spacing="-1">脉冲引擎 v4.0</text>
+            </g>
+            <g clip-path="url(#clipTitle2)">
+              <text id="titleLine2" x="76" y="262" fill="#3b82f6" font-size="64" font-weight="800" font-family="sans-serif" letter-spacing="-1">编译提速 3.8 倍</text>
+            </g>
+            <g clip-path="url(#clipSub)">
+              <text id="subLine" x="76" y="330" fill="#94a3b8" font-size="24" font-family="sans-serif">全部位移、缩放、柱宽与读数仅由帧号 f 纯函数推导</text>
+            </g>
+
+            <!-- 左侧大号主指标卡片 -->
+            <g id="heroCard">
+              <rect x="76" y="388" width="528" height="190" rx="16" fill="#121a2b" stroke="#26344d" stroke-width="1.5"/>
+              <text x="108" y="428" fill="#8a99b3" font-size="17" font-weight="600" font-family="sans-serif">端到端全量构建吞吐倍率</text>
+              <text id="heroNum" x="108" y="514" fill="#ffffff" font-size="84" font-weight="800" font-family="monospace">3.80×</text>
+              <text x="108" y="554" fill="#34d399" font-size="17" font-weight="600" font-family="sans-serif">较 v3.2 稳定版冷启动耗时下降 73.7%</text>
+              <!-- 帧驱动进度环 -->
+              <circle cx="516" cy="486" r="54" fill="none" stroke="#1f2c42" stroke-width="10"/>
+              <circle id="ringArc" cx="516" cy="486" r="54" fill="none" stroke="#22d3ee" stroke-width="10" stroke-linecap="round"
+                stroke-dasharray="339.29" stroke-dashoffset="339.29" transform="rotate(-90 516 486)"/>
+              <text id="ringPct" x="516" y="493" text-anchor="middle" fill="#eef3fb" font-size="22" font-weight="700" font-family="monospace">100%</text>
+            </g>
+
+            <!-- Track 2: 右侧 4 项弹簧驱动数据指标条 -->
+            <g id="metricsPanel">
+              <rect x="646" y="114" width="558" height="464" rx="18" fill="#111827" stroke="#243148" stroke-width="1.5"/>
+              <text x="682" y="158" fill="#eef3fb" font-size="22" font-weight="700" font-family="sans-serif">核心基准指标 · Spring 错峰展开</text>
+              <text id="springReadout" x="1168" y="158" text-anchor="end" fill="#22d3ee" font-size="15" font-family="monospace">spring=1.000</text>
+              <line x1="682" y1="178" x2="1168" y2="178" stroke="#1f2b40" stroke-width="1"/>
+
+              <!-- Bar 0 -->
+              <g id="barRow0">
+                <text x="682" y="218" fill="#cbd5e1" font-size="18" font-weight="600" font-family="sans-serif">冷启动编译吞吐</text>
+                <text id="barVal0" x="1168" y="218" text-anchor="end" fill="#ffffff" font-size="20" font-weight="700" font-family="monospace">3.80×</text>
+                <rect x="682" y="232" width="486" height="22" rx="6" fill="#1b2436"/>
+                <rect id="barFill0" x="682" y="232" width="0" height="22" rx="6" fill="#3b82f6"/>
+              </g>
+              <!-- Bar 1 -->
+              <g id="barRow1">
+                <text x="682" y="308" fill="#cbd5e1" font-size="18" font-weight="600" font-family="sans-serif">热更新增量响应</text>
+                <text id="barVal1" x="1168" y="308" text-anchor="end" fill="#ffffff" font-size="20" font-weight="700" font-family="monospace">42 ms</text>
+                <rect x="682" y="322" width="486" height="22" rx="6" fill="#1b2436"/>
+                <rect id="barFill1" x="682" y="322" width="0" height="22" rx="6" fill="#22d3ee"/>
+              </g>
+              <!-- Bar 2 -->
+              <g id="barRow2">
+                <text x="682" y="398" fill="#cbd5e1" font-size="18" font-weight="600" font-family="sans-serif">产物体积压降比</text>
+                <text id="barVal2" x="1168" y="398" text-anchor="end" fill="#ffffff" font-size="20" font-weight="700" font-family="monospace">−61%</text>
+                <rect x="682" y="412" width="486" height="22" rx="6" fill="#1b2436"/>
+                <rect id="barFill2" x="682" y="412" width="0" height="22" rx="6" fill="#34d399"/>
+              </g>
+              <!-- Bar 3 -->
+              <g id="barRow3">
+                <text x="682" y="488" fill="#cbd5e1" font-size="18" font-weight="600" font-family="sans-serif">构建峰值内存降幅</text>
+                <text id="barVal3" x="1168" y="488" text-anchor="end" fill="#ffffff" font-size="20" font-weight="700" font-family="monospace">−48%</text>
+                <rect x="682" y="502" width="486" height="22" rx="6" fill="#1b2436"/>
+                <rect id="barFill3" x="682" y="502" width="0" height="22" rx="6" fill="#f59e0b"/>
+              </g>
+            </g>
+
+            <!-- Track 4: 结构化 JSON Caption[] 字幕轨 -->
+            <g id="captionGroup">
+              <rect id="captionBg" x="210" y="622" width="860" height="52" rx="10" fill="#05080f" fill-opacity="0.82" stroke="#2a3954" stroke-width="1"/>
+              <text id="captionText" x="640" y="655" text-anchor="middle" fill="#f8fafc" font-size="21" font-weight="600" font-family="sans-serif"></text>
+            </g>
+          </svg>
+        </div>
+      </main>
+
+      <!-- 右侧 Studio 参数检查器（Interactive.create 可编辑 Schema 演示） -->
+      <aside class="inspector" aria-label="Studio 实时参数检查器">
+        <div class="insp-head">
+          <span>Interactive Props</span>
+          <span>Schema</span>
+        </div>
+
+        <div class="readout-grid">
+          <div class="ro-box">
+            <div class="ro-k">frame (f)</div>
+            <div class="ro-v" id="roFrame">48</div>
+          </div>
+          <div class="ro-box">
+            <div class="ro-k">spring(title)</div>
+            <div class="ro-v" id="roSpTitle">1.000</div>
+          </div>
+          <div class="ro-box">
+            <div class="ro-k">spring(bars)</div>
+            <div class="ro-v" id="roSpBars">0.946</div>
+          </div>
+          <div class="ro-box">
+            <div class="ro-k">time @ 30fps</div>
+            <div class="ro-v" id="roTime">1.60s</div>
+          </div>
+        </div>
+
+        <div class="prop-group">
+          <label class="prop-label" for="propTitle"><span>主标题文案</span><code>title</code></label>
+          <input class="prop-input" id="propTitle" type="text" value="脉冲引擎 v4.0">
+        </div>
+
+        <div class="prop-group">
+          <div class="prop-label"><span>主强调色</span><code>accentColor</code></div>
+          <div class="swatch-row" id="swatchRow">
+            <button type="button" class="sw-btn is-on" data-color="#3b82f6" style="background:#3b82f6" aria-label="电光蓝"></button>
+            <button type="button" class="sw-btn" data-color="#10b981" style="background:#10b981" aria-label="翡翠绿"></button>
+            <button type="button" class="sw-btn" data-color="#f97316" style="background:#f97316" aria-label="熔岩橙"></button>
+            <button type="button" class="sw-btn" data-color="#a855f7" style="background:#a855f7" aria-label="极光紫"></button>
+          </div>
+        </div>
+
+        <div class="prop-group">
+          <div class="prop-label"><span>弹簧阻尼</span><code id="dampCode">damping: 14</code></div>
+          <div class="damp-row" id="dampRow">
+            <button type="button" class="seg-btn" data-d="10">弹跳 10</button>
+            <button type="button" class="seg-btn is-on" data-d="14">清脆 14</button>
+            <button type="button" class="seg-btn" data-d="24">稳重 24</button>
+          </div>
+        </div>
+
+        <div class="curve-card">
+          <div class="curve-head">
+            <span>spring(f) 实时响应曲线</span>
+            <span id="curveVal">1.00</span>
+          </div>
+          <svg id="curveSvg" viewBox="0 0 184 52" width="100%" height="48">
+            <line x1="0" y1="14" x2="184" y2="14" stroke="#28354c" stroke-dasharray="3 3"/>
+            <line x1="0" y1="48" x2="184" y2="48" stroke="#28354c"/>
+            <path id="curvePath" d="" fill="none" stroke="#22d3ee" stroke-width="2"/>
+            <circle id="curveDot" cx="92" cy="14" r="4" fill="#f43f5e"/>
+          </svg>
+        </div>
+      </aside>
+    </div>
+
+    <!-- 底部多轨时间轴与帧控制器 -->
+    <section class="timeline-dock" aria-label="多轨道时间轴控制器">
+      <div class="transport">
+        <button type="button" class="t-btn is-play" id="playBtn">▶ 播放</button>
+        <button type="button" class="t-btn" id="stepBack">−1f</button>
+        <button type="button" class="t-btn" id="stepFwd">+1f</button>
+        <button type="button" class="t-btn" id="resetBtn">0f</button>
+        <input class="scrubber" id="scrubber" type="range" min="0" max="120" step="1" value="64" aria-label="时间轴帧拖动条">
+        <span class="tc-readout" id="tcReadout">f 064 / 120 · 02.13s</span>
+      </div>
+
+      <div class="tracks-wrap" id="tracksWrap">
+        <div class="playhead-line" id="playhead"></div>
+        <div class="track-row">
+          <div class="track-name">Track 1 · HeroTitle</div>
+          <div class="track-lane" id="laneRef">
+            <div class="seq-bar" style="left:0%;width:100%;background:rgba(59,130,246,0.55);border:1px solid #60a5fa;">Sequence from=0 · 动能标题入场与缩放</div>
+          </div>
+        </div>
+        <div class="track-row">
+          <div class="track-name">Track 2 · MetricBars</div>
+          <div class="track-lane">
+            <div class="seq-bar" style="left:15%;width:85%;background:rgba(34,211,238,0.45);border:1px solid #22d3ee;">Sequence from=18 · 四项弹簧柱状指标错峰展开</div>
+          </div>
+        </div>
+        <div class="track-row">
+          <div class="track-name">Track 3 · GaugeRing</div>
+          <div class="track-lane">
+            <div class="seq-bar" style="left:25%;width:75%;background:rgba(52,211,153,0.45);border:1px solid #34d399;">Sequence from=30 · 吞吐读数与环形进度插值</div>
+          </div>
+        </div>
+        <div class="track-row">
+          <div class="track-name">Track 4 · Captions[]</div>
+          <div class="track-lane">
+            <div class="seq-bar" style="left:5%;width:33%;background:rgba(245,158,11,0.48);border:1px solid #fbbf24;">Caption #1</div>
+            <div class="seq-bar" style="left:40%;width:32%;background:rgba(245,158,11,0.48);border:1px solid #fbbf24;">Caption #2</div>
+            <div class="seq-bar" style="left:74%;width:24%;background:rgba(245,158,11,0.48);border:1px solid #fbbf24;">Caption #3</div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    (function () {
+      var FPS = 30;
+      var TOTAL_FRAMES = 120;
+      var state = {
+        frame: 64,
+        playing: false,
+        title: "脉冲引擎 v4.0",
+        accent: "#3b82f6",
+        damping: 14,
+        stiffness: 150
+      };
+
+      var CAPTIONS = [
+        { startMs: 200,  endMs: 1500, text: "脉冲引擎 4.0 正式发布：端到端构建管线全面重构" },
+        { startMs: 1600, endMs: 2900, text: "四项核心基准指标均由帧号 f 与 spring() 纯函数确定性驱动" },
+        { startMs: 2950, endMs: 3950, text: "零 CSS 过渡依赖，Studio 逐帧拖动与离线渲染逐像素完全一致" }
+      ];
+
+      var BARS = [
+        { delay: 20, maxW: 462, target: 3.80, fmt: function (v) { return v.toFixed(2) + "×"; } },
+        { delay: 27, maxW: 404, target: 42,   fmt: function (v) { return Math.round(v) + " ms"; } },
+        { delay: 34, maxW: 360, target: 61,   fmt: function (v) { return "−" + Math.round(v) + "%"; } },
+        { delay: 41, maxW: 306, target: 48,   fmt: function (v) { return "−" + Math.round(v) + "%"; } }
+      ];
+
+      // Remotion 等价物理弹簧求解器（严格纯函数：相同 f、damping、stiffness 永远返回同一数值）
+      function spring(f, damping, stiffness) {
+        if (f <= 0) return 0;
+        var dt = 1 / FPS;
+        var steps = Math.min(Math.round(f), 240);
+        var x = 0, v = 0;
+        var sub = 4;
+        var h = dt / sub;
+        for (var i = 0; i < steps * sub; i++) {
+          var a = -stiffness * (x - 1) - damping * v;
+          v += a * h;
+          x += v * h;
+        }
+        return x;
+      }
+
+      function clamp(val, lo, hi) {
+        return Math.max(lo, Math.min(hi, val));
+      }
+
+      function interpolate(val, inMin, inMax, outMin, outMax) {
+        var t = clamp((val - inMin) / (inMax - inMin), 0, 1);
+        return outMin + (outMax - outMin) * t;
+      }
+
+      // DOM 引用
+      var el = {
+        haloStopA: document.getElementById("haloStopA"),
+        badgeGroup: document.getElementById("badgeGroup"),
+        badgeRect: document.getElementById("badgeRect"),
+        stageFrameBadge: document.getElementById("stageFrameBadge"),
+        titleLine1: document.getElementById("titleLine1"),
+        titleLine2: document.getElementById("titleLine2"),
+        subLine: document.getElementById("subLine"),
+        heroCard: document.getElementById("heroCard"),
+        heroNum: document.getElementById("heroNum"),
+        ringArc: document.getElementById("ringArc"),
+        ringPct: document.getElementById("ringPct"),
+        metricsPanel: document.getElementById("metricsPanel"),
+        springReadout: document.getElementById("springReadout"),
+        captionGroup: document.getElementById("captionGroup"),
+        captionText: document.getElementById("captionText"),
+        roFrame: document.getElementById("roFrame"),
+        roSpTitle: document.getElementById("roSpTitle"),
+        roSpBars: document.getElementById("roSpBars"),
+        roTime: document.getElementById("roTime"),
+        scrubber: document.getElementById("scrubber"),
+        tcReadout: document.getElementById("tcReadout"),
+        playBtn: document.getElementById("playBtn"),
+        playhead: document.getElementById("playhead"),
+        laneRef: document.getElementById("laneRef"),
+        tracksWrap: document.getElementById("tracksWrap"),
+        curvePath: document.getElementById("curvePath"),
+        curveDot: document.getElementById("curveDot"),
+        curveVal: document.getElementById("curveVal"),
+        dampCode: document.getElementById("dampCode")
+      };
+
+      function rebuildCurve() {
+        var pts = [];
+        for (var i = 0; i <= TOTAL_FRAMES; i += 2) {
+          var s = spring(i - 20, state.damping, state.stiffness);
+          var px = (i / TOTAL_FRAMES) * 184;
+          var py = 48 - clamp(s, 0, 1.3) * 34;
+          pts.push((i === 0 ? "M" : "L") + px.toFixed(1) + "," + py.toFixed(1));
+        }
+        el.curvePath.setAttribute("d", pts.join(" "));
+      }
+
+      function renderFrame(f) {
+        f = clamp(Math.round(f), 0, TOTAL_FRAMES);
+        state.frame = f;
+        var sec = f / FPS;
+        var ms = sec * 1000;
+        var fStr = String(f).padStart(3, "0");
+
+        // 1. 强调色应用
+        el.haloStopA.setAttribute("stop-color", state.accent);
+        el.badgeRect.setAttribute("fill", state.accent);
+        el.badgeRect.setAttribute("stroke", state.accent);
+        el.titleLine2.setAttribute("fill", state.accent);
+        document.getElementById("barFill0").setAttribute("fill", state.accent);
+
+        // 2. 顶部角标与两行动能标题（纯 spring + interpolate 驱动，零 CSS 过渡）
+        var spBadge = spring(f - 2, state.damping, state.stiffness);
+        el.badgeGroup.setAttribute("opacity", interpolate(f, 0, 10, 0, 1).toFixed(3));
+        el.badgeGroup.setAttribute("transform", "translate(0," + ((1 - spBadge) * -18).toFixed(2) + ")");
+
+        var spT1 = spring(f - 6, state.damping, state.stiffness);
+        var spT2 = spring(f - 13, state.damping, state.stiffness);
+        el.titleLine1.textContent = state.title;
+        el.titleLine1.setAttribute("transform", "translate(0," + ((1 - spT1) * 74).toFixed(2) + ")");
+        el.titleLine1.setAttribute("opacity", clamp(spT1 * 1.4, 0, 1).toFixed(3));
+        el.titleLine2.setAttribute("transform", "translate(0," + ((1 - spT2) * 74).toFixed(2) + ")");
+        el.titleLine2.setAttribute("opacity", clamp(spT2 * 1.4, 0, 1).toFixed(3));
+
+        var opSub = interpolate(f, 16, 30, 0, 1);
+        el.subLine.setAttribute("transform", "translate(0," + ((1 - opSub) * 24).toFixed(2) + ")");
+        el.subLine.setAttribute("opacity", opSub.toFixed(3));
+
+        // 3. 左侧主指标卡片 + 进度环（Track 3）
+        var spCard = spring(f - 26, state.damping, state.stiffness);
+        el.heroCard.setAttribute("opacity", clamp(spCard * 1.3, 0, 1).toFixed(3));
+        el.heroCard.setAttribute("transform", "translate(0," + ((1 - spCard) * 28).toFixed(2) + ")");
+        var ringProg = clamp(spring(f - 30, state.damping, state.stiffness), 0, 1.08);
+        var ringClamped = clamp(ringProg, 0, 1);
+        el.heroNum.textContent = (3.80 * ringClamped).toFixed(2) + "×";
+        var circ = 339.29;
+        el.ringArc.setAttribute("stroke-dashoffset", (circ * (1 - ringClamped * 0.94)).toFixed(2));
+        el.ringPct.textContent = Math.round(ringClamped * 94) + "%";
+
+        // 4. 右侧 4 项弹簧数据柱（Track 2）
+        var panelOp = interpolate(f, 14, 24, 0, 1);
+        el.metricsPanel.setAttribute("opacity", panelOp.toFixed(3));
+        var spLeadBar = spring(f - 20, state.damping, state.stiffness);
+        el.springReadout.textContent = "spring(f-20)=" + spLeadBar.toFixed(3);
+
+        BARS.forEach(function (b, idx) {
+          var sp = spring(f - b.delay, state.damping, state.stiffness);
+          var row = document.getElementById("barRow" + idx);
+          var fill = document.getElementById("barFill" + idx);
+          var val = document.getElementById("barVal" + idx);
+          row.setAttribute("opacity", clamp(sp * 1.5, 0, 1).toFixed(3));
+          fill.setAttribute("width", Math.max(0, b.maxW * clamp(sp, 0, 1.04)).toFixed(1));
+          val.textContent = b.fmt(b.target * clamp(sp, 0, 1));
+        });
+
+        // 5. JSON Caption[] 字幕轨（Track 4）
+        var activeCap = null;
+        for (var c = 0; c < CAPTIONS.length; c++) {
+          if (ms >= CAPTIONS[c].startMs && ms <= CAPTIONS[c].endMs) { activeCap = CAPTIONS[c]; break; }
+        }
+        if (activeCap) {
+          var fadeIn = interpolate(ms, activeCap.startMs, activeCap.startMs + 160, 0, 1);
+          var fadeOut = interpolate(ms, activeCap.endMs - 160, activeCap.endMs, 1, 0);
+          el.captionGroup.setAttribute("opacity", Math.min(fadeIn, fadeOut).toFixed(3));
+          el.captionText.textContent = activeCap.text;
+        } else {
+          el.captionGroup.setAttribute("opacity", "0");
+        }
+
+        // 6. 实时读数、曲线游标与时间轴播放头同步
+        el.stageFrameBadge.textContent = "FRAME " + fStr + " / 120 · " + sec.toFixed(2) + "s";
+        el.roFrame.textContent = String(f);
+        el.roSpTitle.textContent = spT1.toFixed(3);
+        el.roSpBars.textContent = spLeadBar.toFixed(3);
+        el.roTime.textContent = sec.toFixed(2) + "s";
+        el.scrubber.value = String(f);
+        el.tcReadout.textContent = "f " + fStr + " / 120 · " + sec.toFixed(2).padStart(5, "0") + "s";
+
+        var dotX = (f / TOTAL_FRAMES) * 184;
+        var dotY = 48 - clamp(spLeadBar, 0, 1.3) * 34;
+        el.curveDot.setAttribute("cx", dotX.toFixed(1));
+        el.curveDot.setAttribute("cy", dotY.toFixed(1));
+        el.curveVal.textContent = spLeadBar.toFixed(2);
+
+        var wrapRect = el.tracksWrap.getBoundingClientRect();
+        var laneRect = el.laneRef.getBoundingClientRect();
+        var phLeft = (laneRect.left - wrapRect.left) + (f / TOTAL_FRAMES) * laneRect.width;
+        el.playhead.style.left = phLeft.toFixed(1) + "px";
+      }
+
+      // 精确 30fps 累加器播放循环
+      var lastTs = 0;
+      var accum = 0;
+      function tick(ts) {
+        if (!state.playing) return;
+        if (!lastTs) lastTs = ts;
+        accum += ts - lastTs;
+        lastTs = ts;
+        var frameDur = 1000 / FPS;
+        if (accum >= frameDur) {
+          var step = Math.floor(accum / frameDur);
+          accum -= step * frameDur;
+          renderFrame((state.frame + step) % (TOTAL_FRAMES + 1));
+        }
+        requestAnimationFrame(tick);
+      }
+
+      function setPlaying(on) {
+        state.playing = on;
+        el.playBtn.textContent = on ? "❚❚ 暂停" : "▶ 播放";
+        if (on) {
+          lastTs = 0;
+          accum = 0;
+          requestAnimationFrame(tick);
+        }
+      }
+
+      el.playBtn.addEventListener("click", function () { setPlaying(!state.playing); });
+      document.getElementById("stepBack").addEventListener("click", function () { setPlaying(false); renderFrame(state.frame - 1); });
+      document.getElementById("stepFwd").addEventListener("click", function () { setPlaying(false); renderFrame(state.frame + 1); });
+      document.getElementById("resetBtn").addEventListener("click", function () { setPlaying(false); renderFrame(0); });
+      el.scrubber.addEventListener("input", function () { setPlaying(false); renderFrame(Number(el.scrubber.value)); });
+
+      document.getElementById("propTitle").addEventListener("input", function (e) {
+        state.title = e.target.value || "脉冲引擎 v4.0";
+        renderFrame(state.frame);
+      });
+
+      document.getElementById("swatchRow").addEventListener("click", function (e) {
+        var btn = e.target.closest(".sw-btn");
+        if (!btn) return;
+        document.querySelectorAll(".sw-btn").forEach(function (b) { b.classList.remove("is-on"); });
+        btn.classList.add("is-on");
+        state.accent = btn.getAttribute("data-color");
+        renderFrame(state.frame);
+      });
+
+      document.getElementById("dampRow").addEventListener("click", function (e) {
+        var btn = e.target.closest(".seg-btn");
+        if (!btn) return;
+        document.querySelectorAll(".seg-btn").forEach(function (b) { b.classList.remove("is-on"); });
+        btn.classList.add("is-on");
+        state.damping = Number(btn.getAttribute("data-d"));
+        el.dampCode.textContent = "damping: " + state.damping;
+        rebuildCurve();
+        renderFrame(state.frame);
+      });
+
+      window.addEventListener("resize", function () { renderFrame(state.frame); });
+      rebuildCurve();
+      renderFrame(48);
+    })();
+  </script>
+</body>
+</html>

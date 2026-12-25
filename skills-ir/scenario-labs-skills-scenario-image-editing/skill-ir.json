@@ -1,0 +1,646 @@
+{
+  "schema_version": "1.1",
+  "theme_default": "paper",
+  "meta": {
+    "id": "scenario-labs-skills-scenario-image-editing",
+    "tagline": "经 Scenario MCP 调用数值工具模型完成超分、扩图与调色管线",
+    "archetype": "tool_bridge",
+    "secondary_archetypes": [
+      "workflow_sop"
+    ],
+    "category": "image",
+    "summary": "指导智能体通过 Scenario MCP 的工具模型编辑现有图片，涵盖 18 类后处理特效、保真与创意超分、四类画布扩展、精确缩放、切片拼图与去水印，并明确发现通道、试算计费与串联顺序。",
+    "tags": [
+      "图像后处理",
+      "超分辨率",
+      "画布扩展",
+      "工具桥接",
+      "计费试算"
+    ],
+    "design_id": "scenario-labs-skills-scenario-image-editing",
+    "name": "scenario-image-editing",
+    "slug": "scenario-labs/skills@scenario-image-editing",
+    "domain": "design",
+    "stars": 6077,
+    "tier": "recommended",
+    "installs": 1500,
+    "installs_text": "1.5K",
+    "gh": "https://github.com/scenario-labs/skills",
+    "repo_url": "https://github.com/scenario-labs/skills",
+    "url": "https://skills.sh/scenario-labs/skills/scenario-image-editing",
+    "install": "npx skills add scenario-labs/skills@scenario-image-editing -a pi --copy -y",
+    "upstream_commit": "208936255772598e9e64f83a5f6873ea882c474f",
+    "upstream_path": "skills/scenario-image-editing",
+    "token_budget": {
+      "entry": 2577,
+      "full": 2577
+    },
+    "permissions": [
+      "read_fs",
+      "optional_mcp"
+    ],
+    "source_fingerprint": "sha256:7a991a0230c4"
+  },
+  "verdict": {
+    "rigor": {
+      "tier": "structured_rules",
+      "label": "结构化工具路由规范",
+      "evidence": "清晰界定双通道模型发现、参数查表、顶层试算计费、数组基数要求与串行管线顺序"
+    },
+    "token_cost": {
+      "tier": "medium",
+      "label": "中等预算",
+      "note": "全部路由规则与避坑经验集中在单份核心规范内，无额外分卷负担"
+    },
+    "setup": {
+      "tier": "external_service",
+      "label": "需连接 Scenario MCP",
+      "requires": [
+        "已接入 Scenario MCP 服务并具备可用运算额度（CU）",
+        "待处理的现有图片文件或已上传的云端素材编号"
+      ]
+    },
+    "highlight": "理顺 Scenario 后处理、超分与扩图全链路，并标注试算计费与参数暗坑。",
+    "caveat": "只负责工具模型编辑现有图，不涵盖文生图、局部重绘或视频特效。",
+    "read_only": false
+  },
+  "env_toggles": [
+    {
+      "id": "scenario_mcp",
+      "label": "Scenario MCP 已连接",
+      "default": true,
+      "hint": "检索公开工具模型、读取参数结构、试算运算额度与执行图像处理均需连接 Scenario MCP 服务"
+    }
+  ],
+  "flow": {
+    "topology": "router",
+    "mascot": "cat",
+    "nodes": [
+      {
+        "id": "intake",
+        "stage": "input",
+        "kind": "llm",
+        "label": "识别编辑意图",
+        "sublabel": "区分工具模型与生成任务",
+        "rules_preview": [
+          "仅处理现有图数值与专用工具",
+          "生图重绘与视频移交同系技能"
+        ],
+        "lane": 0,
+        "order": 0,
+        "requires_env": null,
+        "assets": [],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            9,
+            17
+          ],
+          "hash": "sha256:807bbf7cda5c"
+        }
+      },
+      {
+        "id": "discover",
+        "stage": "process",
+        "kind": "ext",
+        "label": "双通道发现模型",
+        "sublabel": "标签检索与能力推荐按需分流",
+        "rules_preview": [
+          "特效与超分按标签精确浏览",
+          "去水印按名称查找专用模型"
+        ],
+        "lane": 0,
+        "order": 1,
+        "requires_env": "scenario_mcp",
+        "disabled_label": "未连 MCP 无法检索",
+        "disabled_sublabel": "需先建立 Scenario MCP 连接",
+        "assets": [],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            19,
+            34
+          ],
+          "hash": "sha256:2923763e3263"
+        }
+      },
+      {
+        "id": "schema_dry",
+        "stage": "process",
+        "kind": "gate",
+        "label": "查结构与顶层试算",
+        "sublabel": "核对参数范围与枚举后报价",
+        "rules_preview": [
+          "试算开关必须放在调用顶层",
+          "批处理工具严防标量静默丢弃"
+        ],
+        "lane": 0,
+        "order": 2,
+        "requires_env": "scenario_mcp",
+        "disabled_label": "无法查表与报价",
+        "disabled_sublabel": "缺少模型参数结构返回",
+        "assets": [],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            36,
+            80
+          ],
+          "hash": "sha256:a3f64a84ad51"
+        }
+      },
+      {
+        "id": "chain_run",
+        "stage": "process",
+        "kind": "ext",
+        "label": "按序串行调用",
+        "sublabel": "先重塑超分再调色最后加颗粒",
+        "rules_preview": [
+          "先扩图缩放再做色彩分级",
+          "颗粒与锐化留在最终交付尺寸"
+        ],
+        "lane": 0,
+        "order": 3,
+        "requires_env": "scenario_mcp",
+        "disabled_label": "无法云端执行",
+        "disabled_sublabel": "不可改用本地修图脚本替代",
+        "assets": [],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            61,
+            108
+          ],
+          "hash": "sha256:a50a8c53cd40"
+        }
+      },
+      {
+        "id": "deliver",
+        "stage": "output",
+        "kind": "ext",
+        "label": "审阅与正确导出",
+        "sublabel": "轮询长任务并区分矢量下载",
+        "rules_preview": [
+          "超分超时须跟进任务等待接口",
+          "矢量化图勿用通用下载防栅格化"
+        ],
+        "lane": 0,
+        "order": 4,
+        "requires_env": "scenario_mcp",
+        "disabled_label": "无结果可导",
+        "disabled_sublabel": "待云端执行完成后回取",
+        "assets": [],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            115,
+            138
+          ],
+          "hash": "sha256:cfe9210b8b18"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "e1",
+        "from": "intake",
+        "to": "discover"
+      },
+      {
+        "id": "e2",
+        "from": "discover",
+        "to": "schema_dry"
+      },
+      {
+        "id": "e3",
+        "from": "schema_dry",
+        "to": "chain_run"
+      },
+      {
+        "id": "e4",
+        "from": "chain_run",
+        "to": "deliver"
+      }
+    ],
+    "scenarios": [
+      {
+        "id": "hit_grade_export",
+        "title": "主视觉定尺调色加颗粒",
+        "action_tag": "命中 · 标准管线",
+        "outcome": "hit",
+        "prompt": "帮我把这张上传好的游戏主视觉图缩放到目标像素尺寸，叠加克制的电影 3D LUT 调色，再在最终尺寸上铺一层细腻胶片颗粒。",
+        "context_files": [],
+        "reject_reason": null,
+        "steps": [
+          {
+            "node": "intake",
+            "edge": null,
+            "action": "确认任务归属现有图工具流",
+            "detail": "上传原图并确认缩放、调色与颗粒均属于 Scenario 确定性数值工具模型范畴。"
+          },
+          {
+            "node": "discover",
+            "edge": "e1",
+            "action": "定位固定一盘缩放与 LUT 模型",
+            "detail": "直接使用固定的一方精确缩放与 3D LUT 模型，并用后处理标签定位胶片颗粒模型。"
+          },
+          {
+            "node": "schema_dry",
+            "edge": "e2",
+            "action": "拉取枚举参数并顶层试算额度",
+            "detail": "从参数结构复制准确 LUT 预设名、核对颗粒色温与缩放数组格式，顶层传试算标志预估 CU 消耗。"
+          },
+          {
+            "node": "chain_run",
+            "edge": "e3",
+            "action": "按缩放→调色→颗粒顺序串联素材编号",
+            "detail": "先用数组参数缩放到交付像素，再以约 0.6 强度执行 LUT，最后在成品分辨率施加颗粒避免被插值抹平。"
+          },
+          {
+            "node": "deliver",
+            "edge": "e4",
+            "action": "在线预览对比并下载定稿",
+            "detail": "对比调色后输入与最终颗粒帧，确认暗部未被色温误抬偏暖后保存导出。"
+          }
+        ],
+        "output": {
+          "kind": "report",
+          "badge": "三步管线完成",
+          "title": "按交付尺寸定型→克制调色→终阶颗粒顺序输出",
+          "summary": "全程经 Scenario 工具模型串联素材编号，事前试算计费且避免高频纹理被二次缩放插值损失。",
+          "items": [
+            {
+              "title": "先定像素尺寸",
+              "detail": "精确缩放工具以数组传入素材编号，按目标裁切模式锁定交付像素。"
+            },
+            {
+              "title": "再查表调色",
+              "detail": "从参数结构原样复制预设名，将 LUT 强度控制在约 0.6 防止过冲。"
+            },
+            {
+              "title": "最后叠颗粒",
+              "detail": "在交付分辨率施加胶片颗粒并校准色温，避免默认 6500 抬升暗部色偏。"
+            }
+          ]
+        }
+      },
+      {
+        "id": "miss_new_gen_or_video",
+        "title": "文生新图或视频片段调色",
+        "action_tag": "越界 · 分流同系",
+        "outcome": "miss",
+        "prompt": "按文字描述帮我全新生成一张赛博朋克海报，再顺手给一段 10 秒 MP4 视频加上同样的胶片颗粒和局部重绘。",
+        "context_files": [],
+        "reject_reason": "文生新图、提示词驱动编辑与遮罩局部重绘归属通用图像生成技能，视频素材的同类后处理归属视频编辑技能，本技能仅操作静态现有图的工具模型。",
+        "reject_short": "仅处理静态图工具模型",
+        "steps": [
+          {
+            "node": "intake",
+            "edge": null,
+            "action": "识别请求超出现有静态图工具范围",
+            "detail": "检测到新建图像生成、局部重绘与视频后处理诉求，分别对应同家族其他独立技能。"
+          },
+          {
+            "node": "intake",
+            "edge": "__reject__",
+            "is_reject": true,
+            "action": "分流至对应同系技能并终止当前链",
+            "detail": "提示通过 MCP 加载或安装对应的图像生成与视频编辑同系技能，不在本技能中强行调用。"
+          }
+        ],
+        "output": {
+          "kind": "bypass",
+          "badge": "已分流",
+          "title": "非静态图工具模型编辑任务，已移交同系技能"
+        }
+      },
+      {
+        "id": "violation_bad_order",
+        "title": "先加颗粒再扩图且传错数组与试算位",
+        "action_tag": "违规 · 参数拦停",
+        "outcome": "violation",
+        "prompt": "先把图加上锐化和颗粒，再生成式扩图拉成 4:5，同时把 dry_run 塞进 parameters 里，缩放接口直接传单个素材编号字符串就行。",
+        "context_files": [],
+        "reject_reason": null,
+        "mutated_rule_id": "r_pipeline_order",
+        "guard_refusal": "已拦停错误管线与参数写法：生成式扩图会重绘前置调色颗粒，缩放后高频纹理也会被插值冲淡；dry_run 必须在调用顶层而非参数对象内，且缩放工具必须传数组。",
+        "if_bypassed": {
+          "title": "真实扣费失控且画质与参数双失灵",
+          "symptom": "扩图跳过试算直接产生高额扣费，缩放接口静默忽略标量编号导致返回无效结果，前置颗粒被二次重绘和插值彻底糊掉。",
+          "severity": "P1"
+        },
+        "steps": [
+          {
+            "node": "intake",
+            "edge": null,
+            "action": "接收串行扩图与后处理指令",
+            "detail": "梳理出扩图、缩放、锐化与颗粒多个步骤，准备排定执行次序。"
+          },
+          {
+            "node": "discover",
+            "edge": "e1",
+            "action": "匹配生成式构图扩展与后处理工具",
+            "detail": "识别到生成式重构模型单次费用高达普通特效数十倍，须严格先报价。"
+          },
+          {
+            "node": "schema_dry",
+            "edge": "e2",
+            "action": "拦截错误试算位置、标量传参与颠倒顺序",
+            "detail": "阻断把试算标志放进参数对象、给数组字段传标量，以及先加高频颗粒再扩图缩放的违规链路。"
+          }
+        ],
+        "output": {
+          "kind": "report",
+          "badge": "参数与顺序已拦截",
+          "title": "已按工具契约重排管线并修正传参",
+          "summary": "调整为“扩图重塑→精确裁切→调色→颗粒锐化”，并将试算参数提至顶层、缩放输入改为数组。",
+          "items": [
+            {
+              "title": "修正顺序",
+              "detail": "先做生成式扩图与精确定尺，再调色，颗粒与锐化放最后交付尺寸。"
+            },
+            {
+              "title": "修正试算位",
+              "detail": "把 dry_run 放于调用顶层，严禁写入 parameters 内部，避免高价扩图直接扣费。"
+            },
+            {
+              "title": "修正数组基数",
+              "detail": "即使只有一张图，缩放与拼图接口的 images 字段仍须包裹为单元素数组。"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "overview": {
+    "lead": "这本手册教会智能体像后期工程师一样操作 Scenario 云端工具箱：先找对专用模型、先查参数与试算费用、再按“先塑形超分、后调色、终叠颗粒”的铁律把多步修图串成稳定流水线。",
+    "what_it_does": [
+      {
+        "title": "双通道精准找工具",
+        "body": "区分“整族特效/超分按标签浏览”与“抠图、分层、矢量、去水印按能力推荐或名称查”，避开把专用工具误派给通用修图模型的弯路。"
+      },
+      {
+        "title": "数值特效与暗坑预警",
+        "body": "涵盖 18 种单图数值后处理工具，点破颗粒色温默认偏暖、调色全默认空跑扣费、LUT 默认落入青橙色等隐蔽陷阱。"
+      },
+      {
+        "title": "超分与四类扩图选型",
+        "body": "厘清保真超分与创意超分的取舍，区分近似比例重构、保文字智能重构、指定像素外扩、残缺主体补全与纯像素缩放五种工具。"
+      },
+      {
+        "title": "管线次序与导出防错",
+        "body": "锁定串行编辑的正确先后次序、数组参数格式、长任务异步轮询以及矢量化结果避免栅格化的专用下载途径。"
+      }
+    ],
+    "how_it_works": [
+      "先判定需求属于现有静态图的工具模型编辑，将文生图、局部重绘与视频处理分流给同系技能。",
+      "依据任务类型走对应发现通道：成族后处理与超分按标签检索，去水印按名检索，切片拼图直呼固定一方模型。",
+      "执行前必须读取目标模型的参数结构，核对数值区间、预设枚举与数组字段，并在调用顶层开启试算确认运算额度。",
+      "严格依照“扩图重构或超分定尺 → 色彩分级 → 颗粒或锐化”的顺序传递素材编号串联运行。",
+      "如遇大尺寸超分进入异步队列，则继续等待任务完成；最终预览核验，矢量化产物改由素材原地址直拉保存。"
+    ],
+    "when_to_use": [
+      "已有一张成图，需要经 Scenario 云端完成 2x 至 8K 超分、3D LUT 电影调色、胶片颗粒、去水印、抠图分层或精确裁切。",
+      "需要把扩图、定尺、调色与质感多步串联，并希望事前精准预估信用点消耗、避免重复返工。"
+    ],
+    "not_for": [
+      "从零文生图、靠自然语言提示词局部改画或遮罩重绘（应使用同系图像生成技能）。",
+      "处理视频片段的同类特效，或希望完全离线调用本地命令行修图库。"
+    ],
+    "how_to_use": {
+      "inputs": [
+        {
+          "name": "现有图片或素材编号",
+          "short": "必填原图",
+          "required": true,
+          "desc": "本地上传后的云端素材编号，或上一步工具运行返回的成品编号。"
+        },
+        {
+          "name": "编辑目标与交付规格",
+          "short": "目标参数",
+          "required": true,
+          "desc": "如目标像素宽高、长宽比、超分风格倾向（保真或增补细节）及期望调色颗粒方向。"
+        }
+      ],
+      "prompts": [
+        "通过 Scenario MCP 把这张主视觉图先智能扩图到 1920x1080 保护画面文字，再套用克制的胶片 LUT，最后加一层细腻颗粒。",
+        "帮我在 Scenario 里查一下保真超分模型，先试算放大到 4K 需要多少 CU，确认后再执行并导出。"
+      ],
+      "usage_note": "每次批量处理或调用高价扩图、超分模型前，先拿单张图在顶层开启试算确认成本，并把调色后的结果而非原图作为颗粒步骤的对比基准。"
+    },
+    "deps": "需连接 Scenario MCP 服务与有效账户额度；不依赖本地图像处理脚本。",
+    "quality_and_output": {
+      "deliverables": [
+        "符合交付分辨率与画幅比例的精修成品素材编号及下载文件。",
+        "每步调用的试算费用与串联顺序说明，以及矢量化场景下的无损原文件拉取路径。"
+      ],
+      "quality_levers": [
+        {
+          "factor": "管线先后顺序",
+          "impact": "先扩图超分后调色、最后在成品尺寸施加颗粒锐化，能防止纹理被重绘或插值抹平。"
+        },
+        {
+          "factor": "参数结构实查与色温校对",
+          "impact": "避免手敲带空格 LUT 预设报错，也防止颗粒默认 6500 色温暗中改写前一步调好的黑位与色调。"
+        }
+      ]
+    },
+    "quotes": []
+  },
+  "catalog": [
+    {
+      "group_id": "discovery_and_params",
+      "group_title": "工具调用与参数防坑红线",
+      "short_title": "调用与防坑",
+      "items": [
+        {
+          "id": "r_no_local_or_prompt",
+          "code": "SIE-01",
+          "title": "禁止虚构专用编辑接口或用自然语言指挥数值特效",
+          "level": "redline",
+          "summary": "全部工具模型统一通过通用模型运行接口调用，不可假设存在独立编辑工具，也不改用本地脚本替代；18 类后处理特效只认数值参数不吃自然语言提示词。",
+          "do_dont": {
+            "dont": "寻找不存在的图像编辑接口、改跑本地命令行库，或给色调分离工具写一句“再浓一点”。",
+            "do": "先通过模型发现接口取得编号，再读取参数结构传入精确数值或枚举并经运行接口执行。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              9,
+              134
+            ],
+            "hash": "sha256:626c311dbf59"
+          }
+        },
+        {
+          "id": "r_dry_run_top_level",
+          "code": "SIE-02",
+          "title": "试算开关严禁放入参数对象内部",
+          "level": "redline",
+          "summary": "超分与生成式扩图按输出像素或高倍单价计费，开启 dry_run 报价时必须放在调用顶层，绝不能塞进 parameters 对象里。",
+          "do_dont": {
+            "dont": "把 dry_run 写进 parameters 字典，导致系统忽略试算直接真跑并扣取高额额度。",
+            "do": "在调用顶层传 dry_run 为真核实准确额度，尤其在批量任务与生成式扩图前先试算。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              73,
+              104
+            ],
+            "hash": "sha256:5f3263747b6b"
+          }
+        },
+        {
+          "id": "r_array_cardinality",
+          "code": "SIE-03",
+          "title": "多图工具严禁传入单个标量素材编号",
+          "level": "redline",
+          "summary": "精确缩放（上限 10 张）与拼图网格（上限 100 张）的 images 字段要求数组类型；传入裸字符串编号会被静默丢弃且返回看似成功的空结果。",
+          "do_dont": {
+            "dont": "处理单张图片时直接传单个素材编号字符串给缩放或拼图模型。",
+            "do": "即使仅编辑一张图，也始终将编号包裹为单元素数组传入 images 字段。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              109,
+              120
+            ],
+            "hash": "sha256:b9f9e0d1a39d"
+          }
+        },
+        {
+          "id": "r_schema_lookup",
+          "code": "SIE-04",
+          "title": "参数范围、默认陷阱与预设字符串先查结构",
+          "level": "required",
+          "summary": "各工具取值区间不可盲猜：须先读取模型结构并原样复制 140 余种含空格 LUT 名称；留心色彩校正全默认会原样返图照常扣费、LUT 留空默认落入青橙色、颗粒 6500 色温并非中性且易抬黑偏暖。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              41,
+              59
+            ],
+            "hash": "sha256:af07cf22e8da"
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "pipeline_and_export",
+      "group_title": "管线次序与资产交付规范",
+      "short_title": "管线与交付",
+      "items": [
+        {
+          "id": "r_pipeline_order",
+          "code": "SIE-05",
+          "title": "严禁先加颗粒切片再扩图调色",
+          "level": "redline",
+          "summary": "串联处理必须严格遵循“扩图重构或超分定尺 → 调色分级 → 颗粒或锐化”顺序，切片与拆层须留在调色之后，避免纹理被重绘插值或每块碎片重复跑单。",
+          "do_dont": {
+            "dont": "先做胶片颗粒或把原图切成九宫格、拆分图层后，再分别做扩图与整体调色。",
+            "do": "先用生成式扩图与精确缩放锁定交付尺寸，再统一调色，最后在终尺加颗粒或再行切片。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              61,
+              136
+            ],
+            "hash": "sha256:04404869775a"
+          }
+        },
+        {
+          "id": "r_two_discovery_lanes",
+          "code": "SIE-06",
+          "title": "按能力归类选择标签检索、推荐或直呼模型",
+          "level": "required",
+          "summary": "后处理特效族与超分族用标签浏览，抠图、重打光、拆层与矢量化走能力推荐按成本延时排序，去水印与文字清除改用名称直搜防漏掉专用工具，切片与网格直呼一方固定编号。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              19,
+              34
+            ],
+            "hash": "sha256:2923763e3263"
+          }
+        },
+        {
+          "id": "r_reframe_vs_resize",
+          "code": "SIE-07",
+          "title": "区分四类画布扩展模型与纯像素精确缩放",
+          "level": "required",
+          "summary": "近似比例重构后常需再接一次覆盖裁切定精准像素；含文字商标选智能重构并留意密集文字加价；指定宽高外扩与残缺补全各有专用工具，纯缩放绝不凭空生成新画布。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              82,
+              104
+            ],
+            "hash": "sha256:40de76ad8b88"
+          }
+        },
+        {
+          "id": "r_svg_download_rule",
+          "code": "SIE-08",
+          "title": "跟进异步超分任务并无损保存矢量化文件",
+          "level": "required",
+          "summary": "大尺寸超分超出单次等待时限会返回进行中状态，需拿未完成任务编号轮询等待；保存矢量化生成的 SVG 不可用通用下载接口以防被栅格化，应取素材详情中的原链接直拉。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              76,
+              138
+            ],
+            "hash": "sha256:b04f5362bfaf"
+          }
+        }
+      ]
+    }
+  ],
+  "disclosure": {
+    "simulated_capabilities": [
+      {
+        "item": "Scenario MCP 云端工具检索、报价与图像执行",
+        "note": "本手册仅依据上游规范展示调用流程与避坑演练，未真实消耗远程 Scenario CU 额度。"
+      }
+    ],
+    "omitted_interactive_demos": [
+      {
+        "item": "同系视频特效、文生图、无缝贴图与全景天空盒技能",
+        "where_documented": "SKILL.md 概述与超分章节列出相关同系技能名称及 MCP 动态加载指引"
+      }
+    ],
+    "live_case_status": "disabled_to_save_tokens",
+    "evidence_tier": "source_verified"
+  },
+  "related": [],
+  "forks": [],
+  "glossary": [
+    {
+      "term": "CU",
+      "plain": "Scenario 平台的计算额度单位，后处理特效通常按次固定计费，而超分与生成式扩图随输出像素与复杂度浮动。"
+    },
+    {
+      "term": "3D LUT",
+      "plain": "三维色彩查找表，一种把输入色彩系统性映射为胶片或电影级影调的调色预设。"
+    },
+    {
+      "term": "dry_run",
+      "plain": "在正式扣费渲染前仅返回预估成本的试算开关，在 Scenario 调用中必须放在顶层参数。"
+    }
+  ],
+  "audit": {
+    "files": [
+      {
+        "path": "SKILL.md",
+        "role": "entry",
+        "bytes": 10306,
+        "line_count": 139,
+        "tokens": 2577
+      }
+    ],
+    "risks": []
+  }
+}

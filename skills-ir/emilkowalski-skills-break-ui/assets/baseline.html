@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>墨径协作 — 团队成员与预算配额台</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+    background: #f5f5f4;
+    color: #1c1917;
+    line-height: 1.45;
+    padding: 18px 22px 76px;
+  }
+
+  .shell {
+    max-width: 660px;
+    margin: 0 auto;
+    background: #ffffff;
+    border: 1px solid #e7e5e4;
+    border-radius: 12px;
+    box-shadow: 0 2px 10px rgba(28, 25, 23, 0.04);
+    overflow: hidden;
+  }
+
+  .hdr {
+    padding: 16px 20px;
+    border-bottom: 1px solid #e7e5e4;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+  }
+  .hdr-title { font-size: 16px; font-weight: 600; color: #1c1917; }
+  .hdr-sub { font-size: 12px; color: #78716c; margin-top: 2px; }
+  .hdr-actions { display: flex; align-items: center; gap: 10px; }
+
+  .invite-btn {
+    border: none;
+    background: #18181b;
+    color: #ffffff;
+    padding: 8px 14px;
+    border-radius: 7px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .invite-btn:hover { background: #27272a; }
+
+  /* KPI summary bar */
+  .kpi-bar {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    border-bottom: 1px solid #e7e5e4;
+    background: #fafaf9;
+  }
+  .kpi-cell {
+    padding: 12px 20px;
+    border-right: 1px solid #e7e5e4;
+  }
+  .kpi-cell:last-child { border-right: none; }
+  .kpi-k { font-size: 11px; color: #78716c; margin-bottom: 3px; }
+  .kpi-v { font-size: 18px; font-weight: 600; color: #1c1917; }
+
+  /* Toast stack for rapid double-click demonstration (no idempotency guard) */
+  .toast-stack {
+    position: fixed;
+    top: 14px;
+    right: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    z-index: 30;
+    pointer-events: none;
+  }
+  .toast-item {
+    background: #18181b;
+    color: #ffffff;
+    font-size: 12px;
+    padding: 8px 12px;
+    border-radius: 7px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+  }
+  .toast-item.dup {
+    background: #991b1b;
+  }
+
+  /* Member list — untouched component CSS showing real boundary failures when worst-case fixture loads */
+  .list-head {
+    display: flex;
+    align-items: center;
+    padding: 9px 20px;
+    font-size: 11px;
+    font-weight: 600;
+    color: #78716c;
+    border-bottom: 1px solid #f0eeec;
+    background: #fcfcfb;
+  }
+  .list-body {
+    min-height: 220px;
+  }
+  .member-row {
+    display: flex;
+    align-items: center; /* Adrift when name wraps to 3 lines */
+    gap: 12px;
+    padding: 12px 20px;
+    border-bottom: 1px solid #f0eeec;
+  }
+  .member-row:last-child { border-bottom: none; }
+
+  /* Deliberate real-world component bugs (unmodified component under test):
+     1. Avatar lacks flex-shrink: 0 -> squishes into vertical oval under long unbreakable email
+     2. Text column lacks min-width: 0 & email lacks overflow-wrap: anywhere -> pushes trailing menu off edge
+     3. Tight line-height + overflow: hidden clips Vietnamese stacked diacritics
+     4. Narrow 94px budget column forces ¥999,999,999.00 to wrap across 2 lines without tabular-nums
+     5. Badge lacks white-space: nowrap & flex-shrink: 0 -> wraps into 2 uneven lines
+  */
+  .avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: #e7e5e4;
+    color: #44403c;
+    font-size: 13px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+  .avatar.is-broken {
+    background: #fef2f2;
+    border: 1px dashed #fca5a5;
+  }
+  .identity {
+    flex: 1;
+    /* Intentionally missing min-width: 0 */
+  }
+  .m-name {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: #1c1917;
+    line-height: 1.04;
+    max-height: 30px;
+    overflow: hidden;
+  }
+  .m-email {
+    font-size: 12px;
+    color: #57534e;
+    white-space: nowrap;
+  }
+  .m-role {
+    font-size: 11.5px;
+    color: #a8a29e;
+    margin-top: 2px;
+  }
+  .col-budget {
+    width: 94px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #1c1917;
+    text-align: right;
+    word-break: break-all;
+  }
+  .col-status {
+    width: 118px;
+    text-align: center;
+  }
+  .badge {
+    display: inline-block;
+    padding: 3px 9px;
+    border-radius: 99px;
+    font-size: 11px;
+    font-weight: 500;
+    background: #ecfdf5;
+    color: #065f46;
+  }
+  .badge.warn {
+    background: #fffbeb;
+    color: #92400e;
+  }
+  .more-btn {
+    width: 28px;
+    height: 28px;
+    border: 1px solid #e7e5e4;
+    background: #ffffff;
+    border-radius: 6px;
+    color: #57534e;
+    font-size: 14px;
+    cursor: pointer;
+  }
+
+  /* Break-UI signature dev-only bottom-center neutral segmented toggle (instant switch, no animation) */
+  .dev-toggle {
+    position: fixed;
+    left: 50%;
+    bottom: 14px;
+    transform: translateX(-50%);
+    background: #e5e7eb;
+    padding: 3px;
+    border-radius: 9px;
+    display: inline-flex;
+    gap: 2px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+    z-index: 40;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  }
+  .dev-toggle button {
+    border: none;
+    background: transparent;
+    color: #4b5563;
+    font-size: 12px;
+    font-weight: 500;
+    padding: 5px 11px;
+    border-radius: 6px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .dev-toggle button.is-active {
+    background: #ffffff;
+    color: #111827;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+  }
+</style>
+</head>
+<body>
+  <div class="toast-stack" id="toastStack"></div>
+
+  <div class="shell">
+    <div class="hdr">
+      <div>
+        <div class="hdr-title">墨径协作 · 团队成员与预算配额</div>
+        <div class="hdr-sub" id="countLine">4 members · 生产工作区</div>
+      </div>
+      <div class="hdr-actions">
+        <button type="button" class="invite-btn" id="inviteBtn">发送成员邀请</button>
+      </div>
+    </div>
+
+    <div class="kpi-bar">
+      <div class="kpi-cell">
+        <div class="kpi-k">团队成员总数</div>
+        <div class="kpi-v" id="kpiMembers">4 members</div>
+      </div>
+      <div class="kpi-cell">
+        <div class="kpi-k">已分配季度预算</div>
+        <div class="kpi-v" id="kpiBudget">¥1,001,248,600.00</div>
+      </div>
+      <div class="kpi-cell">
+        <div class="kpi-k">预算使用率</div>
+        <div class="kpi-v" id="kpiRatio">84.2%</div>
+      </div>
+    </div>
+
+    <div class="list-head">
+      <span style="flex:1;">成员与工作邮箱</span>
+      <span style="width:94px;text-align:right;">季度配额</span>
+      <span style="width:118px;text-align:center;">审批状态</span>
+      <span style="width:28px;"></span>
+    </div>
+
+    <div class="list-body" id="listBody"></div>
+  </div>
+
+  <!-- Dev-only neutral bottom-center segmented control per break-ui Phase 3 -->
+  <div class="dev-toggle" role="group" aria-label="开发态对抗数据集切换">
+    <button type="button" data-mode="demo">Demo 数据</button>
+    <button type="button" data-mode="worst" class="is-active">Worst 最坏集</button>
+    <button type="button" data-mode="empty">Empty 空态</button>
+    <button type="button" data-mode="one">One 单条</button>
+    <button type="button" data-mode="rapid">连点压测</button>
+  </div>
+
+  <script>
+    (function () {
+      var fixtures = {
+        demo: {
+          usedBudget: 162000,
+          totalBudget: 240000,
+          members: [
+            { name: "林知遥", email: "zhiyao@mojing.example.com", role: "产品设计负责人", budget: "¥80,000.00", status: "已启用", warn: false, brokenImg: false },
+            { name: "陈屿", email: "chenyu@mojing.example.com", role: "前端架构师", budget: "¥60,000.00", status: "已启用", warn: false, brokenImg: false },
+            { name: "周宁", email: "zhouning@mojing.example.com", role: "后端工程师", budget: "¥50,000.00", status: "已启用", warn: false, brokenImg: false },
+            { name: "许昭", email: "xuzhao@mojing.example.com", role: "运营经理", budget: "¥50,000.00", status: "待激活", warn: true, brokenImg: false }
+          ]
+        },
+        worst: {
+          usedBudget: 842900112,
+          totalBudget: 1001248600,
+          members: [
+            {
+              name: "Aleksandra Wiśniewska-Kowalczyk · 欧阳克里斯托弗-亚历山大",
+              email: "bartholomew.fitzgerald@northwind-industries-holdings.example.com",
+              role: "Senior Product Design Engineer, Platform Infrastructure & Governance",
+              budget: "¥1,248,500.00",
+              status: "已启用",
+              warn: false,
+              brokenImg: false
+            },
+            {
+              name: "Christopher Alexander Montgomery III",
+              email: "finance.approvals+q4-enterprise-billing@sub.region.example.test",
+              role: "亚太区采购与预算总监",
+              budget: "¥999,999,999.00",
+              status: "等待跨区域法务合规审批中",
+              warn: true,
+              brokenImg: false
+            },
+            {
+              name: "Đặng Thị Ngọc Hân",
+              email: "han.dang@example.org",
+              role: "",
+              budget: "¥100.00",
+              status: "已启用",
+              warn: false,
+              brokenImg: true
+            },
+            {
+              name: "🦊 Fox",
+              email: "a@b.test",
+              role: "外部安全审计顾问",
+              budget: "¥1.00",
+              status: "邀请已过期 12 天",
+              warn: true,
+              brokenImg: false
+            }
+          ]
+        },
+        empty: {
+          usedBudget: 0,
+          totalBudget: 0,
+          members: []
+        },
+        one: {
+          usedBudget: 12000,
+          totalBudget: 50000,
+          members: [
+            { name: "J", email: "j@b.test", role: "", budget: "¥12,000.00", status: "已启用", warn: false, brokenImg: false }
+          ]
+        }
+      };
+
+      var listBody = document.getElementById("listBody");
+      var countLine = document.getElementById("countLine");
+      var kpiMembers = document.getElementById("kpiMembers");
+      var kpiBudget = document.getElementById("kpiBudget");
+      var kpiRatio = document.getElementById("kpiRatio");
+      var toastStack = document.getElementById("toastStack");
+      var inviteCount = 0;
+
+      function naiveInitials(name) {
+        if (!name) return "?";
+        var parts = name.trim().split(" ");
+        // Deliberately naive .charAt(0) that slices surrogate pairs on emoji-first names (🦊 -> )
+        var first = parts[0].charAt(0);
+        var last = parts.length > 1 ? parts[parts.length - 1].charAt(0) : "";
+        return (first + last).toUpperCase();
+      }
+
+      function esc(str) {
+        return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      }
+
+      function pushInviteToast(isDup) {
+        inviteCount++;
+        var div = document.createElement("div");
+        div.className = "toast-item" + (isDup ? " dup" : "");
+        div.textContent = isDup
+          ? "重复提交警告：已向同一邮箱发送第 " + inviteCount + " 封邀请（无防连点锁）"
+          : "已发送成员邀请 #" + inviteCount;
+        toastStack.appendChild(div);
+        while (toastStack.children.length > 3) toastStack.removeChild(toastStack.firstChild);
+      }
+
+      function render(mode) {
+        toastStack.innerHTML = "";
+        inviteCount = 0;
+        var key = mode === "rapid" ? "worst" : mode;
+        var data = fixtures[key] || fixtures.worst;
+        var n = data.members.length;
+
+        // Hardcoded English plural bug ("1 members", "0 members")
+        countLine.textContent = n + " members · 生产工作区";
+        kpiMembers.textContent = n + " members";
+        kpiBudget.textContent = "¥" + data.totalBudget.toLocaleString("en-US", { minimumFractionDigits: 2 });
+        // Division-by-zero NaN% in empty state
+        var ratio = (data.usedBudget / data.totalBudget) * 100;
+        kpiRatio.textContent = ratio.toFixed(1) + "%";
+
+        if (n === 0) {
+          // Deliberate blank empty-state void (no empty state copy or CTA)
+          listBody.innerHTML = "";
+        } else {
+          listBody.innerHTML = data.members.map(function (m) {
+            var avatarHtml = m.brokenImg
+              ? '<div class="avatar is-broken" title="404 头像无回退"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#dc2626" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 16l5-5 4 4 3-3 6 6"/><line x1="2" y1="2" x2="22" y2="22"/></svg></div>'
+              : '<div class="avatar">' + esc(naiveInitials(m.name)) + '</div>';
+            // Orphaned em-dash when optional role is empty
+            var roleText = m.role ? m.role : "—";
+            return '<div class="member-row">' +
+              avatarHtml +
+              '<div class="identity">' +
+                '<div class="m-name">' + esc(m.name) + '</div>' +
+                '<div class="m-email">' + esc(m.email) + '</div>' +
+                '<div class="m-role">' + esc(roleText) + '</div>' +
+              '</div>' +
+              '<div class="col-budget">' + esc(m.budget) + '</div>' +
+              '<div class="col-status"><span class="badge' + (m.warn ? ' warn' : '') + '">' + esc(m.status) + '</span></div>' +
+              '<button type="button" class="more-btn" aria-label="更多操作">•••</button>' +
+            '</div>';
+          }).join("");
+        }
+
+        if (mode === "rapid") {
+          pushInviteToast(false);
+          pushInviteToast(true);
+          pushInviteToast(true);
+          kpiMembers.textContent = (n + 3) + " members（连点虚增）";
+        }
+
+        document.querySelectorAll(".dev-toggle button").forEach(function (b) {
+          b.classList.toggle("is-active", b.dataset.mode === mode);
+        });
+        try {
+          var u = new URL(window.location.href);
+          u.searchParams.set("data", mode);
+          window.history.replaceState(null, "", u.toString());
+        } catch (e) {}
+      }
+
+      document.getElementById("inviteBtn").addEventListener("click", function () {
+        pushInviteToast(inviteCount >= 1);
+      });
+
+      document.querySelectorAll(".dev-toggle button").forEach(function (b) {
+        b.addEventListener("click", function () { render(b.dataset.mode); });
+      });
+
+      var initMode = "worst";
+      try {
+        var q = new URLSearchParams(window.location.search).get("data");
+        if (q && (fixtures[q] || q === "rapid")) initMode = q;
+      } catch (e) {}
+      render(initMode);
+    })();
+  </script>
+</body>
+</html>
