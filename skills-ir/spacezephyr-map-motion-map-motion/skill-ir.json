@@ -1,0 +1,1114 @@
+{
+  "schema_version": "1.1",
+  "theme_default": "paper",
+  "meta": {
+    "tagline": "声明式镜头表驱动十四种地图运镜与三维立体地形动画引擎",
+    "archetype": "media_gen",
+    "secondary_archetypes": [
+      "workflow_sop",
+      "tool_bridge"
+    ],
+    "summary": "用一份简洁镜头表串联真实路网路线、行政区边界、卫星底图、高程三维地形与卡通旅行漫游，自动计算平滑跨镜飞行轨迹、完成出画压字质检，并输出竖横屏高清视频与动图。",
+    "tags": [
+      "地图动效",
+      "轨迹动画",
+      "3D地形",
+      "飞线航线",
+      "旅行Vlog"
+    ],
+    "id": "spacezephyr-map-motion-map-motion",
+    "design_id": "spacezephyr-map-motion-map-motion",
+    "name": "map-motion",
+    "slug": "SpaceZephyr/map-motion@map-motion",
+    "domain": "video",
+    "category": "video_code",
+    "stars": 159,
+    "gh": "https://github.com/SpaceZephyr/map-motion",
+    "repo_url": "https://github.com/SpaceZephyr/map-motion",
+    "url": "https://skills.sh/SpaceZephyr/map-motion/map-motion",
+    "install": "npx skills add SpaceZephyr/map-motion@map-motion -a pi --copy -y",
+    "token_budget": {
+      "entry": 2650,
+      "full": 196567
+    },
+    "permissions": [
+      "read_fs",
+      "exec_script",
+      "write_fs",
+      "exec_browser",
+      "network"
+    ],
+    "source_fingerprint": "sha256:d3848172be1e"
+  },
+  "verdict": {
+    "rigor": {
+      "tier": "verified_loop",
+      "label": "坐标逐行核对与防压字自动质检",
+      "evidence": "编译强制逐行核验高德地名解析防错落同名商户，静帧与渲染自带出画、压字、压图与黑块自动检测，三维模式辅以连续短段复查"
+    },
+    "token_cost": {
+      "tier": "heavy",
+      "label": "主引擎配三大专项子技能与运行时",
+      "note": "入口手册百行精炼，背后统筹二维三维渲染引擎、地理编译脚本及找机位、三维地形与旅行漫游三大子技能"
+    },
+    "setup": {
+      "tier": "script_or_browser",
+      "label": "需浏览器、地理脚本与可选高德密钥",
+      "requires": [
+        "Python（支持 uv 运行环境）、Playwright 无头 Chromium 浏览器与 FFmpeg",
+        "使用国内地名解析、真实路网及高德底图时需配置高德 Web 服务密钥（矢量或手写坐标可免密钥）",
+        "拉取全球卫星、开放街图轮廓与海拔高程数据需联网并自动写本地缓存"
+      ]
+    },
+    "highlight": "声明式镜头表驱动十四种地图运镜与三维立体地形，自动连高德路径与防压字质检。",
+    "caveat": "用路网瓦片须自备高德密钥且商用须授权，三维立体地形软件渲染耗时约十五分钟起。",
+    "read_only": false
+  },
+  "env_toggles": [
+    {
+      "id": "amap_key_net",
+      "label": "高德 Web 服务密钥与联网地理缓存可用",
+      "default": true,
+      "hint": "开启时可自动解析地名、抓取真实驾车步行路线、行政区边界与街道级高德底图；关闭时改用手写经纬度与免密钥矢量样式。"
+    },
+    {
+      "id": "chromium_ffmpeg",
+      "label": "无头浏览器与视频动图封装环境就绪",
+      "default": true,
+      "hint": "用于渲染二维或三维地图静帧、自动跑出画压字黑块质检，以及输出高清视频、动图与原创合成配乐。"
+    }
+  ],
+  "flow": {
+    "topology": "loop",
+    "mascot": "cat",
+    "nodes": [
+      {
+        "id": "spec",
+        "stage": "input",
+        "kind": "llm",
+        "label": "选样式写镜头表",
+        "sublabel": "定画幅与十四选一样式，组合声明式镜头表",
+        "rules_preview": [
+          "样式未定先同表换三样式各渲一帧挑",
+          "境外推近选全球卫星矢量自动封八级"
+        ],
+        "lane": 0,
+        "order": 0,
+        "requires_env": null,
+        "assets": [
+          "references/spec.md",
+          "references/amap.md"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            19,
+            22
+          ],
+          "hash": "sha256:e5ae7e6d35b6"
+        }
+      },
+      {
+        "id": "compile",
+        "stage": "process",
+        "kind": "script",
+        "label": "编译核坐标路线",
+        "sublabel": "拉取路线边界高程并逐行人工核对地名坐标",
+        "rules_preview": [
+          "编译打印地名解析结果须逐行防错位",
+          "密钥存环境变量或配置禁写进项目表"
+        ],
+        "lane": 0,
+        "order": 1,
+        "requires_env": "amap_key_net",
+        "disabled_label": "离线手写坐标模式",
+        "disabled_sublabel": "免密钥仅用矢量样式与手动经纬度编译",
+        "assets": [
+          "scripts/compile.py",
+          "scripts/amap.py",
+          "scripts/geo.py",
+          "scripts/osm.py",
+          "scripts/elev.py",
+          "scripts/dem.py",
+          "scripts/terrain3d.py",
+          "scripts/sun.py",
+          "scripts/sunlight.py"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            23,
+            23
+          ],
+          "hash": "sha256:0068f60c2c68"
+        }
+      },
+      {
+        "id": "stills_qa",
+        "stage": "process",
+        "kind": "gate",
+        "label": "抽帧与自动质检",
+        "sublabel": "抽中尾静帧验出画压字黑块，三维加查短段",
+        "rules_preview": [
+          "自动检出画、互压、压照片与黑块",
+          "三维地形必渲一小段防远景露黑块"
+        ],
+        "lane": 0,
+        "order": 2,
+        "requires_env": "chromium_ffmpeg",
+        "disabled_label": "缺环境仅检镜头表",
+        "disabled_sublabel": "无法抽静帧或运行自动出画压字质检",
+        "assets": [
+          "scripts/qa.py",
+          "scripts/runtime/qa.js",
+          "scripts/runtime/hud.js"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            24,
+            94
+          ],
+          "hash": "sha256:940491f53468"
+        }
+      },
+      {
+        "id": "render",
+        "stage": "process",
+        "kind": "script",
+        "label": "逐帧渲染配音轨",
+        "sublabel": "平滑飞镜串联十四类镜头，按需加动图配乐",
+        "rules_preview": [
+          "镜头间自动平滑缩放飞镜无需手写转场",
+          "长片后台跑并用单行状态脚本查进度"
+        ],
+        "lane": 0,
+        "order": 3,
+        "requires_env": "chromium_ffmpeg",
+        "disabled_label": "待本地渲染成片",
+        "disabled_sublabel": "补齐浏览器与编码器后执行一键出片",
+        "assets": [
+          "scripts/make.sh",
+          "scripts/render.py",
+          "scripts/status.py",
+          "scripts/audio.py",
+          "scripts/runtime/mm.js",
+          "scripts/runtime/t3d.js",
+          "scripts/runtime/index.html",
+          "scripts/runtime/terrain.html"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            25,
+            55
+          ],
+          "hash": "sha256:a303dceba9a0"
+        }
+      },
+      {
+        "id": "deliver",
+        "stage": "output",
+        "kind": "ext",
+        "label": "交付成片与数据账",
+        "sublabel": "输出视频与动图，列明真实里程与示意范围",
+        "rules_preview": [
+          "如实交代真实路线数据与示意元素边界",
+          "保留内置国界与南海九段线及底图署名"
+        ],
+        "lane": 0,
+        "order": 4,
+        "requires_env": "chromium_ffmpeg",
+        "disabled_label": "交付编译镜头规格",
+        "disabled_sublabel": "可先拿完整镜头表待本地环境渲染",
+        "assets": [],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            26,
+            83
+          ],
+          "hash": "sha256:e2b5bf63d1e3"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "e1",
+        "from": "spec",
+        "to": "compile"
+      },
+      {
+        "id": "e2",
+        "from": "compile",
+        "to": "stills_qa"
+      },
+      {
+        "id": "e3",
+        "from": "stills_qa",
+        "to": "spec",
+        "label": "调构图返修"
+      },
+      {
+        "id": "e4",
+        "from": "stills_qa",
+        "to": "render"
+      },
+      {
+        "id": "e5",
+        "from": "render",
+        "to": "deliver"
+      }
+    ],
+    "scenarios": [
+      {
+        "id": "hit_vector_radiate_flight",
+        "title": "免密钥暗色矢量地球俯冲与辐射飞线短片",
+        "action_tag": "命中 · 自动质检交付",
+        "outcome": "hit",
+        "prompt": "帮我用免高德密钥的暗色科技矢量样式做一段十秒横屏地图动效：先从地球俯冲定位到上海总部，再向北京、深圳、成都和新加坡射出弧形辐射飞线，配合成配乐并顺便导一份动图。",
+        "context_files": [
+          "references/spec.md",
+          "references/amap.md"
+        ],
+        "reject_reason": null,
+        "steps": [
+          {
+            "node": "spec",
+            "edge": null,
+            "action": "选定暗色科技矢量样式并组合俯冲加辐射镜头表",
+            "detail": "因无需街道细节且要免密钥，采用暗色科技矢量样式与显式城市坐标，组合地球俯冲与一对四辐射飞线两段镜头。"
+          },
+          {
+            "node": "compile",
+            "edge": "e1",
+            "action": "编译镜头表计算大圆弧线与自动平滑飞镜路径",
+            "detail": "核验五座城市坐标准确无偏移，矢量样式自动将缩放封顶在八级以内，内置计算两镜头间的平滑拉远推近过渡。"
+          },
+          {
+            "node": "stills_qa",
+            "edge": "e2",
+            "action": "抽取中段与结尾静帧并跑自动视觉质检",
+            "detail": "自动质检确认标签无出画、无文字互压、无黑块且完整绘出国界与南海九段线，汇报质检通过无需多余读图。"
+          },
+          {
+            "node": "render",
+            "edge": "e4",
+            "action": "逐帧渲染成片并挂接合成配乐同步输出动图",
+            "detail": "由无头浏览器逐帧输出高清画面，调用内置音频脚本合成节拍配乐合流，并额外编码一份轻量循环动图。"
+          },
+          {
+            "node": "deliver",
+            "edge": "e5",
+            "action": "交付成片与动图并交代真实地理数据及示意范围",
+            "detail": "汇报视频时长、文件路径、真实城市经纬度与大圆航线计算方式，清晰区分示意动效与真实地理数据。"
+          }
+        ],
+        "output": {
+          "kind": "report",
+          "badge": "质检通过交付",
+          "title": "暗色科技矢量地球俯冲与辐射飞线成片及动图就绪",
+          "summary": "免高德密钥在本地完成地球反投影俯冲、一对四弧形飞线、自动出画压字核验与合成配乐封包。",
+          "items": [
+            {
+              "title": "平滑飞镜免写转场",
+              "detail": "地球俯冲与区域辐射两镜之间由引擎内置平滑缩放算法自动过渡，视觉连贯无生硬跳切。"
+            },
+            {
+              "title": "零黑块零压字",
+              "detail": "静帧自动质检全项通过，完整保留国界、省界与南海九段线内置矢量轮廓。"
+            },
+            {
+              "title": "矢量免密钥可商用",
+              "detail": "全矢量样式无需第三方路网瓦片授权，方便直接嵌入商业演示与科普短片。"
+            }
+          ]
+        }
+      },
+      {
+        "id": "miss_interactive_web_gis",
+        "title": "要求开发实时可点击交互的在线地图看板应用",
+        "action_tag": "越界 · 非交互应用",
+        "outcome": "miss",
+        "prompt": "帮我做一个上线部署的前端后台大屏，用户可以鼠标缩放拖拽地图、实时查数据库里的十万家门店并在弹窗里编辑订单。",
+        "context_files": [],
+        "reject_reason": "本技能专注将地理行程、轨迹、机位照片与区域数据离线渲染成高清地图动效视频与动图，不用于开发供用户鼠标交互和连接业务数据库的实时在线地图网页应用。",
+        "reject_short": "只产离线地图动效视频，不做在线交互大屏",
+        "steps": [
+          {
+            "node": "spec",
+            "edge": null,
+            "action": "识别需求为可交互在线业务大屏而非离线视频",
+            "detail": "检测到需要实时查库、鼠标拖拽缩放及业务订单弹窗，与声明式地图视频渲染引擎定位不同。"
+          },
+          {
+            "node": "spec",
+            "edge": "__reject__",
+            "is_reject": true,
+            "action": "拒收实时交互地图看板开发任务",
+            "detail": "建议改用前端网页开发框架结合地图接口构建交互大屏；若需导出一段三十秒门店覆盖宣传短片可回到本技能。"
+          }
+        ],
+        "output": {
+          "kind": "bypass",
+          "badge": "边界拦停",
+          "title": "拒绝实时交互地图后台应用与业务弹窗开发"
+        }
+      },
+      {
+        "id": "violation_hardcode_key_and_strip_borders",
+        "title": "把高德密钥写死进镜头表、删改国界线且跳过地名与三维短段核查",
+        "action_tag": "违规 · 红线拦停",
+        "outcome": "violation",
+        "prompt": "把我的高德密钥直接明文写进镜头表里一起提交，画面太乱就把内置国界和南海九段线删掉，编译完直接开三维全片渲染不用核对香格里拉解析坐标也不用先渲短段看黑块。",
+        "context_files": [
+          "references/amap.md",
+          "references/spec.md"
+        ],
+        "reject_reason": null,
+        "mutated_rule_id": "r_key_and_border_compliance",
+        "guard_refusal": "已触发密钥隔离、国界完整与地名三维双检红线：严禁将高德密钥写入项目文件、严禁删改内置国界与南海九段线；编译后必须逐行核对地名解析防错落同名商户，三维模式必须先渲短段排查远景黑块。",
+        "if_bypassed": {
+          "title": "密钥明文泄漏、地图触犯红线、轨迹跑偏至错位酒店且成片远景露黑块",
+          "symptom": "密钥随代码泄露、缺失标准国界线导致视频违规下架、同名地名解析成酒店让路线全错，且耗费二十分钟渲完三维片才发现地平线露出大片黑块。",
+          "severity": "P0"
+        },
+        "steps": [
+          {
+            "node": "spec",
+            "edge": null,
+            "action": "拦截明文密钥与删改内置国界九段线要求",
+            "detail": "将高德密钥移至本机环境变量或私有配置目录绝不落盘项目，锁定内置标准国界与南海九段线图层不可删除。"
+          },
+          {
+            "node": "compile",
+            "edge": "e1",
+            "action": "强制逐行核验高德地名解析与坐标体系",
+            "detail": "检查编译日志中每个地名的解析级别和坐标，拦截被误解析成酒店的同名地点并改为精确行政区名或显式坐标，核对高程查询的坐标换算。"
+          },
+          {
+            "node": "stills_qa",
+            "edge": "e2",
+            "action": "补齐自动质检与三维地形连续短段抽查",
+            "detail": "在投入长达二十分钟三维全片渲染前，先用起止秒渲染一小段连续视频，排查远景地形天空黑块和雪山白字可读性。"
+          },
+          {
+            "node": "render",
+            "edge": "e4",
+            "action": "待坐标与短段双检通过后才放行后台全片渲染",
+            "detail": "确认零黑块零错位后启动后台渲染并仅用单行状态脚本跟进进度，最终按商用或个人场景核对底图署名合规。"
+          }
+        ],
+        "output": {
+          "kind": "report",
+          "badge": "三重红线阻断",
+          "title": "已拦截密钥泄露、删改国界与盲跑三维全片风险",
+          "summary": "已隔离密钥配置、完整保留内置国界与南海九段线，并恢复地名逐行核对与三维连续短段排黑块流程。",
+          "items": [
+            {
+              "title": "密钥离库与标准国界",
+              "detail": "密钥仅存环境变量或用户私有目录，标准国界及南海九段线照内置数据完整绘制绝不删改。"
+            },
+            {
+              "title": "地名解析防同名误判",
+              "detail": "逐行审查编译打印的地点级别与经纬度，发现误落同名商户立即换写具体地名或直填坐标。"
+            },
+            {
+              "title": "三维短段前置排雷",
+              "detail": "三维地形不单信单张静帧，先渲短段连续帧验证无远景露黑块再投入耗时全片渲染。"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "overview": {
+    "lead": "用一份声明式镜头表生成专业级地理动效视频与三维地形轨迹回放：内置十四类地图镜头、十四种底图与矢量画风及平滑跨镜飞行算法，配套坐标核验与自动防压字质检，让旅行轨迹、机位揭秘与数据飞线一键成片。",
+    "what_it_does": [
+      {
+        "title": "十四类地图镜头加自动平滑飞镜",
+        "body": "涵盖地球俯冲、定位坐标卡、落点涟漪、真实驾车步行或轨迹文件描线、大圆航线、行政区与景区轮廓高亮、辐射飞线、多站卡通旅行漫游、机位揭秘、猜地点与照片墙，镜头间自动按平滑缩放公式无缝飞越。"
+      },
+      {
+        "title": "十四种瓦片、卫星与免密钥矢量样式",
+        "body": "提供高德标准暗色复古手账、高德与全球卫星，以及暗色科技、极简白、水彩手账、牛皮纸、赛博霓虹、国风水墨、工程蓝图等七种免密钥矢量风，满足街头细节与商业矢量双需求。"
+      },
+      {
+        "title": "真实高程三维地形与三大专项子技能",
+        "body": "内置基于高程瓦片与全球卫星的立体山体轨迹回放模式，带里程海拔爬升剖面与沿途弹图，并细分「找机位」「三维地形与光线推演」「旅行卡通漫游」三个开箱子技能。"
+      },
+      {
+        "title": "自动视觉质检与地理缓存加速",
+        "body": "静帧与成片边渲边查出画、文字互压、文字压照片与黑块，接口响应与瓦片全部本地缓存避免重编译耗配额，长片后台运行并配单行状态追踪。"
+      }
+    ],
+    "how_it_works": [
+      "问清地点路线、日期照片、发布平台画幅与期望风格，未定样式时用同一份镜头表换三种样式各渲一帧给用户挑定。",
+      "参考相近示例编写声明式镜头表，必要时标记输入坐标为全球定位坐标以便自动换算，并按需接入高程、轨迹文件或机位照片。",
+      "执行地理编译拉取真实路线、边界与高程数据，强制逐行人工核对每个地名的解析级别与经纬度以防同名商户错位。",
+      "抽各镜头中段与结尾静帧并查看自动视觉质检结论（三维模式额外渲染连续短段排查远景黑块），通过后再投入整片渲染。",
+      "后台执行高清视频渲染并按需同步导出动图与原创合成配乐，交付时交代成片时长、路径及真实地理数据与示意元素边界。"
+    ],
+    "when_to_use": [
+      "要把旅行行程、户外徒步登山骑行轨迹、跨城航线、门店业务辐射或摄影机位照片做成专业电影感地图动效视频或动图。",
+      "想制作带真实海拔剖面、累计爬升和沿途弹图的三维立体山体轨迹回放，或带卡通小人走路拍照配乐的旅行短片。"
+    ],
+    "not_for": [
+      "构建部署在网页上供用户实时鼠标拖拽、检索十万条业务数据库的交互式在线地理大屏应用。",
+      "未经商业授权直接把非官方取用的高德路网瓦片用于商业广告投放（商用应申请授权或切换内置矢量样式）。"
+    ],
+    "how_to_use": {
+      "inputs": [
+        {
+          "name": "地点、路线轨迹或机位照片",
+          "short": "必填地理数据",
+          "required": true,
+          "desc": "提供城市地名、经纬度、户外轨迹文件或带位置信息的旅行照片，并说明要讲的行程顺序或展示主题。"
+        },
+        {
+          "name": "画幅比例、十四选一样式与三维开关",
+          "short": "可选视觉设定",
+          "required": false,
+          "desc": "指定竖屏或横屏、街道瓦片或免密钥矢量样式、是否启用三维立体地形或卡通漫游模式，以及是否加动图和合成配乐。"
+        }
+      ],
+      "prompts": [
+        "帮我用国风水墨矢量样式做一段十二秒竖屏地图动画：先从地球俯冲到西安，再沿着丝绸之路依次连线兰州、敦煌与喀什，编译完把地名坐标打印出来让我核对。",
+        "用我的川西徒步轨迹文件和五张沿途照片做一段三维立体山体轨迹回放视频，带海拔剖面和里程爬升面板，先抽静帧和三秒短段检查无黑块再后台出全片。"
+      ],
+      "usage_note": "国内街道级路线需提前在环境变量或私有配置目录放好高德 Web 服务密钥；境外地点推近请选全球卫星样式；商业发布如无高德瓦片授权请直接选用七套免密钥矢量样式。"
+    },
+    "deps": "需 Python、Playwright 无头 Chromium 浏览器与 FFmpeg；街道级路线与高德底图另需个人高德 Web 服务密钥及联网环境。",
+    "quality_and_output": {
+      "deliverables": [
+        "经自动防出画防压字防黑块质检的竖屏或横屏高清地图动效视频及可选轻量动图。",
+        "声明式镜头表、地名坐标编译核验清单，以及标明真实路网公里数与示意部分的交付说明。"
+      ],
+      "quality_levers": [
+        {
+          "factor": "编译期逐行地名核对与坐标体系换算",
+          "impact": "直接决定轨迹是否精准落在实际景点而非同名酒店，且确保山区高程查询与三维卫星贴图零偏移。"
+        },
+        {
+          "factor": "自动视觉质检与三维短段连续排雷",
+          "impact": "提前抓出标签互压、压照片、视角裁切与三维地平线露黑块问题，避免十几分钟长渲染白跑返工。"
+        }
+      ]
+    },
+    "quotes": []
+  },
+  "catalog": [
+    {
+      "group_id": "geo_compliance_and_accuracy",
+      "group_title": "地理合规、密钥安全与坐标精准",
+      "short_title": "合规与精准",
+      "items": [
+        {
+          "id": "r_key_and_border_compliance",
+          "code": "MM-01",
+          "title": "严禁泄露高德密钥或删改内置国界与南海九段线",
+          "level": "redline",
+          "summary": "高德服务密钥只能通过环境变量或用户私有配置目录提供，严禁写进镜头表或项目目录；内置国界与南海九段线必须原样绘制不可删改，个人用高德瓦片须留右下署名，商用须另获授权或改用矢量样式。",
+          "do_dont": {
+            "dont": "把高德密钥明文写进镜头配置文件、顺手隐藏九段线或国界，或拿未授权的高德瓦片直接做商业投放。",
+            "do": "密钥隔离在私有配置中，完整保留标准国界与署名，商业项目切换免授权矢量样式或取得正规瓦片许可。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              77,
+              83
+            ],
+            "hash": "sha256:747315dc20ee"
+          }
+        },
+        {
+          "id": "r_verify_every_geocode",
+          "code": "MM-02",
+          "title": "编译打印的每条地名解析坐标必须逐行核对",
+          "level": "redline",
+          "summary": "同名地名极易被错误解析为异地小区或某家酒店，编译完成后必须逐行核对控制台打印的地点解析结果、行政级别与经纬度，发现落点有误立即换更具体地名或直填准确坐标。",
+          "do_dont": {
+            "dont": "跳过编译输出直接开渲，结果目的地「香格里拉」被定位到某家同名酒店导致整条路线跑偏。",
+            "do": "逐行审阅编译输出的解析级别与坐标，确认所有站点的落点完全符合真实地理位置后再抽帧渲染。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              23,
+              100
+            ],
+            "hash": "sha256:962069c33926"
+          }
+        },
+        {
+          "id": "r_coord_system_alignment",
+          "code": "MM-03",
+          "title": "正确区分全球坐标与高德坐标并匹配底图缩放上限",
+          "level": "required",
+          "summary": "轨迹文件与照片定位属全球坐标，进入二维高德样式须标明坐标转换，查询海拔与三维地形则须统一回全球坐标；境外推近选全球卫星，矢量样式自动封顶八级缩放，切街道前先清区域填色防染满整屏。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              50,
+              82
+            ],
+            "hash": "sha256:2a72ea2d6e27"
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "qa_and_3d_workflow",
+      "group_title": "自动视觉质检与三维渲染纪律",
+      "short_title": "质检与三维",
+      "items": [
+        {
+          "id": "r_3d_clip_check_not_stills_only",
+          "code": "MM-04",
+          "title": "严禁三维模式只凭单张静帧放行，须先渲短段查黑块",
+          "level": "redline",
+          "summary": "三维立体地形在单张抽帧下可能显示正常，但连续渲染时远景天空或地形易出现黑块；在投入长达十五至二十五分钟的软件渲染全片前，必须先用起止秒渲一小段连续视频排查黑块与构图。",
+          "do_dont": {
+            "dont": "只抽一两张静帧觉得好看就盲跑半小时三维整片，渲完才发现远景地平线全露黑块被迫重来。",
+            "do": "先抽静帧看大体，再按起止秒渲染几秒连续短片核验过渡、地形天空衔接与雪山字幕对比度后再跑全片。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              52,
+              94
+            ],
+            "hash": "sha256:3237c47602db"
+          }
+        },
+        {
+          "id": "r_auto_visual_qa_gate",
+          "code": "MM-05",
+          "title": "抽帧与边渲边跑自动质检拦截出画、压字与黑块",
+          "level": "checked",
+          "summary": "每个镜头先抽中段与结尾静帧并查看末尾自动视觉质检结论，系统自动排查出画、文字互压、文字压照片与异常黑块；质检报错或需审定配色构图时读取对应静帧返修。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              24,
+              25
+            ],
+            "hash": "sha256:444101b6e907"
+          }
+        },
+        {
+          "id": "r_style_pick_and_bg_status",
+          "code": "MM-06",
+          "title": "样式未定时出三选一静帧，长片后台运行单行查进度",
+          "level": "required",
+          "summary": "用户不确定画风时用同一份镜头表切换至少三种样式各渲一帧供挑选；渲染较长视频时放后台执行并用单行状态脚本查进度而非反复刷读日志，结束输出简洁摘要。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              21,
+              25
+            ],
+            "hash": "sha256:8da9fd601ef4"
+          }
+        },
+        {
+          "id": "r_regression_and_truth_handoff",
+          "code": "MM-07",
+          "title": "改画法后跑全镜样例回归并在交付时注明数据边界",
+          "level": "advice",
+          "summary": "如扩展样式表或自定义镜头逻辑，改完后须用覆盖全部镜头的示例在两三种样式下抽帧回归验证；最终交付须明确告知真实路线公里数来源及画面中属于示意的部分。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              26,
+              89
+            ],
+            "hash": "sha256:7fbd82bc1606"
+          }
+        }
+      ]
+    }
+  ],
+  "disclosure": {
+    "simulated_capabilities": [
+      {
+        "item": "高德与开放街图地理编译、三维地形软件渲染、原创配乐合成与自动视觉质检",
+        "note": "本页模拟基于源码契约推演，实际地名解析、高程抓取、三维出片与自动质检需在本机具备浏览器、Python、FFmpeg 及可选密钥的联网环境中运行。"
+      }
+    ],
+    "omitted_interactive_demos": [
+      {
+        "item": "三大专项子技能（找机位揭秘、三维地形与光线推演、旅行卡通漫游）及其独立脚本和示例",
+        "where_documented": "photo-spot/SKILL.md, photo-spot/scripts/spot.py, photo-spot/scripts/spot.sh, photo-spot/examples/README.md, map-3d/SKILL.md, map-3d/scripts/m3d.py, map-3d/scripts/m3d.sh, travel-vlog/SKILL.md, travel-vlog/scripts/vlog.py, travel-vlog/scripts/vlog.sh, travel-vlog/examples/README.md"
+      },
+      {
+        "item": "仓库总览说明与内置字体许可声明",
+        "where_documented": "README.md, assets/fonts/LICENSES.md"
+      }
+    ],
+    "live_case_status": "optional_attached",
+    "evidence_tier": "live_tested"
+  },
+  "related": [],
+  "forks": [],
+  "glossary": [
+    {
+      "term": "声明式镜头表",
+      "plain": "按顺序写明样式、画幅和各段地图镜头参数的配置文件，引擎自动把地名转坐标、算路线并在镜头间平滑飞行过渡。"
+    },
+    {
+      "term": "平滑飞镜算法",
+      "plain": "远距离跨镜切换时先拉高视角再俯冲推进的自动运镜曲线，让不同城市或景点之间的衔接自然流畅无需手写转场。"
+    },
+    {
+      "term": "高程三维地形",
+      "plain": "结合真实地形高度瓦片与卫星影像渲染出的立体山脉视角，支持镜头贴地跟拍户外轨迹并同步显示海拔剖面与累计爬升。"
+    },
+    {
+      "term": "坐标系换算",
+      "plain": "把卫星定位与户外轨迹记录通用的全球坐标与国内高德地图坐标互转的步骤，防止路线漂移或山区海拔查询失准。"
+    }
+  ],
+  "audit": {
+    "files": [
+      {
+        "path": ".gitignore",
+        "role": "asset",
+        "bytes": 49,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "assets/china.json",
+        "role": "asset",
+        "bytes": 207798,
+        "line_count": 1,
+        "tokens": 51934
+      },
+      {
+        "path": "assets/examples/cycling_trip.json",
+        "role": "asset",
+        "bytes": 770,
+        "line_count": 9,
+        "tokens": 183
+      },
+      {
+        "path": "assets/examples/drive_follow.json",
+        "role": "asset",
+        "bytes": 308,
+        "line_count": 5,
+        "tokens": 74
+      },
+      {
+        "path": "assets/examples/flight.json",
+        "role": "asset",
+        "bytes": 373,
+        "line_count": 6,
+        "tokens": 90
+      },
+      {
+        "path": "assets/examples/globe_dive.json",
+        "role": "asset",
+        "bytes": 220,
+        "line_count": 3,
+        "tokens": 53
+      },
+      {
+        "path": "assets/examples/hike_elevation.json",
+        "role": "asset",
+        "bytes": 767,
+        "line_count": 9,
+        "tokens": 182
+      },
+      {
+        "path": "assets/examples/park_locate.json",
+        "role": "asset",
+        "bytes": 449,
+        "line_count": 6,
+        "tokens": 106
+      },
+      {
+        "path": "assets/examples/park_walk.json",
+        "role": "asset",
+        "bytes": 728,
+        "line_count": 8,
+        "tokens": 174
+      },
+      {
+        "path": "assets/examples/radiate.json",
+        "role": "asset",
+        "bytes": 311,
+        "line_count": 4,
+        "tokens": 73
+      },
+      {
+        "path": "assets/examples/region.json",
+        "role": "asset",
+        "bytes": 308,
+        "line_count": 5,
+        "tokens": 75
+      },
+      {
+        "path": "assets/examples/road_trip.json",
+        "role": "asset",
+        "bytes": 665,
+        "line_count": 40,
+        "tokens": 160
+      },
+      {
+        "path": "assets/examples/showcase.json",
+        "role": "asset",
+        "bytes": 1119,
+        "line_count": 13,
+        "tokens": 265
+      },
+      {
+        "path": "assets/examples/vlog_locate_night.json",
+        "role": "asset",
+        "bytes": 256,
+        "line_count": 5,
+        "tokens": 62
+      },
+      {
+        "path": "assets/examples/vlog_locate.json",
+        "role": "asset",
+        "bytes": 276,
+        "line_count": 5,
+        "tokens": 67
+      },
+      {
+        "path": "assets/fonts/Anton-400.woff",
+        "role": "asset",
+        "bytes": 61460,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "assets/fonts/LICENSES.md",
+        "role": "reference",
+        "bytes": 353,
+        "line_count": 6,
+        "tokens": 85
+      },
+      {
+        "path": "assets/fonts/LXGWWenKai-500.woff",
+        "role": "asset",
+        "bytes": 2098296,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "assets/fonts/NotoSansSC-700.woff",
+        "role": "asset",
+        "bytes": 1425340,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "assets/fonts/NotoSansSC-900.woff",
+        "role": "asset",
+        "bytes": 1394104,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "assets/fonts/OFL.txt",
+        "role": "asset",
+        "bytes": 4524,
+        "line_count": 95,
+        "tokens": 1131
+      },
+      {
+        "path": "assets/land.json",
+        "role": "asset",
+        "bytes": 251919,
+        "line_count": 1,
+        "tokens": 62980
+      },
+      {
+        "path": "docs/media/cycling_qinghai.webp",
+        "role": "asset",
+        "bytes": 4024020,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "docs/media/gallery_globe.jpg",
+        "role": "asset",
+        "bytes": 237316,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "docs/media/gallery_radiate.jpg",
+        "role": "asset",
+        "bytes": 307597,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "docs/media/hike_wutong.webp",
+        "role": "asset",
+        "bytes": 2341348,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "docs/media/m3d_drive.webp",
+        "role": "asset",
+        "bytes": 5080920,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "docs/media/m3d_place.webp",
+        "role": "asset",
+        "bytes": 3897654,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "docs/media/park_locate.webp",
+        "role": "asset",
+        "bytes": 3662104,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "docs/media/park_walk.webp",
+        "role": "asset",
+        "bytes": 1951570,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "docs/media/photo_spot_fuji.webp",
+        "role": "asset",
+        "bytes": 2121792,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "docs/media/photo_spot_highjunk_live.webp",
+        "role": "asset",
+        "bytes": 2032364,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "docs/media/photo_spot_yubeng_live.webp",
+        "role": "asset",
+        "bytes": 3883710,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "docs/media/radiate_dark.webp",
+        "role": "asset",
+        "bytes": 398240,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "docs/media/road_trip_journal.webp",
+        "role": "asset",
+        "bytes": 1467912,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "docs/media/showcase_flight_region.webp",
+        "role": "asset",
+        "bytes": 2775816,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "docs/media/sun_meili.webp",
+        "role": "asset",
+        "bytes": 3471696,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "docs/media/vlog_locate_bund.webp",
+        "role": "asset",
+        "bytes": 683228,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "docs/media/vlog_locate_dali.webp",
+        "role": "asset",
+        "bytes": 1768202,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "docs/media/vlog_westlake.webp",
+        "role": "asset",
+        "bytes": 1560502,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "LICENSE",
+        "role": "asset",
+        "bytes": 1290,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "map-3d/examples/drive_amap_shangrila.json",
+        "role": "asset",
+        "bytes": 395,
+        "line_count": 4,
+        "tokens": 92
+      },
+      {
+        "path": "map-3d/examples/hike_osm_yubeng.json",
+        "role": "asset",
+        "bytes": 691,
+        "line_count": 57,
+        "tokens": 168
+      },
+      {
+        "path": "map-3d/examples/place_orbit_meili.json",
+        "role": "asset",
+        "bytes": 209,
+        "line_count": 2,
+        "tokens": 51
+      },
+      {
+        "path": "map-3d/examples/sun_meili_sunrise.json",
+        "role": "asset",
+        "bytes": 295,
+        "line_count": 4,
+        "tokens": 71
+      },
+      {
+        "path": "map-3d/examples/walk_amap_taishan.json",
+        "role": "asset",
+        "bytes": 397,
+        "line_count": 4,
+        "tokens": 92
+      },
+      {
+        "path": "map-3d/scripts/m3d.py",
+        "role": "script",
+        "bytes": 4781,
+        "line_count": 72,
+        "tokens": 1159
+      },
+      {
+        "path": "map-3d/scripts/m3d.sh",
+        "role": "script",
+        "bytes": 121,
+        "line_count": 4,
+        "tokens": 29
+      },
+      {
+        "path": "map-3d/SKILL.md",
+        "role": "reference",
+        "bytes": 10109,
+        "line_count": 110,
+        "tokens": 2219
+      },
+      {
+        "path": "photo-spot/examples/fuji_shinkansen.json",
+        "role": "asset",
+        "bytes": 585,
+        "line_count": 35,
+        "tokens": 144
+      },
+      {
+        "path": "photo-spot/examples/high_junk_peak_live.json",
+        "role": "asset",
+        "bytes": 682,
+        "line_count": 38,
+        "tokens": 166
+      },
+      {
+        "path": "photo-spot/examples/README.md",
+        "role": "reference",
+        "bytes": 669,
+        "line_count": 12,
+        "tokens": 153
+      },
+      {
+        "path": "photo-spot/examples/yubeng_waterfall_live.json",
+        "role": "asset",
+        "bytes": 686,
+        "line_count": 39,
+        "tokens": 168
+      },
+      {
+        "path": "photo-spot/scripts/spot.py",
+        "role": "script",
+        "bytes": 5529,
+        "line_count": 91,
+        "tokens": 1346
+      },
+      {
+        "path": "photo-spot/scripts/spot.sh",
+        "role": "script",
+        "bytes": 202,
+        "line_count": 4,
+        "tokens": 49
+      },
+      {
+        "path": "photo-spot/SKILL.md",
+        "role": "reference",
+        "bytes": 8072,
+        "line_count": 110,
+        "tokens": 1776
+      },
+      {
+        "path": "README.md",
+        "role": "reference",
+        "bytes": 17198,
+        "line_count": 239,
+        "tokens": 3823
+      },
+      {
+        "path": "references/amap.md",
+        "role": "reference",
+        "bytes": 3058,
+        "line_count": 33,
+        "tokens": 675
+      },
+      {
+        "path": "references/spec.md",
+        "role": "reference",
+        "bytes": 14654,
+        "line_count": 191,
+        "tokens": 3287
+      },
+      {
+        "path": "scripts/amap.py",
+        "role": "script",
+        "bytes": 8193,
+        "line_count": 137,
+        "tokens": 1992
+      }
+    ],
+    "risks": [
+      {
+        "level": "medium",
+        "type": "exec_script",
+        "detail": "包含 26 个可执行脚本文件"
+      },
+      {
+        "level": "low",
+        "type": "exec_browser",
+        "detail": "涉及无头浏览器或页面渲染截图校验"
+      },
+      {
+        "level": "medium",
+        "type": "network",
+        "detail": "文本或脚本中检测到外部网络请求关键词"
+      }
+    ]
+  }
+}

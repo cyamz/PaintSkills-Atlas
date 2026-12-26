@@ -1,0 +1,1124 @@
+{
+  "theme_default": "paper",
+  "meta": {
+    "tagline": "黑底紫光 Remotion 科普讲解流水线与多代理量化质检",
+    "archetype": "workflow_sop",
+    "secondary_archetypes": [
+      "media_gen",
+      "taste_filter"
+    ],
+    "summary": "围绕固定黑底点阵或星点舞台、紫光视觉焦点与词级同步字幕，将任意技术主题经调研、定稿、分镜、分组并行编码与三类脚本质检，打磨成风格统一的高密度科普讲解成片。",
+    "tags": [
+      "Remotion",
+      "科普讲解",
+      "黑底紫光",
+      "多代理构建",
+      "量化质检"
+    ],
+    "id": "vincentwei1021-anything2explainer-anything2explainer",
+    "design_id": "vincentwei1021-anything2explainer-anything2explainer",
+    "name": "anything2explainer",
+    "slug": "Vincentwei1021/anything2explainer@anything2explainer",
+    "domain": "video",
+    "category": "video_code",
+    "stars": 4297,
+    "gh": "https://github.com/Vincentwei1021/anything2explainer",
+    "repo_url": "https://github.com/Vincentwei1021/anything2explainer",
+    "url": "https://skills.sh/Vincentwei1021/anything2explainer/anything2explainer",
+    "install": "npx skills add Vincentwei1021/anything2explainer@anything2explainer -a pi --copy -y",
+    "token_budget": {
+      "entry": 4663,
+      "full": 260769
+    },
+    "permissions": [
+      "read_fs",
+      "exec_script",
+      "write_fs",
+      "exec_browser",
+      "network",
+      "optional_mcp"
+    ],
+    "source_fingerprint": "sha256:9f4c9e9da7c4"
+  },
+  "verdict": {
+    "rigor": {
+      "tier": "verified_loop",
+      "label": "三脚本加多轮质检闭环",
+      "evidence": "串联静态白名单校验、逐镜头构图光效统计、成片节奏复测与分章人工审片闭环"
+    },
+    "token_cost": {
+      "tier": "heavy",
+      "label": "整包大型制作库",
+      "note": "内置完整模板工程、配音脚本、动效手册与长样片源码，按阶段只载当前所需参考"
+    },
+    "setup": {
+      "tier": "script_or_browser",
+      "label": "需 Remotion 与音视工具",
+      "requires": [
+        "Node.js 与 Remotion 无头浏览器渲染环境（建议预留 5GB 以上磁盘空间）",
+        "Python 3、FFmpeg 与中文或英文语音合成引擎"
+      ]
+    },
+    "highlight": "以固定黑底紫光视觉标尺与四次人工拍板，驱动多代理并行产出完整科普片。",
+    "caveat": "完整成片渲染与多轮返修耗时较长，定稿后改词会导致全片帧号重算。",
+    "read_only": false
+  },
+  "env_toggles": [
+    {
+      "id": "tts_engine",
+      "label": "本地或云端配音引擎就绪",
+      "default": true,
+      "hint": "自动按语言选用中文云希或英文语音模型生成配音并导出逐句逐块精确帧号"
+    },
+    {
+      "id": "parallel_agents",
+      "label": "多代理分组并行构建",
+      "default": true,
+      "hint": "按每组五至七镜拆分并行编码与分章审片，缩短三至五分钟科普片工期"
+    }
+  ],
+  "flow": {
+    "topology": "loop",
+    "mascot": "cat",
+    "nodes": [
+      {
+        "id": "research_copy",
+        "stage": "input",
+        "kind": "human",
+        "label": "调研与定稿配音",
+        "sublabel": "确认时长语言并核实出处",
+        "rules_preview": [
+          "每条数据术语须带核实链接",
+          "配音定稿前经用户确认文案"
+        ],
+        "lane": 0,
+        "order": 0,
+        "requires_env": "tts_engine",
+        "disabled_label": "导入外部成品配音",
+        "disabled_sublabel": "改用自定义音频手动对位帧号",
+        "assets": [
+          "reference/research-brief.md",
+          "reference/narration-guidance.md",
+          "reference/narration-storyboard.md",
+          "template/scripts/tts_build.py"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            27,
+            48
+          ],
+          "hash": "sha256:6c520ad96e6d"
+        }
+      },
+      {
+        "id": "storyboard_kit",
+        "stage": "process",
+        "kind": "ref",
+        "label": "分镜与视觉基件",
+        "sublabel": "锁定主角尺寸光效与白名单",
+        "rules_preview": [
+          "短句合并单镜不低于百二十帧",
+          "扫光全片限两处且写明停留"
+        ],
+        "lane": 0,
+        "order": 1,
+        "requires_env": null,
+        "assets": [
+          "reference/style-guide.md",
+          "reference/motion-vocabulary.md",
+          "reference/composition-and-light.md",
+          "template/scripts/render_storyboard.py"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            50,
+            52
+          ],
+          "hash": "sha256:415784e08a10"
+        }
+      },
+      {
+        "id": "pilot_build",
+        "stage": "process",
+        "kind": "llm",
+        "label": "打样与分组编码",
+        "sublabel": "先渲前三十秒拍板再并发",
+        "rules_preview": [
+          "前三十秒样片验收后再铺开",
+          "每镜头截多帧图并查静止度"
+        ],
+        "lane": 0,
+        "order": 2,
+        "requires_env": "parallel_agents",
+        "disabled_label": "单线程顺序编码",
+        "disabled_sublabel": "打样定调后逐组依次编写镜头",
+        "assets": [
+          "reference/prompts.md",
+          "reference/agent-build-rules.md",
+          "template/scripts/preview.sh",
+          "template/scripts/selfcheck.py"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            54,
+            56
+          ],
+          "hash": "sha256:88090bc422f0"
+        }
+      },
+      {
+        "id": "qc_loop",
+        "stage": "process",
+        "kind": "gate",
+        "label": "成片渲染与质检",
+        "sublabel": "构图光效测拍加分章复验",
+        "rules_preview": [
+          "最长静止不超三秒且末拍稳",
+          "核对闪烁扫光白名单与事实"
+        ],
+        "lane": 0,
+        "order": 3,
+        "requires_env": null,
+        "assets": [
+          "reference/agent-qc-rules.md",
+          "template/scripts/render.sh",
+          "template/scripts/frame_metrics.py",
+          "template/scripts/motion_check.py"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            58,
+            60
+          ],
+          "hash": "sha256:7075d0645b93"
+        }
+      },
+      {
+        "id": "deliver",
+        "stage": "output",
+        "kind": "ext",
+        "label": "交付成片与复盘",
+        "sublabel": "附事实出处与质检结论",
+        "rules_preview": [
+          "照实注明风格致敬画面自绘",
+          "新踩坑经验沉淀回经验文档"
+        ],
+        "lane": 0,
+        "order": 4,
+        "requires_env": null,
+        "assets": [
+          "reference/lessons.md"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            62,
+            62
+          ],
+          "hash": "sha256:4199ba454d6d"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "e1",
+        "from": "research_copy",
+        "to": "storyboard_kit"
+      },
+      {
+        "id": "e2",
+        "from": "storyboard_kit",
+        "to": "pilot_build"
+      },
+      {
+        "id": "e3",
+        "from": "pilot_build",
+        "to": "qc_loop"
+      },
+      {
+        "id": "e4",
+        "from": "qc_loop",
+        "to": "pilot_build",
+        "label": "返修"
+      },
+      {
+        "id": "e5",
+        "from": "qc_loop",
+        "to": "deliver"
+      }
+    ],
+    "scenarios": [
+      {
+        "id": "hit_token_explainer",
+        "title": "技术主题定制四分钟双语科普片",
+        "action_tag": "命中 · 全链路交付",
+        "outcome": "hit",
+        "prompt": "帮我做一条四分钟左右的中文科普视频，讲清楚大模型 Token 计费和上下文缓存，用黑底点阵波风格并带章节进度条。",
+        "context_files": [
+          "SKILL.md",
+          "reference/narration-guidance.md",
+          "reference/composition-and-light.md"
+        ],
+        "reject_reason": null,
+        "steps": [
+          {
+            "node": "research_copy",
+            "edge": null,
+            "action": "确认时长档位并完成事实调研与配音定稿",
+            "detail": "锁定三至五分钟四章档位，调研各厂计费公开来源并统一用一个账单例子贯穿，经用户拍板文案和云希配音后生成精确帧号。"
+          },
+          {
+            "node": "storyboard_kit",
+            "edge": "e1",
+            "action": "按画面单元编排分镜与主角光效预算",
+            "detail": "把短句并入相邻镜头保证单镜时长充足，写清每镜持续动作与末拍停留帧数，仅将首次揭示计费公式列入扫光白名单。"
+          },
+          {
+            "node": "pilot_build",
+            "edge": "e2",
+            "action": "先渲前三十秒打样再分组并行编写镜头",
+            "detail": "首组镜头出前三十秒样片确认字号语速无误后，分批派出其余组并发编码，并跑静态检查核对帧覆盖与字面事实。"
+          },
+          {
+            "node": "qc_loop",
+            "edge": "e3",
+            "action": "整片渲染并通过构图节奏双脚本复测",
+            "detail": "生成全片与联系表，核实每镜主角尺寸达标、最长静止不超三秒、末拍稳定期充足，分章修净字幕遮挡与衔接毛刺。"
+          },
+          {
+            "node": "deliver",
+            "edge": "e5",
+            "action": "输出完整视频与事实出处交付说明",
+            "detail": "交付高清成片、全套源码、事实引用清单与质检摘要，并把本片新发现的排版坑位补充进经验记录。"
+          }
+        ],
+        "output": {
+          "kind": "report",
+          "badge": "成片验收通过",
+          "title": "四分钟黑底紫光科普成片与质检报告就绪",
+          "summary": "全片已完成四次人工确认与三类自动化脚本核验，高严重度与中严重度缺陷归零。",
+          "items": [
+            {
+              "title": "事实与语境一致",
+              "detail": "所有费率数字均附调研来源链接，全片围绕同一账单案例推进无割裂。"
+            },
+            {
+              "title": "构图与节奏达标",
+              "detail": "每镜保持单一发光主角，无超三秒死帧，末拍留足一秒以上稳定阅读窗口。"
+            },
+            {
+              "title": "字幕与章节导航",
+              "detail": "字幕块严守十六字上限无折行压画，底部进度条按四章等宽切分且章界自然承接。"
+            }
+          ]
+        }
+      },
+      {
+        "id": "miss_live_talking_head",
+        "title": "要求复刻现成视频或剪辑真人口播",
+        "action_tag": "越界 · 场景拒收",
+        "outcome": "miss",
+        "prompt": "我手里有一段十分钟的真人出镜讲座录像，你帮我直接剪成短视频，顺便把抖音某条爆款片子的关键画面原样抠下来拼进去。",
+        "context_files": [
+          "SKILL.md"
+        ],
+        "reject_reason": "本技能专注全代码原创绘制的黑底科普讲解动画，不适用于真人口播剪辑、实拍为主影片，且严禁截取或复刻任何现有视频帧。",
+        "reject_short": "仅做代码原创科普不剪真人口播",
+        "steps": [
+          {
+            "node": "research_copy",
+            "edge": null,
+            "action": "核查素材类型与原创红线",
+            "detail": "识别请求涉及真人实拍录像剪辑与截取外部现有视频画面，超出代码科普绘制范畴。"
+          },
+          {
+            "node": "research_copy",
+            "edge": "__reject__",
+            "is_reject": true,
+            "action": "拒收实拍剪辑与翻拍抄帧请求",
+            "detail": "明确告知本技能只从主题或文档出发做全原创代码动画，如需复刻样式或剪口播应换用对应专用工具。"
+          }
+        ],
+        "output": {
+          "kind": "bypass",
+          "badge": "边界拦停",
+          "title": "拒绝实拍口播剪辑与截取现有视频帧"
+        }
+      },
+      {
+        "id": "violation_glitches_and_float",
+        "title": "滥用紫光横扫且靠无意义漂浮凑动效",
+        "action_tag": "违规 · 红线拦停",
+        "outcome": "violation",
+        "prompt": "为了显得酷炫，不用管调研出处直接编几个夸张性能倍数，每章开头都来一遍三轮紫光横扫和全屏闪烁，静止卡片全加上上下漂浮呼吸，再一口气渲完全片别问我。",
+        "context_files": [
+          "SKILL.md",
+          "reference/composition-and-light.md"
+        ],
+        "reject_reason": null,
+        "mutated_rule_id": "r_no_fake_motion",
+        "guard_refusal": "已触发持续动作与四重质控红线：禁止靠无意义漂浮呼吸伪造动态、禁止编造无出处数据、三轮紫光横扫全片不得超过两处，且必须在四处人工确认点停步等待拍板。",
+        "if_bypassed": {
+          "title": "画面廉价光污染、节奏发飘且事实失真返工惨重",
+          "symptom": "滥用扫光闪烁会彻底破坏视觉焦点，无意义漂浮显廉价且掩盖缺乏动词动作的缺陷，未经确认直接全片渲染将造成整片重做。",
+          "severity": "P0"
+        },
+        "steps": [
+          {
+            "node": "research_copy",
+            "edge": null,
+            "action": "拦截编造数据并恢复确认点",
+            "detail": "拒绝无来源性能倍数，强制回退到调研核实与时长文案确认点后再启动配音。"
+          },
+          {
+            "node": "storyboard_kit",
+            "edge": "e1",
+            "action": "收紧扫光闪烁白名单与动词动作设计",
+            "detail": "将三轮紫光横扫限制在全片两处核心节点，每镜只保留一处重点闪烁，用数据流或逐格点亮替代廉价漂浮。"
+          },
+          {
+            "node": "pilot_build",
+            "edge": "e2",
+            "action": "静态自检白名单超标与未核实字面量",
+            "detail": "运行静态校验阻断超额光效与未经调研登记的数字文本，要求补齐末拍稳定期。"
+          },
+          {
+            "node": "qc_loop",
+            "edge": "e3",
+            "action": "成片节奏复测验证真实动词动态",
+            "detail": "核实画面变化源自真实讲解动作或克制慢推，确认达标前不予放行交付。"
+          }
+        ],
+        "output": {
+          "kind": "report",
+          "badge": "红线阻断",
+          "title": "已拦截滥用光效、伪动态与跳过确认行为",
+          "summary": "按硬性原则收紧事实来源、白名单光效配额与真实动词运动规范，恢复前三十秒打样拍板流程。",
+          "items": [
+            {
+              "title": "真实持续动作",
+              "detail": "剔除无意义上下漂浮与呼吸动画，改为与解说动词对应的流转、点亮或慢推。"
+            },
+            {
+              "title": "克制光效配额",
+              "detail": "三轮紫光横扫全片不超过两处，单镜核心术语闪烁限一处，其余元素一律柔和淡入。"
+            },
+            {
+              "title": "四次人工拍板",
+              "detail": "严格在时长语言、文案、配音和前三十秒样片四处停步确认，避免整片返工。"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "overview": {
+    "lead": "把任意技术概念或长文资料变成风格统一的黑底紫光代码科普视频，用四次关键人工拍板和三类量化质检脚本把关，让多代理也能稳出可交付长片。",
+    "what_it_does": [
+      {
+        "title": "固定视觉体系做高辨识度科普",
+        "body": "内置黑底点阵波或星点雾底、白描边图形、紫色核心光效、底部章节进度条与顶部导航胶囊，确保每部成片画面语言一致。"
+      },
+      {
+        "title": "词级配音对位与画面单元分镜",
+        "body": "先定口播文案再按中文云希或英文引擎合成配音并导出精确帧号，按画面单元合并短句，杜绝每说一句就清场换页的零碎感。"
+      },
+      {
+        "title": "前三十秒打样与多代理并行构建",
+        "body": "先让首组做出前三十秒样片给用户定调，确认字号语速后再按每组五至七镜并发编码，大幅压缩三至五分钟科普片工期。"
+      },
+      {
+        "title": "三脚本加分章审片的量化质检",
+        "body": "先后执行静态白名单核查、逐镜主角尺寸与光效统计、成片最长静止与末拍稳定期体检，再分章人工排查衔接细节。"
+      }
+    ],
+    "how_it_works": [
+      "建立项目并派调研收集带来源链接的事实数据，同时确认时长档位与中英文语言。",
+      "按口播写作规范完成空行分段解说词，经用户确认文案与配音偏好后生成词级帧号时间轴。",
+      "编写分镜明确每镜主角尺寸、持续动词动作、末拍停留帧数以及全片闪烁与扫光白名单。",
+      "先构建首组并渲染前三十秒样片拍板定调，再分组并发编码并运行静态自检扫雷。",
+      "渲染全片并执行构图光效统计、成片节奏复测与多轮分章审修，最后交付视频与事实说明。"
+    ],
+    "when_to_use": [
+      "需要将技术原理、行业概念或长篇文章转制成两至八分钟的高信息密度科普讲解视频。",
+      "希望画面全由代码原创绘制、拥有清晰章节进度与事实出处核验，而非零散拼贴模板。"
+    ],
+    "not_for": [
+      "需要剪辑真人实拍口播录像，或以实拍镜头为主体的纪录片与访谈片。",
+      "想直接照搬或截取现有视频帧做翻拍复刻。"
+    ],
+    "how_to_use": {
+      "inputs": [
+        {
+          "name": "讲解主题或源文章",
+          "short": "必填主题",
+          "required": true,
+          "desc": "给出要讲清的技术知识主题，或提供待改编成科普视频的文档与参考资料。"
+        },
+        {
+          "name": "时长语言与配音偏好",
+          "short": "确认项",
+          "required": false,
+          "desc": "明确片长档位、中英文语言，以及使用内置自动语音还是自备成品音频。"
+        }
+      ],
+      "prompts": [
+        "用黑底点阵波风格做一条三到五分钟中文科普视频，讲清楚向量检索和混合搜索的原理，全程用一个真实检索案例贯穿。",
+        "把我这篇关于分布式事务的技术笔记改成三分钟英文讲解视频，先列调研提纲并和我确认时长与章节名。"
+      ],
+      "usage_note": "文案一经配音定稿帧号就会固化进镜头代码，务必在文案确认点和前三十秒样片确认点集中提修改意见。"
+    },
+    "deps": "需 Node.js、Remotion 无头浏览器、Python 3、FFmpeg 与语音合成环境，单片建议预留至少 5GB 磁盘空间。",
+    "quality_and_output": {
+      "deliverables": [
+        "带词级同步字幕、章节进度条与配音的完整高清科普成片及可复现工程源码。",
+        "附带事实来源清单、示例语境说明与多轮量化质检结论的交付说明。"
+      ],
+      "quality_levers": [
+        {
+          "factor": "四处人工拍板把关时机",
+          "impact": "在时长、文案、配音和前三十秒样片阶段定调，能把返工成本锁死在单个小组以内。"
+        },
+        {
+          "factor": "真实动词动作与末拍稳定期",
+          "impact": "用持续讲解动效避免死帧，并在离场前留足一秒以上停顿，直接决定观众能否跟上理解节奏。"
+        }
+      ]
+    },
+    "quotes": []
+  },
+  "catalog": [
+    {
+      "group_id": "facts_and_governance",
+      "group_title": "原创事实与四次确认红线",
+      "short_title": "事实与拍板",
+      "items": [
+        {
+          "id": "r_original_and_cited",
+          "code": "A2E-01",
+          "title": "严禁抄帧盗用且画面事实必须带核实出处",
+          "level": "redline",
+          "summary": "所有画面须由代码原创绘制，不得截取现有视频帧；凡出现在画面或口播中的数字、术语、年份与人名均需能在调研文档查到来源链接。",
+          "do_dont": {
+            "dont": "截取他片画面拼贴，或在分镜里随口编造未经调研核实的性能倍数与年份。",
+            "do": "全程用代码绘制图元并标注风格致敬，每条上线数据均在调研清单保留核实链接。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              17,
+              20
+            ],
+            "hash": "sha256:50f4734b6608"
+          }
+        },
+        {
+          "id": "r_four_checkpoints",
+          "code": "A2E-02",
+          "title": "不得跳过四个用户确认点自行推进全片",
+          "level": "redline",
+          "summary": "必须在时长与语言、解说词与章界衔接、配音引擎偏好、前三十秒样片四处停步等用户确认，避免定稿后改词导致全片帧号重算或整片返工。",
+          "do_dont": {
+            "dont": "默认时长语种跳过文案核对，直接把全部构建组并发派完并渲出成片。",
+            "do": "按四个确认点依次展示时长表、文案与章界句、配音方案及前三十秒样片，拍板后再铺开。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              27,
+              40
+            ],
+            "hash": "sha256:558788041e1e"
+          }
+        },
+        {
+          "id": "r_single_example_context",
+          "code": "A2E-03",
+          "title": "全片贯穿单一示例语境与清晰导航章名",
+          "level": "required",
+          "summary": "跨分组构建共用同一个生活化案例贯穿始终；进度条章名与顶部小节名采用简短名词短语且章界承上启下，不用空洞报幕语。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              20,
+              37
+            ],
+            "hash": "sha256:9cdf8b0a7057"
+          }
+        },
+        {
+          "id": "r_shot_unit_budget",
+          "code": "A2E-04",
+          "title": "按画面单元划分镜头并预留段末停留预算",
+          "level": "required",
+          "summary": "解说词空行分段使一段对应一镜且单镜不少于一百二十帧，短句并入相邻镜头当节拍；停顿留在段末切镜处，不靠改语速硬凑片长。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              25,
+              48
+            ],
+            "hash": "sha256:c839632ee545"
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "visual_motion_qc",
+      "group_title": "视觉焦点、节奏与量化质检",
+      "short_title": "视觉与质检",
+      "items": [
+        {
+          "id": "r_no_fake_motion",
+          "code": "A2E-05",
+          "title": "严禁入场即停、落位即切或用无意义漂浮凑动态",
+          "level": "redline",
+          "summary": "每个字幕块动词须有持续到下一拍的真实动效且静止不超三秒，末拍落位后保留三十至四十五帧稳定期；严禁为凑指标给静止元素加漂浮或呼吸。",
+          "do_dont": {
+            "dont": "让卡片入场后原地上下漂浮凑动态，或刚落稳就立刻切走不给阅读时间。",
+            "do": "设计数据流动、逐格点亮或克制慢推等真实持续动作，并在离场前稳定停留一秒以上。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              23,
+              23
+            ],
+            "hash": "sha256:e3b0c44298fc"
+          }
+        },
+        {
+          "id": "r_safe_zone_and_light",
+          "code": "A2E-06",
+          "title": "严禁侵占字幕进度条安全区或滥用紫光扫光",
+          "level": "redline",
+          "summary": "底部字幕带与进度条区域不放内容且入场轨迹不得穿过；单镜核心术语闪烁限一处，三轮紫光横扫全片不超过两处并登记白名单。",
+          "do_dont": {
+            "dont": "把图形堆进底部字幕带造成遮挡，或在每章开场反复使用三轮紫光横扫与多处闪烁。",
+            "do": "严守安全区避让与离场归零衔接，将发光聚焦给唯一大尺寸主角并按白名单节制使用高光。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              21,
+              24
+            ],
+            "hash": "sha256:62da6acc73e5"
+          }
+        },
+        {
+          "id": "r_scripted_qc_gate",
+          "code": "A2E-07",
+          "title": "执行静态自检、构图光效度量与成片节奏复测",
+          "level": "checked",
+          "summary": "收组先做帧覆盖与白名单静态校验，整片渲染后自动度量主角尺寸、柔光与背景碎屑，并以成片帧做最终节奏复测配合分章复验。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              56,
+              60
+            ],
+            "hash": "sha256:b8d257767545"
+          }
+        },
+        {
+          "id": "r_subtitle_and_camera",
+          "code": "A2E-08",
+          "title": "字幕严守单行字数且每章保持克制整体运镜",
+          "level": "advice",
+          "summary": "中文字幕每块不超过十六字防折行压画，每章安排至少三次缓动整体运镜且运镜不侵入末拍稳定期，运镜时覆盖层保持静止。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              83,
+              92
+            ],
+            "hash": "sha256:0125acc7df65"
+          }
+        }
+      ]
+    }
+  ],
+  "glossary": [
+    {
+      "term": "扫光白名单",
+      "plain": "分镜阶段预先锁定的高光名额表，整条科普片最多允许两处核心节点使用三轮紫光横扫，防止视觉疲劳。"
+    },
+    {
+      "term": "末拍稳定期",
+      "plain": "单个镜头最后一组元素落位后保持安静不新增元素的三十至四十五帧窗口，让观众有时间读完再切镜。"
+    },
+    {
+      "term": "画面单元",
+      "plain": "按完整视觉概念而非单个短句来切分镜头的方法，一段二至四句共用同一舞台演进，避免频繁清场。"
+    }
+  ],
+  "disclosure": {
+    "simulated_capabilities": [
+      {
+        "item": "多代理并发编码与本地语音合成时间轴重建",
+        "note": "页面交互展示全流程节点与门禁拦截逻辑；实际长片生产需在本地运行 Remotion、语音合成与质检脚本。"
+      }
+    ],
+    "omitted_interactive_demos": [
+      {
+        "item": "完整中文示例工程《RAG 与知识库》（含调研、分镜、八组镜头源码、构建笔记与多轮质检报告）及正反例对比图",
+        "where_documented": "examples/contrast/README.md, examples/rag/README.md, examples/rag/research.md, examples/rag/storyboard_src.md, examples/rag/分镜表.md, examples/rag/timeline.md, examples/rag/交付说明.md, examples/rag/AGENT_RAG_BUILD_RULES.md, examples/rag/AGENT_RAG_QC_RULES.md, examples/rag/qc/qc_v1_C1.md, examples/rag/qc/qc_v1_C2.md, examples/rag/qc/qc_v1_C3.md, examples/rag/qc/qc_v1_C4.md, examples/rag/qc/qc_v3_final.md, examples/rag/shots_src/G0/index.ts, examples/rag/shots_src/G0/util.ts, examples/rag/shots_src/G1/BUILD_NOTES.md, examples/rag/shots_src/G1/index.ts, examples/rag/shots_src/G2/BUILD_NOTES.md, examples/rag/shots_src/G2/index.ts, examples/rag/shots_src/G3/BUILD_NOTES.md, examples/rag/shots_src/G3/index.ts, examples/rag/shots_src/G4/BUILD_NOTES.md, examples/rag/shots_src/G4/index.ts, examples/rag/shots_src/G4/vspace.ts, examples/rag/shots_src/G5/BUILD_NOTES.md, examples/rag/shots_src/G5/index.ts, examples/rag/shots_src/G6/BUILD_NOTES.md, examples/rag/shots_src/G6/index.ts, examples/rag/shots_src/G7/BUILD_NOTES.md, examples/rag/shots_src/G7/index.ts, examples/rag/shots_src/G8/BUILD_NOTES.md, examples/rag/shots_src/G8/index.ts"
+      },
+      {
+        "item": "Remotion 模板工程代码、辅助脚本、多语言说明与字体许可文件",
+        "where_documented": "README.md, README_ZH.md, reference/narration-guidance.zh.md, template/public/fonts/LICENSE.md, template/remotion.config.ts, template/scripts/new_project.sh, template/scripts/still.sh, template/scripts/sheet.py, template/scripts/test_render.sh, template/scripts/test_portable_scripts.py, template/src/config.ts, template/src/index.ts, template/src/common/easing.ts, template/src/common/index.ts, template/src/common/subs.ts, template/src/common/textfit.ts, template/src/common/timeline.ts, template/src/common/types.ts, template/src/overlay/index.ts, template/src/shots/G1/index.ts, template/src/shots/G2/index.ts, template/src/shots/G3/index.ts, template/src/shots/G4/index.ts, template/src/shots/G5/index.ts, template/src/shots/G6/index.ts, template/src/shots/G7/index.ts, template/src/shots/G8/index.ts"
+      }
+    ],
+    "live_case_status": "optional_attached",
+    "evidence_tier": "live_tested"
+  },
+  "related": [],
+  "forks": [],
+  "schema_version": "1.1",
+  "audit": {
+    "files": [
+      {
+        "path": ".github/FUNDING.yml",
+        "role": "asset",
+        "bytes": 93,
+        "line_count": 3,
+        "tokens": 24
+      },
+      {
+        "path": ".gitignore",
+        "role": "asset",
+        "bytes": 416,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "assets/wechat-group.png",
+        "role": "asset",
+        "bytes": 529027,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "assets/wechat-sponsor.jpg",
+        "role": "asset",
+        "bytes": 63111,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "CITATION.cff",
+        "role": "asset",
+        "bytes": 1154,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "examples/contrast/01_hero_size_bad_f0128.jpg",
+        "role": "asset",
+        "bytes": 45295,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "examples/contrast/01_hero_size_good_f0138.jpg",
+        "role": "asset",
+        "bytes": 51237,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "examples/contrast/02_hero_reveal_bad_f1729.jpg",
+        "role": "asset",
+        "bytes": 50510,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "examples/contrast/02_hero_reveal_good_f1105.jpg",
+        "role": "asset",
+        "bytes": 44671,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "examples/contrast/03_big_number_good_f7258.jpg",
+        "role": "asset",
+        "bytes": 48338,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "examples/contrast/03_sparse_axis_bad_f1900.jpg",
+        "role": "asset",
+        "bytes": 36185,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "examples/contrast/04_formula_bad_f3033.jpg",
+        "role": "asset",
+        "bytes": 56619,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "examples/contrast/04_result_number_good_f2613.jpg",
+        "role": "asset",
+        "bytes": 84160,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "examples/contrast/05_clean_bg_good_f1237.jpg",
+        "role": "asset",
+        "bytes": 62730,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "examples/contrast/05_clutter_bg_bad_f1651.jpg",
+        "role": "asset",
+        "bytes": 37410,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "examples/contrast/06_ending_bad_f7540.jpg",
+        "role": "asset",
+        "bytes": 49125,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "examples/contrast/06_ending_good_f8100.jpg",
+        "role": "asset",
+        "bytes": 58565,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "examples/contrast/contrast_sheet.jpg",
+        "role": "asset",
+        "bytes": 408424,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "examples/contrast/README.md",
+        "role": "reference",
+        "bytes": 1489,
+        "line_count": 13,
+        "tokens": 330
+      },
+      {
+        "path": "examples/rag/分镜表.md",
+        "role": "reference",
+        "bytes": 33628,
+        "line_count": 100,
+        "tokens": 7370
+      },
+      {
+        "path": "examples/rag/交付说明.md",
+        "role": "reference",
+        "bytes": 4686,
+        "line_count": 23,
+        "tokens": 1043
+      },
+      {
+        "path": "examples/rag/AGENT_RAG_BUILD_RULES.md",
+        "role": "reference",
+        "bytes": 9724,
+        "line_count": 61,
+        "tokens": 2164
+      },
+      {
+        "path": "examples/rag/AGENT_RAG_QC_RULES.md",
+        "role": "reference",
+        "bytes": 2960,
+        "line_count": 24,
+        "tokens": 639
+      },
+      {
+        "path": "examples/rag/frames/overview_1.jpg",
+        "role": "asset",
+        "bytes": 289125,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "examples/rag/frames/overview_2.jpg",
+        "role": "asset",
+        "bytes": 339907,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "examples/rag/frames/overview_3.jpg",
+        "role": "asset",
+        "bytes": 334506,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "examples/rag/frames/overview_4.jpg",
+        "role": "asset",
+        "bytes": 383123,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "examples/rag/frames/overview_5.jpg",
+        "role": "asset",
+        "bytes": 327080,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "examples/rag/frames/overview_6.jpg",
+        "role": "asset",
+        "bytes": 292112,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "examples/rag/frames/ref_agentic_loop_f6900.jpg",
+        "role": "asset",
+        "bytes": 73302,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "examples/rag/frames/ref_chapter_card_f1490.jpg",
+        "role": "asset",
+        "bytes": 36709,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "examples/rag/frames/ref_chunk_size_f2200.jpg",
+        "role": "asset",
+        "bytes": 88549,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "examples/rag/frames/ref_graphrag_f6600.jpg",
+        "role": "asset",
+        "bytes": 73278,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "examples/rag/frames/ref_hnsw_f3260.jpg",
+        "role": "asset",
+        "bytes": 87329,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "examples/rag/frames/ref_hybrid_rrf_f4640.jpg",
+        "role": "asset",
+        "bytes": 98083,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "examples/rag/frames/ref_long_context_f7480.jpg",
+        "role": "asset",
+        "bytes": 64510,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "examples/rag/frames/ref_lost_in_middle_f5250.jpg",
+        "role": "asset",
+        "bytes": 91144,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "examples/rag/frames/ref_moat_f8100.jpg",
+        "role": "asset",
+        "bytes": 73154,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "examples/rag/frames/ref_paper_f1300.jpg",
+        "role": "asset",
+        "bytes": 90509,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "examples/rag/frames/ref_parse_f1760.jpg",
+        "role": "asset",
+        "bytes": 75748,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "examples/rag/frames/ref_rag_reveal_f1090.jpg",
+        "role": "asset",
+        "bytes": 46187,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "examples/rag/frames/ref_ragas_f6150.jpg",
+        "role": "asset",
+        "bytes": 132842,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "examples/rag/frames/ref_rerank_funnel_f4900.jpg",
+        "role": "asset",
+        "bytes": 82001,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "examples/rag/frames/ref_shortcomings_f0600.jpg",
+        "role": "asset",
+        "bytes": 85594,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "examples/rag/frames/ref_title_f0058.jpg",
+        "role": "asset",
+        "bytes": 50106,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "examples/rag/frames/ref_vector_space_f2990.jpg",
+        "role": "asset",
+        "bytes": 95456,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "examples/rag/narration.txt",
+        "role": "asset",
+        "bytes": 4535,
+        "line_count": 50,
+        "tokens": 967
+      },
+      {
+        "path": "examples/rag/qc/qc_v1_C1.md",
+        "role": "reference",
+        "bytes": 14869,
+        "line_count": 79,
+        "tokens": 3219
+      },
+      {
+        "path": "examples/rag/qc/qc_v1_C2.md",
+        "role": "reference",
+        "bytes": 23183,
+        "line_count": 137,
+        "tokens": 5060
+      },
+      {
+        "path": "examples/rag/qc/qc_v1_C3.md",
+        "role": "reference",
+        "bytes": 17270,
+        "line_count": 123,
+        "tokens": 3793
+      },
+      {
+        "path": "examples/rag/qc/qc_v1_C4.md",
+        "role": "reference",
+        "bytes": 23682,
+        "line_count": 151,
+        "tokens": 5148
+      },
+      {
+        "path": "examples/rag/qc/qc_v3_final.md",
+        "role": "reference",
+        "bytes": 13097,
+        "line_count": 98,
+        "tokens": 2927
+      },
+      {
+        "path": "examples/rag/README.md",
+        "role": "reference",
+        "bytes": 1069,
+        "line_count": 16,
+        "tokens": 241
+      },
+      {
+        "path": "examples/rag/research.md",
+        "role": "reference",
+        "bytes": 49192,
+        "line_count": 342,
+        "tokens": 10998
+      },
+      {
+        "path": "examples/rag/shots_src/G0/index.ts",
+        "role": "script",
+        "bytes": 1437,
+        "line_count": 20,
+        "tokens": 349
+      },
+      {
+        "path": "examples/rag/shots_src/G0/Overlay.tsx",
+        "role": "asset",
+        "bytes": 10941,
+        "line_count": 169,
+        "tokens": 2674
+      },
+      {
+        "path": "examples/rag/shots_src/G0/Preview.tsx",
+        "role": "asset",
+        "bytes": 228,
+        "line_count": 5,
+        "tokens": 57
+      },
+      {
+        "path": "examples/rag/shots_src/G0/util.ts",
+        "role": "script",
+        "bytes": 171,
+        "line_count": 5,
+        "tokens": 42
+      },
+      {
+        "path": "examples/rag/shots_src/G1/BUILD_NOTES.md",
+        "role": "reference",
+        "bytes": 12479,
+        "line_count": 79,
+        "tokens": 2770
+      },
+      {
+        "path": "examples/rag/shots_src/G1/index.ts",
+        "role": "script",
+        "bytes": 679,
+        "line_count": 16,
+        "tokens": 166
+      }
+    ],
+    "risks": [
+      {
+        "level": "medium",
+        "type": "exec_script",
+        "detail": "包含 41 个可执行脚本文件"
+      },
+      {
+        "level": "low",
+        "type": "exec_browser",
+        "detail": "涉及无头浏览器或页面渲染截图校验"
+      },
+      {
+        "level": "medium",
+        "type": "network",
+        "detail": "文本或脚本中检测到外部网络请求关键词"
+      }
+    ]
+  }
+}

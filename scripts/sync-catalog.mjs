@@ -15,6 +15,7 @@ const irRoot = join(repoRoot, "skills-ir");
 const catalogDir = join(repoRoot, "catalog");
 const curationPath = join(catalogDir, "curation.json");
 const starsPath = join(catalogDir, "github-stars.json");
+const discoveredPath = join(catalogDir, "discovered-skills.json");
 
 function repoKeyFromGh(gh) {
   if (typeof gh !== "string") return "";
@@ -25,15 +26,26 @@ function repoKeyFromGh(gh) {
 
 function loadCuration() {
   if (!existsSync(curationPath)) {
-    return { minStars: 500, sitePublishedAllowlist: [], excludeIds: [], reclassify: {} };
+    return { minStars: 500, sitePublishedAllowlist: [], curatedVideoAllowlistRepos: [], excludeIds: [], reclassify: {} };
   }
   const raw = JSON.parse(readFileSync(curationPath, "utf-8"));
   return {
     minStars: typeof raw.minStars === "number" ? raw.minStars : 500,
     sitePublishedAllowlist: Array.isArray(raw.sitePublishedAllowlist) ? raw.sitePublishedAllowlist : [],
+    curatedVideoAllowlistRepos: Array.isArray(raw.curatedVideoAllowlistRepos) ? raw.curatedVideoAllowlistRepos : [],
     excludeIds: Array.isArray(raw.excludeIds) ? raw.excludeIds : [],
     reclassify: raw.reclassify && typeof raw.reclassify === "object" ? raw.reclassify : {},
   };
+}
+
+function loadDiscoveredSkills() {
+  if (!existsSync(discoveredPath)) return [];
+  try {
+    const raw = JSON.parse(readFileSync(discoveredPath, "utf-8"));
+    return Array.isArray(raw.items) ? raw.items : [];
+  } catch {
+    return [];
+  }
 }
 
 function loadDesignSkills(filePath) {
@@ -189,8 +201,11 @@ function fetchStarsViaGraphQL(repoEntries) {
   return { repos: sortedStars, repoHealth: sortedHealth };
 }
 
-function buildCuratedCatalog(all, irIds, irSlugs, starMap, curation, snapshotDate) {
+function buildCuratedCatalog(all, discovered, irIds, irSlugs, starMap, curation, snapshotDate) {
   const excluded = new Set(curation.excludeIds.map((x) => String(x).toLowerCase()));
+  const allowVideoRepos = new Set(curation.curatedVideoAllowlistRepos.map((x) => String(x).toLowerCase()));
+  const seenIds = new Set([...irIds]);
+  const seenSlugs = new Set([...irSlugs]);
   const catalog = [];
   let droppedLowStar = 0;
   let droppedMirror = 0;
@@ -198,7 +213,7 @@ function buildCuratedCatalog(all, irIds, irSlugs, starMap, curation, snapshotDat
   for (const s of all) {
     const idLow = String(s.id || "").toLowerCase();
     const slugLow = String(s.slug || "").toLowerCase();
-    if (irIds.has(idLow) || (slugLow && irSlugs.has(slugLow))) continue;
+    if (seenIds.has(idLow) || (slugLow && seenSlugs.has(slugLow))) continue;
     if (excluded.has(idLow)) {
       droppedMirror++;
       continue;
@@ -210,6 +225,8 @@ function buildCuratedCatalog(all, irIds, irSlugs, starMap, curation, snapshotDat
       continue;
     }
     const override = curation.reclassify[s.id] || {};
+    seenIds.add(idLow);
+    if (slugLow) seenSlugs.add(slugLow);
     catalog.push({
       id: s.id,
       name: s.name || s.id,
@@ -228,7 +245,52 @@ function buildCuratedCatalog(all, irIds, irSlugs, starMap, curation, snapshotDat
       snapshotDate,
     });
   }
-  console.log(`[sync] catalog filter (minStars=${curation.minStars}): kept ${catalog.length}, dropped ${droppedLowStar} (<${curation.minStars}★/null) + ${droppedMirror} mirrors/excluded.`);
+
+  // Merge high-signal entries from 4-source discovery (catalog/discovered-skills.json)
+  let addedDiscovered = 0;
+  const perRepoCap = new Map();
+  for (const d of discovered) {
+    const idLow = String(d.id || "").toLowerCase();
+    const slugLow = String(d.slug || "").toLowerCase();
+    if (!idLow || seenIds.has(idLow) || (slugLow && seenSlugs.has(slugLow))) continue;
+    if (excluded.has(idLow)) continue;
+    const rk = repoKeyFromGh(d.gh).toLowerCase();
+    const stars = rk && typeof starMap[rk] === "number" ? starMap[rk] : (typeof d.stars === "number" ? d.stars : null);
+    const isAllowVideo = d.domain === "video" && (d.curatedAllowlisted || allowVideoRepos.has(rk));
+    const isLocalCurated = Array.isArray(d.discoverySources) && d.discoverySources.includes("local_curated");
+    const isHighSignalVideo = d.domain === "video" && stars >= curation.minStars && ((d.installs || 0) >= 1500 || stars >= 3000);
+    const isHighSignalDesign = d.domain === "design" && stars >= 10000 && (d.installs || 0) >= 5000;
+    if (!(isLocalCurated && (stars >= curation.minStars || isAllowVideo)) && !isHighSignalVideo && !isHighSignalDesign) continue;
+    // Avoid flooding catalog with 15 sub-skills from a single mega-repo unless curated locally
+    if (!isLocalCurated) {
+      const cnt = perRepoCap.get(rk) || 0;
+      if (cnt >= 4) continue;
+      perRepoCap.set(rk, cnt + 1);
+    }
+    const override = curation.reclassify[d.id] || {};
+    seenIds.add(idLow);
+    if (slugLow) seenSlugs.add(slugLow);
+    catalog.push({
+      id: d.id,
+      name: d.name || d.id,
+      slug: d.slug || d.id,
+      domain: override.domain || d.domain || "video",
+      category: override.category || d.category || "video_code",
+      tier: stars >= 5000 ? "recommended" : null,
+      stars,
+      installs: typeof d.installs === "number" && Number.isFinite(d.installs) ? d.installs : null,
+      installsText: d.installsText || null,
+      summary: override.summary || d.summary || null,
+      tags: Array.isArray(d.tags) ? d.tags : [],
+      url: d.url || null,
+      gh: d.gh || null,
+      install: d.install || null,
+      snapshotDate: d.pushedAt || snapshotDate,
+    });
+    addedDiscovered++;
+  }
+
+  console.log(`[sync] catalog filter (minStars=${curation.minStars}): kept ${catalog.length} (incl. ${addedDiscovered} from multi-source discovery), dropped ${droppedLowStar} (<${curation.minStars}★/null) + ${droppedMirror} mirrors/excluded.`);
   return catalog;
 }
 
@@ -239,10 +301,15 @@ mkdirSync(catalogDir, { recursive: true });
 
 const curation = loadCuration();
 const { byId, all, snapshotDate } = loadDesignSkills(designSkillsJs);
+const discovered = loadDiscoveredSkills();
 const { irIds, irSlugs, repoSet } = syncCanonicalIrNames(byId);
 
 for (const s of all) {
   const rk = repoKeyFromGh(s.gh);
+  if (rk) repoSet.set(rk.toLowerCase(), rk);
+}
+for (const d of discovered) {
+  const rk = repoKeyFromGh(d.gh);
   if (rk) repoSet.set(rk.toLowerCase(), rk);
 }
 
@@ -266,7 +333,7 @@ if (!process.argv.includes("--skip-stars")) {
   console.log(`[sync] wrote GitHub Stars & health cache (${payload.count} repos) -> ${starsPath}`);
 }
 
-const catalog = buildCuratedCatalog(all, irIds, irSlugs, starMap, curation, snapshotDate);
+const catalog = buildCuratedCatalog(all, discovered, irIds, irSlugs, starMap, curation, snapshotDate);
 const catalogPath = join(catalogDir, "design-catalog.json");
 writeFileSync(catalogPath, JSON.stringify(catalog, null, 2) + "\n", "utf-8");
 console.log(`[sync] wrote ${catalog.length} curated >=${curation.minStars}★ catalog entries -> ${catalogPath}`);

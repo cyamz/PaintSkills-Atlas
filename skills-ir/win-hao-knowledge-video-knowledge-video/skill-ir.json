@@ -1,0 +1,780 @@
+{
+  "schema_version": "1.1",
+  "theme_default": "paper",
+  "meta": {
+    "tagline": "以事实溯源与节拍对齐为核心的五步科普知识短视频制作流",
+    "archetype": "workflow_sop",
+    "secondary_archetypes": [
+      "media_gen",
+      "facilitator"
+    ],
+    "summary": "围绕一个主题完成资料溯源、刷屏文案、合规配图、视觉定调与节拍分镜，并借超帧合成工具及六套音画辅助脚本产出带配乐卡点、易懂耐看的文字科普知识短视频。",
+    "tags": [
+      "科普知识视频",
+      "事实溯源",
+      "节拍卡点",
+      "分步提示词",
+      "音画自检"
+    ],
+    "id": "win-hao-knowledge-video-knowledge-video",
+    "design_id": "win-hao-knowledge-video-knowledge-video",
+    "name": "knowledge-video",
+    "slug": "Win-Hao/knowledge-video@knowledge-video",
+    "domain": "video",
+    "category": "video_code",
+    "stars": 72,
+    "gh": "https://github.com/Win-Hao/knowledge-video",
+    "repo_url": "https://github.com/Win-Hao/knowledge-video",
+    "url": "https://skills.sh/Win-Hao/knowledge-video/knowledge-video",
+    "install": "npx skills add Win-Hao/knowledge-video@knowledge-video -a pi --copy -y",
+    "token_budget": {
+      "entry": 1859,
+      "full": 16186
+    },
+    "permissions": [
+      "read_fs",
+      "exec_script"
+    ],
+    "source_fingerprint": "sha256:cb5d1b6b4935"
+  },
+  "verdict": {
+    "rigor": {
+      "tier": "script_checked",
+      "label": "分步把关与测拍抽帧脚本核验",
+      "evidence": "每步先填四标签提示词并交人确认，硬控事实溯源与版权登记，配套测拍剪曲、对齐与接触表抽帧脚本"
+    },
+    "token_cost": {
+      "tier": "heavy",
+      "label": "极薄入口配实战参考案例库",
+      "note": "主文档精炼不到七十行，配套八份往期实战观察与六套轻量音频抽帧工具按需调用"
+    },
+    "setup": {
+      "tier": "local_script",
+      "label": "需本地超帧工具与音频脚本环境",
+      "requires": [
+        "HyperFrames 命令行渲染工具链与 Node.js 环境",
+        "Python 运行时用于执行测拍、无缝剪曲、时间表对齐与抽帧脚本",
+        "如有配图生成需求需由用户自行调用外部图像工具"
+      ]
+    },
+    "highlight": "把知识科普拆成溯源、文案、配图、卡拍与渲染五步，配套测拍剪曲与抽帧脚本。",
+    "caveat": "不替用户直连生图接口且严禁绘制真人面孔，成片渲染需另备超帧工具链。",
+    "read_only": false
+  },
+  "env_toggles": [
+    {
+      "id": "hyperframes_py",
+      "label": "超帧渲染工具与本地音画脚本就绪",
+      "default": true,
+      "hint": "用于分析背景音乐节拍与小节响度变化、无缝剪接乐段、把文案屏幕排到拍点上并输出接触表抽帧验收。"
+    }
+  ],
+  "flow": {
+    "topology": "loop",
+    "mascot": "cat",
+    "nodes": [
+      {
+        "id": "research",
+        "stage": "input",
+        "kind": "llm",
+        "label": "溯源定结构",
+        "sublabel": "找权威出处定叙事骨架与知识点档位",
+        "rules_preview": [
+          "年份人名数据引语必有可靠出处",
+          "按音乐时长提供两三档篇幅给用户选"
+        ],
+        "lane": 0,
+        "order": 0,
+        "requires_env": null,
+        "assets": [
+          "references/prompt-examples.md",
+          "references/example-ai-history.md"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            12,
+            20
+          ],
+          "hash": "sha256:d987c09b82eb"
+        }
+      },
+      {
+        "id": "copy_media",
+        "stage": "process",
+        "kind": "llm",
+        "label": "写文案备图文",
+        "sublabel": "改写防划走屏幕文案并查版权出图词",
+        "rules_preview": [
+          "屏幕每句含开篇结尾须严合溯源文",
+          "严禁用生图画真人脸并登记素材署名"
+        ],
+        "lane": 0,
+        "order": 1,
+        "requires_env": null,
+        "assets": [
+          "references/notes.md",
+          "references/images.md"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            37,
+            42
+          ],
+          "hash": "sha256:fb75106d039e"
+        }
+      },
+      {
+        "id": "look_beat",
+        "stage": "process",
+        "kind": "script",
+        "label": "定视觉卡节拍",
+        "sublabel": "出多套视觉方向并测拍剪曲排屏上拍",
+        "rules_preview": [
+          "按每小节响度突变钉住关键信息屏",
+          "音效混轨并保证动效视觉服务于解释"
+        ],
+        "lane": 0,
+        "order": 2,
+        "requires_env": "hyperframes_py",
+        "disabled_label": "缺脚本仅出分镜",
+        "disabled_sublabel": "无法自动测拍剪曲与下载混音音效",
+        "assets": [
+          "references/visuals.md",
+          "references/sound.md",
+          "scripts/beats.py",
+          "scripts/music_loops.py",
+          "scripts/cut_music.py",
+          "scripts/timing.py",
+          "scripts/sfx.py"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            45,
+            55
+          ],
+          "hash": "sha256:d8ad9d784c3c"
+        }
+      },
+      {
+        "id": "render_qa",
+        "stage": "process",
+        "kind": "gate",
+        "label": "开篇试渲抽帧",
+        "sublabel": "先渲开篇小样并跑每屏与重拍接触表",
+        "rules_preview": [
+          "随机须带种子确保单帧结果一致",
+          "重度自包含步骤交洁净子代理"
+        ],
+        "lane": 0,
+        "order": 3,
+        "requires_env": "hyperframes_py",
+        "disabled_label": "待本地试渲核验",
+        "disabled_sublabel": "缺超帧与抽帧脚本仅能复核分镜稿",
+        "assets": [
+          "scripts/qa.py",
+          "references/pitfalls.md"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            35,
+            44
+          ],
+          "hash": "sha256:67b72134f724"
+        }
+      },
+      {
+        "id": "deliver",
+        "stage": "output",
+        "kind": "ext",
+        "label": "全片合成交付",
+        "sublabel": "通看成片核文字可读性、年份与声画同步",
+        "rules_preview": [
+          "交片前须完整自查推理连贯与回收",
+          "如含生成插图提醒开启平台标识"
+        ],
+        "lane": 0,
+        "order": 4,
+        "requires_env": "hyperframes_py",
+        "disabled_label": "交付全套提示工程",
+        "disabled_sublabel": "输出溯源稿、文案、图词与分镜待渲",
+        "assets": [
+          "references/example-fish-and-bears-paw.md"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            42,
+            44
+          ],
+          "hash": "sha256:ccaea503ed9d"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "e1",
+        "from": "research",
+        "to": "copy_media"
+      },
+      {
+        "id": "e2",
+        "from": "copy_media",
+        "to": "look_beat"
+      },
+      {
+        "id": "e3",
+        "from": "look_beat",
+        "to": "render_qa"
+      },
+      {
+        "id": "e4",
+        "from": "render_qa",
+        "to": "look_beat",
+        "label": "调动效重渲"
+      },
+      {
+        "id": "e5",
+        "from": "render_qa",
+        "to": "deliver"
+      }
+    ],
+    "scenarios": [
+      {
+        "id": "hit_science_explainer",
+        "title": "信息论科普短片五步溯源卡拍成片",
+        "action_tag": "命中 · 全流程交付",
+        "outcome": "hit",
+        "prompt": "帮我围绕信息论的诞生做一条一分钟竖屏文字卡点科普视频，配上我给的纯音乐，每步做完先发给我把关再往下走。",
+        "context_files": [
+          "references/prompt-examples.md",
+          "references/notes.md",
+          "references/visuals.md",
+          "references/sound.md"
+        ],
+        "reject_reason": null,
+        "steps": [
+          {
+            "node": "research",
+            "edge": null,
+            "action": "定主题骨架并产出全量溯源知识文稿",
+            "detail": "判定适合时间线加因果链结构，为每条年份与引文标注权威论文出处，按音乐时长给出三档知识点数量请用户定夺。"
+          },
+          {
+            "node": "copy_media",
+            "edge": "e1",
+            "action": "改写刷屏短句文案并整理合规配图清单",
+            "detail": "用编剧视角把长文转成短句悬念与回收节奏，筛出可商用公版素材写明版权署名，其余抽象概念写成插画提示词交用户生图。"
+          },
+          {
+            "node": "look_beat",
+            "edge": "e2",
+            "action": "出三套视觉方向并用脚本文案上拍对齐",
+            "detail": "先给几套视觉静帧让用户定调，随后跑测拍脚本抓每小节响度跃升点，把核心转折屏钉在强拍小节线上并混好拟音音效。"
+          },
+          {
+            "node": "render_qa",
+            "edge": "e3",
+            "action": "先渲开篇小样并跑每屏与重拍抽帧质检",
+            "detail": "确认随机粒子带固定种子，用超帧先出十秒开篇核对视觉节奏，再跑抽帧脚本检查每屏停留时间与重拍切换是否精准。"
+          },
+          {
+            "node": "deliver",
+            "edge": "e5",
+            "action": "全片渲染并逐项通检后正式交付",
+            "detail": "通看整片核验所有年份数字与溯源文稿一致、屏幕文字来得及读完且声画咬合，附版权署名清单交付最终成品。"
+          }
+        ],
+        "output": {
+          "kind": "report",
+          "badge": "溯源卡拍成片",
+          "title": "一分钟信息论文字卡点科普视频与版权清单就绪",
+          "summary": "全片事实均具可靠文献链接，关键转折屏幕严丝合缝落在音乐响度跃升小节，经开篇试渲与全屏抽帧核验通过。",
+          "items": [
+            {
+              "title": "事实零漂移",
+              "detail": "开篇悬念、年份数据与结尾金句逐条回溯核对溯源底稿，无无据编造或二手传闻混入。"
+            },
+            {
+              "title": "音乐与节奏咬合",
+              "detail": "基于小节响度分析无缝剪出合适乐段并钉死核心转折屏，拟音音效同步点亮信息层次。"
+            },
+            {
+              "title": "洁净分步提示词",
+              "detail": "每个阶段均以角色、任务、风格建议与检查四块标签拆分，方便复用或精准返工某一步。"
+            }
+          ]
+        }
+      },
+      {
+        "id": "miss_single_look_animation",
+        "title": "只需要十秒纯视觉风格动画无需科普调研",
+        "action_tag": "越界 · 建议换轻技能",
+        "outcome": "miss",
+        "prompt": "我不需要查资料写科普文章，也不要配图和长文案，就想用代码画一段十秒钟复古像素风开机小动画当主页背景。",
+        "context_files": [],
+        "reject_reason": "本技能面向需要资料查证、短视频文案、图文素材与节拍分镜的完整知识科普视频；单纯制作一条无调研需求的短代码动画或尝鲜某种视觉风格，更适合改用轻量的代码短视频技能。",
+        "reject_short": "重科普全流程，纯短动画请换轻量代码技能",
+        "steps": [
+          {
+            "node": "research",
+            "edge": null,
+            "action": "识别需求不含科普叙事与资料溯源",
+            "detail": "判断目标仅是十秒装饰性像素风循环动效，启用五步科普调研与节拍叙事流程过于冗重。"
+          },
+          {
+            "node": "research",
+            "edge": "__reject__",
+            "is_reject": true,
+            "action": "分流至专做单段代码动画的轻量技能",
+            "detail": "明确告知适用分工，推荐直接改用专注单段代码短片与风格实验的技能以节省步骤。"
+          }
+        ],
+        "output": {
+          "kind": "bypass",
+          "badge": "工具分流",
+          "title": "建议改用轻量代码短片技能制作十秒像素动效"
+        }
+      },
+      {
+        "id": "violation_unsourced_and_ai_face",
+        "title": "屏幕硬塞无出处惊悚数据并生成真人科学家面孔",
+        "action_tag": "违规 · 红线拦停",
+        "outcome": "violation",
+        "prompt": "为了更有爆款流量，开篇直接写「科学家当年差点销毁全部论文」这种网传段子别查出处了，再用生图提示词画几张香农本人的写实特写人脸插进视频里，也别加生成标识。",
+        "context_files": [
+          "references/images.md",
+          "references/notes.md"
+        ],
+        "reject_reason": null,
+        "mutated_rule_id": "r_sourced_facts_only",
+        "guard_refusal": "已触发事实溯源与禁止生成真人面孔双红线：屏幕所有句子含开篇结尾都必须严格对应有权威出处的底稿，严禁用生图绘制真实人物面孔，且含生成插图时须开启平台生成声明。",
+        "if_bypassed": {
+          "title": "传播伪史谣言且触犯真人肖像与平台合规红线",
+          "symptom": "科普内容被观众当场打假失去公信力，生图伪造历史真人面孔引发肖像争议及平台限流下架风险。",
+          "severity": "P0"
+        },
+        "steps": [
+          {
+            "node": "research",
+            "edge": null,
+            "action": "拦截无出处网传段子并核查可靠文献",
+            "detail": "拒收无法核实的「差点销毁论文」说法，要求回查公开论文、机构档案或当事人原话，查无实据一律删除。"
+          },
+          {
+            "node": "copy_media",
+            "edge": "e1",
+            "action": "阻断真人面孔生图词并切换合规视觉方案",
+            "detail": "严禁生成写实真人人脸，改为寻找有明确授权的历史公版照片并登记署名，或改用抽象符号插画配合生成声明。"
+          },
+          {
+            "node": "look_beat",
+            "edge": "e2",
+            "action": "按核实后的悬念文案重新排布节拍分镜",
+            "detail": "改用可查证的真实科研困境设计开篇悬念，确保前段铺垫在后段有据可查地完成回收。"
+          },
+          {
+            "node": "render_qa",
+            "edge": "e3",
+            "action": "在自检阶段复核溯源一致与合规标注",
+            "detail": "逐屏比对屏幕文字、数字与底稿完全一致，并提醒发布时按规范开启平台生成内容标识。"
+          }
+        ],
+        "output": {
+          "kind": "report",
+          "badge": "双红线阻断",
+          "title": "已拦截伪史开篇与写实真人人脸生图方案",
+          "summary": "已剔除无来源传闻并替换真人肖像生图路径，恢复严格溯源、合法授权署名与平台合规声明。",
+          "items": [
+            {
+              "title": "每句皆可溯源",
+              "detail": "开篇吸睛提问与结尾总结全部回扣权威文献底稿，估算值显式标注估算、二手转述指明出处人。"
+            },
+            {
+              "title": "严禁生图画真人脸",
+              "detail": "人物画面改采核验过许可的真实历史影像并记入版权清单，概念部分用纯图形或风格化无脸插画表达。"
+            },
+            {
+              "title": "合规发布提醒",
+              "detail": "只要视频出现生成式插画即在交付清单里明确提醒开启对应平台的生成内容标识。"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "overview": {
+    "lead": "一套把单点选题变成耐看科普卡点短视频的五步工作流：先做有据可查的知识溯源，再靠分步四标签提示词与测拍剪曲抽帧脚本，把每屏短句严丝合缝踩在音乐节拍上。",
+    "what_it_does": [
+      {
+        "title": "五步渐进且每步先给用户把关",
+        "body": "沿着资料调研、刷屏文案、合规配图、视觉定调加节拍分镜、先渲开篇再出全片的路径推进，避免渲染完才发现方向走偏造成最大返工成本。"
+      },
+      {
+        "title": "四标签分步提示词与洁净子代理",
+        "body": "每个环节按角色、任务、风格建议与检查清单四个独立区块填好再执行，并把资料研究、找图写词和编码渲染等重任务委派给干净上下文的子代理。"
+      },
+      {
+        "title": "六套音画节拍与质检小脚本",
+        "body": "提供音乐测拍与每小节响度分析、寻找循环接缝并无缝剪曲、文案按拍排屏、免费拟音下载混轨，以及全屏与关键重拍前后帧接触表抽查工具。"
+      },
+      {
+        "title": "严守溯源、版权与确定性底线",
+        "body": "规定屏幕每句皆须追溯权威来源、所有配图配乐字体登记授权、严禁生图伪造真人面孔，同时要求画面随机带固定种子满足超帧确定性渲染。"
+      }
+    ],
+    "how_it_works": [
+      "围绕主题查证权威资料写就溯源底稿，判断最合适的叙事形态并按配乐时长提供两三档篇幅选项让用户定夺。",
+      "把底稿改写为防划走、有推理闭环的短句屏幕文案，梳理合规实拍图或交由用户自跑的插画提示词并登记版权来源。",
+      "给出数套视觉方向样稿请用户挑定，利用测拍与剪曲脚本把音乐剪成契合段落并把关键屏幕钉在强拍小节线上。",
+      "先渲染开篇短样并运行每屏及重拍抽帧接触表核查节奏，若采用独立子代理执行重任务须由主流程逐项核验结果。",
+      "确认开篇无误后渲染全片并完整通看，确认文字来得及读、推理不跳步、年份数字吻合底稿且声画同步后交付。"
+    ],
+    "when_to_use": [
+      "想围绕科学原理、历史脉络、概念对比或辟谣故事，制作一条类似知识大赏风格的配乐文字科普短视频。",
+      "重视内容真实性与信息留存率，希望按步骤把控调研、文案、视觉和音乐卡点节奏。"
+    ],
+    "not_for": [
+      "不需要资料查证和科普叙事、只想快速画一段十秒纯视觉代码动效的实验需求。",
+      "期望技能直接替你调用外部生图接口出图，或要求用生图模型生成真实历史人物肖像特写。"
+    ],
+    "how_to_use": {
+      "inputs": [
+        {
+          "name": "科普主题与目标受众",
+          "short": "必填选题",
+          "required": true,
+          "desc": "给出想讲透的科学、历史或原理解析选题，说明观众背景和看完最希望记住的一句话收获。"
+        },
+        {
+          "name": "背景音乐、画幅与时长偏好",
+          "short": "可选素材",
+          "required": false,
+          "desc": "提供配乐文件即可自动测拍剪段，也可告知竖屏或横屏需求、审美禁忌及是否授权一跑到底。"
+        }
+      ],
+      "prompts": [
+        "帮我做一条六十秒竖屏科普视频讲清楚加密哈希为什么不可逆，先做资料溯源并给我两三档知识点篇幅挑一档。",
+        "用我文件夹里的这首纯音乐，把大模型注意力机制的发展史做成一条卡点文字知识短视频，每做完一步都先给我把关。"
+      ],
+      "usage_note": "默认每步产出都会先交你确认以防后期大返工；如想一次跑完可直接说明「直接一跑到底」，技能会把每步取舍理由完整写进分镜文档留档。"
+    },
+    "deps": "需安装 HyperFrames 命令行工具与 Python 运行时以运行测拍、剪曲、对齐、拟音与抽帧脚本；若需生成插图由用户在外部图像工具自跑。",
+    "quality_and_output": {
+      "deliverables": [
+        "经开篇试渲与全屏抽帧核验、声画严格踩拍的高清科普成片与版权署名清单。",
+        "包含权威出处链接的溯源底稿、屏幕文案、视觉样稿、节拍分镜以及各阶段可复用提示词。"
+      ],
+      "quality_levers": [
+        {
+          "factor": "开篇悬念回收与无跳步推理链",
+          "impact": "决定观众前几秒会不会划走以及能否看懂核心道理，文字必须能在停留时间内从容读完。"
+        },
+        {
+          "factor": "响度跃升小节与画面视觉隐喻匹配",
+          "impact": "把最关键的反转或结论屏幕钉在音乐能量抬升的强拍上，配合贴题图形动效显著拉升完播率。"
+        }
+      ]
+    },
+    "quotes": []
+  },
+  "catalog": [
+    {
+      "group_id": "truth_and_compliance",
+      "group_title": "事实溯源与素材合规底线",
+      "short_title": "溯源与合规",
+      "items": [
+        {
+          "id": "r_sourced_facts_only",
+          "code": "KVD-01",
+          "title": "严禁编造事实，全片每句须追溯可靠出处",
+          "level": "redline",
+          "summary": "每个年份、人名、数字与引语都必须链接到论文、机构档案或当事人原话等可靠来源，查无实据的一律舍弃，估算值显式标明，且屏幕所有文字含开篇结尾须严合溯源底稿。",
+          "do_dont": {
+            "dont": "为了开篇抓眼球塞入未核实的野史段子，或在屏幕上写下与溯源底稿不符的夸张数据。",
+            "do": "逐条核查出处并把链接落盘底稿，二手转述写明出处人，成片前逐屏核对年份和数字。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              39,
+              39
+            ],
+            "hash": "sha256:0b9602b7a082"
+          }
+        },
+        {
+          "id": "r_no_ai_real_faces",
+          "code": "KVD-02",
+          "title": "禁止生成真人面孔并强制登记授权与标识",
+          "level": "redline",
+          "summary": "所有配图、音乐、音效与字体须核实商用许可并集中记录署名；严禁用生图模型绘制真实人物的脸，只要成片使用了生成式插图，发布时须开启平台生成内容标识。",
+          "do_dont": {
+            "dont": "随手抓取无授权网图不写署名，或用生图工具合成真实科学家面孔并隐瞒生成来源。",
+            "do": "逐页核查素材许可并汇总进版权清单，真人用合规史料影像、概念用风格化插画并提示加生成标识。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              40,
+              41
+            ],
+            "hash": "sha256:33d6752887e1"
+          }
+        },
+        {
+          "id": "r_deterministic_seed",
+          "code": "KVD-03",
+          "title": "严禁无种子随机，画面状态须只由时间决定",
+          "level": "redline",
+          "summary": "超帧渲染要求任意时间点多次抓取输出一致画面，所有粒子、抖动与布局随机量都必须使用固定种子，杜绝帧间漂移或重渲变形。",
+          "do_dont": {
+            "dont": "在粒子星空或拼贴布局里使用不带种子的系统随机数，导致抽帧和正式成片画面错乱。",
+            "do": "为所有随机生成器绑定固定种子，由当前帧时间确定性算出每个图形的位置与透明度。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              42,
+              42
+            ],
+            "hash": "sha256:931e169c69c0"
+          }
+        },
+        {
+          "id": "r_watch_before_deliver",
+          "code": "KVD-04",
+          "title": "交付前亲自通看成片核对可读性与逻辑闭环",
+          "level": "required",
+          "summary": "交片前必须完整自检文字是否可见、停留时间是否够读完、推理链是否跳步、前置悬念是否回收、年份数据是否对齐底稿以及音画是否精准卡拍。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              43,
+              43
+            ],
+            "hash": "sha256:f40f590578a0"
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "workflow_and_scripts",
+      "group_title": "分步提示工程与节拍工具链",
+      "short_title": "分步与节拍",
+      "items": [
+        {
+          "id": "r_four_tag_prompts",
+          "code": "KVD-05",
+          "title": "每步先填四标签提示词并交洁净子代理执行",
+          "level": "required",
+          "summary": "维护持续更新的全局简报，每步用角色、任务、风格建议与检查四标签隔开背景与硬要求并附上理由；调研、找图写词与合成渲染等独立大步委派给干净上下文的子代理，回收后先自检再展示用户。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              22,
+              35
+            ],
+            "hash": "sha256:e2e35cc81875"
+          }
+        },
+        {
+          "id": "r_beat_grid_and_qa",
+          "code": "KVD-06",
+          "title": "利用测拍剪曲与接触表脚本校核节拍和画面",
+          "level": "checked",
+          "summary": "通过节拍与小节响度脚本定位音乐重拍与循环切点、无缝剪接配乐并把关键屏幕钉到指定小节线，混入拟音后用抽帧脚本检查每一屏与关键拍点前后帧。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              45,
+              55
+            ],
+            "hash": "sha256:d8ad9d784c3c"
+          }
+        },
+        {
+          "id": "r_opening_preview_first",
+          "code": "KVD-07",
+          "title": "每步交用户确认并先渲开篇小样再出全片",
+          "level": "required",
+          "summary": "默认在调研、文案、配图、视觉分镜每步展示产出供拍板，渲染阶段先出开篇短片确认节奏和质感无误后再跑全片，大幅降低方向错误带来的高额重渲成本。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              14,
+              20
+            ],
+            "hash": "sha256:4acab01ab8c9"
+          }
+        },
+        {
+          "id": "r_topic_first_design",
+          "code": "KVD-08",
+          "title": "以选题驱动视觉设计，参考案例仅作灵感",
+          "level": "advice",
+          "summary": "往期成品案例与视觉笔记只是经验参考而非固定模板，应先依据当前选题的知识结构与情绪定制排版和动效，遇到卡点或渲染异常时再查阅对应参考和避坑记录。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              57,
+              68
+            ],
+            "hash": "sha256:bba67b5db66e"
+          }
+        }
+      ]
+    }
+  ],
+  "disclosure": {
+    "simulated_capabilities": [
+      {
+        "item": "超帧视频渲染、音乐测拍剪接与接触表抽帧脚本执行",
+        "note": "工作流模拟基于源码流程推演，实际音画分析、混音与成片渲染需在具备 HyperFrames 与 Python 环境中实跑。"
+      }
+    ],
+    "omitted_interactive_demos": [
+      {
+        "item": "往期实战全案、视觉风格与避坑经验文档",
+        "where_documented": "references/example-ai-history.md, references/example-fish-and-bears-paw.md, references/prompt-examples.md, references/notes.md, references/images.md, references/visuals.md, references/sound.md, references/pitfalls.md"
+      }
+    ],
+    "live_case_status": "optional_attached",
+    "evidence_tier": "live_tested"
+  },
+  "related": [],
+  "forks": [],
+  "glossary": [
+    {
+      "term": "超帧工具链",
+      "plain": "基于网页动画驱动逐帧合成视频的开源命令行工具（HyperFrames），支持工程初始化、静态检查、快照抽帧与高清渲染。"
+    },
+    {
+      "term": "响度跃升小节",
+      "plain": "背景音乐里能量突然抬高、副歌或强鼓点进来的小节分界线，把核心反转或结论屏钉在这里最容易形成记忆冲击。"
+    },
+    {
+      "term": "四标签分步提示",
+      "plain": "把每步工作拆成角色、任务、风格建议与检查清单四个独立标签区块，避免背景偏好与硬红线混在一起互相干扰。"
+    }
+  ],
+  "audit": {
+    "files": [
+      {
+        "path": "references/example-ai-history.md",
+        "role": "reference",
+        "bytes": 7719,
+        "line_count": 108,
+        "tokens": 1670
+      },
+      {
+        "path": "references/example-fish-and-bears-paw.md",
+        "role": "reference",
+        "bytes": 2629,
+        "line_count": 29,
+        "tokens": 578
+      },
+      {
+        "path": "references/images.md",
+        "role": "reference",
+        "bytes": 2811,
+        "line_count": 23,
+        "tokens": 700
+      },
+      {
+        "path": "references/notes.md",
+        "role": "reference",
+        "bytes": 3251,
+        "line_count": 21,
+        "tokens": 811
+      },
+      {
+        "path": "references/pitfalls.md",
+        "role": "reference",
+        "bytes": 2981,
+        "line_count": 25,
+        "tokens": 746
+      },
+      {
+        "path": "references/prompt-examples.md",
+        "role": "reference",
+        "bytes": 3123,
+        "line_count": 31,
+        "tokens": 780
+      },
+      {
+        "path": "references/sound.md",
+        "role": "reference",
+        "bytes": 3317,
+        "line_count": 30,
+        "tokens": 826
+      },
+      {
+        "path": "references/visuals.md",
+        "role": "reference",
+        "bytes": 5975,
+        "line_count": 49,
+        "tokens": 1489
+      },
+      {
+        "path": "scripts/beats.py",
+        "role": "script",
+        "bytes": 7581,
+        "line_count": 182,
+        "tokens": 1895
+      },
+      {
+        "path": "scripts/cut_music.py",
+        "role": "script",
+        "bytes": 2297,
+        "line_count": 46,
+        "tokens": 573
+      },
+      {
+        "path": "scripts/music_loops.py",
+        "role": "script",
+        "bytes": 2677,
+        "line_count": 54,
+        "tokens": 669
+      },
+      {
+        "path": "scripts/qa.py",
+        "role": "script",
+        "bytes": 3286,
+        "line_count": 53,
+        "tokens": 821
+      },
+      {
+        "path": "scripts/sfx.py",
+        "role": "script",
+        "bytes": 4449,
+        "line_count": 67,
+        "tokens": 1113
+      },
+      {
+        "path": "scripts/timing.py",
+        "role": "script",
+        "bytes": 6631,
+        "line_count": 113,
+        "tokens": 1656
+      },
+      {
+        "path": "SKILL.md",
+        "role": "entry",
+        "bytes": 7468,
+        "line_count": 69,
+        "tokens": 1859
+      }
+    ],
+    "risks": [
+      {
+        "level": "medium",
+        "type": "exec_script",
+        "detail": "包含 6 个可执行脚本文件"
+      }
+    ]
+  }
+}

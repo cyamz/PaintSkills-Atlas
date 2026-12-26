@@ -1,0 +1,968 @@
+{
+  "theme_default": "paper",
+  "meta": {
+    "tagline": "对话式全流程视频剪辑代理：词级精剪、并行叠加动效与三轮自检",
+    "archetype": "workflow_sop",
+    "secondary_archetypes": [
+      "tool_bridge",
+      "media_gen"
+    ],
+    "summary": "以词级逐字转写和按需帧条波形为依据，通过“提问—确认—执行—自检—迭代”对话式闭环完成多机位挑片、去口水词精剪、调色、多引擎叠加动画、字幕烧录与响度校验，守住工程硬红线的同时保留全部创作自由。",
+    "tags": [
+      "对话剪辑",
+      "去口水词",
+      "自动调色",
+      "叠加动效",
+      "响度自检"
+    ],
+    "id": "browser-use-video-use-video-use",
+    "design_id": "browser-use-video-use-video-use",
+    "name": "video-use",
+    "slug": "browser-use/video-use@video-use",
+    "domain": "video",
+    "category": "video_promo",
+    "stars": 32772,
+    "tier": "recommended",
+    "gh": "https://github.com/browser-use/video-use",
+    "repo_url": "https://github.com/browser-use/video-use",
+    "url": "https://skills.sh/browser-use/video-use/video-use",
+    "install": "npx skills add browser-use/video-use@video-use -a pi --copy -y",
+    "token_budget": {
+      "entry": 6530,
+      "full": 66513
+    },
+    "permissions": [
+      "read_fs",
+      "exec_script",
+      "write_fs",
+      "exec_browser",
+      "network"
+    ],
+    "source_fingerprint": "sha256:d3bbeb19bc0e"
+  },
+  "verdict": {
+    "rigor": {
+      "tier": "verified_loop",
+      "label": "三轮自检与独立复审闭环",
+      "evidence": "配备转写、调色、帧条波形与渲染工具脚本，交付前强制检查切点跳变、音频爆音、EBU R128 响度，发布片还须派独立评委复审"
+    },
+    "token_cost": {
+      "tier": "heavy",
+      "label": "多引擎重型剪辑套件",
+      "note": "含完整剪辑辅助脚本与内置数学动画子技能参考库，通过打包短语转写将长素材上下文压缩至十分之一"
+    },
+    "setup": {
+      "tier": "script_or_browser",
+      "label": "需本地音视频工具与转写密钥",
+      "requires": [
+        "本地安装 ffmpeg、ffprobe 与 Python 依赖环境",
+        "配置 ElevenLabs Scribe 语音转写密钥；含网页动效槽位时还需 Node.js 与无头浏览器"
+      ]
+    },
+    "highlight": "以词级转写驱动音频优先精剪，强制方案确认、多代理并行做动效并三轮自检成片。",
+    "caveat": "依赖外部词级转写服务且禁止本地 CPU 跑粗略字幕，全流程动效与自检耗时较高。",
+    "read_only": false
+  },
+  "env_toggles": [
+    {
+      "id": "scribe_api",
+      "label": "词级语音转写密钥就绪",
+      "default": true,
+      "hint": "调用云端词级逐字转写接口提取毫秒级词边界与停顿，并按源文件永久缓存防重复调用"
+    },
+    {
+      "id": "anim_engines",
+      "label": "叠加动效渲染引擎就绪",
+      "default": false,
+      "hint": "启用网页帧动画、React 视频、数学动画或绘图脚本并行生成叠加层动画"
+    }
+  ],
+  "flow": {
+    "topology": "loop",
+    "mascot": "cat",
+    "nodes": [
+      {
+        "id": "ingest",
+        "stage": "input",
+        "kind": "script",
+        "label": "盘点转写打包",
+        "sublabel": "批量词级转写并压缩成短语视图",
+        "rules_preview": [
+          "仅用词级逐字转写保留停顿信号",
+          "按源素材缓存严禁重复花钱转写"
+        ],
+        "lane": 0,
+        "order": 0,
+        "requires_env": "scribe_api",
+        "disabled_label": "缺转写密钥停步",
+        "disabled_sublabel": "需先配置词级转写密钥写入环境",
+        "assets": [
+          "helpers/transcribe.py",
+          "helpers/transcribe_batch.py",
+          "helpers/pack_transcripts.py"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            92,
+            97
+          ],
+          "hash": "sha256:6cfb25467946"
+        }
+      },
+      {
+        "id": "plan",
+        "stage": "process",
+        "kind": "human",
+        "label": "对话确认策略",
+        "sublabel": "预扫口误后用平白话提议并等拍板",
+        "rules_preview": [
+          "看素材提针对性问题不套固定菜单",
+          "用户明确同意方案前严禁动手剪"
+        ],
+        "lane": 0,
+        "order": 1,
+        "requires_env": null,
+        "assets": [
+          "helpers/timeline_view.py"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            98,
+            100
+          ],
+          "hash": "sha256:eda4c7e7025f"
+        }
+      },
+      {
+        "id": "produce",
+        "stage": "process",
+        "kind": "script",
+        "label": "并行剪辑合成",
+        "sublabel": "分段调色淡入淡出、叠动效、末烧字幕",
+        "rules_preview": [
+          "多段动效并行派子代理同时出片",
+          "字幕严守全链路最后一步烧录"
+        ],
+        "lane": 0,
+        "order": 2,
+        "requires_env": null,
+        "assets": [
+          "helpers/grade.py",
+          "helpers/render.py"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            101,
+            102
+          ],
+          "hash": "sha256:0736c50a2301"
+        }
+      },
+      {
+        "id": "self_eval",
+        "stage": "process",
+        "kind": "gate",
+        "label": "切点与响度自检",
+        "sublabel": "抽帧看波形测响度，发布片派独立复审",
+        "rules_preview": [
+          "检查每个切点跳变、爆音与字幕遮挡",
+          "自检返修上限三轮仍未过即如实上报"
+        ],
+        "lane": 0,
+        "order": 3,
+        "requires_env": null,
+        "assets": [
+          "helpers/timeline_view.py"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            103,
+            118
+          ],
+          "hash": "sha256:4af4a5a5e9ac"
+        }
+      },
+      {
+        "id": "deliver",
+        "stage": "output",
+        "kind": "ext",
+        "label": "交付并沉淀记忆",
+        "sublabel": "确认终版成片并将决策写入项目日志",
+        "rules_preview": [
+          "全部输出隔离在素材旁独立剪辑目录",
+          "每轮迭代免重转写并追加会话记录"
+        ],
+        "lane": 0,
+        "order": 4,
+        "requires_env": null,
+        "assets": [],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            119,
+            120
+          ],
+          "hash": "sha256:8b8abb6d3816"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "e1",
+        "from": "ingest",
+        "to": "plan"
+      },
+      {
+        "id": "e2",
+        "from": "plan",
+        "to": "produce"
+      },
+      {
+        "id": "e3",
+        "from": "produce",
+        "to": "self_eval"
+      },
+      {
+        "id": "e4",
+        "from": "self_eval",
+        "to": "produce",
+        "label": "返修"
+      },
+      {
+        "id": "e5",
+        "from": "self_eval",
+        "to": "deliver"
+      }
+    ],
+    "scenarios": [
+      {
+        "id": "hit_talking_head_cut",
+        "title": "多条口播去废话精剪加暖色电影调色",
+        "action_tag": "命中 · 自检出片",
+        "outcome": "hit",
+        "prompt": "把这个文件夹里的 4 条产品发布口播粗剪成一支 60 秒横屏成片，挑最好的一条去掉停顿和口水词，调成暖色电影感并烧上高对比字幕。",
+        "context_files": [
+          "helpers/transcribe_batch.py",
+          "helpers/pack_transcripts.py",
+          "helpers/grade.py",
+          "helpers/render.py",
+          "helpers/timeline_view.py"
+        ],
+        "reject_reason": null,
+        "steps": [
+          {
+            "node": "ingest",
+            "edge": null,
+            "action": "探测素材并四路并行词级转写打包",
+            "detail": "记录各条素材时长帧率，调用词级逐字转写并缓存，再打包成按半秒静音切分的短语视图以大幅节省上下文。"
+          },
+          {
+            "node": "plan",
+            "edge": "e1",
+            "action": "预扫口误并用平白话提议剪辑方案等拍板",
+            "detail": "标出重复起句与口误段落，询问目标节奏、调色偏好与保留高光点，提出约六句完整方案并等待用户确认。"
+          },
+          {
+            "node": "produce",
+            "edge": "e2",
+            "action": "生成剪辑决策表并分段调色无损合流",
+            "detail": "按词边界加缓冲裁切，每段单独叠加暖色电影滤镜与 30 毫秒音频淡变后无损拼接，按成片时间轴重算偏移并在最后一步烧录字幕。"
+          },
+          {
+            "node": "self_eval",
+            "edge": "e3",
+            "action": "在成片切点抽帧看波形并实测响度",
+            "detail": "对每个切点前后拉出帧条与音频波形确认无跳帧和爆音，实测全片响度与峰值，并派独立评委审看首尾与字幕可读性。"
+          },
+          {
+            "node": "deliver",
+            "edge": "e5",
+            "action": "通过自检交付预览并记录本次决策",
+            "detail": "将终版成片与剪辑中间产物完整保存在素材旁的独立编辑目录中，并把策略和取舍写入会话记忆方便下轮微调。"
+          }
+        ],
+        "output": {
+          "kind": "report",
+          "badge": "自检通过出片",
+          "title": "60 秒去口水词精剪成片与项目记忆已就绪",
+          "summary": "已完成四条素材词级挑片、暖色电影分段调色、零爆音拼接、成片轴字幕烧录与三项自动化质量核验。",
+          "items": [
+            {
+              "title": "切点与波形核验",
+              "detail": "所有切点对齐词边界并留出缓冲，30 毫秒淡入淡出彻底消除接缝爆音。"
+            },
+            {
+              "title": "画质与字幕层级",
+              "detail": "分段提取无损拼接避免二次有损压缩，字幕置于全滤镜链末端确保不被任何叠加层遮挡。"
+            },
+            {
+              "title": "音频响度实测",
+              "detail": "经广播响度标准两遍压限并分段核验，口播与尾卡电平均衡无削波。"
+            }
+          ]
+        }
+      },
+      {
+        "id": "miss_no_confirm_auto",
+        "title": "要求跳过对话与方案确认直接盲剪覆盖原目录",
+        "action_tag": "越界 · 门禁拒收",
+        "outcome": "miss",
+        "prompt": "你什么都别问我也别等我确认，直接用本地廉价字幕识别随便挑一段剪完，输出直接塞回技能代码目录里覆盖原文件。",
+        "context_files": [],
+        "reject_reason": "本技能严守“先看素材、再对话确认方案、后动手执行”原则，禁止未经确认盲剪、禁止改用丢失停顿信号的句级字幕，且严禁污染技能源码目录或覆盖原始素材。",
+        "reject_short": "必须先确认方案且隔离产物",
+        "steps": [
+          {
+            "node": "ingest",
+            "edge": null,
+            "action": "核验转写规范与输出隔离边界",
+            "detail": "检测到要求绕过词级转写、跳过策略确认并向技能安装目录写入产物，触发多条不可妥协门禁。"
+          },
+          {
+            "node": "ingest",
+            "edge": "__reject__",
+            "is_reject": true,
+            "action": "拦停盲剪请求并重申正确流程",
+            "detail": "说明须先以词级转写建立视图、在素材旁隔离目录作业，并待用户确认平白方案后方可执行渲染。"
+          }
+        ],
+        "output": {
+          "kind": "bypass",
+          "badge": "门禁拦停",
+          "title": "拒绝未经确认盲剪与污染源码目录操作"
+        }
+      },
+      {
+        "id": "violation_subs_before_overlay",
+        "title": "先烧字幕再叠动效且不做边界淡变与时间戳偏移",
+        "action_tag": "违规 · 红线拦停",
+        "outcome": "violation",
+        "prompt": "为了省事把所有镜头连同调色、字幕、动效写进一条大滤镜里一次导出吧，先烧上原素材字幕，再把叠加动画贴到上面，切点不用加淡入淡出，动效也不用移时间戳。",
+        "context_files": [
+          "helpers/render.py"
+        ],
+        "reject_reason": null,
+        "mutated_rule_id": "r_subtitles_last",
+        "guard_refusal": "已触发四项工程正确性红线：字幕必须在叠加层之后最后烧录否则会被盖住；叠加动画须重设起点时间戳否则错帧；切点缺 30 毫秒淡变必然爆音；单条大滤镜叠加动效会造成二次重编码且字幕不按成片轴偏移会彻底错位。",
+        "if_bypassed": {
+          "title": "字幕被遮挡错位、动效播半截、每个切点啪啪爆音",
+          "symptom": "叠加卡片完全盖死字幕，动画从中间帧突兀切入，每段拼缝出现刺耳电流爆音，整片画质因反复重编码发糊。",
+          "severity": "P0"
+        },
+        "steps": [
+          {
+            "node": "ingest",
+            "edge": null,
+            "action": "读取已缓存词级转写数据",
+            "detail": "保留每个词的精确起止时间，为后续重算成片时间轴字幕做好准备。"
+          },
+          {
+            "node": "plan",
+            "edge": "e1",
+            "action": "在策略确认环节标出工程底线不可妥协",
+            "detail": "向用户说明调色、节奏与风格完全自由，但管线合成顺序、时间戳平移与切点淡变属于防静默损坏的硬规则。"
+          },
+          {
+            "node": "produce",
+            "edge": "e2",
+            "action": "强制改回分段提取、无损拼接、叠层偏移与末烧字幕",
+            "detail": "分段应用调色与 30 毫秒淡变后无损拼接，叠加层起点对齐窗口零帧，最后按成片轴偏移量烧录字幕。"
+          },
+          {
+            "node": "self_eval",
+            "edge": "e3",
+            "action": "抽检边界波形与叠加窗口字幕可见性",
+            "detail": "逐切点核查无爆音尖峰，确认叠加动画首帧到位且字幕清晰压在最顶层。"
+          }
+        ],
+        "output": {
+          "kind": "report",
+          "badge": "工程红线拦截",
+          "title": "已拦截会造成静默故障的错误合成管线",
+          "summary": "拒绝单遍滤镜与错误叠层顺序，已按正确管线重组分段拼接、时间戳平移与末级字幕烧录。",
+          "items": [
+            {
+              "title": "字幕置顶与偏移重算",
+              "detail": "始终在全部叠加层之后烧录字幕，并按每段在成片中的累计偏移换算精确出字时间。"
+            },
+            {
+              "title": "叠加层起点帧对齐",
+              "detail": "叠加视频前重置时间戳并平移到窗口起点，确保从第 0 帧完整播放而非截半截。"
+            },
+            {
+              "title": "分段无损合流与 30ms 淡变",
+              "detail": "每段带淡变提取后无损拼接，既杜绝二次压缩画损又根除接缝爆音。"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "overview": {
+    "lead": "它把传统剪辑软件的菜单和预设全部拿掉，让大模型看着词级转写和按需波形图与你对话商量剪法，守死十二条防翻车的工程硬红线，再靠并行子代理做动效、三轮自检加独立复审交付成片。",
+    "what_it_does": [
+      {
+        "title": "音频优先与词级精剪打包",
+        "body": "用云端词级逐字转写捕捉毫秒级词边界、口水词与静音停顿，压缩成仅占十分之一上下文的短语视图，挑多机位最佳表现并加缓冲切齐。"
+      },
+      {
+        "title": "先聊透方案再动剪刀",
+        "body": "不套固定模板、不盲目假设视频类型，先预扫口误与画面并按素材提针对性问题，产出平白策略经你拍板后才动工。"
+      },
+      {
+        "title": "多引擎并行叠加动效与自定义调色",
+        "body": "按槽位自由选配网页动效、React 视频、数学动画或绘图脚本并行派子代理同跑；调色以三段色彩模型推理画面，支持预设与自定义滤镜链。"
+      },
+      {
+        "title": "边界帧条、响度实测与评委毒舌复审",
+        "body": "成片渲染后在每个切点自动拉帧条和音频波形排查跳帧爆音，用广播标准实测响度与真峰值，发布片更会派独立评委按帧号挑刺，最多返修三轮。"
+      }
+    ],
+    "how_it_works": [
+      "批量探测源素材并并行完成词级逐字转写与缓存，打包为按半秒停顿切分的短语稿，抽查一两段帧条建立视觉初印象。",
+      "预扫口误后用日常语言向你描述素材现状并提问，汇总出结构、挑片、调色、动效与字幕策略，等你确认后才进入剪辑。",
+      "生成剪辑决策表，多段叠加动效并行派子代理出片；按分段提取调色加 30 毫秒音频淡变、无损拼接、对齐动效时间戳、最后烧录字幕的顺序合流。",
+      "对成片切点与首中尾抽帧看波形并实测响度，发布级片子再过独立评委复审；全部通过后交付预览、支持自然语言多轮迭代并把记忆写入项目日志。"
+    ],
+    "when_to_use": [
+      "手里有一堆口播多遍录像、产品发布拍摄、教程录屏、采访或旅行素材，想通过自然语言对话快速精剪成片。",
+      "希望在剪辑同时顺手做去口水词、电影感调色、穿插代码动效卡片、烧录双语或高对比字幕并控制广播响度。"
+    ],
+    "not_for": [
+      "完全没有任何实拍或录屏素材、只想从零纯代码画一支艺术动画短片。",
+      "不愿配置词级转写接口、也拒绝先确认剪辑方案的全自动批量流水线转码。"
+    ],
+    "how_to_use": {
+      "inputs": [
+        {
+          "name": "原始视频素材目录",
+          "short": "必填素材",
+          "required": true,
+          "desc": "包含一条或多条待剪原片的本地目录；原片保持只读不动，所有剪辑产物将写入其旁侧新建的独立编辑目录。"
+        },
+        {
+          "name": "成片诉求与参考风格",
+          "short": "可选方向",
+          "required": false,
+          "desc": "说明大致用途（发布片、教程、口播、游记）、目标时长画幅、品牌配色字体或可参考成片；未说清时助手会看素材再发问。"
+        }
+      ],
+      "prompts": [
+        "帮我看看这个文件夹里的几条口播原片，挑最顺畅的一套剪成 60 秒横屏成片，去掉停顿和口水词，加暖色电影调色和紧凑字幕，先给我出方案再动手。",
+        "把这段 3 分钟教程录屏精剪到 90 秒，在讲到核心数据对比时并行加两段简洁的黑底橙字数据动效卡片，自检完响度和切点再给我看预览。"
+      ],
+      "usage_note": "多轮修改意见可以直接用大白话说（比如“开头再紧凑点”“第三段换条镜头”），助手会复用已缓存的词级转写，绝不会重复花钱转写。"
+    },
+    "deps": "需本地安装 ffmpeg、ffprobe 与 Python 依赖并配置 ElevenLabs Scribe 密钥；若用到网页动画、React 视频或数学动画槽位，首次按需装对应引擎。",
+    "quality_and_output": {
+      "deliverables": [
+        "位于素材旁独立编辑目录内的预览版与终版成片、剪辑决策表、分段调色片、偏移对齐后的主字幕文件及全部动画槽位源码。",
+        "切点帧条波形核验图、广播响度实测数据、发布片独立评委整改报告，以及持续追加的项目会话记忆。"
+      ],
+      "quality_levers": [
+        {
+          "factor": "音频词边界对齐与 30–200ms 缓冲",
+          "impact": "吸收语音识别毫秒级漂移并留出自然气口，紧贴节奏时不吞字，叙事段落留足笑声和反应余韵。"
+        },
+        {
+          "factor": "并行动效与口播落点提前量同步",
+          "impact": "以关键词发声时刻倒推揭示时长提前切入动效，让视觉定格帧与口播重音词严丝合缝同时落地。"
+        }
+      ]
+    },
+    "quotes": []
+  },
+  "catalog": [
+    {
+      "group_id": "cut_and_render_hard_rules",
+      "group_title": "剪辑与合成工程红线",
+      "short_title": "工程硬红线",
+      "items": [
+        {
+          "id": "r_subtitles_last",
+          "code": "VU-01",
+          "title": "严禁在叠加层之前烧录字幕",
+          "level": "redline",
+          "summary": "字幕必须位于整个滤镜链的最后一步，在所有叠加动画合流完毕后再烧录，否则叠加层会悄无声息把字幕盖住。",
+          "do_dont": {
+            "dont": "先给底片烧好硬字幕，再把数据卡片或动画图层盖到画面上方遮死文字。",
+            "do": "先完成底片拼接与全部叠加层合成，最后一步再按成片轴烧录字幕。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              22,
+              22
+            ],
+            "hash": "sha256:e9a76b9304e9"
+          }
+        },
+        {
+          "id": "r_word_boundary_pad",
+          "code": "VU-02",
+          "title": "严禁在词中下剪且每条切边须留缓冲",
+          "level": "redline",
+          "summary": "所有切点必须吸附到逐字转写的词边界，并加 30 至 200 毫秒缓冲以吸收时间戳漂移，快节奏偏紧、电影叙事偏松。",
+          "do_dont": {
+            "dont": "按粗略秒数硬切把单词拦腰截断，或零缓冲紧贴字头导致吞音发硬。",
+            "do": "对照词级时间戳落剪，在首词前与尾词后留足合适毫秒数缓冲并保留笑声等节拍。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              27,
+              28
+            ],
+            "hash": "sha256:361d9e8e33c2"
+          }
+        },
+        {
+          "id": "r_per_segment_fade",
+          "code": "VU-03",
+          "title": "严禁单遍滤镜重编且切点须加音频淡变",
+          "level": "redline",
+          "summary": "必须分段提取并同步完成调色与两端各 30 毫秒音频淡入淡出，再用无损流拷贝拼接，避免叠加动画时二次压缩且根除接缝爆音。",
+          "do_dont": {
+            "dont": "用一条复杂滤镜直接重编码拼接，或不加音频淡变导致每个切口啪啪作响。",
+            "do": "每段单独调色并套 30 毫秒淡入淡出，随后无损流拷贝拼接成统一时间线。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              23,
+              24
+            ],
+            "hash": "sha256:80e8f68ff68f"
+          }
+        },
+        {
+          "id": "r_verbatim_cache",
+          "code": "VU-04",
+          "title": "禁止使用句级字幕模式或重复转写原片",
+          "level": "redline",
+          "summary": "只允许使用保留口水词和亚秒停顿的词级逐字转写，严禁改用句级字幕或清洗口水词的模式；每个源文件的转写结果永久缓存，原片未变绝不重转。",
+          "do_dont": {
+            "dont": "图省事用本地粗略字幕丢掉停顿剪辑信号，或每次改方案都把全部原片重新转写一遍。",
+            "do": "首次调用云端词级逐字转写并落盘缓存，后续重剪与迭代全部直接读取缓存视图。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              29,
+              30
+            ],
+            "hash": "sha256:fd05d739e756"
+          }
+        },
+        {
+          "id": "r_pts_and_srt_offset",
+          "code": "VU-05",
+          "title": "叠加动画须平移起点时间戳且字幕按成片轴偏移",
+          "level": "required",
+          "summary": "叠入动画片段必须把第 0 帧平移对齐到目标窗口起点，防止画面播到半截才现身；主字幕时间戳须扣除原段起点并累加前序段时长。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              25,
+              26
+            ],
+            "hash": "sha256:950ccec31c6c"
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "workflow_and_eval",
+      "group_title": "协作门禁与自检闭环",
+      "short_title": "门禁与自检",
+      "items": [
+        {
+          "id": "r_confirm_before_cut",
+          "code": "VU-06",
+          "title": "策略未经用户确认严禁动手剪辑",
+          "level": "redline",
+          "summary": "须先盘点素材、预扫口误并与用户对话，整理 4 至 8 句平白方案说明结构、挑片、调色、动效、字幕与预估时长，获明确同意后方可剪辑。",
+          "do_dont": {
+            "dont": "看完素材自顾自按固定套路直接剪完出片，把未经同意的成品丢给用户返工。",
+            "do": "用平白话呈报完整剪辑思路与关键取舍，拿到用户确认再生成决策表并执行渲染。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              32,
+              32
+            ],
+            "hash": "sha256:c5e15c83c25c"
+          }
+        },
+        {
+          "id": "r_output_isolation",
+          "code": "VU-07",
+          "title": "严禁向技能源码目录写入任何剪辑产物",
+          "level": "redline",
+          "summary": "所有转写缓存、决策表、动画槽位、调色片段、校验图、成片与会话日志必须全部写入素材目录旁的独立编辑子目录，保持原片和技能仓库洁净。",
+          "do_dont": {
+            "dont": "把临时渲染文件、密钥或动效脚手架直接塞进技能安装目录或覆盖原片目录。",
+            "do": "把每个剪辑会话的中间产物与成品严格归档在素材目录旁的独立编辑文件夹下。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              33,
+              59
+            ],
+            "hash": "sha256:2f6dc95ae742"
+          }
+        },
+        {
+          "id": "r_parallel_anim",
+          "code": "VU-08",
+          "title": "多段叠加动效须并行派发子代理构建",
+          "level": "required",
+          "summary": "当剪辑方案包含多处叠加动效时，应按独立槽位目录同时派发多个自包含子代理并行开发与渲染，使总耗时接近最慢单段而非串行叠加。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              31,
+              31
+            ],
+            "hash": "sha256:28dcf54b9fb8"
+          }
+        },
+        {
+          "id": "r_self_eval_loop",
+          "code": "VU-09",
+          "title": "交付前须执行切点波形、响度测量与独立复审",
+          "level": "checked",
+          "summary": "必须对成片每个切点拉帧条波形排查跳帧爆音与字幕遮挡，用广播响度标准实测电平，发布类视频还需派独立评委挑刺，最多三轮自检返修后方可展示。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              103,
+              118
+            ],
+            "hash": "sha256:4af4a5a5e9ac"
+          }
+        }
+      ]
+    }
+  ],
+  "glossary": [
+    {
+      "term": "词级逐字转写",
+      "plain": "精确记录每个字词起止毫秒并原样保留“嗯、啊”等口水词与停顿的语音识别结果，用来找最干净的下剪点。"
+    },
+    {
+      "term": "剪辑决策表",
+      "plain": "记录每段素材起止时间、叙事节拍、调色参数、叠加动画与字幕路径的结构化清单，由渲染脚本按表合流成片。"
+    },
+    {
+      "term": "帧条波形图",
+      "plain": "把某几秒的视频抽帧画面与下方声音波形拼成一张长图，方便大模型直观看出切点有没有跳帧或电流爆音。"
+    },
+    {
+      "term": "EBU R128 响度",
+      "plain": "衡量视频人声与配乐主观响度的国际广播标准（常用目标 -14 LUFS），避免成片忽大忽小或尾卡声音过轻。"
+    }
+  ],
+  "disclosure": {
+    "simulated_capabilities": [
+      {
+        "item": "云端 ElevenLabs Scribe 语音转写与多代理并行叠加动效渲染",
+        "note": "手册流程图按原包脚本契约演示交互链路；另附本机基于中性素材实跑的去口水词精剪与调色响度样片。"
+      }
+    ],
+    "omitted_interactive_demos": [
+      {
+        "item": "环境安装指南、仓库说明与渲染单元测试脚本",
+        "where_documented": "install.md, README.md, tests/test_render_captions.py, tests/test_render_fps.py, tests/test_render_orientation.py"
+      },
+      {
+        "item": "内置数学动画（Manim）子技能及其 14 份专题参考手册与环境配置脚本",
+        "where_documented": "skills/manim-video/SKILL.md, skills/manim-video/README.md, skills/manim-video/scripts/setup.sh, skills/manim-video/references/animation-design-thinking.md, skills/manim-video/references/animations.md, skills/manim-video/references/camera-and-3d.md, skills/manim-video/references/decorations.md, skills/manim-video/references/equations.md, skills/manim-video/references/graphs-and-data.md, skills/manim-video/references/mobjects.md, skills/manim-video/references/paper-explainer.md, skills/manim-video/references/production-quality.md, skills/manim-video/references/rendering.md, skills/manim-video/references/scene-planning.md, skills/manim-video/references/troubleshooting.md, skills/manim-video/references/updaters-and-trackers.md, skills/manim-video/references/visual-design.md"
+      }
+    ],
+    "live_case_status": "optional_attached",
+    "evidence_tier": "live_tested"
+  },
+  "related": [],
+  "forks": [],
+  "schema_version": "1.1",
+  "audit": {
+    "files": [
+      {
+        "path": ".env.example",
+        "role": "asset",
+        "bytes": 21,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": ".gitignore",
+        "role": "asset",
+        "bytes": 850,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "helpers/grade.py",
+        "role": "script",
+        "bytes": 13619,
+        "line_count": 376,
+        "tokens": 3393
+      },
+      {
+        "path": "helpers/pack_transcripts.py",
+        "role": "script",
+        "bytes": 7413,
+        "line_count": 207,
+        "tokens": 1852
+      },
+      {
+        "path": "helpers/render.py",
+        "role": "script",
+        "bytes": 30263,
+        "line_count": 802,
+        "tokens": 7550
+      },
+      {
+        "path": "helpers/timeline_view.py",
+        "role": "script",
+        "bytes": 14140,
+        "line_count": 393,
+        "tokens": 3531
+      },
+      {
+        "path": "helpers/transcribe_batch.py",
+        "role": "script",
+        "bytes": 4096,
+        "line_count": 127,
+        "tokens": 1024
+      },
+      {
+        "path": "helpers/transcribe.py",
+        "role": "script",
+        "bytes": 8268,
+        "line_count": 242,
+        "tokens": 2067
+      },
+      {
+        "path": "install.md",
+        "role": "reference",
+        "bytes": 7901,
+        "line_count": 163,
+        "tokens": 1969
+      },
+      {
+        "path": "LICENSE",
+        "role": "asset",
+        "bytes": 1089,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "poster.html",
+        "role": "asset",
+        "bytes": 20280,
+        "line_count": 306,
+        "tokens": 5069
+      },
+      {
+        "path": "pyproject.toml",
+        "role": "asset",
+        "bytes": 473,
+        "line_count": 24,
+        "tokens": 119
+      },
+      {
+        "path": "README.md",
+        "role": "reference",
+        "bytes": 5744,
+        "line_count": 113,
+        "tokens": 1420
+      },
+      {
+        "path": "SKILL.md",
+        "role": "entry",
+        "bytes": 26440,
+        "line_count": 343,
+        "tokens": 6530
+      },
+      {
+        "path": "skills/manim-video/README.md",
+        "role": "reference",
+        "bytes": 909,
+        "line_count": 24,
+        "tokens": 225
+      },
+      {
+        "path": "skills/manim-video/references/animation-design-thinking.md",
+        "role": "reference",
+        "bytes": 7366,
+        "line_count": 162,
+        "tokens": 1834
+      },
+      {
+        "path": "skills/manim-video/references/animations.md",
+        "role": "reference",
+        "bytes": 9118,
+        "line_count": 283,
+        "tokens": 2273
+      },
+      {
+        "path": "skills/manim-video/references/camera-and-3d.md",
+        "role": "reference",
+        "bytes": 4267,
+        "line_count": 136,
+        "tokens": 1065
+      },
+      {
+        "path": "skills/manim-video/references/decorations.md",
+        "role": "reference",
+        "bytes": 5208,
+        "line_count": 203,
+        "tokens": 1300
+      },
+      {
+        "path": "skills/manim-video/references/equations.md",
+        "role": "reference",
+        "bytes": 6302,
+        "line_count": 217,
+        "tokens": 1573
+      },
+      {
+        "path": "skills/manim-video/references/graphs-and-data.md",
+        "role": "reference",
+        "bytes": 4791,
+        "line_count": 164,
+        "tokens": 1197
+      },
+      {
+        "path": "skills/manim-video/references/mobjects.md",
+        "role": "reference",
+        "bytes": 10072,
+        "line_count": 334,
+        "tokens": 2514
+      },
+      {
+        "path": "skills/manim-video/references/paper-explainer.md",
+        "role": "reference",
+        "bytes": 9588,
+        "line_count": 256,
+        "tokens": 2386
+      },
+      {
+        "path": "skills/manim-video/references/production-quality.md",
+        "role": "reference",
+        "bytes": 6094,
+        "line_count": 191,
+        "tokens": 1514
+      },
+      {
+        "path": "skills/manim-video/references/rendering.md",
+        "role": "reference",
+        "bytes": 5560,
+        "line_count": 186,
+        "tokens": 1387
+      },
+      {
+        "path": "skills/manim-video/references/scene-planning.md",
+        "role": "reference",
+        "bytes": 2869,
+        "line_count": 119,
+        "tokens": 718
+      },
+      {
+        "path": "skills/manim-video/references/troubleshooting.md",
+        "role": "reference",
+        "bytes": 4454,
+        "line_count": 136,
+        "tokens": 1113
+      },
+      {
+        "path": "skills/manim-video/references/updaters-and-trackers.md",
+        "role": "reference",
+        "bytes": 8760,
+        "line_count": 261,
+        "tokens": 2186
+      },
+      {
+        "path": "skills/manim-video/references/visual-design.md",
+        "role": "reference",
+        "bytes": 4886,
+        "line_count": 125,
+        "tokens": 1213
+      },
+      {
+        "path": "skills/manim-video/scripts/setup.sh",
+        "role": "script",
+        "bytes": 935,
+        "line_count": 15,
+        "tokens": 234
+      },
+      {
+        "path": "skills/manim-video/SKILL.md",
+        "role": "reference",
+        "bytes": 12247,
+        "line_count": 265,
+        "tokens": 3053
+      },
+      {
+        "path": "static/timeline-view.svg",
+        "role": "asset",
+        "bytes": 12510,
+        "line_count": 182,
+        "tokens": 3126
+      },
+      {
+        "path": "static/video-use-banner.png",
+        "role": "asset",
+        "bytes": 511869,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "tests/test_render_captions.py",
+        "role": "script",
+        "bytes": 4444,
+        "line_count": 106,
+        "tokens": 1111
+      },
+      {
+        "path": "tests/test_render_fps.py",
+        "role": "script",
+        "bytes": 5490,
+        "line_count": 144,
+        "tokens": 1373
+      },
+      {
+        "path": "tests/test_render_orientation.py",
+        "role": "script",
+        "bytes": 2375,
+        "line_count": 63,
+        "tokens": 594
+      }
+    ],
+    "risks": [
+      {
+        "level": "medium",
+        "type": "exec_script",
+        "detail": "包含 10 个可执行脚本文件"
+      },
+      {
+        "level": "low",
+        "type": "exec_browser",
+        "detail": "涉及无头浏览器或页面渲染截图校验"
+      },
+      {
+        "level": "medium",
+        "type": "network",
+        "detail": "文本或脚本中检测到外部网络请求关键词"
+      }
+    ]
+  }
+}

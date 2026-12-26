@@ -1,0 +1,1113 @@
+{
+  "schema_version": "1.1",
+  "theme_default": "paper",
+  "meta": {
+    "tagline": "将中文口播做成七套纯代码画风动画，带字级卡点与丰富度核验",
+    "archetype": "media_gen",
+    "secondary_archetypes": [
+      "workflow_sop",
+      "reference_kb"
+    ],
+    "summary": "面向十五至六十秒中文口播的纯代码讲解动画流水线，无需生图模型，内置七套可复用画风模板、参考图仿风格与文字定风格三种路径，输出可直接拖进剪映的带口播与字幕成片。",
+    "tags": [
+      "中文口播动画",
+      "纯代码画风",
+      "字级卡点",
+      "静帧审阅",
+      "丰富度巡检"
+    ],
+    "id": "chuspeeism-dashi-animationstyle-dashi-animationstyle",
+    "design_id": "chuspeeism-dashi-animationstyle-dashi-animationstyle",
+    "name": "dashi-animationstyle",
+    "slug": "chuspeeism/dashi-animationstyle@dashi-animationstyle",
+    "domain": "video",
+    "category": "video_code",
+    "stars": 550,
+    "gh": "https://github.com/chuspeeism/dashi-animationstyle",
+    "repo_url": "https://github.com/chuspeeism/dashi-animationstyle",
+    "url": "https://skills.sh/chuspeeism/dashi-animationstyle/dashi-animationstyle",
+    "install": "npx skills add chuspeeism/dashi-animationstyle@dashi-animationstyle -a pi --copy -y",
+    "token_budget": {
+      "entry": 8046,
+      "full": 347377
+    },
+    "permissions": [
+      "read_fs",
+      "exec_script",
+      "write_fs",
+      "exec_browser"
+    ],
+    "source_fingerprint": "sha256:1659d6734a53"
+  },
+  "verdict": {
+    "rigor": {
+      "tier": "verified_loop",
+      "label": "三静帧把关与四维脚本验收",
+      "evidence": "分镜与三张静帧须经人点头，成片强制跑通编码校验、确定性比对、扫片卡点与丰富度评分脚本"
+    },
+    "token_cost": {
+      "tier": "heavy",
+      "label": "含七套风格卡与全量动效词典",
+      "note": "全库附带多套完整风格卡、示例工程与动效知识库，创作时仅按所选画风与路径按需调取"
+    },
+    "setup": {
+      "tier": "script_or_browser",
+      "label": "需浏览器与本地视频编码工具",
+      "requires": [
+        "Node.js（22 及以上）、本地 Chrome 浏览器与 FFmpeg 编码器",
+        "可选本机语音转写工具（缺省时可退回文字稿加静音停顿估时）",
+        "系统常驻或按需下载的中文字体（主测苹果桌面字体栈）"
+      ]
+    },
+    "highlight": "把中文口播转成七套纯代码画风动画，自带字级卡点、三静帧确认与丰富度巡检。",
+    "caveat": "单次仅适十五至六十秒口播且主测苹果字体环境，背景配乐与长片剪辑仍回剪映。",
+    "read_only": false
+  },
+  "env_toggles": [
+    {
+      "id": "chrome_ffmpeg",
+      "label": "本地浏览器与视频编码器就绪",
+      "default": true,
+      "hint": "用于逐帧截取网页画布、生成三张静帧与扫片接触表，并封装带口播音轨的高清成片。"
+    },
+    {
+      "id": "local_whisper",
+      "label": "本机语音转写引擎可用",
+      "default": true,
+      "hint": "开启时自动抽取字级时间轴供关键词卡点；关闭时改用文字稿配合静音停顿检测估算句界。"
+    }
+  ],
+  "flow": {
+    "topology": "loop",
+    "mascot": "cat",
+    "nodes": [
+      {
+        "id": "init_sub",
+        "stage": "input",
+        "kind": "script",
+        "label": "建目录转字幕",
+        "sublabel": "环境自检后建独立作品区并出字级时间",
+        "rules_preview": [
+          "作品目录放用户项目禁写回技能包",
+          "头尾多出邻句先裁音频再写分镜"
+        ],
+        "lane": 0,
+        "order": 0,
+        "requires_env": null,
+        "assets": [
+          "pipeline/自检.mjs",
+          "pipeline/新建作品.mjs",
+          "pipeline/字幕.mjs",
+          "pipeline/取色.mjs"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            47,
+            62
+          ],
+          "hash": "sha256:ee6bd0a89314"
+        }
+      },
+      {
+        "id": "storyboard",
+        "stage": "process",
+        "kind": "human",
+        "label": "写分镜定卡点",
+        "sublabel": "拆镜头变化清单并选两核心上色词",
+        "rules_preview": [
+          "每镜配进场主动作次动作与转场",
+          "镜头表须用户点头再生成时间线"
+        ],
+        "lane": 0,
+        "order": 1,
+        "requires_env": null,
+        "assets": [
+          "pipeline/生成timeline.mjs",
+          "knowledge/动效和画面变化.md",
+          "knowledge/讲解动画通用规则.md",
+          "knowledge/从11套里学到的.md"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            63,
+            72
+          ],
+          "hash": "sha256:d685803b2795"
+        }
+      },
+      {
+        "id": "page_code",
+        "stage": "process",
+        "kind": "llm",
+        "label": "改模板画场景",
+        "sublabel": "保留风格底座重写各镜头并绑时间线",
+        "rules_preview": [
+          "每帧开头整套复位画布防状态串帧",
+          "时间一律读时间线对象绝不写死秒"
+        ],
+        "lane": 0,
+        "order": 2,
+        "requires_env": null,
+        "assets": [
+          "pipeline/动效部件.js",
+          "styles/手绘笔记/风格卡.md",
+          "styles/扁平流程图/风格卡.md",
+          "knowledge/风格词典.md",
+          "knowledge/风格卡模板.md"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            73,
+            85
+          ],
+          "hash": "sha256:311ffa30daa3"
+        }
+      },
+      {
+        "id": "visual_qa",
+        "stage": "process",
+        "kind": "gate",
+        "label": "静帧扫片复审",
+        "sublabel": "三静帧点头后核确定性、卡点与丰富度",
+        "rules_preview": [
+          "手写风静帧须取词起后零点三秒",
+          "自动检确定性、卡点前后与丰富度"
+        ],
+        "lane": 0,
+        "order": 3,
+        "requires_env": "chrome_ffmpeg",
+        "disabled_label": "缺环境仅静审",
+        "disabled_sublabel": "无法渲染静帧拼图与丰富度打分",
+        "assets": [
+          "pipeline/丰富度检查.mjs",
+          "pipeline/render.mjs"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            86,
+            101
+          ],
+          "hash": "sha256:c5b125f0fa80"
+        }
+      },
+      {
+        "id": "deliver",
+        "stage": "output",
+        "kind": "script",
+        "label": "交付双字幕版",
+        "sublabel": "输出带字幕成片及可选无字幕剪映版",
+        "rules_preview": [
+          "支持一键输出去字幕带的无字幕版",
+          "单次只渲一套放后台避免互拖速度"
+        ],
+        "lane": 0,
+        "order": 4,
+        "requires_env": "chrome_ffmpeg",
+        "disabled_label": "待本地渲染成片",
+        "disabled_sublabel": "补齐浏览器与编码器后输出成品",
+        "assets": [],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            102,
+            103
+          ],
+          "hash": "sha256:f1995196f0ce"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "e1",
+        "from": "init_sub",
+        "to": "storyboard"
+      },
+      {
+        "id": "e2",
+        "from": "storyboard",
+        "to": "page_code"
+      },
+      {
+        "id": "e3",
+        "from": "page_code",
+        "to": "visual_qa"
+      },
+      {
+        "id": "e4",
+        "from": "visual_qa",
+        "to": "page_code",
+        "label": "返修"
+      },
+      {
+        "id": "e5",
+        "from": "visual_qa",
+        "to": "deliver"
+      }
+    ],
+    "scenarios": [
+      {
+        "id": "hit_handdrawn_explainer",
+        "title": "三十秒中文口播转手绘笔记动画",
+        "action_tag": "命中 · 静帧把关成片",
+        "outcome": "hit",
+        "prompt": "帮我把这段二十五秒的中文口播录音和文字稿做成手绘笔记风格的动画视频，最后同时留一版不带字幕的方便我拖进剪映。",
+        "context_files": [
+          "styles/手绘笔记/风格卡.md",
+          "knowledge/动效和画面变化.md",
+          "knowledge/讲解动画通用规则.md"
+        ],
+        "reject_reason": null,
+        "steps": [
+          {
+            "node": "init_sub",
+            "edge": null,
+            "action": "在项目目录新建作品并对齐字级字幕",
+            "detail": "检查本地环境通过后转码音频，结合文字稿跑语音转写，自动裁掉开头误剪进来的半句杂音并确认字幕表。"
+          },
+          {
+            "node": "storyboard",
+            "edge": "e1",
+            "action": "拆写分镜变化清单并选定双核心高亮词",
+            "detail": "规划每个镜头两到三秒内的新变化与多种转场，锁定两个高频核心名词上色，用户点头后生成时间线脚本。"
+          },
+          {
+            "node": "page_code",
+            "edge": "e2",
+            "action": "基于手绘笔记模板重写场景并绑字级时间点",
+            "detail": "保留纸纹、笔触和无字幕开关底座，用真实演内容的函数替换骨架入口，并在每帧开头调用画布状态复位。"
+          },
+          {
+            "node": "visual_qa",
+            "edge": "e3",
+            "action": "三静帧点头并过确定性与丰富度巡检",
+            "detail": "挑关键词起说后零点三秒出三张静帧及小图可读性检查，确认后跑确定性比对、扫片卡点与画面丰富度评分。"
+          },
+          {
+            "node": "deliver",
+            "edge": "e5",
+            "action": "渲染高清成品并另出无字幕剪映版本",
+            "detail": "输出带口播与字幕的高清成片，同时带无字幕参数另渲一版不覆盖原文件，并附上配套字幕轨。"
+          }
+        ],
+        "output": {
+          "kind": "report",
+          "badge": "双版验收交付",
+          "title": "手绘笔记风中文口播动画与无字幕剪映版就绪",
+          "summary": "已通过三张静帧审阅、跨帧确定性检查、关键词卡点扫片与丰富度阈值验收，画面节奏饱满且字迹在小屏清晰可读。",
+          "items": [
+            {
+              "title": "字级对齐与静音修剪",
+              "detail": "口播两头多余邻句已在写分镜前裁净，关键概念出画时机精准咬合字级发声时刻。"
+            },
+            {
+              "title": "丰富度与多转场达标",
+              "detail": "每个镜头含背景常动、次要呼吸动效与多样转场，相邻格变化幅度满足流畅观感门槛。"
+            },
+            {
+              "title": "剪映无缝衔接",
+              "detail": "无字幕版自动同步隐藏字幕底带并独立命名，方便回到剪辑软件统一加包装与背景音乐。"
+            }
+          ]
+        }
+      },
+      {
+        "id": "miss_ten_min_bgm",
+        "title": "要求整条十分钟长片配乐加真人混剪",
+        "action_tag": "越界 · 场景分流",
+        "outcome": "miss",
+        "prompt": "把这段十二分钟的完整课程视频整条做成动画，顺便帮我找几首热门背景音乐、加上音效转场，再把我的真人出镜片段穿插剪进去。",
+        "context_files": [],
+        "reject_reason": "本技能一次仅适合十五至六十秒高价值口播片段的纯代码动画化，不负责整条十余分钟长片制作，也不处理配乐混音与真人画面穿插剪辑。",
+        "reject_short": "仅做短口播动画，长片配乐回剪映",
+        "steps": [
+          {
+            "node": "init_sub",
+            "edge": null,
+            "action": "核查口播时长上限与后期剪辑边界",
+            "detail": "识别输入长达十二分钟且要求叠加配乐和真人混剪，超出单段短口播动画定位。"
+          },
+          {
+            "node": "init_sub",
+            "edge": "__reject__",
+            "is_reject": true,
+            "action": "拒收超长片与综合后期混剪任务",
+            "detail": "建议先挑出全片最需要视觉解释的两三段短口播分批生成无字幕成片，再回到剪映合成配乐与真人镜头。"
+          }
+        ],
+        "output": {
+          "kind": "bypass",
+          "badge": "边界分流",
+          "title": "拒绝十二分钟整片动画与后期配乐混剪"
+        }
+      },
+      {
+        "id": "violation_external_ai_and_state_leak",
+        "title": "引入外部网络字体并省略画布状态复位",
+        "action_tag": "违规 · 红线拦停",
+        "outcome": "violation",
+        "prompt": "为了省事直接调用生图模型画几张插画嵌进画布，网页里引个在线中文字体链接，再把时间秒数写死在画布里，画完直接出成片不用出静帧和确定性检查。",
+        "context_files": [
+          "knowledge/讲解动画通用规则.md",
+          "knowledge/动效和画面变化.md"
+        ],
+        "reject_reason": null,
+        "mutated_rule_id": "r_pure_code_offline",
+        "guard_refusal": "已触发纯代码离网与确定性红线：严禁使用生图模型与外链网络资源，时间必须读取时间线对象且每帧开头整套复位画布状态，并须先出三张静帧确认且跑确定性核验。",
+        "if_bypassed": {
+          "title": "离线渲染字体回退、跨帧笔触污染且静帧与成片脱节",
+          "symptom": "上一帧残留的虚线或透明度串到下一帧，单独抽静帧看着正常但顺序渲染变形，口播微调后写死秒数全部错位。",
+          "severity": "P0"
+        },
+        "steps": [
+          {
+            "node": "init_sub",
+            "edge": null,
+            "action": "接收违规建页与跳过审阅请求",
+            "detail": "检测到要求引入生图图片、在线字体链接、硬编码时间点及跳过静帧与确定性验证。"
+          },
+          {
+            "node": "storyboard",
+            "edge": "e1",
+            "action": "强制改为时间线卡点绑定",
+            "detail": "阻断手写固定秒数，将所有入场动作绑定至字级时间线标记点以保证修剪音轨后自动跟随。"
+          },
+          {
+            "node": "page_code",
+            "edge": "e2",
+            "action": "拦截外链生图并注入画布全量复位",
+            "detail": "改用本地代码矢量部件与本机字体栈替代生图和外链，并在主绘制函数与离屏画布开头复位状态。"
+          },
+          {
+            "node": "visual_qa",
+            "edge": "e3",
+            "action": "补回三静帧审阅与确定性自检门禁",
+            "detail": "要求先看三张静帧及小图清晰度，再执行跳帧比对与丰富度扫描全部通过才放行成片。"
+          }
+        ],
+        "output": {
+          "kind": "report",
+          "badge": "红线阻断",
+          "title": "已拦截生图外链、写死时间与串帧隐患",
+          "summary": "已将全部违规写法拉回纯代码离网、时间线驱动、画布复位与三静帧审阅的规范轨道。",
+          "items": [
+            {
+              "title": "纯代码零外链",
+              "detail": "彻底剥离生图模型与在线字体链接，全部采用本地矢量画布与带系统兜底的本机字体栈。"
+            },
+            {
+              "title": "画布状态整套复位",
+              "detail": "每帧开头统一复位线帽、虚线与透明度，防止顺序出片正常而单帧重渲串色的隐性故障。"
+            },
+            {
+              "title": "静帧与确定性闭环",
+              "detail": "恢复三静帧点头及跳帧像素一致性核验，避免直接渲染整段后因构图或字迹问题返工。"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "overview": {
+    "lead": "专为十五至六十秒中文口播打造的纯代码动画工坊，提供七套开箱即用的画风、仿参考图建风格与文字出多方向静帧三条路径，并靠字级卡点和丰富度巡检把控成片质感。",
+    "what_it_does": [
+      {
+        "title": "内置七套高辨识中文画风",
+        "body": "覆盖扁平流程图、手绘笔记、复古报刊、复古剪纸、超现实拼贴、立体卡通与黑底科技，各套配备独立风格卡、通用模板与完整示例工程。"
+      },
+      {
+        "title": "三条画风生产路径",
+        "body": "既可将口播直接套入现成画风，也可上传一张参考图或短片取色拆动法仿建新风格，还能仅凭文字感觉先生成三个差异方向的静帧供挑选。"
+      },
+      {
+        "title": "字级字幕对齐与智能修边",
+        "body": "支持本机语音转写与文字稿核对纠错，能自动识别并裁掉剪辑时混入头尾的多余邻句，无转写引擎时亦可退回静音停顿估时。"
+      },
+      {
+        "title": "四维出片自检与剪映对接",
+        "body": "内置跨帧确定性检查、每秒三帧扫片、关键词卡点前后帧对照以及相邻帧丰富度评分，同时支持一键渲染去字幕底带的无字幕版回剪映。"
+      }
+    ],
+    "how_it_works": [
+      "运行环境自检后在用户项目内建独立作品目录，转码口播并跑字幕对齐，若头尾多出邻句先自动裁边再往下走。",
+      "编写带变化清单的分镜表，锁定两个全片固定上色的核心名词并经用户点头，随后自动编译字级时间线。",
+      "基于所选风格模板保留底座、替换场景入口，全程读取时间线标记点并在每帧开头复位画布状态。",
+      "选取开头、中段、结尾三个关键词起说后的时刻出三张静帧及小图可读性预览，用户确认后再渲整片。",
+      "整片完成后依次核验编码时长、跨帧确定性、扫片卡点与画面丰富度，按需另出一版无字幕成片交回剪映。"
+    ],
+    "when_to_use": [
+      "要把一段十五至六十秒的中文知识口播做成有强烈美术风格、字级卡点动效的短视频片段。",
+      "想照一张喜欢的海报或一段文字感觉定制专属画风，并反复复用在后续多期口播内容上。"
+    ],
+    "not_for": [
+      "一口气把十多分钟的完整长课程全部转成纯代码动画，或需要真实人像与复杂手绘写实插画。",
+      "需要完成背景配乐选曲、音效混音以及与真人实拍穿插的综合后期剪辑。"
+    ],
+    "how_to_use": {
+      "inputs": [
+        {
+          "name": "十五至六十秒中文口播音频",
+          "short": "必填音频",
+          "required": true,
+          "desc": "支持常见音频与视频原声导入，自动转为标准口播音轨；附带文字稿可显著提升分句与专有名词准确率。"
+        },
+        {
+          "name": "画风选择、参考图或风格描述",
+          "short": "定调输入",
+          "required": false,
+          "desc": "可直接指定七套现成风格之一，也可提供参考画面或口头氛围描述生成多方向静帧挑选，未指定时默认演示手绘笔记。"
+        }
+      ],
+      "prompts": [
+        "先把我这台电脑的风格动画环境检查一下，再用内置的示例口播按手绘笔记风格渲一条样片看看效果。",
+        "把我这段三十秒的中文口播和文字稿做成黑底科技风格动画，中间在分镜和三张静帧时停下给我看，最后顺便出一版无字幕的回剪映。"
+      ],
+      "usage_note": "首次使用建议先运行环境自检并试渲内置示例确认字体与出片速度；若用到系统按需下载字体，请在字体册预先下载以免同词内字体混排。"
+    },
+    "deps": "需本机安装 Node.js（22 及以上）、Chrome 浏览器与 FFmpeg，主测苹果桌面端中文字体环境；语音转写工具为可选项。",
+    "quality_and_output": {
+      "deliverables": [
+        "1920×1080 30fps 带口播高清成片，以及按需输出的无字幕底带版本与同步外挂字幕轨。",
+        "三张关键静帧与四百八十像素宽小屏检查图、扫片卡点拼图和画面丰富度分析图。"
+      ],
+      "quality_levers": [
+        {
+          "factor": "每两三秒的可见变化与转场多样性",
+          "impact": "靠背景常动层、次要呼吸动效与至少三种不连复的转场撑起画面密度，直接决定丰富度检测是否过线。"
+        },
+        {
+          "factor": "三静帧小屏可读性与笔尖避让",
+          "impact": "在整片渲染前提前核验四百八十像素宽下的字号清晰度、双色高亮辨识度与手绘笔杆不挡字，避免返工浪费时间。"
+        }
+      ]
+    },
+    "quotes": []
+  },
+  "catalog": [
+    {
+      "group_id": "render_discipline",
+      "group_title": "纯代码契约与目录边界",
+      "short_title": "契约与边界",
+      "items": [
+        {
+          "id": "r_pure_code_offline",
+          "code": "DAS-01",
+          "title": "严禁调用生图模型或引入外部网络资源",
+          "level": "redline",
+          "summary": "画面全部由本地网页画布代码绘制，禁用生图模型、在线字体与外部图床，且严禁使用样式动画、实时动画帧循环、系统时钟与无种子随机数。",
+          "do_dont": {
+            "dont": "在页面里引入网络字体链接、贴入生图图片，或用无种子随机和动画帧循环驱动背景颗粒。",
+            "do": "用本地矢量代码与预缓存纹理绘制画面，使用固定种子伪随机和带系统兜底的本机字体栈。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              161,
+              169
+            ],
+            "hash": "sha256:05d266bb88b8"
+          }
+        },
+        {
+          "id": "r_reset_canvas_state",
+          "code": "DAS-02",
+          "title": "每帧开头整套复位画布并通过确定性核验",
+          "level": "redline",
+          "summary": "主绘制函数与每帧重绘的离屏画布开头必须统一复位线帽、虚线、透明度等全部状态，且时间全部读取时间线对象不可写死秒数，成片前须跑通跳帧确定性比对。",
+          "do_dont": {
+            "dont": "只在顺序播放下肉眼看效果而遗漏画布状态复位，导致单抽静帧或跨段跳转出现残线错色。",
+            "do": "每帧首行调用公共画布复位方法，动作时刻全从时间线标记获取，并运行确定性检测全部打勾。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              81,
+              96
+            ],
+            "hash": "sha256:3f20ac82ebbd"
+          }
+        },
+        {
+          "id": "r_workspace_isolation",
+          "code": "DAS-03",
+          "title": "严禁改动技能包目录或自动代装系统软件",
+          "level": "redline",
+          "summary": "所有作品目录与用户提供的参考图必须保存在用户自己的项目目录内，技能包自带风格与示例只读不写；缺少浏览器或编码器时仅提供安装提示，不替用户下载安装软件。",
+          "do_dont": {
+            "dont": "直接修改技能包里的风格模板，或在未经允许下自动向系统安装软件与字库。",
+            "do": "用建作品脚本把模板复制到用户项目目录后再改，环境缺项仅清晰告知用户自行安装步骤。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              165,
+              170
+            ],
+            "hash": "sha256:86f8f49c57da"
+          }
+        },
+        {
+          "id": "r_trim_before_storyboard",
+          "code": "DAS-04",
+          "title": "音频头尾多出邻句须在写分镜前裁净",
+          "level": "required",
+          "summary": "转写发现口播头尾混入原长录音邻句时，字幕虽已过滤但音频里仍残留人声，必须在编写分镜和编译时间线之前完成自动或手动裁剪并重跑字幕。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              55,
+              58
+            ],
+            "hash": "sha256:706a9ca88899"
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "review_and_richness",
+      "group_title": "审阅把关与画面丰富度标准",
+      "short_title": "审阅与丰富度",
+      "items": [
+        {
+          "id": "r_two_human_gates",
+          "code": "DAS-05",
+          "title": "分镜与三张静帧须经确认再渲整片",
+          "level": "required",
+          "summary": "工作流在分镜镜头表与开头中段结尾三张静帧两处停步确认；手写及逐字出现风格须取关键词起说后约零点三秒抽帧，并同步检查四百八十像素宽小图可读性。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              86,
+              92
+            ],
+            "hash": "sha256:32828daa216d"
+          }
+        },
+        {
+          "id": "r_richness_and_marks_qa",
+          "code": "DAS-06",
+          "title": "整片须通过扫片卡点与丰富度评分脚本",
+          "level": "checked",
+          "summary": "成片后执行每秒三帧扫片图与关键词前后帧卡点核对，并运行丰富度检查脚本剔除字幕带计算相邻格变化量，对几乎没变的静止片段补充动效与转场。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              97,
+              101
+            ],
+            "hash": "sha256:bd705d596b20"
+          }
+        },
+        {
+          "id": "r_replace_skeleton_entry",
+          "code": "DAS-07",
+          "title": "改模板须替换场景入口并保留无字幕开关",
+          "level": "required",
+          "summary": "从模板改写页面时须删除仅放标题和关键词的默认骨架、把主渲染入口切换到真实分段函数，同时保留无字幕开关使字幕及底带可一键隐藏输出剪映版。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              73,
+              83
+            ],
+            "hash": "sha256:83ba177ef931"
+          }
+        },
+        {
+          "id": "r_single_render_queue",
+          "code": "DAS-08",
+          "title": "单次仅渲一套并遵守字号安全区预算",
+          "level": "advice",
+          "summary": "同时并行渲染多套会互相拖慢两至五倍，应一次渲一套并放后台运行；正文字号原尺寸不少于四十八像素、字幕不少于六十像素，底部预留约一百七十像素专供字幕带。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              83,
+              85
+            ],
+            "hash": "sha256:513dada72252"
+          }
+        }
+      ]
+    }
+  ],
+  "disclosure": {
+    "simulated_capabilities": [
+      {
+        "item": "无头 Chrome 逐帧渲染、语音转写与丰富度脚本实跑",
+        "note": "工作流模拟器基于源码契约推演，实际成片需在本机具备浏览器与编码器环境下执行。"
+      }
+    ],
+    "omitted_interactive_demos": [
+      {
+        "item": "其余五套风格卡与霓虹赛博实测风格卡（复古报刊、复古剪纸、超现实拼贴、立体卡通、黑底科技、霓虹赛博）",
+        "where_documented": "styles/复古报刊/风格卡.md, styles/复古剪纸/风格卡.md, styles/超现实拼贴/风格卡.md, styles/立体卡通/风格卡.md, styles/黑底科技/风格卡.md, styles/霓虹赛博/风格卡.md"
+      },
+      {
+        "item": "内置示例分镜、时间线脚本与仓库说明文档",
+        "where_documented": "examples/token/分镜.md, examples/token/timeline.js, README.md"
+      }
+    ],
+    "live_case_status": "optional_attached",
+    "evidence_tier": "live_tested"
+  },
+  "related": [],
+  "forks": [],
+  "glossary": [
+    {
+      "term": "字级时间线",
+      "plain": "精确记录口播里每个汉字起止秒数的数据表，画面动效借此卡在说话人念出关键词的瞬间触发。"
+    },
+    {
+      "term": "丰富度检查",
+      "plain": "每隔两秒半截一帧拼图并剔除字幕区域计算相邻画面差异的脚本，用来发现长时间静止单调的段落。"
+    },
+    {
+      "term": "画布状态复位",
+      "plain": "每帧开始绘制前把线宽、虚线样式、透明度与变换矩阵全部还原到初始态，防止前一帧残留效果串到下一帧。"
+    },
+    {
+      "term": "无字幕剪映版",
+      "plain": "开启隐藏字幕与字幕底带开关后另行导出的干净视频文件，配合独立字幕轨回剪映做统一包装。"
+    }
+  ],
+  "audit": {
+    "files": [
+      {
+        "path": ".gitignore",
+        "role": "asset",
+        "bytes": 69,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "docs/1_立体卡通.gif",
+        "role": "asset",
+        "bytes": 2018442,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "docs/2_黑底科技.gif",
+        "role": "asset",
+        "bytes": 2679942,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "docs/3_超现实拼贴.gif",
+        "role": "asset",
+        "bytes": 2017170,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "docs/4_复古剪纸.gif",
+        "role": "asset",
+        "bytes": 3261488,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "docs/5_复古报刊.gif",
+        "role": "asset",
+        "bytes": 1379793,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "docs/6_扁平流程图.gif",
+        "role": "asset",
+        "bytes": 1067748,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "docs/7_手绘笔记.gif",
+        "role": "asset",
+        "bytes": 2338341,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "examples/token/分镜.json",
+        "role": "asset",
+        "bytes": 10486,
+        "line_count": 394,
+        "tokens": 2365
+      },
+      {
+        "path": "examples/token/分镜.md",
+        "role": "reference",
+        "bytes": 10720,
+        "line_count": 114,
+        "tokens": 2302
+      },
+      {
+        "path": "examples/token/稿子.txt",
+        "role": "asset",
+        "bytes": 440,
+        "line_count": 2,
+        "tokens": 93
+      },
+      {
+        "path": "examples/token/口播.wav",
+        "role": "asset",
+        "bytes": 3734466,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "examples/token/字幕.json",
+        "role": "asset",
+        "bytes": 17893,
+        "line_count": 986,
+        "tokens": 4324
+      },
+      {
+        "path": "examples/token/字幕.srt",
+        "role": "asset",
+        "bytes": 787,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "examples/token/作品.json",
+        "role": "asset",
+        "bytes": 355,
+        "line_count": 11,
+        "tokens": 83
+      },
+      {
+        "path": "examples/token/timeline.js",
+        "role": "script",
+        "bytes": 20779,
+        "line_count": 1242,
+        "tokens": 4966
+      },
+      {
+        "path": "knowledge/从11套里学到的.md",
+        "role": "reference",
+        "bytes": 23363,
+        "line_count": 195,
+        "tokens": 5045
+      },
+      {
+        "path": "knowledge/动效和画面变化.md",
+        "role": "reference",
+        "bytes": 23991,
+        "line_count": 212,
+        "tokens": 5180
+      },
+      {
+        "path": "knowledge/风格词典.md",
+        "role": "reference",
+        "bytes": 35649,
+        "line_count": 265,
+        "tokens": 7701
+      },
+      {
+        "path": "knowledge/风格卡模板.md",
+        "role": "reference",
+        "bytes": 2481,
+        "line_count": 70,
+        "tokens": 537
+      },
+      {
+        "path": "knowledge/讲解动画通用规则.md",
+        "role": "reference",
+        "bytes": 6913,
+        "line_count": 68,
+        "tokens": 1499
+      },
+      {
+        "path": "LICENSE",
+        "role": "asset",
+        "bytes": 1260,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "pipeline/动效部件.js",
+        "role": "script",
+        "bytes": 25461,
+        "line_count": 341,
+        "tokens": 6131
+      },
+      {
+        "path": "pipeline/丰富度检查.mjs",
+        "role": "script",
+        "bytes": 5105,
+        "line_count": 64,
+        "tokens": 1207
+      },
+      {
+        "path": "pipeline/取色.mjs",
+        "role": "script",
+        "bytes": 2176,
+        "line_count": 33,
+        "tokens": 528
+      },
+      {
+        "path": "pipeline/生成timeline.mjs",
+        "role": "script",
+        "bytes": 9080,
+        "line_count": 135,
+        "tokens": 2171
+      },
+      {
+        "path": "pipeline/新建作品.mjs",
+        "role": "script",
+        "bytes": 7343,
+        "line_count": 112,
+        "tokens": 1743
+      },
+      {
+        "path": "pipeline/字幕.mjs",
+        "role": "script",
+        "bytes": 25754,
+        "line_count": 269,
+        "tokens": 6157
+      },
+      {
+        "path": "pipeline/自检.mjs",
+        "role": "script",
+        "bytes": 8520,
+        "line_count": 107,
+        "tokens": 2022
+      },
+      {
+        "path": "pipeline/render.mjs",
+        "role": "script",
+        "bytes": 37112,
+        "line_count": 584,
+        "tokens": 8919
+      },
+      {
+        "path": "README.md",
+        "role": "reference",
+        "bytes": 5896,
+        "line_count": 74,
+        "tokens": 1278
+      },
+      {
+        "path": "SKILL.md",
+        "role": "entry",
+        "bytes": 37294,
+        "line_count": 221,
+        "tokens": 8046
+      },
+      {
+        "path": "styles/扁平流程图/风格卡.md",
+        "role": "reference",
+        "bytes": 21051,
+        "line_count": 172,
+        "tokens": 4556
+      },
+      {
+        "path": "styles/扁平流程图/静帧/扁平流程图_12.40s.jpg",
+        "role": "asset",
+        "bytes": 267752,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "styles/扁平流程图/静帧/扁平流程图_20.80s.jpg",
+        "role": "asset",
+        "bytes": 208526,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "styles/扁平流程图/静帧/扁平流程图_7.60s.jpg",
+        "role": "asset",
+        "bytes": 212087,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "styles/扁平流程图/模板.html",
+        "role": "asset",
+        "bytes": 27609,
+        "line_count": 419,
+        "tokens": 6640
+      },
+      {
+        "path": "styles/扁平流程图/示例_Token.html",
+        "role": "asset",
+        "bytes": 57349,
+        "line_count": 926,
+        "tokens": 13970
+      },
+      {
+        "path": "styles/超现实拼贴/风格卡.md",
+        "role": "reference",
+        "bytes": 22840,
+        "line_count": 171,
+        "tokens": 4925
+      },
+      {
+        "path": "styles/超现实拼贴/静帧/超现实拼贴_12.55s.jpg",
+        "role": "asset",
+        "bytes": 412344,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "styles/超现实拼贴/静帧/超现实拼贴_20.90s.jpg",
+        "role": "asset",
+        "bytes": 465258,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "styles/超现实拼贴/静帧/超现实拼贴_7.60s.jpg",
+        "role": "asset",
+        "bytes": 454605,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "styles/超现实拼贴/模板.html",
+        "role": "asset",
+        "bytes": 56800,
+        "line_count": 707,
+        "tokens": 13796
+      },
+      {
+        "path": "styles/超现实拼贴/示例_Token.html",
+        "role": "asset",
+        "bytes": 85356,
+        "line_count": 1060,
+        "tokens": 20749
+      },
+      {
+        "path": "styles/复古报刊/风格卡.md",
+        "role": "reference",
+        "bytes": 22323,
+        "line_count": 165,
+        "tokens": 4836
+      },
+      {
+        "path": "styles/复古报刊/静帧/复古报刊_1.90s.jpg",
+        "role": "asset",
+        "bytes": 437880,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "styles/复古报刊/静帧/复古报刊_13.68s.jpg",
+        "role": "asset",
+        "bytes": 267475,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "styles/复古报刊/静帧/复古报刊_20.90s.jpg",
+        "role": "asset",
+        "bytes": 297274,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "styles/复古报刊/模板.html",
+        "role": "asset",
+        "bytes": 41896,
+        "line_count": 620,
+        "tokens": 10129
+      },
+      {
+        "path": "styles/复古报刊/示例_Token.html",
+        "role": "asset",
+        "bytes": 81437,
+        "line_count": 1246,
+        "tokens": 19751
+      },
+      {
+        "path": "styles/复古剪纸/风格卡.md",
+        "role": "reference",
+        "bytes": 23396,
+        "line_count": 172,
+        "tokens": 5070
+      },
+      {
+        "path": "styles/复古剪纸/静帧/复古剪纸_13.70s.jpg",
+        "role": "asset",
+        "bytes": 722536,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "styles/复古剪纸/静帧/复古剪纸_18.40s.jpg",
+        "role": "asset",
+        "bytes": 826955,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "styles/复古剪纸/静帧/复古剪纸_7.58s.jpg",
+        "role": "asset",
+        "bytes": 727928,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "styles/复古剪纸/模板.html",
+        "role": "asset",
+        "bytes": 37863,
+        "line_count": 521,
+        "tokens": 9073
+      },
+      {
+        "path": "styles/复古剪纸/示例_Token.html",
+        "role": "asset",
+        "bytes": 70516,
+        "line_count": 917,
+        "tokens": 17126
+      },
+      {
+        "path": "styles/黑底科技/风格卡.md",
+        "role": "reference",
+        "bytes": 23542,
+        "line_count": 184,
+        "tokens": 5105
+      },
+      {
+        "path": "styles/黑底科技/静帧/黑底科技_13.75s.jpg",
+        "role": "asset",
+        "bytes": 557343,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "styles/黑底科技/静帧/黑底科技_20.90s.jpg",
+        "role": "asset",
+        "bytes": 528360,
+        "line_count": 0,
+        "tokens": 0
+      },
+      {
+        "path": "styles/黑底科技/静帧/黑底科技_7.60s.jpg",
+        "role": "asset",
+        "bytes": 498836,
+        "line_count": 0,
+        "tokens": 0
+      }
+    ],
+    "risks": [
+      {
+        "level": "medium",
+        "type": "exec_script",
+        "detail": "包含 9 个可执行脚本文件"
+      },
+      {
+        "level": "low",
+        "type": "exec_browser",
+        "detail": "涉及无头浏览器或页面渲染截图校验"
+      }
+    ]
+  }
+}
