@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>商业五类页型视觉蓝图 · 主题对比度与网格切换</title>
+<style>
+  :root {
+    /* Strict 5-key theme contract: primary, secondary, accent, accentLight, bg */
+    --c-primary: #14284B; --c-secondary: #4A5E7A; --c-accent: #C27829; --c-accent-light: #FBF1E3; --c-bg: #FAF9F6;
+    --r-card: 10px; --r-badge: 99px;
+    --font: "PingFang SC","Microsoft YaHei","Segoe UI",system-ui,sans-serif;
+    --mono: ui-monospace,"Cascadia Code","Consolas",monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #E3E7ED; color: var(--c-primary); font-family: var(--font); }
+  .shell { width: 100%; height: 100%; padding: 9px 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; }
+  .stage { position: relative; width: 100%; max-width: 932px; height: 508px; background: var(--c-bg); border: 1px solid rgba(20,40,75,.16); border-radius: 12px; overflow: hidden; box-shadow: 0 14px 34px rgba(15,23,42,.12); transition: background .25s ease; }
+  .grid-overlay {
+    position: absolute; inset: 0 36px; pointer-events: none; z-index: 8; display: none;
+    grid-template-columns: repeat(12, 1fr); gap: 10px;
+  }
+  .grid-overlay i { background: rgba(194,120,41,.10); border-inline: 1px dashed rgba(194,120,41,.35); display: block; height: 100%; }
+  .stage.show-grid .grid-overlay { display: grid; }
+  .slide { position: absolute; inset: 0; padding: 34px 40px 30px; display: none; flex-direction: column; justify-content: space-between; }
+  .slide.active { display: flex; }
+  /* PG-03: NO underline accent lines beneath headings; bold ONLY on titles/section heads */
+  .tag { display: inline-block; background: var(--c-accent-light); color: var(--c-accent); padding: 4px 11px; border-radius: var(--r-badge); font-size: 11px; font-weight: 700; letter-spacing: .06em; }
+  h1 { font-size: 34px; line-height: 1.2; font-weight: 800; color: var(--c-primary); margin-top: 12px; }
+  h2 { font-size: 25px; line-height: 1.24; font-weight: 800; color: var(--c-primary); margin-top: 8px; }
+  h3 { font-size: 14.5px; font-weight: 700; color: var(--c-primary); margin-bottom: 6px; }
+  p, li { font-weight: 400; font-size: 13px; line-height: 1.58; color: var(--c-secondary); }
+  .cols { display: grid; grid-template-columns: 1.15fr 1fr; gap: 26px; flex: 1; align-items: center; margin-top: 10px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4,1fr); gap: 13px; flex: 1; align-items: stretch; margin-top: 18px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3,1fr); gap: 15px; flex: 1; align-items: stretch; margin-top: 16px; }
+  .card { background: rgba(255,255,255,.78); border: 1px solid rgba(20,40,75,.12); border-radius: var(--r-card); padding: 18px; display: flex; flex-direction: column; justify-content: space-between; transition: border-radius .2s ease; }
+  .card-tint { background: var(--c-accent-light); border-radius: var(--r-card); padding: 18px; display: flex; flex-direction: column; justify-content: space-between; transition: border-radius .2s ease; }
+  .divider-slide { background: var(--c-primary); color: var(--c-bg); }
+  .divider-slide h2 { color: var(--c-bg); font-size: 32px; }
+  .divider-slide p { color: rgba(255,255,255,.78); font-size: 14.5px; max-width: 520px; }
+  .wm { position: absolute; right: 44px; bottom: 26px; font-size: 156px; font-weight: 900; line-height: 1; color: rgba(255,255,255,.09); user-select: none; }
+  /* PG-04: Non-cover bottom-right page badge showing ONLY current page number */
+  .pg-badge {
+    position: absolute; right: 26px; bottom: 20px; min-width: 30px; height: 26px; padding: 0 9px;
+    border-radius: var(--r-badge); background: var(--c-primary); color: var(--c-bg);
+    font-family: var(--mono); font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center;
+  }
+  .divider-slide .pg-badge { background: var(--c-accent); color: #fff; }
+  .sw-strip { display: grid; grid-template-columns: repeat(5,1fr); gap: 6px; margin-top: 12px; }
+  .sw-box { height: 42px; border-radius: 7px; border: 1px solid rgba(0,0,0,.10); display: flex; align-items: flex-end; padding: 4px 5px; font-family: var(--mono); font-size: 9px; }
+  .bar { width: 100%; max-width: 932px; background: #FFFFFF; border: 1px solid #CBD5E1; border-radius: 10px; padding: 7px 11px; display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: nowrap; }
+  .grp { display: flex; align-items: center; gap: 5px; }
+  .btn { border: 1px solid #CBD5E1; background: #F8FAFC; color: #0F172A; padding: 5px 9px; border-radius: 6px; font-size: 11.5px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+  .btn.on { background: var(--c-primary); color: #fff; border-color: var(--c-primary); }
+  .btn:disabled { opacity: .35; cursor: not-allowed; }
+  .contrast-pill { font-family: var(--mono); font-size: 11px; padding: 4px 8px; border-radius: 6px; background: #ECFDF5; color: #065F46; border: 1px solid #A7F3D0; white-space: nowrap; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <main class="stage" id="stage" aria-label="商业五类页型视觉蓝图画布">
+    <div class="grid-overlay" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+
+    <!-- Slide 1: Cover (NO page badge per PG-04) -->
+    <section class="slide active" data-type="01 封面">
+      <div><span class="tag">页型 1 · 封面页（严守无页码徽章规范）</span></div>
+      <div class="cols">
+        <div>
+          <h1>2026 智能硬件出海<br/>商业增长视觉蓝图</h1>
+          <p style="margin-top:12px">面向北美与欧洲高端消费市场的品牌升级、多梯度产品矩阵与渠道定价年度汇报。</p>
+          <p style="margin-top:20px;font-family:var(--mono);font-size:11.5px;color:var(--c-accent)">战略规划部 · 16:9 宽屏模块化合册</p>
+        </div>
+        <div class="card">
+          <div>
+            <h3>五键主题色板契约实时预览</h3>
+            <p>全稿百分百锁定单一色板，无自造色、无标题下装饰横线、正文保持常规字重。</p>
+            <div class="sw-strip" id="swStrip"></div>
+          </div>
+          <div style="margin-top:14px;padding-top:10px;border-top:1px solid rgba(20,40,75,.10);display:flex;justify-content:space-between;font-family:var(--mono);font-size:11px">
+            <span id="palName">白金深蓝 · 商务稳重</span>
+            <span id="recipeName" style="color:var(--c-accent)">柔和圆角 10px</span>
+          </div>
+        </div>
+      </div>
+      <div style="font-size:11px;color:var(--c-secondary)">提示：底栏可实时切换 3 套精选色板、圆角配方与 12 列参考网格</div>
+    </section>
+
+    <!-- Slide 2: Agenda (Badge "2" only) -->
+    <section class="slide" data-type="02 目录">
+      <div>
+        <span class="tag">页型 2 · 目录页</span>
+        <h2>四大核心篇章与汇报节奏</h2>
+      </div>
+      <div class="grid-4">
+        <div class="card"><div style="font-family:var(--mono);font-size:26px;font-weight:800;color:var(--c-accent)">01</div><div><h3>海外窗口洞察</h3><p>欧美智能家居复购结构与客单价跃迁趋势。</p></div></div>
+        <div class="card-tint"><div style="font-family:var(--mono);font-size:26px;font-weight:800;color:var(--c-accent)">02</div><div><h3>产品梯度矩阵</h3><p>旗舰、主力与入门三档硬件毛利与定位分工。</p></div></div>
+        <div class="card"><div style="font-family:var(--mono);font-size:26px;font-weight:800;color:var(--c-accent)">03</div><div><h3>全渠道打法</h3><p>独立站订阅会员与线下体验店联合转化模型。</p></div></div>
+        <div class="card"><div style="font-family:var(--mono);font-size:26px;font-weight:800;color:var(--c-accent)">04</div><div><h3>季度落地闭环</h3><p>三地仓储备货节奏与 Q1 首批交付里程碑。</p></div></div>
+      </div>
+      <div style="font-size:11px;color:var(--c-secondary)">相邻页采用不同构图骨架，杜绝连续撞版</div>
+      <span class="pg-badge" aria-label="第 2 页">2</span>
+    </section>
+
+    <!-- Slide 3: Section Divider (Badge "3" only) -->
+    <section class="slide divider-slide" data-type="03 过渡">
+      <div><span class="tag" style="background:rgba(255,255,255,.14);color:#fff">页型 3 · 章节过渡页</span></div>
+      <div style="margin:auto 0">
+        <div style="font-family:var(--mono);font-size:13px;letter-spacing:.12em;color:var(--c-accent)">PART TWO · PRODUCT ARCHITECTURE</div>
+        <h2 style="margin-top:10px">差异化产品矩阵与定价梯度</h2>
+        <p style="margin-top:14px">以旗舰款锚定品牌心智，主力款贡献 64% 现金流毛利，并靠软件订阅把硬件首单拉长至三年生命周期。</p>
+      </div>
+      <div style="font-size:11px;color:rgba(255,255,255,.65)">主色满版节奏呼吸 · 视觉重心切换</div>
+      <div class="wm" aria-hidden="true">02</div>
+      <span class="pg-badge" aria-label="第 3 页">3</span>
+    </section>
+
+    <!-- Slide 4: Content Data Slide (Badge "4" only) -->
+    <section class="slide" data-type="04 内容">
+      <div>
+        <span class="tag">页型 4 · 内容数据页</span>
+        <h2>主力 Pro 系列毛利率达 54%，订阅续费率领先行业 19 个百分点</h2>
+      </div>
+      <div class="cols">
+        <div class="card" style="height:290px">
+          <h3>各档机型毛利贡献对比（单位：百分比）</h3>
+          <svg viewBox="0 0 400 180" width="100%" height="180" aria-label="机型毛利水平柱图">
+            <g font-size="12" fill="var(--c-secondary)">
+              <text x="8" y="34">旗舰 Ultra</text><rect x="92" y="18" width="234" height="24" rx="5" fill="var(--c-primary)"/><text x="336" y="35" fill="var(--c-primary)" font-weight="700">61%</text>
+              <text x="8" y="84">主力 Pro</text><rect x="92" y="68" width="208" height="24" rx="5" fill="var(--c-accent)"/><text x="310" y="85" fill="var(--c-accent)" font-weight="700">54%</text>
+              <text x="8" y="134">入门 Lite</text><rect x="92" y="118" width="142" height="24" rx="5" fill="var(--c-secondary)" opacity=".65"/><text x="244" y="135" fill="var(--c-secondary)" font-weight="700">37%</text>
+            </g>
+          </svg>
+          <p style="font-size:11.5px">数据口径：2026 Q4 出货加权核算，已扣除海外仓履约费。</p>
+        </div>
+        <div style="display:grid;gap:12px">
+          <div class="card-tint"><h3>硬件订阅捆绑策略</h3><p>购机即含 90 天云端智能分析试用，期满付费留存率达到 46%。</p></div>
+          <div class="card"><h3>供应链模块化复用</h3><p>三款机型共享 72% 主板与声学模组，换代模具成本下降 31%。</p></div>
+          <div class="card"><h3>原生项目符号规范</h3><ul style="padding-left:16px"><li>避免手打圆点字符制造双重符号</li><li>正文全程保持常规字重以拉大标题层次</li></ul></div>
+        </div>
+      </div>
+      <div style="font-size:11px;color:var(--c-secondary)">PG-03 校验：无标题下横线 · 正文零加粗</div>
+      <span class="pg-badge" aria-label="第 4 页">4</span>
+    </section>
+
+    <!-- Slide 5: Summary Slide (Badge "5" only) -->
+    <section class="slide" data-type="05 总结">
+      <div>
+        <span class="tag">页型 5 · 总结收口页</span>
+        <h2>三大落地承诺与第一季度交付里程碑</h2>
+      </div>
+      <div class="grid-3">
+        <div class="card-tint"><h3>市场目标</h3><div style="font-size:30px;font-weight:800;color:var(--c-accent);margin:8px 0">$28M</div><p>欧洲与北美独立站直营营收翻倍，高毛利主力机型占比超 60%。</p></div>
+        <div class="card"><h3>交付保障</h3><div style="font-size:30px;font-weight:800;color:var(--c-primary);margin:8px 0">3 仓直发</div><p>鹿特丹、洛杉矶与东京前置仓就位，核心城市实现 48 小时签收。</p></div>
+        <div class="card"><h3>质检门禁</h3><div style="font-size:30px;font-weight:800;color:var(--c-primary);margin:8px 0">0 占位词</div><p>全稿经文本回抽与修后复验闭环，无损档色值、无残余占位项。</p></div>
+      </div>
+      <div style="font-size:11px;color:var(--c-secondary)">战略规划部 · 全套五类标准页型演示完毕</div>
+      <span class="pg-badge" aria-label="第 5 页">5</span>
+    </section>
+  </main>
+
+  <nav class="bar" aria-label="蓝图切换与质检控制栏">
+    <div class="grp">
+      <button type="button" class="btn" id="prevBtn">←</button>
+      <div class="grp" id="tabs"></div>
+      <button type="button" class="btn" id="nextBtn">→</button>
+    </div>
+    <div class="grp">
+      <button type="button" class="btn" id="palBtn">色板：白金蓝</button>
+      <button type="button" class="btn" id="radBtn">圆角：柔和</button>
+      <button type="button" class="btn" id="gridBtn">12列网格</button>
+      <span class="contrast-pill" id="crOut">对比 13.7:1 AAA</span>
+    </div>
+  </nav>
+</div>
+<script>
+const palettes=[
+  {name:'白金蓝',full:'白金深蓝 · 商务稳重',p:'#14284B',s:'#4A5E7A',a:'#C27829',al:'#FBF1E3',b:'#FAF9F6'},
+  {name:'暮森绿',full:'暮色森绿 · 可持续增长',p:'#133A2E',s:'#48635A',a:'#15803D',al:'#E8F7EE',b:'#F6FAF7'},
+  {name:'暖陶墨',full:'暖陶玄墨 · 消费品奢华',p:'#261C1A',s:'#6B5955',a:'#C2410C',al:'#FCEEE7',b:'#FBF8F6'}
+];
+const recipes=[{name:'柔和',r:'10px',desc:'柔和圆角 10px'},{name:'锐利',r:'2px',desc:'锐利几何 2px'},{name:'圆润',r:'18px',desc:'圆润亲和 18px'}];
+const slides=[...document.querySelectorAll('.slide')],tabs=document.getElementById('tabs'),stage=document.getElementById('stage');
+const prevBtn=document.getElementById('prevBtn'),nextBtn=document.getElementById('nextBtn');
+const palBtn=document.getElementById('palBtn'),radBtn=document.getElementById('radBtn'),gridBtn=document.getElementById('gridBtn'),crOut=document.getElementById('crOut');
+let cur=0,pi=0,ri=0;
+function lum(hex){const n=parseInt(hex.slice(1),16),c=[(n>>16)&255,(n>>8)&255,n&255].map(v=>{v/=255;return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4);});return 0.2126*c[0]+0.7152*c[1]+0.0722*c[2];}
+function ratio(h1,h2){const l1=lum(h1),l2=lum(h2);return ((Math.max(l1,l2)+0.05)/(Math.min(l1,l2)+0.05)).toFixed(1);}
+function applyTheme(){
+  const t=palettes[pi],r=document.documentElement.style;
+  r.setProperty('--c-primary',t.p);r.setProperty('--c-secondary',t.s);r.setProperty('--c-accent',t.a);r.setProperty('--c-accent-light',t.al);r.setProperty('--c-bg',t.b);
+  palBtn.textContent='色板：'+t.name;document.getElementById('palName').textContent=t.full;
+  const cr=ratio(t.p,t.b);crOut.textContent=`对比 ${cr}:1 ${Number(cr)>=7?'AAA':'AA'}`;
+  document.getElementById('swStrip').innerHTML=[['primary',t.p,'#fff'],['secondary',t.s,'#fff'],['accent',t.a,'#fff'],['light',t.al,t.p],['bg',t.b,t.p]].map(([k,v,fg])=>`<div class="sw-box" style="background:${v};color:${fg}">${k}</div>`).join('');
+}
+function applyRecipe(){const rc=recipes[ri];document.documentElement.style.setProperty('--r-card',rc.r);radBtn.textContent='圆角：'+rc.name;document.getElementById('recipeName').textContent=rc.desc;}
+slides.forEach((s,i)=>{const b=document.createElement('button');b.type='button';b.className='btn';b.textContent=s.dataset.type;b.onclick=()=>go(i);tabs.appendChild(b);});
+function go(n){cur=Math.max(0,Math.min(slides.length-1,n));slides.forEach((s,i)=>s.classList.toggle('active',i===cur));[...tabs.children].forEach((b,i)=>b.classList.toggle('on',i===cur));prevBtn.disabled=cur===0;nextBtn.disabled=cur===slides.length-1;}
+prevBtn.onclick=()=>go(cur-1);nextBtn.onclick=()=>go(cur+1);
+palBtn.onclick=()=>{pi=(pi+1)%palettes.length;applyTheme();};
+radBtn.onclick=()=>{ri=(ri+1)%recipes.length;applyRecipe();};
+gridBtn.onclick=()=>{const on=stage.classList.toggle('show-grid');gridBtn.classList.toggle('on',on);};
+document.addEventListener('keydown',e=>{if(e.key==='ArrowRight')go(cur+1);if(e.key==='ArrowLeft')go(cur-1);});
+applyTheme();applyRecipe();go(0);
+</script>
+</body>
+</html>

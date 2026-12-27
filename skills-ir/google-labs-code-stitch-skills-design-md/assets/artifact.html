@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Stitch 五节语义设计规范与实时展厅同步工作台</title>
+<style>
+  :root {
+    --canvas: #fcfafa; --card: #f5f5f5; --accent: #294056; --accent-hover: #1e3143;
+    --ink: #1e2429; --muted: #6b7278; --line: #e6e3df; --ok: #1f6a4a;
+    --btn-r: 8px; --card-r: 12px; --pad-scale: 1;
+    --sans: "PingFang SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+    --serif: Georgia, "Songti SC", "STSong", serif;
+    --mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--sans); background: #eceae5; color: var(--ink); width: 100%; height: 100vh; overflow: hidden; display: flex; flex-direction: column; padding: 9px 13px; gap: 7px; }
+  header { display: flex; align-items: center; justify-content: space-between; background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 6px 11px; }
+  .hd-l { display: flex; align-items: center; gap: 8px; }
+  .chip { background: var(--accent); color: #fff; font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 5px; }
+  h1 { font-size: 14px; font-weight: 700; }
+  .sub { font-size: 10px; color: var(--muted); }
+  .hd-r { display: flex; align-items: center; gap: 7px; }
+  .check-pill { font-size: 10px; font-weight: 700; color: var(--ok); background: #e8f5ef; padding: 3px 8px; border-radius: 99px; }
+  .pit-btn { border: 1px solid var(--line); background: var(--canvas); color: var(--ink); font-size: 10.5px; font-weight: 600; padding: 4px 8px; border-radius: 6px; cursor: pointer; font-family: var(--sans); }
+  .pit-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .split { display: grid; grid-template-columns: 416px 1fr; gap: 10px; flex: 1; min-height: 0; }
+  .spec-pane { background: #fff; border: 1px solid var(--line); border-radius: 9px; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; min-height: 0; }
+  .sec-nav { display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; background: #f3f1ed; padding: 2px; border-radius: 6px; }
+  .sec-nav button { border: none; background: transparent; color: var(--muted); font-size: 10px; font-weight: 700; padding: 4px 2px; border-radius: 4px; cursor: pointer; font-family: var(--sans); }
+  .sec-nav button.active { background: #fff; color: var(--accent); box-shadow: 0 1px 2px rgba(0,0,0,.07); }
+  .spec-body { flex: 1; display: flex; flex-direction: column; gap: 5px; min-height: 0; }
+  .sec-title { font-size: 12px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; }
+  .sec-title small { font-size: 9.5px; color: var(--muted); font-weight: 600; }
+  .rule-card { background: var(--canvas); border: 1px solid var(--line); border-radius: 6px; padding: 7px 8px; font-size: 10.5px; line-height: 1.44; }
+  .swatch-grid { display: flex; flex-direction: column; gap: 4px; }
+  .sw-item { display: grid; grid-template-columns: 20px 1fr auto; gap: 7px; align-items: center; border: 1px solid var(--line); border-radius: 6px; padding: 4px 7px; background: #fff; cursor: pointer; text-align: left; font-family: var(--sans); }
+  .sw-item.active { border-color: var(--accent); background: #f3f6f9; }
+  .sw-dot { width: 20px; height: 20px; border-radius: 4px; border: 1px solid rgba(0,0,0,.12); }
+  .sw-item strong { font-size: 11px; color: var(--ink); display: block; }
+  .sw-item span { font-size: 9.5px; color: var(--muted); }
+  .sw-hex { font-family: var(--mono); font-size: 10px; font-weight: 700; color: var(--accent); }
+  .iter-bar { border-top: 1px solid var(--line); padding-top: 5px; margin-top: auto; display: flex; flex-direction: column; gap: 4px; }
+  .iter-btns { display: flex; gap: 4px; }
+  .iter-btns button { flex: 1; border: 1px solid var(--line); background: var(--canvas); color: var(--ink); font-size: 10px; font-weight: 600; padding: 4px 4px; border-radius: 5px; cursor: pointer; font-family: var(--sans); }
+  .iter-btns button.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .preview-pane { background: var(--canvas); border: 1px solid var(--line); border-radius: 9px; padding: 9px 13px; display: flex; flex-direction: column; gap: 7px; position: relative; overflow: hidden; }
+  .pv-nav { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); padding-bottom: 6px; transition: box-shadow .2s; }
+  .pv-brand { font-family: var(--serif); font-size: 13.5px; letter-spacing: .12em; color: var(--ink); }
+  .pv-links { display: flex; gap: 11px; font-size: 10.5px; color: var(--muted); }
+  .pv-hero { display: grid; grid-template-columns: 1.15fr .85fr; gap: 10px; align-items: center; padding: calc(3px * var(--pad-scale)) 0; border-radius: 8px; transition: outline .2s, background .2s; }
+  .pv-hero h2 { font-family: var(--serif); font-size: 17.5px; font-weight: 400; line-height: 1.24; color: var(--ink); margin-bottom: 4px; }
+  .pv-hero p { font-size: 11px; color: var(--muted); line-height: 1.45; margin-bottom: 7px; }
+  .pv-cta { min-height: 32px; padding: 0 13px; background: var(--accent); color: #fff; border: none; border-radius: var(--btn-r); font-size: 11px; font-weight: 600; cursor: pointer; font-family: var(--sans); transition: background .18s, border-radius .2s; }
+  .pv-cta:hover { background: var(--accent-hover); }
+  .pv-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; flex: 1; }
+  .f-card { background: var(--card); border-radius: var(--card-r); padding: 7px; display: flex; flex-direction: column; gap: 4px; border: 1px solid transparent; transition: transform .2s, box-shadow .2s, border-radius .2s; }
+  .f-card:hover, .f-card.elevated { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(41,64,86,.09); }
+  .f-card strong { font-size: 11px; color: var(--ink); }
+  .f-card span { font-size: 9.5px; color: var(--muted); font-family: var(--mono); }
+  .sync-hl { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .pv-foot { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--line); padding-top: 5px; font-size: 10px; color: var(--muted); }
+  .pit-compare { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+  .pit-bad { background: #fdf2f2; border: 1px solid #fecaca; border-radius: 6px; padding: 8px; font-size: 11px; line-height: 1.45; }
+  .pit-good { background: #edf7f2; border: 1px solid #a7f3d0; border-radius: 6px; padding: 8px; font-size: 11px; line-height: 1.45; }
+</style>
+</head>
+<body>
+  <header>
+    <div class="hd-l">
+      <span class="chip">五节语义规范镜像</span>
+      <div>
+        <h1>北欧极简家具展厅 · 语义规范与实时画布同步台</h1>
+        <div class="sub">感官视觉描写 + 括号精确色码与像素 + 设计动机 · 零未翻译技术类名</div>
+      </div>
+    </div>
+    <div class="hd-r">
+      <span class="check-pill">五类防坑核验 5 / 5</span>
+      <button class="pit-btn" id="pitToggle" type="button">防坑对比：裸类名 vs 语义</button>
+    </div>
+  </header>
+
+  <main class="split">
+    <section class="spec-pane">
+      <nav class="sec-nav" id="secNav">
+        <button data-sec="0">1.氛围</button>
+        <button class="active" data-sec="1">2.三元色板</button>
+        <button data-sec="2">3.排版</button>
+        <button data-sec="3">4.组件造型</button>
+        <button data-sec="4">5.布局</button>
+      </nav>
+      <div class="spec-body" id="specBody"></div>
+      <div class="iter-bar">
+        <div style="font-size:11px;color:var(--muted);font-weight:700;">单组件渐进迭代提示词短语（点击实时驱动右侧画布）：</div>
+        <div class="iter-btns" id="iterBtns">
+          <button class="active" data-iter="default">标准柔和态</button>
+          <button data-iter="pill">按钮改胶囊形</button>
+          <button data-iter="mist">锁定卡片柔雾影</button>
+          <button data-iter="airy">加大呼吸留白</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="preview-pane" id="previewPane">
+      <div class="pv-nav" id="pvNav">
+        <span class="pv-brand">NORDHUS</span>
+        <div class="pv-links"><span>木作椅具</span><span>餐桌系列</span><span>织物灯饰</span><span>展厅预约</span></div>
+      </div>
+
+      <div class="pv-hero" id="pvHero">
+        <div>
+          <div style="font-size:10.5px;letter-spacing:.08em;color:var(--muted);margin-bottom:5px;">2026 春季实木展厅</div>
+          <h2 id="pvTitle">静谧留白中的自然白橡手作家具</h2>
+          <p>以暖微奶油展厅底色托举器物轮廓，拒绝厚重装饰与刺目对比，让木纹与比例成为唯一主角。</p>
+          <button class="pv-cta" id="pvCta" type="button">预约展厅体验 · 44px 触控</button>
+        </div>
+        <div style="background:var(--card);border-radius:var(--card-r);padding:12px;display:grid;place-items:center;" id="pvHeroCard">
+          <svg viewBox="0 0 180 120" width="136" height="86" role="img" aria-label="北欧白橡扶手椅线条图">
+            <rect width="180" height="120" rx="8" fill="#fcfafa"/>
+            <path d="M52 96V54c0-18 14-28 38-28s38 10 38 28v42" fill="none" stroke="#294056" stroke-width="3.2" stroke-linecap="round"/>
+            <path d="M46 68h88M60 68v34M120 68v34" fill="none" stroke="#1e2429" stroke-width="2.6" stroke-linecap="round"/>
+            <rect x="54" y="55" width="72" height="13" rx="6" fill="#d9cfc1"/>
+          </svg>
+        </div>
+      </div>
+
+      <div class="pv-cards" id="pvCards">
+        <article class="f-card">
+          <svg viewBox="0 0 140 82" width="100%" height="56"><rect width="140" height="82" rx="6" fill="#fcfafa"/><ellipse cx="70" cy="48" rx="44" ry="12" fill="#e2d9cb"/><path d="M36 52l-6 20M104 52l6 20M70 56v16" stroke="#294056" stroke-width="2.6" stroke-linecap="round"/></svg>
+          <strong>奥斯陆白橡茶几</strong>
+          <span>¥4,280 · 圆角 12px</span>
+        </article>
+        <article class="f-card">
+          <svg viewBox="0 0 140 82" width="100%" height="56"><rect width="140" height="82" rx="6" fill="#fcfafa"/><line x1="70" y1="8" x2="70" y2="30" stroke="#6b7278" stroke-width="2"/><path d="M42 54c4-18 14-26 28-26s24 8 28 26z" fill="#294056" opacity=".88"/><ellipse cx="70" cy="54" rx="28" ry="5" fill="#e7dfd3"/></svg>
+          <strong>亚麻柔光吊灯</strong>
+          <span>¥1,860 · 扁平悬停影</span>
+        </article>
+        <article class="f-card">
+          <svg viewBox="0 0 140 82" width="100%" height="56"><rect width="140" height="82" rx="6" fill="#fcfafa"/><rect x="34" y="24" width="72" height="34" rx="5" fill="#dfd7ca"/><path d="M40 58v14M100 58v14M34 40h72" stroke="#1e2429" stroke-width="2.4"/></svg>
+          <strong>浅灰梣木边柜</strong>
+          <span>¥6,950 · 1440px 栅格</span>
+        </article>
+      </div>
+
+      <div class="pv-foot">
+        <span id="syncNote">当前联动：三元色板 · 点击左侧色块高亮对应画布区域</span>
+        <span style="font-family:var(--mono);color:var(--accent);font-weight:700;">#FCFAFA / #294056</span>
+      </div>
+    </section>
+  </main>
+
+<script>
+const palette = [
+  { name: "暖微奶油画布", hex: "#FCFAFA", role: "全站主底色：托举白橡与亚麻材质的温润呼吸感", target: "previewPane" },
+  { name: "浅雾微灰卡面", hex: "#F5F5F5", role: "商品卡与插图容器：零边框柔和区分内容区块", target: "pvCards" },
+  { name: "静谧蓝青灰（唯一强调）", hex: "#294056", role: "主行动按钮与激活态：克制收敛焦点不喧宾夺主", target: "pvCta" },
+  { name: "炭黑墨水主字", hex: "#1E2429", role: "标题与商品价格：替代纯黑避免刺眼硬对比", target: "pvTitle" },
+  { name: "暖石辅助灰字", hex: "#6B7278", role: "导航与辅助说明：退居第二层级保持展厅宁静", target: "pvNav" }
+];
+let curSec = 1, activeSw = 2, showPit = false;
+
+function clearHl() {
+  ["previewPane","pvNav","pvHero","pvCta","pvCards","pvTitle"].forEach(id => document.getElementById(id).classList.remove("sync-hl"));
+}
+function hl(id, msg) {
+  clearHl();
+  const el = document.getElementById(id);
+  if (el) el.classList.add("sync-hl");
+  document.getElementById("syncNote").textContent = msg;
+}
+
+function renderSpec() {
+  const el = document.getElementById("specBody");
+  if (showPit) {
+    el.innerHTML = `<div class="sec-title"><span>S4 五类防坑核验对照</span><small>杜绝裸类名泄露</small></div>
+      <div class="pit-compare">
+        <div class="pit-bad"><b style="color:#b91c1c;display:block;margin-bottom:4px;">✗ 违规裸类名写法</b>直接抄写圆角缩写与色号表，无感官氛围、无功能角色、遗漏悬停微投影与留白节奏，后续生屏迅速跑偏。</div>
+        <div class="pit-good"><b style="color:#166534;display:block;margin-bottom:4px;">✓ 规范语义双精度写法</b>感官触感 + 括号精确值 + 设计动机：如“静谧蓝青灰（#294056），专用于主按钮以收敛焦点”。</div>
+      </div>
+      <div class="rule-card"><b>已拦截五类陷阱：</b>① 未转译样式类名（0 处）；② 遗漏十六进制色码（0 处）；③ 缺少元素功能职责（0 处）；④ 空泛氛围形容词（已具象化）；⑤ 漏写悬停投影与 44px 触控底线（已补齐）。</div>`;
+    hl("previewPane", "防坑核验通过：全篇感官描写与括号精确数值成对出现");
+    return;
+  }
+  if (curSec === 0) {
+    el.innerHTML = `<div class="sec-title"><span>1. 视觉主题与氛围定调</span><small>建筑摄影级静谧</small></div>
+      <div class="rule-card"><b>核心氛围：</b>摄影优先的斯堪的纳维亚极简展厅。靠大面积暖微奶油留白与克制材质对比建立高级感，而非堆砌投影或高饱和渐变。</div>
+      <div class="rule-card"><b>设计动机：</b>实木家具本身具备细腻纹理，界面必须退后一步充当“美术馆白墙”，让每一件作品在视觉上拥有呼吸空间。</div>`;
+    hl("pvHero", "当前联动：1.视觉氛围 · 摄影优先的斯堪的纳维亚静谧展厅");
+  } else if (curSec === 1) {
+    el.innerHTML = `<div class="sec-title"><span>2. 三元色板（感官名 + 色码 + 职责）</span><small>点击同步高亮</small></div>
+      <div class="swatch-grid">${palette.map((p,i) => `
+        <button type="button" class="sw-item ${activeSw===i?"active":""}" data-sw="${i}">
+          <span class="sw-dot" style="background:${p.hex}"></span>
+          <div><strong>${p.name}</strong><span>${p.role}</span></div>
+          <span class="sw-hex">${p.hex}</span>
+        </button>`).join("")}</div>`;
+    el.querySelectorAll(".sw-item").forEach(b => b.onclick = () => { activeSw = Number(b.dataset.sw); renderSpec(); });
+    const p = palette[activeSw];
+    hl(p.target, `当前联动：${p.name}（${p.hex}）— ${p.role}`);
+  } else if (curSec === 2) {
+    el.innerHTML = `<div class="sec-title"><span>3. 排版层级与字阶规则</span><small>优雅衬线 + 克制无衬线</small></div>
+      <div class="rule-card"><b>展示标题：</b>经典高雅衬线体（轻字重 400、紧凑行高 1.28），赋予家具品牌如画册般的策展仪式感。</div>
+      <div class="rule-card"><b>正文与价格：</b>现代中性无衬线正文配等宽价格数字，确保多卡片价格纵向对齐、一扫即读。</div>`;
+    hl("pvTitle", "当前联动：3.排版层级 · 画册衬线主标题搭中性无衬线说明");
+  } else if (curSec === 3) {
+    el.innerHTML = `<div class="sec-title"><span>4. 组件物理触感与投影层级</span><small>柔和圆角 + 悬停柔雾</small></div>
+      <div class="rule-card"><b>主按钮造型：</b>柔和圆角（8px）、静谧蓝青灰填充（#294056）、最小触控高度 44px，悬停加深至深海蓝灰（#1E3143）。</div>
+      <div class="rule-card"><b>商品卡片：</b>温和圆角（12px）、默认完全扁平贴合画布，仅在悬停时浮现极轻柔雾投影与 2px 微抬升。</div>`;
+    hl("pvCards", "当前联动：4.组件物理触感 · 8px 按钮圆角与 12px 扁平悬停卡片");
+  } else {
+    el.innerHTML = `<div class="sec-title"><span>5. 布局栅格与留白原则</span><small>1440px 呼吸节奏</small></div>
+      <div class="rule-card"><b>容器与栅格：</b>最大宽 1440px 居中展厅容器，首屏采用非对称文图分栏，下接三列商品展示栅格并保持充裕内边距。</div>
+      <div class="rule-card"><b>移动端响应：</b>768px 以下自动折叠为单列画廊流，所有可点击控件严格守住 44px 触控底线。</div>`;
+    hl("previewPane", "当前联动：5.布局与留白原则 · 1440px 栅格与 44px 触控底线");
+  }
+}
+
+document.querySelectorAll("#secNav button").forEach(btn => btn.onclick = () => {
+  showPit = false; document.getElementById("pitToggle").classList.remove("active");
+  curSec = Number(btn.dataset.sec);
+  document.querySelectorAll("#secNav button").forEach(b => b.classList.toggle("active", Number(b.dataset.sec) === curSec));
+  renderSpec();
+});
+document.getElementById("pitToggle").onclick = function () {
+  showPit = !showPit; this.classList.toggle("active", showPit); renderSpec();
+};
+document.querySelectorAll("#iterBtns button").forEach(btn => btn.onclick = () => {
+  document.querySelectorAll("#iterBtns button").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
+  const mode = btn.dataset.iter, r = document.documentElement.style;
+  document.querySelectorAll(".f-card").forEach(c => c.classList.toggle("elevated", mode === "mist"));
+  r.setProperty("--btn-r", mode === "pill" ? "999px" : "8px");
+  r.setProperty("--pad-scale", mode === "airy" ? "1.65" : "1");
+  document.getElementById("syncNote").textContent = mode === "pill" ? "单组件迭代生效：按钮圆角已切换为胶囊形（999px）"
+    : mode === "mist" ? "单组件迭代生效：三张商品卡已锁定悬停柔雾投影态"
+    : mode === "airy" ? "单组件迭代生效：首屏垂直呼吸留白已放大 1.65 倍"
+    : "已还原标准北欧展厅基准：8px 按钮圆角 + 12px 扁平卡片";
+});
+renderSpec();
+</script>
+</body>
+</html>

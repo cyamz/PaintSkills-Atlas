@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Slidev · TypeScript 类型安全事件总线技术分享</title>
+<style>
+  :root {
+    --bg:#0B0F17;--canvas:#0D1117;--panel:#161B22;--line:#30363D;
+    --ink:#E6EDF3;--muted:#8B949E;--blue:#58A6FF;--mint:#3FB950;--purple:#D2A8FF;--amber:#FFA657;--red:#F85149;
+    --font:"PingFang SC","Microsoft YaHei","Segoe UI",system-ui,sans-serif;
+    --mono:ui-monospace,"Cascadia Code","Consolas",monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font-family:var(--font)}
+  .shell{width:100%;height:100%;padding:10px 14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
+  .stage{position:relative;width:100%;max-width:932px;height:524px;background:var(--canvas);border:1px solid var(--line);border-radius:13px;overflow:hidden;box-shadow:0 18px 40px rgba(0,0,0,.45)}
+  .slide{position:absolute;inset:0;padding:26px 34px 20px;display:none;flex-direction:column;justify-content:space-between}
+  .slide.active{display:flex}
+  .meta-row{display:flex;justify-content:space-between;align-items:center;font-family:var(--mono);font-size:11px;color:var(--muted)}
+  .badge{background:rgba(88,166,255,.14);color:var(--blue);border:1px solid rgba(88,166,255,.35);padding:3px 9px;border-radius:99px;font-weight:700}
+  h1{font-size:31px;line-height:1.22;font-weight:800;margin-top:6px}
+  h2{font-size:23px;line-height:1.25;font-weight:800;margin-top:4px}
+  .two-cols{display:grid;grid-template-columns:1fr 1.15fr;gap:22px;flex:1;align-items:center;margin:8px 0}
+  .code-card{background:var(--panel);border:1px solid var(--line);border-radius:11px;overflow:hidden}
+  .code-head{display:flex;justify-content:space-between;align-items:center;padding:8px 13px;background:#1C2128;border-bottom:1px solid var(--line);font-family:var(--mono);font-size:11px;color:var(--muted)}
+  .dots-mac{display:flex;gap:6px}.dots-mac i{width:9px;height:9px;border-radius:99px;display:block}
+  .code{padding:10px 0;font-family:var(--mono);font-size:12px;line-height:1.72}
+  .ln{display:flex;padding:1px 14px;white-space:pre;transition:opacity .22s ease,background .22s ease}
+  .ln .no{width:24px;color:#484F58;user-select:none;flex-shrink:0}
+  .ln.dim{opacity:.28}
+  .ln.hl{background:rgba(88,166,255,.15);border-left:3px solid var(--blue);padding-left:11px}
+  .ln.del{background:rgba(248,81,73,.14);border-left:3px solid var(--red);padding-left:11px}
+  .ln.add{background:rgba(63,185,80,.15);border-left:3px solid var(--mint);padding-left:11px}
+  .kw{color:var(--purple)}.ty{color:var(--amber)}.fn{color:var(--blue)}.st{color:var(--mint)}.cm{color:#6E7681}
+  .vclick{opacity:.26;transform:translateY(4px);transition:opacity .22s ease,transform .22s ease,border-color .22s ease}
+  .vclick.on{opacity:1;transform:none;border-color:rgba(63,185,80,.48)}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+  .grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:10px}
+  .notes-drawer{position:absolute;left:16px;right:16px;bottom:14px;background:rgba(22,27,34,.97);border:1px solid var(--blue);border-radius:10px;padding:11px 15px;display:none;z-index:9;box-shadow:0 10px 28px rgba(0,0,0,.55)}
+  .notes-drawer.open{display:block}
+  .notes-title{font-family:var(--mono);font-size:10.5px;color:var(--blue);margin-bottom:4px;display:flex;justify-content:space-between}
+  .notes-text{font-size:12.5px;line-height:1.55;color:#E6EDF3}
+  .foot{display:flex;justify-content:space-between;align-items:center;font-family:var(--mono);font-size:11px;color:var(--muted);border-top:1px solid var(--line);padding-top:8px}
+  .bar{width:100%;max-width:932px;height:44px;background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:0 12px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .grp{display:flex;align-items:center;gap:6px}
+  .btn{border:1px solid var(--line);background:var(--canvas);color:var(--ink);padding:6px 11px;border-radius:7px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap}
+  .btn:hover{border-color:var(--blue);color:var(--blue)}
+  .btn.on{background:rgba(88,166,255,.18);border-color:var(--blue);color:var(--blue)}
+  .btn.mint{background:rgba(63,185,80,.15);border-color:rgba(63,185,80,.5);color:var(--mint)}
+  .btn:disabled{opacity:.35;cursor:not-allowed}
+  .pg{border:1px solid var(--line);background:transparent;color:var(--muted);width:28px;height:26px;border-radius:6px;font-family:var(--mono);font-size:11.5px;cursor:pointer}
+  .pg.on{background:var(--blue);color:#0D1117;border-color:var(--blue);font-weight:800}
+</style>
+</head>
+<body>
+<div class="shell">
+  <main class="stage" aria-label="Slidev 开发者技术演讲舞台">
+    <section class="slide active" data-clicks="2" data-note="开场 45 秒：先用真实报错引出弱类型事件总线痛点，右侧直接展示最终零开销泛型写法，让开发者 5 秒抓住收益。">
+      <div class="meta-row"><span class="badge">SLIDEV · layout: two-cols</span><span>Node ≥ 22.22 · 16:9 画布适配校验通过</span></div>
+      <div class="two-cols">
+        <div>
+          <h1>零停机重构：<br/>类型安全事件总线</h1>
+          <p style="font-size:13.5px;color:var(--muted);line-height:1.58;margin-top:10px">用 TypeScript 条件类型与编译期约束替代弱类型字符串订阅，把运行时静默丢消息前置为红线报错。</p>
+          <div style="display:grid;gap:8px;margin-top:16px">
+            <div class="card vclick on" data-c="0"><strong style="color:var(--mint);font-size:12.5px">v-click 1 · 零运行时开销</strong><div style="font-size:12px;color:var(--muted);margin-top:2px">纯类型映射编译后完全擦除，包体积增量 0 B。</div></div>
+            <div class="card vclick" data-c="1"><strong style="color:var(--blue);font-size:12.5px">v-click 2 · 渐进式旧代码兼容</strong><div style="font-size:12px;color:var(--muted);margin-top:2px">按模块逐步收窄事件字典，无需一次性全仓停机改写。</div></div>
+          </div>
+        </div>
+        <div class="code-card">
+          <div class="code-head"><div class="dots-mac"><i style="background:#F85149"></i><i style="background:#FBBF24"></i><i style="background:#3FB950"></i></div><span>typed-bus.ts · 实时行高亮</span></div>
+          <div class="code">
+            <div class="ln"><span class="no">1</span><span><span class="kw">type</span> <span class="ty">EventMap</span> = {</span></div>
+            <div class="ln hl"><span class="no">2</span><span>  <span class="st">'order:paid'</span>: { id: <span class="ty">string</span>; cents: <span class="ty">number</span> };</span></div>
+            <div class="ln hl"><span class="no">3</span><span>  <span class="st">'user:sync'</span>:  { uid: <span class="ty">string</span>; role: <span class="ty">Role</span> };</span></div>
+            <div class="ln"><span class="no">4</span><span>};</span></div>
+            <div class="ln"><span class="no">5</span><span><span class="kw">export function</span> <span class="fn">emit</span>&lt;<span class="ty">K</span> <span class="kw">extends keyof</span> <span class="ty">EventMap</span>&gt;(</span></div>
+            <div class="ln"><span class="no">6</span><span>  topic: <span class="ty">K</span>, payload: <span class="ty">EventMap</span>[<span class="ty">K</span>]</span></div>
+            <div class="ln"><span class="no">7</span><span>) {</span></div>
+            <div class="ln"><span class="no">8</span><span>  listeners[topic]?.<span class="fn">forEach</span>(fn =&gt; <span class="fn">fn</span>(payload));</span></div>
+            <div class="ln"><span class="no">9</span><span>}</span></div>
+            <div class="ln"><span class="no">10</span><span><span class="cm">// 编译期拦截：缺少 cents 字段立即报红</span></span></div>
+            <div class="ln hl"><span class="no">11</span><span><span class="fn">emit</span>(<span class="st">'order:paid'</span>, { id: <span class="st">'ord_91'</span>, cents: 4900 });</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="foot"><span>按 Space 逐项揭示 · 按 N 展开讲者备注</span><span>Slide 1 / 5</span></div>
+    </section>
+
+    <section class="slide" data-clicks="3" data-note="第 2 页 60 秒：按 Space 依次聚焦三段代码，先看约束签名，再看监听器注册，最后展示编辑器自动补全如何防止拼写错误。">
+      <div class="meta-row"><span class="badge">代码逐行步进 · {1-3|5-7|9-11}</span><span id="hlHint" style="color:var(--mint)">聚焦：1–3 行 · 事件契约声明</span></div>
+      <h2>逐步聚焦代码行：一条泛型签名锁死全链路载荷</h2>
+      <div class="two-cols" style="grid-template-columns:1.35fr 1fr">
+        <div class="code-card">
+          <div class="code-head"><span>bus-core.ts</span><span>步进高亮模式</span></div>
+          <div class="code" id="stepCode">
+            <div class="ln hl" data-grp="0"><span class="no">1</span><span><span class="kw">export interface</span> <span class="ty">TypedBus</span>&lt;<span class="ty">M</span>&gt; {</span></div>
+            <div class="ln hl" data-grp="0"><span class="no">2</span><span>  <span class="fn">on</span>&lt;<span class="ty">K</span> <span class="kw">extends keyof</span> <span class="ty">M</span>&gt;(k: <span class="ty">K</span>, fn: (p: <span class="ty">M</span>[<span class="ty">K</span>]) =&gt; <span class="ty">void</span>): () =&gt; <span class="ty">void</span>;</span></div>
+            <div class="ln hl" data-grp="0"><span class="no">3</span><span>  <span class="fn">emit</span>&lt;<span class="ty">K</span> <span class="kw">extends keyof</span> <span class="ty">M</span>&gt;(k: <span class="ty">K</span>, payload: <span class="ty">M</span>[<span class="ty">K</span>]): <span class="ty">void</span>;</span></div>
+            <div class="ln dim" data-grp="0"><span class="no">4</span><span>}</span></div>
+            <div class="ln dim" data-grp="1"><span class="no">5</span><span><span class="kw">const</span> unsub = bus.<span class="fn">on</span>(<span class="st">'order:paid'</span>, (ev) =&gt; {</span></div>
+            <div class="ln dim" data-grp="1"><span class="no">6</span><span>  <span class="fn">recordMetric</span>(ev.id, ev.cents / 100);</span></div>
+            <div class="ln dim" data-grp="1"><span class="no">7</span><span>});</span></div>
+            <div class="ln dim" data-grp="1"><span class="no">8</span><span><span class="cm">// 自动推断 ev 为 { id: string; cents: number }</span></span></div>
+            <div class="ln dim" data-grp="2"><span class="no">9</span><span><span class="kw">export const</span> disposeAll = () =&gt; {</span></div>
+            <div class="ln dim" data-grp="2"><span class="no">10</span><span>  <span class="fn">unsub</span>(); <span class="cm">// 返回解绑闭包，根治监听器内存泄漏</span></span></div>
+            <div class="ln dim" data-grp="2"><span class="no">11</span><span>};</span></div>
+          </div>
+        </div>
+        <div style="display:grid;gap:10px">
+          <div class="card vclick on" data-c="0"><strong style="color:var(--blue);font-size:13px">① 契约集中在接口层</strong><p style="font-size:12px;color:var(--muted);margin-top:4px;line-height:1.5">键名与载荷类型一一绑定，拼错事件名无法通过构建。</p></div>
+          <div class="card vclick" data-c="1"><strong style="color:var(--amber);font-size:13px">② 订阅端零手写注解</strong><p style="font-size:12px;color:var(--muted);margin-top:4px;line-height:1.5">回调函数参数自动推导，重命名字段全仓同步定位。</p></div>
+          <div class="card vclick" data-c="2"><strong style="color:var(--mint);font-size:13px">③ 返回卸载闭包防泄漏</strong><p style="font-size:12px;color:var(--muted);margin-top:4px;line-height:1.5">组件卸载时自动清理句柄，杜绝重复触发。</p></div>
+        </div>
+      </div>
+      <div class="foot"><span>参考手册：code-line-highlighting · 最大高度防溢出</span><span>Slide 2 / 5</span></div>
+    </section>
+
+    <section class="slide" data-clicks="2" data-note="第 3 页 50 秒：演示 Magic Move 重构演变，点击步进即可看到旧版 any 事件派发被逐行替换为强类型契约。">
+      <div class="meta-row"><span class="badge">Magic Move · 重构前后演变</span><span id="mmStatus" style="color:var(--amber)">当前态：重构前（弱类型字符串）</span></div>
+      <h2>平滑代码演变：移除 14 处隐式 any 与手工类型断言</h2>
+      <div class="code-card" style="flex:1;margin:12px 0">
+        <div class="code-head"><span>checkout-bridge.ts</span><span>步进切换 Before → After</span></div>
+        <div class="code" id="mmBefore">
+          <div class="ln del"><span class="no">1</span><span><span class="kw">function</span> <span class="fn">onLegacyEvent</span>(name: <span class="ty">string</span>, data: <span class="ty">any</span>) {</span></div>
+          <div class="ln del"><span class="no">2</span><span>  <span class="kw">if</span> (name === <span class="st">'order_paid'</span>) { <span class="cm">// 拼写静默失效</span></span></div>
+          <div class="ln del"><span class="no">3</span><span>    <span class="kw">const</span> total = (data <span class="kw">as</span> <span class="ty">any</span>).amount ?? 0;</span></div>
+          <div class="ln"><span class="no">4</span><span>    <span class="fn">syncLedger</span>(data.orderId, total);</span></div>
+          <div class="ln"><span class="no">5</span><span>  }</span></div>
+          <div class="ln"><span class="no">6</span><span>}</span></div>
+        </div>
+        <div class="code" id="mmAfter" style="display:none">
+          <div class="ln add"><span class="no">1</span><span><span class="kw">const</span> stop = bus.<span class="fn">on</span>(<span class="st">'order:paid'</span>, ({ id, cents }) =&gt; {</span></div>
+          <div class="ln add"><span class="no">2</span><span>  <span class="cm">// 编译期校验事件名与字段单位，杜绝 amount/cents 混用</span></span></div>
+          <div class="ln add"><span class="no">3</span><span>  <span class="fn">syncLedger</span>(id, cents / 100);</span></div>
+          <div class="ln add"><span class="no">4</span><span>});</span></div>
+          <div class="ln add"><span class="no">5</span><span><span class="fn">onScopeDispose</span>(stop); <span class="cm">// 生命周期自动清理</span></span></div>
+        </div>
+      </div>
+      <div class="foot"><span>参考手册：code-magic-move · 按 Space 切换重构态</span><span>Slide 3 / 5</span></div>
+    </section>
+
+    <section class="slide" data-clicks="2" data-note="第 4 页 55 秒：展示生产流转图，重点说明中间层如何做灰度校验并在 16:9 画布内保持清晰留白不裁切。">
+      <div class="meta-row"><span class="badge">Mermaid 架构图 · 防溢出适配</span><span>单屏清晰留白校验</span></div>
+      <h2>灰度迁移架构：新旧订阅共存，逐模块零风险切流</h2>
+      <div class="card" style="flex:1;display:flex;flex-direction:column;justify-content:center;margin:10px 0">
+        <svg viewBox="0 0 820 215" width="100%" height="215" aria-label="事件总线架构图">
+          <defs><marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,1 L9,5 L0,9 Z" fill="#58A6FF"/></marker></defs>
+          <rect x="20" y="68" width="150" height="72" rx="10" fill="#1C2433" stroke="#58A6FF" stroke-width="2"/><text x="95" y="99" text-anchor="middle" fill="#E6EDF3" font-size="13" font-weight="700">业务派发端</text><text x="95" y="120" text-anchor="middle" fill="#8B949E" font-size="11">Typed emit()</text>
+          <line x1="170" y1="104" x2="232" y2="104" stroke="#58A6FF" stroke-width="2" marker-end="url(#arr)"/>
+          <rect x="236" y="54" width="180" height="100" rx="10" fill="#182B24" stroke="#3FB950" stroke-width="2"/><text x="326" y="88" text-anchor="middle" fill="#3FB950" font-size="13.5" font-weight="800">TypedBus 内核</text><text x="326" y="110" text-anchor="middle" fill="#CBD5E1" font-size="11">泛型路由 + 载荷契约</text><text x="326" y="130" text-anchor="middle" fill="#8B949E" font-size="10.5">0 B 运行时类型包袱</text>
+          <line x1="416" y1="84" x2="486" y2="56" stroke="#58A6FF" stroke-width="2" marker-end="url(#arr)"/>
+          <line x1="416" y1="124" x2="486" y2="152" stroke="#D2A8FF" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#arr)"/>
+          <rect x="490" y="20" width="290" height="68" rx="10" fill="#161B22" stroke="#3FB950" stroke-width="1.8"/><text x="635" y="49" text-anchor="middle" fill="#E6EDF3" font-size="13" font-weight="700">强类型新订阅模块（84%）</text><text x="635" y="70" text-anchor="middle" fill="#3FB950" font-size="11">编译期完备校验 · 自动清理闭包</text>
+          <rect x="490" y="122" width="290" height="68" rx="10" fill="#161B22" stroke="#D2A8FF" stroke-width="1.8"/><text x="635" y="151" text-anchor="middle" fill="#E6EDF3" font-size="13" font-weight="700">遗留适配桥（16% 灰度退场）</text><text x="635" y="172" text-anchor="middle" fill="#D2A8FF" font-size="11">旧事件名告警上报 · 逐周清零</text>
+        </svg>
+        <div class="vclick" data-c="1" style="margin-top:8px;padding:9px 14px;border-radius:8px;background:rgba(63,185,80,.10);border:1px solid rgba(63,185,80,.35);font-size:12.5px;color:#A7F3D0">✓ 架构演进实测：6 周内完成 42 个前端子模块无停机切流，线上零故障回滚。</div>
+      </div>
+      <div class="foot"><span>参考手册：diagram-mermaid + layout-content-fit</span><span>Slide 4 / 5</span></div>
+    </section>
+
+    <section class="slide" data-clicks="1" data-note="收尾 40 秒：用核心量化结论收口，并提醒开发团队交付幻灯片与导出 PDF 时务必逐页实查点击态与画布贴合度。">
+      <div class="meta-row"><span class="badge">layout: fact · 交付验收收口</span><span>热重载点击态 + 导出复查通过</span></div>
+      <div style="text-align:center;margin-top:12px">
+        <div style="font-size:74px;font-weight:900;line-height:1;color:var(--mint);letter-spacing:-.03em">-73%</div>
+        <h2 style="margin-top:8px">生产环境跨模块事件错配与空指针报错</h2>
+      </div>
+      <div class="grid-3">
+        <div class="card"><div style="font-family:var(--mono);font-size:11px;color:var(--blue)">TYPE COVERAGE</div><div style="font-size:24px;font-weight:800;margin:4px 0">98.4%</div><p style="font-size:12px;color:var(--muted)">核心事件契约全部纳入编译期静态检查</p></div>
+        <div class="card"><div style="font-family:var(--mono);font-size:11px;color:var(--amber)">BUNDLE DELTA</div><div style="font-size:24px;font-weight:800;margin:4px 0">0 KB</div><p style="font-size:12px;color:var(--muted)">纯类型约束编译擦除，无额外运行时体积</p></div>
+        <div class="card"><div style="font-family:var(--mono);font-size:11px;color:var(--mint)">VISUAL GATE</div><div style="font-size:24px;font-weight:800;margin:4px 0">5 / 5 页</div><p style="font-size:12px;color:var(--muted)">逐点击态画布复查无溢边，导出清晰可读</p></div>
+      </div>
+      <div class="foot"><span>构建成功≠验收通过 · 全部点击态实查完毕</span><span>Slide 5 / 5</span></div>
+    </section>
+
+    <aside class="notes-drawer" id="notesBox" aria-live="polite">
+      <div class="notes-title"><span>SPEAKER NOTES · HTML 注释演讲备注</span><span>按 N 键隐藏</span></div>
+      <p class="notes-text" id="notesText"></p>
+    </aside>
+  </main>
+
+  <nav class="bar" aria-label="Slidev 控制栏">
+    <div class="grp">
+      <button type="button" class="btn" id="prevBtn">← 上一页</button>
+      <button type="button" class="btn mint" id="clickBtn">步进揭示 (1/2)</button>
+      <button type="button" class="btn" id="nextBtn">下一页 →</button>
+    </div>
+    <div class="grp" id="pages"></div>
+    <div class="grp"><button type="button" class="btn" id="notesBtn">演讲者备注 (N)</button></div>
+  </nav>
+</div>
+<script>
+const slides=[...document.querySelectorAll('.slide')],pagesEl=document.getElementById('pages');
+const prevBtn=document.getElementById('prevBtn'),nextBtn=document.getElementById('nextBtn'),clickBtn=document.getElementById('clickBtn');
+const notesBtn=document.getElementById('notesBtn'),notesBox=document.getElementById('notesBox'),notesText=document.getElementById('notesText');
+let cur=0,clk=0,notesOpen=false;
+const hlLabels=['聚焦：1–3 行 · 事件契约声明','聚焦：5–8 行 · 自动推导回调','聚焦：9–11 行 · 返回卸载闭包'];
+slides.forEach((_,i)=>{const b=document.createElement('button');b.type='button';b.className='pg';b.textContent=i+1;b.onclick=()=>{cur=i;clk=0;render();};pagesEl.appendChild(b);});
+function render(){
+  const s=slides[cur],max=Number(s.dataset.clicks||1);
+  slides.forEach((el,i)=>el.classList.toggle('active',i===cur));
+  [...pagesEl.children].forEach((b,i)=>b.classList.toggle('on',i===cur));
+  s.querySelectorAll('.vclick').forEach(el=>el.classList.toggle('on',Number(el.dataset.c)<=clk));
+  if(cur===1){document.querySelectorAll('#stepCode .ln').forEach(ln=>{const g=Number(ln.dataset.grp);ln.classList.toggle('hl',g===clk);ln.classList.toggle('dim',g!==clk);});document.getElementById('hlHint').textContent=hlLabels[clk]||hlLabels[0];}
+  if(cur===2){const after=clk>=1;document.getElementById('mmBefore').style.display=after?'none':'block';document.getElementById('mmAfter').style.display=after?'block':'none';document.getElementById('mmStatus').textContent=after?'当前态：重构后（泛型强类型）':'当前态：重构前（弱类型字符串）';document.getElementById('mmStatus').style.color=after?'var(--mint)':'var(--amber)';}
+  notesText.textContent=s.dataset.note||'';notesBox.classList.toggle('open',notesOpen);notesBtn.classList.toggle('on',notesOpen);
+  clickBtn.textContent=clk<max-1?`步进揭示 (${clk+1}/${max})`:`本页步进完 (${max}/${max})`;clickBtn.disabled=clk>=max-1;
+  prevBtn.disabled=cur===0;nextBtn.disabled=cur===slides.length-1;
+}
+function nextClick(){const max=Number(slides[cur].dataset.clicks||1);if(clk<max-1){clk++;render();}else if(cur<slides.length-1){cur++;clk=0;render();}}
+prevBtn.onclick=()=>{if(cur>0){cur--;clk=0;render();}};nextBtn.onclick=()=>{if(cur<slides.length-1){cur++;clk=0;render();}};
+clickBtn.onclick=nextClick;notesBtn.onclick=()=>{notesOpen=!notesOpen;render();};
+document.addEventListener('keydown',e=>{if(e.key==='ArrowRight'&&cur<slides.length-1){cur++;clk=0;render();}if(e.key==='ArrowLeft'&&cur>0){cur--;clk=0;render();}if(e.key===' '){e.preventDefault();nextClick();}if(e.key==='n'||e.key==='N'){notesOpen=!notesOpen;render();}});
+render();
+</script>
+</body>
+</html>

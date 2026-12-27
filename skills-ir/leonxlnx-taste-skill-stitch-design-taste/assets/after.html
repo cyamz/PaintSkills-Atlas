@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>品味滤镜改造后 · 筑迹建筑事务所编辑感界面</title>
+<style>
+  :root {
+    --canvas: #f7f6f2; --surface: #ffffff; --surface-sub: #efede6;
+    --ink: #1a1b1e; --muted: #5d6169; --line: #e2dfd6;
+    --accent: #b55233; --accent-hover: #974227; --accent-soft: #f6e8e3;
+    --pad: 11px; --gap: 10px;
+    --sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+    --mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+  }
+  [data-density="compact"] { --pad: 8px; --gap: 7px; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--sans); background: var(--canvas); color: var(--ink); width: 100%; height: 100vh; overflow: hidden; display: flex; flex-direction: column; padding: 10px 16px; gap: var(--gap); }
+  header { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); padding-bottom: 7px; }
+  .brand { display: flex; align-items: baseline; gap: 10px; }
+  .brand strong { font-size: 15px; font-weight: 800; letter-spacing: .04em; }
+  .brand span { font-size: 11px; color: var(--muted); }
+  .dial-bar { display: flex; align-items: center; gap: 8px; }
+  .dials { font-family: var(--mono); font-size: 11px; color: var(--muted); background: var(--surface-sub); border: 1px solid var(--line); padding: 4px 9px; border-radius: 5px; }
+  .dials b { color: var(--ink); }
+  .mode-btn { border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-size: 11.5px; font-weight: 600; padding: 5px 10px; border-radius: 5px; cursor: pointer; font-family: var(--sans); }
+  .mode-btn.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .hero { display: grid; grid-template-columns: 1.24fr .96fr; gap: 18px; align-items: center; padding: 4px 0; }
+  .kicker { font-family: var(--mono); font-size: 10px; color: var(--accent); font-weight: 700; letter-spacing: .06em; margin-bottom: 4px; }
+  h1 { font-size: 23px; font-weight: 800; line-height: 1.22; letter-spacing: -.02em; color: var(--ink); margin-bottom: 6px; }
+  .inline-fig { display: inline-flex; vertical-align: -4px; margin: 0 4px; width: 52px; height: 22px; border-radius: 5px; overflow: hidden; border: 1px solid var(--line); background: var(--surface); }
+  .hero-desc { font-size: 11.5px; color: var(--muted); line-height: 1.48; max-width: 440px; margin-bottom: 8px; }
+  .hero-actions { display: flex; align-items: center; gap: 12px; }
+  .cta-primary { min-height: 34px; padding: 0 15px; background: var(--accent); color: #fff; border: none; border-radius: 6px; font-size: 11.5px; font-weight: 700; cursor: pointer; font-family: var(--sans); transition: background .18s, transform .18s; }
+  .cta-primary:hover { background: var(--accent-hover); transform: translateY(-1px); }
+  .hero-note { font-family: var(--mono); font-size: 10px; color: var(--muted); }
+  .plate-box { background: var(--surface); border: 1px solid var(--line); border-radius: 9px; padding: 8px 11px; display: flex; flex-direction: column; gap: 5px; }
+  .plate-top { display: flex; justify-content: space-between; align-items: center; }
+  .plate-tabs { display: flex; gap: 4px; }
+  .plate-tabs button { border: 1px solid var(--line); background: var(--canvas); color: var(--muted); font-size: 11px; font-weight: 600; padding: 4px 8px; border-radius: 4px; cursor: pointer; font-family: var(--sans); }
+  .plate-tabs button.active { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+  .plate-meta { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 10.5px; color: var(--muted); }
+  .bento { display: grid; grid-template-columns: 1.32fr .88fr; gap: 14px; flex: 1; min-height: 0; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 9px; padding: var(--pad); display: flex; flex-direction: column; gap: 9px; min-height: 0; }
+  .card-hd { display: flex; justify-content: space-between; align-items: center; font-size: 11.5px; font-weight: 700; color: var(--muted); }
+  .rev-list { display: flex; flex-direction: column; gap: 6px; flex: 1; }
+  .rev { display: grid; grid-template-columns: 54px 1fr 98px; gap: 8px; align-items: center; padding: 6px 9px; border-radius: 6px; background: var(--canvas); border: 1px solid transparent; font-size: 11.5px; }
+  .rev.hi { border-color: var(--accent); background: var(--accent-soft); }
+  .rev code { font-family: var(--mono); font-size: 10.5px; color: var(--accent); font-weight: 700; }
+  .rev span { color: var(--ink); font-weight: 600; }
+  .rev small { font-family: var(--mono); font-size: 10px; color: var(--muted); text-align: right; white-space: nowrap; }
+  .metrics-col { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+  .m-item { background: var(--canvas); border: 1px solid var(--line); border-radius: 6px; padding: 7px 9px; }
+  .m-item span { font-size: 10.5px; color: var(--muted); display: block; }
+  .m-item strong { font-family: var(--mono); font-size: 16px; color: var(--ink); margin-top: 1px; display: block; font-variant-numeric: tabular-nums; }
+  .spec-foot { margin-top: auto; border-top: 1px solid var(--line); padding-top: 6px; font-size: 10.5px; color: var(--muted); display: flex; justify-content: space-between; }
+  .skel-bar { height: 28px; border-radius: 5px; background: linear-gradient(90deg, var(--surface-sub) 25%, #e5e1d7 50%, var(--surface-sub) 75%); background-size: 200% 100%; animation: sh 1.3s infinite; }
+  @keyframes sh { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+</style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <strong>筑迹 · ARCHTRACE</strong>
+      <span>建筑事务所图纸变更与现场巡检协作台</span>
+    </div>
+    <div class="dial-bar">
+      <span class="dials" id="dialReadout">创意 <b>8</b> · 密度 <b>4</b> · 变化 <b>8</b> · 动效 <b>6</b></span>
+      <button class="mode-btn" id="densityBtn" type="button">切换紧凑工地密度 (7)</button>
+      <button class="mode-btn" id="skelBtn" type="button">骨架屏预演</button>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div>
+      <div class="kicker">非对称首屏 · 单强调色 #B55233 · 零图文重叠</div>
+      <h1>
+        让每一版<span class="inline-fig" aria-hidden="true"><svg viewBox="0 0 58 26" width="58" height="26"><rect width="58" height="26" fill="#f7f6f2"/><path d="M6 21V11l14-6v16M20 21V8l18 4v9M38 21v-7h14v7" fill="none" stroke="#1a1b1e" stroke-width="1.6"/><line x1="20" y1="5" x2="20" y2="21" stroke="#b55233" stroke-width="1.8"/></svg></span>施工图纸变更<br>都在工地现场可追溯
+      </h1>
+      <p class="hero-desc">按专业图号自动比对建筑、结构与机电叠图差异，现场巡检直接锚定具体轴线与审图批注，告别多群传文件导致的错版返工。</p>
+      <div class="hero-actions">
+        <button class="cta-primary" type="button">预约事务所实景演示</button>
+        <span class="hero-note">单一主按钮 · 44px 移动端热区底线</span>
+      </div>
+    </div>
+
+    <div class="plate-box">
+      <div class="plate-top">
+        <span style="font-size:11.5px;font-weight:700;" id="plateTitle">A-04 西立面幕墙节点详图</span>
+        <div class="plate-tabs" id="plateTabs">
+          <button class="active" data-p="0">建筑平面</button>
+          <button data-p="1">机电管综</button>
+          <button data-p="2">幕墙节点</button>
+        </div>
+      </div>
+      <svg viewBox="0 0 360 124" width="100%" height="94" id="plateSvg" role="img" aria-label="建筑图纸叠图示意">
+        <rect width="360" height="124" rx="5" fill="#f7f6f2"/>
+        <g stroke="#dedad0" stroke-width="1">
+          <line x1="0" y1="31" x2="360" y2="31"/><line x1="0" y1="62" x2="360" y2="62"/><line x1="0" y1="93" x2="360" y2="93"/>
+          <line x1="72" y1="0" x2="72" y2="124"/><line x1="144" y1="0" x2="144" y2="124"/><line x1="216" y1="0" x2="216" y2="124"/><line x1="288" y1="0" x2="288" y2="124"/>
+        </g>
+        <g id="layerDrawing">
+          <rect x="44" y="24" width="152" height="76" fill="none" stroke="#1a1b1e" stroke-width="2"/>
+          <rect x="196" y="42" width="118" height="58" fill="none" stroke="#1a1b1e" stroke-width="2"/>
+          <line x1="118" y1="24" x2="118" y2="100" stroke="#1a1b1e" stroke-width="1.4" stroke-dasharray="4 3"/>
+          <rect x="168" y="34" width="46" height="28" fill="rgba(181,82,51,.14)" stroke="#b55233" stroke-width="1.8"/>
+          <circle cx="191" cy="48" r="4" fill="#b55233"/>
+        </g>
+      </svg>
+      <div class="plate-meta">
+        <span id="plateVer">修订号 REV-27 · 轴线 C-4 核准</span>
+        <span style="color:var(--accent);font-weight:700;" id="plateDiff">2 处标高变更</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="bento">
+    <div class="card">
+      <div class="card-hd"><span>非对称双栏修订流（禁用三等分卡片）</span><span style="font-family:var(--mono);">杭州西溪美术馆项目</span></div>
+      <div class="rev-list" id="revList">
+        <div class="rev hi"><code>REV-27</code><span>西立面清水混凝土分缝调整至 1,240mm</span><small>周明远 · 14:22</small></div>
+        <div class="rev"><code>REV-26</code><span>地下一层风管与主梁碰撞净高复核通过</span><small>陈思涵 · 昨日</small></div>
+        <div class="rev"><code>REV-25</code><span>中庭天窗排水坡度与预埋件大样签发</span><small>林建国 · 12/23</small></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-hd"><span>工作室真实运行数据（拒绝整百假数）</span><span>无衬线等宽数字</span></div>
+      <div class="metrics-col">
+        <div class="m-item"><span>在建出图项目</span><strong>14 个</strong></div>
+        <div class="m-item"><span>平均审图周期</span><strong>1.8 天</strong></div>
+        <div class="m-item"><span>本周叠图核对</span><strong>63 张</strong></div>
+        <div class="m-item"><span>待闭环巡检项</span><strong style="color:var(--accent);">7 项</strong></div>
+      </div>
+      <div class="spec-foot">
+        <span>已清除纯黑、紫光霓虹、表情与假数据</span>
+        <span style="font-family:var(--mono);color:var(--ink);">375–1440px 零溢出</span>
+      </div>
+    </div>
+  </section>
+
+<script>
+const plates = [
+  { title: "A-04 西立面幕墙节点详图", ver: "修订号 REV-27 · 轴线 C-4 核准", diff: "2 处标高变更", svg: `<rect x="44" y="24" width="152" height="76" fill="none" stroke="#1a1b1e" stroke-width="2"/><rect x="196" y="42" width="118" height="58" fill="none" stroke="#1a1b1e" stroke-width="2"/><line x1="118" y1="24" x2="118" y2="100" stroke="#1a1b1e" stroke-width="1.4" stroke-dasharray="4 3"/><rect x="168" y="34" width="46" height="28" fill="rgba(181,82,51,.14)" stroke="#b55233" stroke-width="1.8"/><circle cx="191" cy="48" r="4" fill="#b55233"/>` },
+  { title: "M-11 地下室机电综合管线图", ver: "修订号 REV-26 · 净高复核完成", diff: "1 处碰撞已清", svg: `<path d="M36 42h278M36 74h190v24h88" fill="none" stroke="#1a1b1e" stroke-width="2.2"/><path d="M108 18v88M236 18v56" fill="none" stroke="#5d6169" stroke-width="1.8" stroke-dasharray="5 3"/><circle cx="226" cy="74" r="14" fill="rgba(181,82,51,.15)" stroke="#b55233" stroke-width="2"/>` },
+  { title: "C-08 铝合金遮阳百叶锚固节点", ver: "修订号 REV-25 · 现场打样通过", diff: "螺栓规格锁定", svg: `<rect x="64" y="22" width="32" height="82" fill="#efede6" stroke="#1a1b1e" stroke-width="2"/><path d="M96 36h184M96 58h184M96 80h184" stroke="#1a1b1e" stroke-width="2"/><rect x="96" y="44" width="38" height="28" fill="rgba(181,82,51,.18)" stroke="#b55233" stroke-width="2"/><circle cx="115" cy="58" r="4" fill="#b55233"/>` }
+];
+const origRevHtml = document.getElementById("revList").innerHTML;
+document.querySelectorAll("#plateTabs button").forEach(btn => btn.onclick = () => {
+  document.querySelectorAll("#plateTabs button").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
+  const p = plates[Number(btn.dataset.p)];
+  document.getElementById("plateTitle").textContent = p.title;
+  document.getElementById("plateVer").textContent = p.ver;
+  document.getElementById("plateDiff").textContent = p.diff;
+  document.getElementById("layerDrawing").innerHTML = p.svg;
+});
+let compact = false, skel = false;
+document.getElementById("densityBtn").onclick = function () {
+  compact = !compact;
+  document.body.dataset.density = compact ? "compact" : "";
+  this.classList.toggle("active", compact);
+  this.textContent = compact ? "切回画廊留白密度 (4)" : "切换紧凑工地密度 (7)";
+  document.getElementById("dialReadout").innerHTML = compact
+    ? "创意 <b>8</b> · 密度 <b>7</b> · 变化 <b>8</b> · 动效 <b>6</b>"
+    : "创意 <b>8</b> · 密度 <b>4</b> · 变化 <b>8</b> · 动效 <b>6</b>";
+};
+document.getElementById("skelBtn").onclick = function () {
+  skel = !skel;
+  this.classList.toggle("active", skel);
+  this.textContent = skel ? "退出骨架预演" : "骨架屏预演";
+  document.getElementById("revList").innerHTML = skel
+    ? `<div class="skel-bar"></div><div class="skel-bar"></div><div class="skel-bar"></div>`
+    : origRevHtml;
+};
+</script>
+</body>
+</html>

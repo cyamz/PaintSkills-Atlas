@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>变体 A · 搜索高意图广告创意与 RSA 规格核验</title>
+<style>
+  :root {
+    --bg: #f6f4ef; --surface: #ffffff; --surface-alt: #efece4;
+    --ink: #161b22; --muted: #5a6270; --border: #ded9cd;
+    --accent: #17624c; --accent-soft: #e6f2ee; --amber: #b45309; --amber-soft: #fef3c7;
+    --blue: #1a56db; --green: #166534;
+    --sans: "PingFang SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+    --mono: ui-monospace, "Cascadia Code", "SFMono-Regular", Consolas, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--sans); background: var(--bg); color: var(--ink); width: 100%; height: 100vh; overflow: hidden; display: flex; flex-direction: column; padding: 10px 14px; gap: 8px; }
+  header { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+  .brand { display: flex; align-items: center; gap: 9px; }
+  .badge { font-size: 10.5px; font-weight: 700; letter-spacing: .04em; background: var(--accent); color: #fff; padding: 2px 7px; border-radius: 4px; }
+  h1 { font-size: 14.5px; font-weight: 700; letter-spacing: -.01em; }
+  .sub { font-size: 11px; color: var(--muted); }
+  .seg { display: inline-flex; background: var(--surface-alt); border: 1px solid var(--border); border-radius: 6px; padding: 2px; gap: 2px; }
+  .seg button { border: none; background: transparent; color: var(--muted); font-size: 11px; font-weight: 600; padding: 4px 8px; border-radius: 4px; cursor: pointer; font-family: var(--sans); }
+  .seg button.active { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.06); }
+  .grid { display: grid; grid-template-columns: 1.28fr .92fr; gap: 11px; flex: 1; min-height: 0; }
+  .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 9px; padding: 9px 11px; display: flex; flex-direction: column; gap: 6px; min-height: 0; }
+  .panel-hd { display: flex; align-items: center; justify-content: space-between; }
+  .eyebrow { font-size: 10.5px; font-weight: 700; color: var(--muted); letter-spacing: .04em; text-transform: uppercase; }
+  .pill { font-size: 10.5px; font-weight: 600; padding: 2px 7px; border-radius: 99px; background: var(--accent-soft); color: var(--accent); }
+  .pill.warn { background: var(--amber-soft); color: var(--amber); }
+  .search-bar { display: flex; align-items: center; gap: 7px; background: var(--bg); border: 1px solid var(--border); border-radius: 99px; padding: 4px 10px; font-size: 11.5px; }
+  .serp-card { border: 1px solid #e2e5ea; border-radius: 7px; padding: 8px 10px; background: #fff; display: flex; flex-direction: column; gap: 4px; }
+  .serp-meta { display: flex; align-items: center; gap: 6px; font-size: 10px; color: var(--muted); }
+  .ad-tag { font-weight: 800; color: var(--ink); border: 1px solid var(--ink); border-radius: 3px; padding: 0 4px; font-size: 9px; }
+  .serp-title { color: var(--blue); font-size: 13.5px; font-weight: 700; line-height: 1.25; }
+  .serp-desc { font-size: 11px; color: #374151; line-height: 1.38; }
+  .callouts { display: flex; flex-wrap: wrap; gap: 5px; font-size: 10px; color: var(--muted); border-top: 1px dashed var(--border); padding-top: 4px; }
+  .sitelinks { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-top: 1px; }
+  .sl { background: #f9fafb; border: 1px solid #eceef2; border-radius: 5px; padding: 4px 7px; }
+  .sl strong { display: block; font-size: 11px; color: var(--blue); }
+  .sl span { font-size: 10px; color: var(--muted); }
+  .combo-bar { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .combo-btns { display: flex; gap: 5px; }
+  .btn-sm { border: 1px solid var(--border); background: var(--bg); color: var(--ink); font-size: 10.5px; font-weight: 600; padding: 3px 8px; border-radius: 5px; cursor: pointer; font-family: var(--sans); }
+  .btn-sm.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: auto; }
+  .kpi { background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 5px 7px; }
+  .kpi .k-lbl { font-size: 9.5px; color: var(--muted); display: block; }
+  .kpi .k-val { font-family: var(--mono); font-size: 13px; font-weight: 700; display: block; }
+  .kpi .k-sub { font-size: 9px; color: var(--accent); }
+  .spec-list { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+  .spec-item { background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 5px 8px; display: flex; justify-content: space-between; align-items: center; }
+  .spec-item span { font-size: 10.5px; color: var(--muted); }
+  .spec-item strong { font-family: var(--mono); font-size: 11px; color: var(--green); }
+  .guard-box { background: #fbfaf7; border: 1px solid var(--border); border-left: 3px solid var(--amber); border-radius: 6px; padding: 6px 9px; font-size: 10.5px; line-height: 1.38; }
+  .guard-box strong { color: var(--amber); display: block; margin-bottom: 1px; font-size: 11px; }
+  .trio { display: grid; grid-template-columns: 1fr; gap: 4px; margin-top: auto; }
+  .trio-row { display: grid; grid-template-columns: 36px 1fr; gap: 6px; align-items: baseline; background: var(--bg); border-radius: 5px; padding: 4px 7px; font-size: 10px; line-height: 1.35; }
+  .trio-row b { font-size: 10.5px; color: var(--accent); }
+  .trio-row.miss b { color: var(--amber); }
+</style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span class="badge">变体 A · 搜索意图</span>
+      <div>
+        <h1>谷歌响应式搜索广告 · 非品牌高意图捕获</h1>
+        <div class="sub">墨衡云研发合规审计 · 30天点击归因独立核算（严禁跨平台归因加总）</div>
+      </div>
+    </div>
+    <div class="seg" role="group" aria-label="品牌词拆分切换">
+      <button class="active" data-split="nonbrand">非品牌捕获组（调优口径）</button>
+      <button data-split="brand">品牌防御组（独立隔离）</button>
+    </div>
+  </header>
+
+  <main class="grid">
+    <section class="panel">
+      <div class="panel-hd">
+        <span class="eyebrow">搜索结果页实时预览</span>
+        <span class="pill" id="charBadge">标题 24/30 · 描述 68/90</span>
+      </div>
+
+      <div class="search-bar">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#5a6270" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <span id="queryText">代码流水线合规审计工具 企业版</span>
+      </div>
+
+      <div class="serp-card">
+        <div class="serp-meta">
+          <span class="ad-tag">赞助商</span>
+          <span>moheng.cloud › 流水线合规审计 › 自动化证据链</span>
+        </div>
+        <div class="serp-title" id="adTitle">流水线合规审计自动化 | 11分钟生成完整证据链 | 零侵入接入</div>
+        <div class="serp-desc" id="adDesc">告别发版前手动拼凑审计表格。墨衡云自动沉淀构建、代码评审与安全扫描记录，支持私有化部署，立即预约 15 分钟架构师实景演示。</div>
+        <div class="callouts">
+          <span>· 支持私有化部署</span>
+          <span>· 覆盖等保与内控审计</span>
+          <span>· 14天沙盒全功能试用</span>
+          <span>· 3.2个月毛利回本</span>
+        </div>
+        <div class="sitelinks">
+          <div class="sl"><strong>合规审计模板清单</strong><span>下载 42 项发版留痕核查表</span></div>
+          <div class="sl"><strong>私有化安全白皮书</strong><span>源码不出内网的零信任架构</span></div>
+          <div class="sl"><strong>客户回本测算器</strong><span>按研发人数测算人工节省工时</span></div>
+          <div class="sl"><strong>预约 1 对 1 实景演示</strong><span>直连方案架构师现场走查</span></div>
+        </div>
+      </div>
+
+      <div class="combo-bar">
+        <span class="eyebrow">文案角度组合切换</span>
+        <div class="combo-btns" id="comboBtns">
+          <button class="btn-sm active" data-combo="0">效率止损型</button>
+          <button class="btn-sm" data-combo="1">合规风控型</button>
+          <button class="btn-sm" data-combo="2">架构零侵入</button>
+        </div>
+      </div>
+
+      <div class="kpi-row">
+        <div class="kpi"><span class="k-lbl">点击率</span><span class="k-val" id="kCtr">6.8%</span><span class="k-sub" id="kCtrSub">近8周常态 5.9–7.2%</span></div>
+        <div class="kpi"><span class="k-lbl">单次点击</span><span class="k-val" id="kCpc">¥18.4</span><span class="k-sub" id="kCpcSub">非品牌精准匹配</span></div>
+        <div class="kpi"><span class="k-lbl">线索成本</span><span class="k-val" id="kCpl">¥412</span><span class="k-sub" id="kCplSub">低于红线 ¥480</span></div>
+        <div class="kpi"><span class="k-lbl">归因窗口</span><span class="k-val">30天</span><span class="k-sub">单列不与社媒加总</span></div>
+      </div>
+    </section>
+
+    <aside class="panel">
+      <div class="panel-hd">
+        <span class="eyebrow">规格门禁与审计护栏</span>
+        <span class="pill">裁决：观察 WATCH</span>
+      </div>
+
+      <div class="spec-list">
+        <div class="spec-item"><span>响应式标题满额</span><strong>15 / 15</strong></div>
+        <div class="spec-item"><span>描述满额与字限</span><strong>4 / 4</strong></div>
+        <div class="spec-item"><span>附加链接组件</span><strong>4 / 4</strong></div>
+        <div class="spec-item"><span>宣传信息组件</span><strong>4 / 4</strong></div>
+      </div>
+
+      <div class="guard-box">
+        <strong>否词凭证护栏（PA-02 已校验）</strong>
+        已核对近 30 日未过滤搜索词报表，披露点击占比 <b>84.2%</b>。仅对实测零转化的 9 个个人教程/开源词执行精确否词，严禁凭空编造候选否词。
+      </div>
+
+      <div class="guard-box" style="border-left-color: var(--accent);">
+        <strong style="color: var(--accent);">证据覆盖率与健康度分账（PA-05）</strong>
+        健康分 <b>92 / 100</b> · 证据覆盖率 <b>86%</b>。缺失的客户关系系统成交回传仅降覆盖率，不扣减账户健康分。
+      </div>
+
+      <div class="trio">
+        <div class="trio-row"><b>事实</b><span>非品牌组近 6 周线索成本稳定在 ¥395–¥428，高于转化延迟期样本阈值（46 单）。</span></div>
+        <div class="trio-row"><b>推论</b><span>“11分钟证据链”标题点击占比最高，建议下周保留当前出价不重置学习期。</span></div>
+        <div class="trio-row miss"><b>缺失</b><span>下游合格线索转化率字段标记为【缺失】，待补齐后再上调单日预算。</span></div>
+      </div>
+    </aside>
+  </main>
+
+<script>
+const combos = [
+  { title: "流水线合规审计自动化 | 11分钟生成完整证据链 | 零侵入接入", desc: "告别发版前手动拼凑审计表格。墨衡云自动沉淀构建、代码评审与安全扫描记录，支持私有化部署，立即预约 15 分钟架构师实景演示。", chars: "标题 27/30 · 描述 66/90" },
+  { title: "发版合规零漏项审计 | 等保与金融内控一键留痕 | 私有化部署", desc: "内置 42 项发版风控规则，自动关联工单、代码变更与审批记录，审计季不再加班补材料，支持 14 天企业沙盒无痛验真。", chars: "标题 28/30 · 描述 61/90" },
+  { title: "零侵入对接既有流水线 | 十分钟完成合规证据归档 | 架构师演示", desc: "兼容主流代码托管与持续集成工具，无需改造现有构建脚本，按研发人数核算平均 3.2 个月收回毛利成本，申请专属测算报告。", chars: "标题 29/30 · 描述 64/90" }
+];
+const splits = {
+  nonbrand: { query: "代码流水线合规审计工具 企业版", ctr: "6.8%", ctrSub: "近8周常态 5.9–7.2%", cpc: "¥18.4", cpcSub: "非品牌精准匹配", cpl: "¥412", cplSub: "低于红线 ¥480" },
+  brand: { query: "墨衡云 官网 研发合规审计", ctr: "29.4%", ctrSub: "品牌词单独列报", cpc: "¥3.2", cpcSub: "品牌防拦截出价", cpl: "¥78", cplSub: "不计入非品牌战绩" }
+};
+document.querySelectorAll("#comboBtns button").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll("#comboBtns button").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    const c = combos[Number(btn.dataset.combo)];
+    document.getElementById("adTitle").textContent = c.title;
+    document.getElementById("adDesc").textContent = c.desc;
+    document.getElementById("charBadge").textContent = c.chars;
+  });
+});
+document.querySelectorAll(".seg button").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".seg button").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    const s = splits[btn.dataset.split];
+    document.getElementById("queryText").textContent = s.query;
+    document.getElementById("kCtr").textContent = s.ctr;
+    document.getElementById("kCtrSub").textContent = s.ctrSub;
+    document.getElementById("kCpc").textContent = s.cpc;
+    document.getElementById("kCpcSub").textContent = s.cpcSub;
+    document.getElementById("kCpl").textContent = s.cpl;
+    document.getElementById("kCplSub").textContent = s.cplSub;
+  });
+});
+</script>
+</body>
+</html>

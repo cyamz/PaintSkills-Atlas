@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>HyperFrames · 实时分步揭示与分支热点交互演示稿</title>
+<style>
+  :root {
+    --bg:#080D18;--stage:#0D1526;--card:#131F36;--line:#233454;
+    --ink:#F1F5F9;--muted:#94A3B8;--cyan:#38BDF8;--violet:#A78BFA;--ok:#34D399;--amber:#FBBF24;
+    --font:"PingFang SC","Microsoft YaHei","Segoe UI",system-ui,sans-serif;
+    --mono:ui-monospace,"Cascadia Code","Consolas",monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font-family:var(--font)}
+  .shell{width:100%;height:100%;padding:10px 14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
+  .stage{position:relative;width:100%;max-width:932px;height:524px;border-radius:14px;overflow:hidden;border:1px solid var(--line);box-shadow:0 18px 42px rgba(0,0,0,.45);background:radial-gradient(circle at 85% 15%,rgba(56,189,248,.13),transparent 44%),linear-gradient(rgba(56,189,248,.045) 1px,transparent 1px) 0 0/28px 28px,linear-gradient(90deg,rgba(56,189,248,.045) 1px,transparent 1px) 0 0/28px 28px,var(--stage)}
+  .scene{position:absolute;inset:0;padding:30px 38px 24px;display:flex;flex-direction:column;justify-content:space-between;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .22s ease}
+  .scene.active{opacity:1;visibility:visible;pointer-events:auto}
+  .top-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:99px;font-size:11px;font-weight:700;font-family:var(--mono);background:rgba(56,189,248,.14);color:var(--cyan);border:1px solid rgba(56,189,248,.32)}
+  .chip.branch{background:rgba(167,139,250,.18);color:var(--violet);border-color:rgba(167,139,250,.45)}
+  .chip.ok{background:rgba(52,211,153,.14);color:var(--ok);border-color:rgba(52,211,153,.32)}
+  h1{font-size:32px;line-height:1.2;font-weight:800;letter-spacing:-.015em;margin-top:8px}
+  h2{font-size:25px;line-height:1.25;font-weight:800;margin-top:6px}
+  .sub{font-size:13.5px;color:var(--muted);line-height:1.55;margin-top:8px}
+  .cols{display:grid;grid-template-columns:1.15fr 1fr;gap:22px;flex:1;align-items:center;margin-top:10px}
+  .grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:15px 17px}
+  .frag{opacity:.24;transform:translateY(6px);filter:saturate(.4);transition:opacity .25s ease,transform .25s ease,border-color .25s ease,filter .25s ease}
+  .frag.shown{opacity:1;transform:none;filter:none;border-color:rgba(56,189,248,.48)}
+  .frag-tag{font-family:var(--mono);font-size:10.5px;color:var(--cyan);margin-bottom:5px;display:flex;justify-content:space-between}
+  .hotspot{display:inline-flex;align-items:center;gap:8px;border:1px solid rgba(167,139,250,.65);background:linear-gradient(135deg,rgba(167,139,250,.22),rgba(56,189,248,.14));color:#F5F3FF;padding:9px 14px;border-radius:10px;font-size:12.5px;font-weight:700;cursor:pointer;transition:transform .15s ease,background .15s ease}
+  .hotspot:hover{transform:translateY(-1px);background:rgba(167,139,250,.32)}
+  .hotspot .pulse{width:8px;height:8px;border-radius:99px;background:var(--violet);box-shadow:0 0 10px var(--violet)}
+  .back-btn{border:1px solid var(--violet);background:rgba(167,139,250,.2);color:#F5F3FF;padding:6px 13px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer}
+  .code-box{font-family:var(--mono);font-size:11px;line-height:1.55;background:#09101E;border:1px solid var(--line);border-radius:10px;padding:12px 14px;color:#CBD5E1}
+  .foot{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--muted);border-top:1px solid rgba(35,52,84,.8);padding-top:9px;font-family:var(--mono)}
+  .bar{width:100%;max-width:932px;height:44px;background:var(--stage);border:1px solid var(--line);border-radius:11px;padding:0 12px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .grp{display:flex;align-items:center;gap:6px}
+  .btn{border:1px solid var(--line);background:var(--card);color:var(--ink);padding:6px 11px;border-radius:7px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap}
+  .btn:hover{border-color:var(--cyan);color:var(--cyan)}.btn.pri{background:rgba(56,189,248,.16);border-color:rgba(56,189,248,.55);color:var(--cyan)}.btn:disabled{opacity:.35;cursor:not-allowed}
+  .tab{border:1px solid var(--line);background:transparent;color:var(--muted);padding:4px 9px;border-radius:99px;font-size:11px;font-weight:600;cursor:pointer;white-space:nowrap}
+  .tab.on{background:var(--cyan);color:#061320;border-color:var(--cyan)}
+  .clock{font-family:var(--mono);font-size:11.5px;color:var(--amber);background:rgba(251,191,36,.1);border:1px solid rgba(251,191,36,.3);padding:4px 9px;border-radius:7px;white-space:nowrap}
+</style>
+</head>
+<body>
+<script type="application/json" id="hf-slideshow">
+{"slides":[{"sceneId":"sc-intro","label":"01 场景引擎","start":0.0,"fragments":[0.0,3.5,7.0]},{"sceneId":"sc-metrics","label":"02 分步数据","start":12.0,"fragments":[12.0,15.5,19.0]},{"sceneId":"sc-port","label":"03 网页迁移","start":24.0,"fragments":[24.0,28.0]},{"sceneId":"sc-deliver","label":"04 演讲交付","start":36.0,"fragments":[36.0]}],"slideSequences":{"seq-market":["br-market"],"seq-latency":["br-latency"]}}
+</script>
+<div class="shell">
+  <main class="stage" aria-label="HyperFrames 多顶层场景演示画布">
+    <section class="scene active" id="sc-intro" data-start="0.0" data-duration="12">
+      <div class="top-row"><span class="chip">SCENE · sc-intro · t=0.0s</span><span class="chip ok">check --json · 0 errors</span></div>
+      <div class="cols">
+        <div>
+          <h1>把交互合成改造成<br/>实时定格演讲幻灯片</h1>
+          <p class="sub">每页为独立顶层场景，由静态 JSON 岛驱动绝对时间点定格、分步揭示与分支热点跳转，现场直演而非压死为离线视频。</p>
+          <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap">
+            <button type="button" class="hotspot" data-jump="seq-market"><i class="pulse"></i>热点分支：市场规模拆解 →</button>
+            <button type="button" class="hotspot" data-jump="seq-latency"><i class="pulse"></i>热点分支：定格延迟剖析 →</button>
+          </div>
+        </div>
+        <div style="display:grid;gap:10px">
+          <div class="card frag shown" data-f="0"><div class="frag-tag"><span>STEP 1 · 独立顶层场景</span><span>t = 0.0s</span></div><div style="font-size:13px;line-height:1.45">去除总根包裹，每张幻灯片具备独立时间区间与画幅元数据。</div></div>
+          <div class="card frag" data-f="1"><div class="frag-tag"><span>STEP 2 · 静态 JSON 岛编排</span><span>t = 3.5s</span></div><div style="font-size:13px;line-height:1.45">页序、绝对定格点与分支序列直接声明于页面顶部供引擎静态读取。</div></div>
+          <div class="card frag" data-f="2"><div class="frag-tag"><span>STEP 3 · 热点跳附页一键回主线</span><span>t = 7.0s</span></div><div style="font-size:13px;line-height:1.45">附页仅入分支序列不混入主线数组，按 Esc 或返回即回原场景。</div></div>
+        </div>
+      </div>
+      <div class="foot"><span>静态 JSON 岛 · 主线 4 场景 + 分支 2 附页</span><span>点击「分步揭示」或热点按钮体验实时跳转</span></div>
+    </section>
+
+    <section class="scene" id="sc-metrics" data-start="12.0" data-duration="12">
+      <div class="top-row"><span class="chip">SCENE · sc-metrics · 绝对时间轴分步揭示</span><button type="button" class="hotspot" data-jump="seq-market"><i class="pulse"></i>点击数据区跳附页 →</button></div>
+      <h2>按绝对时间点精准定格：三步揭示产品增长实证</h2>
+      <div class="grid-3" style="flex:1;align-items:stretch">
+        <div class="card frag shown" data-f="0" style="display:flex;flex-direction:column;justify-content:space-between"><div><div class="frag-tag"><span>FRAGMENT 1</span><span>t = 12.0s</span></div><div style="font-size:34px;font-weight:800;color:var(--cyan);margin:8px 0">12ms</div><h4 style="font-size:14px">翻页直达定格耗时</h4></div><p style="font-size:12px;color:var(--muted);line-height:1.5">直接 seek 到目标绝对时间点，告别逐帧等待与现场卡顿。</p></div>
+        <div class="card frag" data-f="1" style="display:flex;flex-direction:column;justify-content:space-between"><div><div class="frag-tag"><span>FRAGMENT 2</span><span>t = 15.5s</span></div><div style="font-size:34px;font-weight:800;color:var(--ok);margin:8px 0">3.8×</div><h4 style="font-size:14px">听众问答互动时长</h4></div><p style="font-size:12px;color:var(--muted);line-height:1.5">随时点击分支热点切入深挖附页，回答完毕秒回主线节奏。</p></div>
+        <div class="card frag" data-f="2" style="display:flex;flex-direction:column;justify-content:space-between"><div><div class="frag-tag"><span>FRAGMENT 3</span><span>t = 19.0s</span></div><div style="font-size:34px;font-weight:800;color:var(--violet);margin:8px 0">100%</div><h4 style="font-size:14px">原生组件交互留存</h4></div><p style="font-size:12px;color:var(--muted);line-height:1.5">保留原网页交互图表与控件，不压扁为静态截图或死视频。</p></div>
+      </div>
+      <div class="foot"><span>规则 S4：fragments 采用绝对时间轴时钟而非相对偏移</span><span>按 Space / 点「分步揭示」推进</span></div>
+    </section>
+
+    <section class="scene" id="sc-port" data-start="24.0" data-duration="12">
+      <div class="top-row"><span class="chip">SCENE · sc-port · 网页迁移红线</span><span class="chip ok">防透明层吞点击</span></div>
+      <h2>滚轮长页改直切镜头，隐藏叠层三属性齐备</h2>
+      <div class="cols">
+        <div class="card frag shown" data-f="0"><div class="frag-tag"><span>STEP 1 · 镜头切点取代滚动</span><span>t = 24.0s</span></div><p style="font-size:13px;color:var(--muted);line-height:1.6;margin:8px 0 12px">将原有纵向滚动叙事重构为离散场景定格，截图与图表强制等比居中适应防裁切。</p><div class="code-box">.scene {<br/>  opacity: 0;<br/>  visibility: hidden;<br/>  pointer-events: none;<br/>}</div></div>
+        <div class="card frag" data-f="1"><div class="frag-tag"><span>STEP 2 · 媒体与校验闭环</span><span>t = 28.0s</span></div><ul style="list-style:none;display:grid;gap:10px;margin-top:8px;font-size:12.5px;color:#CBD5E1"><li>✓ 隐藏场景三属性齐设，杜绝透明旧页拦截当前点击</li><li>✓ 音视频写明起止时长并禁用 preload=none</li><li>✓ 严禁对多页演示稿调用 render 导视频（避免截断首屏）</li><li>✓ 静帧导出改用逐页 snapshot --at 精确抓取</li></ul></div>
+      </div>
+      <div class="foot"><span>规则 P1 / P2 / D1：保交互、防遮挡、禁误渲染</span><span>3 / 4 主线场景</span></div>
+    </section>
+
+    <section class="scene" id="sc-deliver" data-start="36.0" data-duration="12">
+      <div class="top-row"><span class="chip">SCENE · sc-deliver · 现场托管交付</span><span class="chip ok">双标签演讲者模式就绪</span></div>
+      <h2>复用官方演示外壳，零自造控制栏直接开讲</h2>
+      <div class="grid-3" style="flex:1;align-items:center">
+        <div class="card"><div class="frag-tag"><span>CHECK 01</span><span>PASS</span></div><h4 style="font-size:14px;margin:4px 0">结构自动校验零报错</h4><p style="font-size:12px;color:var(--muted);line-height:1.5">场景标识、热点目标、片段边界与主线时间防重叠全部通过。</p></div>
+        <div class="card"><div class="frag-tag"><span>CHECK 02</span><span>PASS</span></div><h4 style="font-size:14px;margin:4px 0">观众与讲者双标签页</h4><p style="font-size:12px;color:var(--muted);line-height:1.5">按 P 开启演讲者视图，自带翻页、全局静音、热点回退与备注。</p></div>
+        <div class="card"><div class="frag-tag"><span>CHECK 03</span><span>PASS</span></div><h4 style="font-size:14px;margin:4px 0">线上会议投屏指引</h4><p style="font-size:12px;color:var(--muted);line-height:1.5">Meet 直接共享观众标签页；Zoom 拖成独立窗共享防冻结。</p></div>
+      </div>
+      <div class="foot"><span>规则 D2 / D3：present 托管直出</span><span>4 / 4 主线场景</span></div>
+    </section>
+
+    <section class="scene" id="br-market" data-branch="true">
+      <div class="top-row"><span class="chip branch">BRANCH SEQUENCE · seq-market（不入主线数组）</span><button type="button" class="back-btn" id="backA">← 返回主线场景 (Esc)</button></div>
+      <h2>附页分支：目标市场规模同心拆解（TAM / SAM / SOM）</h2>
+      <div class="cols">
+        <svg viewBox="0 0 360 270" width="100%" height="260" aria-label="市场规模同心圆">
+          <circle cx="180" cy="135" r="118" fill="rgba(56,189,248,.10)" stroke="#38BDF8" stroke-width="1.5" stroke-dasharray="5 4"/>
+          <circle cx="180" cy="150" r="82" fill="rgba(167,139,250,.16)" stroke="#A78BFA" stroke-width="2"/>
+          <circle cx="180" cy="166" r="46" fill="rgba(52,211,153,.28)" stroke="#34D399" stroke-width="2.5"/>
+          <text x="180" y="45" text-anchor="middle" fill="#38BDF8" font-size="12" font-weight="700">TAM · $18.4B 全球演示与交互工具</text>
+          <text x="180" y="96" text-anchor="middle" fill="#DDD6FE" font-size="12" font-weight="700">SAM · $4.2B 技术与产品团队</text>
+          <text x="180" y="164" text-anchor="middle" fill="#ECFDF5" font-size="13" font-weight="800">SOM</text>
+          <text x="180" y="182" text-anchor="middle" fill="#34D399" font-size="12" font-weight="700">$380M</text>
+        </svg>
+        <div class="card"><div class="frag-tag"><span>热点深挖要点</span><span>随时退回主线</span></div><p style="font-size:13px;color:#CBD5E1;line-height:1.65;margin-top:8px">· 常规线性翻页不会经过本附页，避免主线冗长。<br/>· 当投资人现场追问市场口径时，点击主线热点秒切至此。<br/>· 讲解结束后按 Esc 或右上角按钮，立即精确回到发起热点的原场景与原定格步进。</p></div>
+      </div>
+      <div class="foot"><span>规则 S5：分支附页仅注册于 slideSequences</span><span>按 Esc 回到原主线场景</span></div>
+    </section>
+
+    <section class="scene" id="br-latency" data-branch="true">
+      <div class="top-row"><span class="chip branch">BRANCH SEQUENCE · seq-latency（不入主线数组）</span><button type="button" class="back-btn" id="backB">← 返回主线场景 (Esc)</button></div>
+      <h2>附页分支：实时定格 Seek vs 整片渲染耗时对比</h2>
+      <div class="card" style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:18px;margin:12px 0">
+        <div><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px"><span>HyperFrames 绝对时间轴 Seek 定格</span><strong style="color:var(--ok)">12 ms（零等待）</strong></div><div style="height:18px;background:#09101E;border-radius:99px"><div style="width:4%;height:100%;background:var(--ok);border-radius:99px"></div></div></div>
+        <div><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px"><span>单页 snapshot --at 静帧抓取</span><strong style="color:var(--cyan)">420 ms / 页</strong></div><div style="height:18px;background:#09101E;border-radius:99px"><div style="width:18%;height:100%;background:var(--cyan);border-radius:99px"></div></div></div>
+        <div><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px"><span>误跑 MP4 全片渲染（且截断后续场景）</span><strong style="color:#F87171">14,800 ms · 红线禁用</strong></div><div style="height:18px;background:#09101E;border-radius:99px"><div style="width:94%;height:100%;background:#EF4444;border-radius:99px"></div></div></div>
+      </div>
+      <div class="foot"><span>规则 D1：严禁对多场景演示稿跑 render</span><span>按 Esc 回到原主线场景</span></div>
+    </section>
+  </main>
+
+  <nav class="bar" aria-label="演示控制栏">
+    <div class="grp"><button type="button" class="btn" id="prevBtn">← 上一页</button><button type="button" class="btn pri" id="stepBtn">分步揭示 +1</button><button type="button" class="btn" id="nextBtn">下一页 →</button></div>
+    <div class="grp" id="tabs"></div>
+    <div class="clock" id="clock">t = 0.0s · 步 1/3</div>
+  </nav>
+</div>
+<script>
+const spec=JSON.parse(document.getElementById('hf-slideshow').textContent),allScenes=[...document.querySelectorAll('.scene')],tabsEl=document.getElementById('tabs');
+const prevBtn=document.getElementById('prevBtn'),nextBtn=document.getElementById('nextBtn'),stepBtn=document.getElementById('stepBtn'),clock=document.getElementById('clock');
+let idx=0,step=0,branchId=null;
+spec.slides.forEach((s,i)=>{const b=document.createElement('button');b.type='button';b.className='tab';b.textContent=s.label;b.onclick=()=>{branchId=null;idx=i;step=0;render();};tabsEl.appendChild(b);});
+function render(){
+  const cur=spec.slides[idx],activeId=branchId||cur.sceneId;
+  allScenes.forEach(el=>el.classList.toggle('active',el.id===activeId));
+  [...tabsEl.children].forEach((b,i)=>b.classList.toggle('on',!branchId&&i===idx));
+  if(!branchId){const el=document.getElementById(cur.sceneId);el.querySelectorAll('.frag').forEach(f=>f.classList.toggle('shown',Number(f.dataset.f)<=step));clock.textContent=`t = ${(cur.fragments[step]??cur.start).toFixed(1)}s · 步 ${step+1}/${cur.fragments.length}`;stepBtn.disabled=step>=cur.fragments.length-1;stepBtn.textContent=step>=cur.fragments.length-1?'本页已揭完':'分步揭示 +1';}
+  else{clock.textContent=`分支附页 · ${branchId}`;stepBtn.disabled=true;stepBtn.textContent='分支视图';}
+  prevBtn.disabled=Boolean(branchId)||idx===0;nextBtn.disabled=Boolean(branchId)||idx===spec.slides.length-1;
+}
+function advanceStep(){if(branchId)return;const max=spec.slides[idx].fragments.length-1;if(step<max){step++;render();}else if(idx<spec.slides.length-1){idx++;step=0;render();}}
+prevBtn.onclick=()=>{if(idx>0){idx--;step=0;render();}};nextBtn.onclick=()=>{if(idx<spec.slides.length-1){idx++;step=0;render();}};stepBtn.onclick=advanceStep;
+document.querySelectorAll('[data-jump]').forEach(b=>b.onclick=()=>{const seq=spec.slideSequences[b.dataset.jump];if(seq&&seq[0]){branchId=seq[0];render();}});
+['backA','backB'].forEach(id=>document.getElementById(id).onclick=()=>{branchId=null;render();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&branchId){branchId=null;render();return;}if(e.key==='ArrowRight'&&!branchId&&idx<spec.slides.length-1){idx++;step=0;render();}if(e.key==='ArrowLeft'&&!branchId&&idx>0){idx--;step=0;render();}if(e.key===' '){e.preventDefault();advanceStep();}});
+render();
+</script>
+</body>
+</html>

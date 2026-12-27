@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Taste-Design 改造后 · 脉冲云精密发布驾驶舱</title>
+<style>
+  :root {
+    --bg: #111317; --surface: #181c22; --surface-hi: #1f242d;
+    --ink: #e8ecf1; --muted: #8b93a1; --line: #272d37;
+    --accent: #3c9d90; --accent-soft: rgba(60,157,144,.14); --amber: #d4943a; --amber-soft: rgba(212,148,58,.14);
+    --spring: cubic-bezier(0.22, 1.18, 0.36, 1);
+    --sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+    --mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--sans); background: var(--bg); color: var(--ink); width: 100%; height: 100vh; overflow: hidden; display: flex; flex-direction: column; padding: 10px 14px; gap: 8px; }
+  header { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); padding-bottom: 7px; }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .dot-live { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); animation: pulse 2.2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.22); opacity: .65; } }
+  h1 { font-size: 15px; font-weight: 700; letter-spacing: -.01em; }
+  .sub { font-size: 11px; color: var(--muted); }
+  .ctl-row { display: flex; align-items: center; gap: 7px; }
+  .ctl-btn { min-height: 32px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-size: 11.5px; font-weight: 600; padding: 0 11px; border-radius: 6px; cursor: pointer; font-family: var(--sans); transition: transform .22s var(--spring), border-color .18s, background .18s; }
+  .ctl-btn:hover { border-color: var(--accent); transform: translateY(-1px); }
+  .ctl-btn.active { background: var(--accent-soft); color: #7ae0d1; border-color: var(--accent); }
+  .cockpit { display: grid; grid-template-columns: 1.44fr .96fr; gap: 13px; flex: 1; min-height: 0; }
+  .left-pane, .right-pane { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+  .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 9px; padding: 9px 12px; display: flex; flex-direction: column; gap: 6px; transition: transform .42s var(--spring), opacity .36s ease; will-change: transform, opacity; }
+  .panel.entering { opacity: 0; transform: translateY(14px); }
+  .p-hd { display: flex; justify-content: space-between; align-items: center; }
+  .eyebrow { font-size: 10.5px; font-weight: 700; color: var(--muted); letter-spacing: .04em; }
+  .pill { font-family: var(--mono); font-size: 10px; padding: 2px 7px; border-radius: 99px; background: var(--accent-soft); color: #7ae0d1; }
+  .pill.honest { background: var(--amber-soft); color: #f3c178; }
+  .hero-split { display: grid; grid-template-columns: 1.2fr .8fr; gap: 11px; align-items: center; }
+  .hero-split h2 { font-size: 17.5px; font-weight: 700; line-height: 1.24; letter-spacing: -.02em; margin-bottom: 4px; }
+  .hero-split p { font-size: 11px; color: var(--muted); line-height: 1.45; margin-bottom: 7px; }
+  .primary-btn { min-height: 31px; padding: 0 13px; background: var(--accent); color: #091a18; border: none; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; font-family: var(--sans); transition: transform .22s var(--spring), opacity .18s; }
+  .primary-btn:hover { transform: translateY(-1px); opacity: .92; }
+  .stage-rail { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .stage-node { border: 1px solid var(--line); background: var(--bg); border-radius: 6px; padding: 6px 8px; cursor: pointer; text-align: left; font-family: var(--sans); color: var(--ink); transition: transform .24s var(--spring), border-color .18s, background .18s; }
+  .stage-node:hover { transform: translateY(-2px); border-color: #3d4654; }
+  .stage-node.active { border-color: var(--accent); background: var(--accent-soft); }
+  .stage-node code { font-family: var(--mono); font-size: 9.5px; color: var(--muted); display: block; }
+  .stage-node strong { font-size: 11px; display: block; margin: 2px 0; }
+  .stage-node span { font-family: var(--mono); font-size: 10px; color: #7ae0d1; font-variant-numeric: tabular-nums; }
+  .log-list { display: flex; flex-direction: column; gap: 5px; flex: 1; }
+  .log-row { display: grid; grid-template-columns: 58px 1fr 68px; gap: 7px; align-items: center; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 5px 9px; font-size: 11px; font-variant-numeric: tabular-nums; }
+  .log-row code { font-family: var(--mono); color: #7ae0d1; font-size: 10.5px; }
+  .log-row small { font-family: var(--mono); color: var(--muted); text-align: right; font-size: 10px; }
+  .honest-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .h-tile { background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 7px 9px; }
+  .h-tile span { font-size: 10px; color: var(--muted); display: block; }
+  .h-tile strong { font-family: var(--mono); font-size: 13px; display: block; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .h-tile.placeholder { border-style: dashed; border-color: rgba(212,148,58,.55); background: rgba(212,148,58,.06); }
+  .h-tile.placeholder strong { color: #f3c178; font-size: 11px; }
+  .motion-card { background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 7px 9px; display: flex; flex-direction: column; gap: 4px; font-size: 10.5px; line-height: 1.42; color: var(--muted); }
+  .motion-card b { color: var(--ink); }
+  .skel { height: 26px; border-radius: 5px; background: linear-gradient(90deg, #161a20 25%, #262c36 50%, #161a20 75%); background-size: 200% 100%; animation: sh 1.3s infinite; }
+  @keyframes sh { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+  .foot-strip { margin-top: auto; border-top: 1px solid var(--line); padding-top: 5px; display: flex; justify-content: space-between; font-family: var(--mono); font-size: 10px; color: var(--muted); }
+</style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span class="dot-live" aria-hidden="true"></span>
+      <div>
+        <h1>脉冲云 · 发布流水线精密驾驶舱</h1>
+        <div class="sub">深锌灰底色 #111317 · 全程无衬线 + 等宽数字 · 唯一低饱和强调色 #3C9D90</div>
+      </div>
+    </div>
+    <div class="ctl-row">
+      <button class="ctl-btn" id="replayBtn" type="button">重放弹簧级联入场</button>
+      <button class="ctl-btn" id="dataToggle" type="button">切换实测指标 / 诚实占位</button>
+      <button class="ctl-btn" id="skelToggle" type="button">骨架微光态</button>
+    </div>
+  </header>
+
+  <main class="cockpit">
+    <section class="left-pane">
+      <div class="panel" data-cascade="0">
+        <div class="hero-split">
+          <div>
+            <div class="eyebrow" style="color:#7ae0d1;margin-bottom:5px;">生产集群 · 华东一区 · 发布单 #418</div>
+            <h2>先看真实构建证据，再推进灰度切流</h2>
+            <p>已剥离虚构可用率、紫光霓虹与混排衬线，按构建、扫描、金丝雀与全量四段实况追踪每一次生产变更。</p>
+            <button class="primary-btn" id="advanceBtn" type="button">推进至下一校验节点</button>
+          </div>
+          <svg viewBox="0 0 210 116" width="100%" height="94" role="img" aria-label="发布流量阶梯曲线">
+            <rect width="210" height="116" rx="7" fill="#111317" stroke="#272d37"/>
+            <line x1="16" y1="88" x2="194" y2="88" stroke="#272d37" stroke-width="1"/>
+            <line x1="16" y1="54" x2="194" y2="54" stroke="#272d37" stroke-dasharray="3 3" stroke-width="1"/>
+            <polyline id="flowLine" points="16,86 64,86 64,62 128,62 128,36 194,36" fill="none" stroke="#3c9d90" stroke-width="2.4" stroke-linejoin="round"/>
+            <circle id="flowDot" cx="128" cy="36" r="4.5" fill="#7ae0d1"/>
+            <text x="16" y="20" fill="#8b93a1" font-size="10" font-family="monospace">灰度权重 25% → 核验中</text>
+            <text x="16" y="104" fill="#8b93a1" font-size="9.5" font-family="monospace">构建    扫描    金丝雀    全量</text>
+          </svg>
+        </div>
+
+        <div class="stage-rail" id="stageRail">
+          <button type="button" class="stage-node" data-st="0"><code>01 BUILD</code><strong>镜像构建</strong><span>通过 · 48s</span></button>
+          <button type="button" class="stage-node" data-st="1"><code>02 AUDIT</code><strong>依赖与密钥扫描</strong><span>0 高危项</span></button>
+          <button type="button" class="stage-node active" data-st="2"><code>03 CANARY</code><strong>25% 灰度观测</strong><span>人工核验中</span></button>
+          <button type="button" class="stage-node" data-st="3"><code>04 ROLLOUT</code><strong>全量切流</strong><span>待人工放行</span></button>
+        </div>
+      </div>
+
+      <div class="panel" style="flex:1;" data-cascade="1">
+        <div class="p-hd">
+          <span class="eyebrow" id="logTitle">节点 03 · 25% 灰度核验流水（真实提交记录）</span>
+          <span class="pill">无表情 · 无杜撰</span>
+        </div>
+        <div class="log-list" id="logList">
+          <div class="log-row"><code>#418-c3</code><span>华东节点 4 实例就绪，账单路由校验哈希一致</span><small>14:18:04</small></div>
+          <div class="log-row"><code>#418-c2</code><span>内存常驻占用稳定在 312MB，无重启记录</span><small>14:16:39</small></div>
+          <div class="log-row"><code>#418-c1</code><span>人工复核人：赵志明（签发灰度权重 25%）</span><small>14:14:12</small></div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="right-pane">
+      <div class="panel" data-cascade="2">
+        <div class="p-hd">
+          <span class="eyebrow">真实数据诚实守卫（TD-03）</span>
+          <span class="pill honest" id="honestPill">未接入遥测 · 显式占位</span>
+        </div>
+        <div class="honest-grid" id="honestGrid">
+          <div class="h-tile"><span>本次实测构建耗时</span><strong>48.2 秒</strong></div>
+          <div class="h-tile"><span>当前灰度实例数</span><strong>4 / 16 台</strong></div>
+          <div class="h-tile placeholder" id="slotA"><span>全年可用率（无真实源）</span><strong>[待接入真实指标]</strong></div>
+          <div class="h-tile placeholder" id="slotB"><span>全球延迟（无真实源）</span><strong>[待接入真实遥测]</strong></div>
+        </div>
+      </div>
+
+      <div class="panel" style="flex:1;" data-cascade="3">
+        <div class="p-hd">
+          <span class="eyebrow">代码期弹簧动效与品味契约（TD-06）</span>
+          <span class="pill">仅变换与透明度</span>
+        </div>
+        <div class="motion-card">
+          <div><b>物理曲线：</b>默认弹簧阻尼过渡，卡片按 70ms 级联依次入场，彻底摒弃生硬线性跳变。</div>
+          <div><b>硬件加速：</b>仅动画化位移与透明度，零布局回流，稳定保持 60 帧流畅度。</div>
+          <div><b>反模式清单：</b>已封杀纯黑底、紫光霓虹、仪表盘衬线体、三等宽卡片与虚构 99.98% 指标。</div>
+        </div>
+        <div class="foot-strip">
+          <span>创意 9 · 密度 5 · 差异 8 · 动效 6</span>
+          <span style="color:#7ae0d1;">&lt;768px 单列折叠</span>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+<script>
+const stageData = [
+  { title: "节点 01 · 镜像构建流水（真实提交记录）", dot: [40, 86], rows: [["#418-b3","多阶段镜像编译通过，产物摘要已写入仓库","14:10:52"],["#418-b2","单元测试 184/184 通过，耗时 19.4 秒","14:10:21"],["#418-b1","触发提交：修复结算队列重试退避上限","14:09:44"]] },
+  { title: "节点 02 · 依赖与密钥扫描流水", dot: [96, 62], rows: [["#418-s3","静态代码与硬编码密钥扫描：0 项阻断告警","14:12:18"],["#418-s2","软件物料清单核验完成，138 项依赖合法","14:11:50"],["#418-s1","容器镜像非特权用户运行权限复核通过","14:11:25"]] },
+  { title: "节点 03 · 25% 灰度核验流水（真实提交记录）", dot: [128, 36], rows: [["#418-c3","华东节点 4 实例就绪，账单路由校验哈希一致","14:18:04"],["#418-c2","内存常驻占用稳定在 312MB，无重启记录","14:16:39"],["#418-c1","人工复核人：赵志明（签发灰度权重 25%）","14:14:12"]] },
+  { title: "节点 04 · 全量切流准备检查", dot: [194, 36], rows: [["#418-r3","等待值班负责人最终确认全量放行","待执行"],["#418-r2","一键回滚镜像版本 #417 已驻留热备","已就绪"],["#418-r1","切流窗口预设：低峰时段渐进切换","14:30 预备"]] }
+];
+let curStage = 2, realMetric = false, skelMode = false;
+
+function renderStage(idx) {
+  curStage = idx;
+  document.querySelectorAll("#stageRail .stage-node").forEach((b, i) => b.classList.toggle("active", i === idx));
+  const d = stageData[idx];
+  document.getElementById("logTitle").textContent = d.title;
+  document.getElementById("flowDot").setAttribute("cx", d.dot[0]);
+  document.getElementById("flowDot").setAttribute("cy", d.dot[1]);
+  if (!skelMode) {
+    document.getElementById("logList").innerHTML = d.rows.map(r => `<div class="log-row"><code>${r[0]}</code><span>${r[1]}</span><small>${r[2]}</small></div>`).join("");
+  }
+}
+
+document.querySelectorAll("#stageRail .stage-node").forEach(b => b.onclick = () => renderStage(Number(b.dataset.st)));
+document.getElementById("advanceBtn").onclick = () => renderStage((curStage + 1) % 4);
+document.getElementById("replayBtn").onclick = () => {
+  const panels = [...document.querySelectorAll("[data-cascade]")];
+  panels.forEach(p => { p.style.transition = "none"; p.classList.add("entering"); });
+  void document.body.offsetHeight;
+  panels.forEach((p, i) => {
+    p.style.transition = "";
+    setTimeout(() => p.classList.remove("entering"), 60 + i * 75);
+  });
+};
+document.getElementById("dataToggle").onclick = function () {
+  realMetric = !realMetric;
+  this.classList.toggle("active", realMetric);
+  const pill = document.getElementById("honestPill");
+  const a = document.getElementById("slotA"), b = document.getElementById("slotB");
+  pill.textContent = realMetric ? "已接入用户实测遥测" : "未接入遥测 · 显式占位";
+  a.classList.toggle("placeholder", !realMetric);
+  b.classList.toggle("placeholder", !realMetric);
+  a.innerHTML = realMetric ? `<span>近 30 日实测可用率（已绑源）</span><strong style="color:#7ae0d1">99.74%</strong>` : `<span>全年可用率（无真实源）</span><strong>[待接入真实指标]</strong>`;
+  b.innerHTML = realMetric ? `<span>华东 P95 实测延迟（已绑源）</span><strong style="color:#7ae0d1">168 ms</strong>` : `<span>全球延迟（无真实源）</span><strong>[待接入真实遥测]</strong>`;
+};
+document.getElementById("skelToggle").onclick = function () {
+  skelMode = !skelMode;
+  this.classList.toggle("active", skelMode);
+  if (skelMode) {
+    document.getElementById("logList").innerHTML = `<div class="skel"></div><div class="skel"></div><div class="skel"></div>`;
+  } else {
+    renderStage(curStage);
+  }
+};
+</script>
+</body>
+</html>

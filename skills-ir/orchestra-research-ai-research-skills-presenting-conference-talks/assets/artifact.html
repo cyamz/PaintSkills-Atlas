@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>SparseKV · 顶会 15 分钟口头报告（含消融表与计时标尺）</title>
+<style>
+  :root {
+    --outer:#E6EBF2;--canvas:#FFFFFF;--navy:#1B2A4A;--teal:#0D9488;--amber:#D97706;
+    --ink:#111827;--muted:#4B5563;--tint:#F1F5F9;--line:#CBD5E1;
+    --font:"PingFang SC","Microsoft YaHei","Segoe UI",system-ui,sans-serif;
+    --mono:ui-monospace,"Cascadia Code","Consolas",monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:100%;height:100%;overflow:hidden;background:var(--outer);color:var(--ink);font-family:var(--font)}
+  .shell{width:100%;height:100%;padding:9px 14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px}
+  .stage{position:relative;width:100%;max-width:932px;height:514px;background:var(--canvas);border:1px solid #B8C4D4;border-radius:10px;overflow:hidden;box-shadow:0 12px 30px rgba(27,42,74,.14)}
+  .slide{position:absolute;inset:0;display:none;flex-direction:column}
+  .slide.active{display:flex}
+  .hdr{background:var(--navy);color:#fff;padding:12px 30px;display:flex;justify-content:space-between;align-items:center}
+  .hdr-title{font-size:18px;font-weight:800;letter-spacing:-.01em}
+  .hdr-meta{font-family:var(--mono);font-size:11px;color:#93C5FD}
+  .body{flex:1;padding:18px 30px 14px;display:flex;flex-direction:column;justify-content:space-between}
+  .takeaway{background:#FEF3C7;border-left:4px solid var(--amber);padding:9px 13px;border-radius:6px;font-size:13.5px;font-weight:700;color:#78350F}
+  .cols{display:grid;grid-template-columns:1.08fr 1fr;gap:22px;flex:1;align-items:center;margin-top:8px}
+  .box{background:var(--tint);border:1px solid var(--line);border-radius:9px;padding:14px 16px}
+  ul.pts{padding-left:18px;display:grid;gap:10px;font-size:14px;line-height:1.48;color:#1F2937}
+  table.ablation{width:100%;border-collapse:collapse;font-size:13px;margin-top:10px}
+  table.ablation thead th{border-top:2.5px solid var(--navy);border-bottom:1.5px solid var(--navy);padding:9px 10px;text-align:left;color:var(--navy);font-weight:800}
+  table.ablation td{padding:9px 10px;border-bottom:1px solid #E2E8F0;font-variant-numeric:tabular-nums}
+  table.ablation tr.ours td{background:#ECFDF5;font-weight:800;color:#065F46;border-top:1.5px solid var(--teal);border-bottom:2.5px solid var(--navy)}
+  .step-tabs{display:flex;gap:7px}
+  .stab{border:1px solid var(--line);background:#fff;color:var(--muted);padding:6px 11px;border-radius:7px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
+  .stab.on{background:var(--teal);color:#fff;border-color:var(--teal)}
+  .svg-node{transition:opacity .22s ease}.svg-node.muted{opacity:.28}
+  .cue-strip{display:flex;justify-content:space-between;align-items:center;font-size:11.5px;color:var(--muted);border-top:1px solid #E2E8F0;padding-top:7px}
+  .pacer{width:100%;max-width:932px;background:var(--navy);color:#E2E8F0;border-radius:10px;padding:8px 12px;display:flex;flex-direction:column;gap:6px}
+  .pacer-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .grp{display:flex;align-items:center;gap:5px;flex-shrink:0}
+  .btn{border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:#fff;padding:4px 9px;border-radius:6px;font-size:11.5px;font-weight:600;cursor:pointer;white-space:nowrap;flex-shrink:0}
+  .btn:hover{background:rgba(255,255,255,.18)}
+  .btn.on{background:var(--amber);border-color:var(--amber);color:#111827}
+  .btn:disabled{opacity:.35;cursor:not-allowed}
+  .cue-txt{flex:1;min-width:0;font-size:11.5px;color:#CBD5E1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .track{position:relative;height:6px;background:rgba(255,255,255,.16);border-radius:99px;overflow:hidden}
+  .track>i{display:block;height:100%;background:linear-gradient(90deg,#14B8A6,#F59E0B);transition:width .25s linear}
+  .clock{font-family:var(--mono);font-size:11.5px;color:#FDE68A;white-space:nowrap;flex-shrink:0}
+</style>
+</head>
+<body>
+<div class="shell">
+  <main class="stage" aria-label="顶会学术口头报告演示画布">
+    <section class="slide active" data-budget="90" data-cue="衔接下页：为什么 128K 长上下文会让推理引擎撞上显存墙？">
+      <div class="hdr"><span class="hdr-title">SOSP / NeurIPS 口头报告 · 15 分钟双轨精排</span><span class="hdr-meta">SESSION 4B · 16:9 BEAMER</span></div>
+      <div class="body">
+        <div class="cols">
+          <div>
+            <div style="font-family:var(--mono);font-size:11.5px;color:var(--teal);font-weight:700">CORE INSIGHT · 单页核心洞察</div>
+            <h1 style="font-size:27px;line-height:1.22;font-weight:900;color:var(--navy);margin:8px 0 10px">SparseKV：面向超长上下文的分层动态键值压缩</h1>
+            <p style="font-size:13.5px;color:var(--muted);line-height:1.55">林知远, 陈沐阳, 周叙白 · 系统与智能实验室</p>
+            <div class="takeaway" style="margin-top:14px">一句话结论：在线识别 12% 高显著令牌并分级驻留，吞吐提升 3.4× 且精度维持 99.4%。</div>
+            <div style="display:flex;gap:10px;margin-top:14px;font-family:var(--mono);font-size:11.5px">
+              <span style="background:var(--tint);padding:6px 10px;border-radius:6px;border:1px solid var(--line)">128K 上下文</span>
+              <span style="background:var(--tint);padding:6px 10px;border-radius:6px;border:1px solid var(--line)">-61% 首字延迟</span>
+              <span style="background:var(--tint);padding:6px 10px;border-radius:6px;border:1px solid var(--line)">开源核已验证</span>
+            </div>
+          </div>
+          <div class="box">
+            <div style="font-size:11.5px;font-weight:700;color:var(--navy);margin-bottom:8px">方法主图速览（单次请求路径）</div>
+            <svg viewBox="0 0 360 248" width="100%" height="242" aria-label="SparseKV 方法总览图">
+              <defs><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,1 L9,5 L0,9 Z" fill="#1B2A4A"/></marker></defs>
+              <rect x="20" y="14" width="320" height="44" rx="8" fill="#FFFFFF" stroke="#1B2A4A" stroke-width="1.8"/><text x="180" y="41" text-anchor="middle" fill="#1B2A4A" font-size="13" font-weight="800">128K 输入流 · 注意力权重在线采样</text>
+              <line x1="180" y1="58" x2="180" y2="82" stroke="#1B2A4A" stroke-width="2" marker-end="url(#ar)"/>
+              <rect x="38" y="86" width="284" height="52" rx="8" fill="#CCFBF1" stroke="#0D9488" stroke-width="2"/><text x="180" y="110" text-anchor="middle" fill="#115E59" font-size="13" font-weight="800">分层显著性门控（Salience Gate）</text><text x="180" y="128" text-anchor="middle" fill="#0F766E" font-size="11">热层 HBM (12%) · 温层 INT4 (28%) · 驱逐 (60%)</text>
+              <line x1="115" y1="138" x2="96" y2="168" stroke="#0D9488" stroke-width="2" marker-end="url(#ar)"/>
+              <line x1="245" y1="138" x2="264" y2="168" stroke="#D97706" stroke-width="2" marker-end="url(#ar)"/>
+              <rect x="20" y="172" width="154" height="60" rx="8" fill="#1B2A4A"/><text x="97" y="198" text-anchor="middle" fill="#fff" font-size="12.5" font-weight="700">融合注意力核</text><text x="97" y="218" text-anchor="middle" fill="#93C5FD" font-size="11">吞吐 3.4× 加速</text>
+              <rect x="186" y="172" width="154" height="60" rx="8" fill="#FEF3C7" stroke="#D97706" stroke-width="1.8"/><text x="263" y="198" text-anchor="middle" fill="#92400E" font-size="12.5" font-weight="800">长程保真校验</text><text x="263" y="218" text-anchor="middle" fill="#B45309" font-size="11">RULER 99.4% 保持</text>
+            </svg>
+          </div>
+        </div>
+        <div class="cue-strip"><span>预算：01:30 · 后排字号 ≥ 24pt 等比</span><span>Slide 1 / 5</span></div>
+      </div>
+    </section>
+
+    <section class="slide" data-budget="150" data-cue="衔接下页：如何不重训模型就能在线挑出最关键的 12% 键值？">
+      <div class="hdr"><span class="hdr-title">动机缺口：超长上下文下的显存带宽瓶颈</span><span class="hdr-meta">01 · MOTIVATION</span></div>
+      <div class="body">
+        <div class="takeaway">核心发现：序列升至 128K 时，键值缓存读写占据 74% 显存带宽，算力单元近半空转。</div>
+        <div class="cols">
+          <div class="box">
+            <svg viewBox="0 0 380 220" width="100%" height="220" aria-label="显存带宽占用对比">
+              <text x="16" y="22" fill="#1B2A4A" font-size="12.5" font-weight="800">不同上下文长度下键值缓存带宽占比</text>
+              <g font-size="11.5" fill="#4B5563">
+                <text x="16" y="66">4K</text><rect x="64" y="48" width="62" height="24" rx="4" fill="#94A3B8"/><text x="134" y="65" font-weight="700">21%</text>
+                <text x="16" y="114">32K</text><rect x="64" y="96" width="142" height="24" rx="4" fill="#64748B"/><text x="214" y="113" font-weight="700">48%</text>
+                <text x="16" y="162" fill="#B45309" font-weight="800">128K</text><rect x="64" y="144" width="222" height="26" rx="4" fill="#D97706"/><text x="294" y="162" fill="#B45309" font-weight="800">74% 瓶颈!</text>
+              </g>
+              <line x1="242" y1="184" x2="278" y2="173" stroke="#B45309" stroke-width="2"/><text x="64" y="200" fill="#92400E" font-size="11.5" font-weight="700">← 静态滑窗驱逐易丢早期关键针，精度骤降 14%</text>
+            </svg>
+          </div>
+          <ul class="pts">
+            <li><b>全量驻留不可扩展：</b>单并发 128K 缓存超 42 GB，批大小被迫降至 1。</li>
+            <li><b>静态驱逐伤害召回：</b>固定窗口丢弃前文定义与跨段实体，问答失真。</li>
+            <li><b>设计目标：</b>零重训、在线分级压缩，在毫秒内追踪动态注意力焦点。</li>
+          </ul>
+        </div>
+        <div class="cue-strip"><span>规则 PCT-01 / PCT-04：先抛结论再展图，单页 ≤ 6 要点</span><span>Slide 2 / 5</span></div>
+      </div>
+    </section>
+
+    <section class="slide" data-budget="210" data-cue="衔接下页：这三个组件各自贡献了多少加速与保真度？看消融表。">
+      <div class="hdr"><span class="hdr-title">方法拆解：单次请求的渐进式分层键值调度</span><span class="hdr-meta">02 · METHOD（支持分步高亮）</span></div>
+      <div class="body">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px">
+          <div class="takeaway" style="flex:1" id="stepDesc">步骤 ①：在预填充末端按头聚合累计注意力分数，耗时仅占整体 1.8%。</div>
+          <div class="step-tabs"><button type="button" class="stab on" data-ms="0">① 显著打分</button><button type="button" class="stab" data-ms="1">② 分层驱逐</button><button type="button" class="stab" data-ms="2">③ 融合核重排</button></div>
+        </div>
+        <div class="box" style="flex:1;margin:10px 0;display:flex;align-items:center">
+          <svg viewBox="0 0 820 220" width="100%" height="220" aria-label="分步高亮方法架构图">
+            <defs><marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,1 L9,5 L0,9 Z" fill="#0D9488"/></marker></defs>
+            <g class="svg-node" data-step="0"><rect x="18" y="40" width="218" height="136" rx="10" fill="#FFFFFF" stroke="#0D9488" stroke-width="2.5"/><text x="127" y="72" text-anchor="middle" fill="#0F766E" font-size="14" font-weight="800">① 在线显著性打分</text><text x="127" y="102" text-anchor="middle" fill="#374151" font-size="12">按头计算指数滑动权重</text><text x="127" y="126" text-anchor="middle" fill="#374151" font-size="12">保护首段锚点 + 局部窗口</text><text x="127" y="156" text-anchor="middle" fill="#D97706" font-size="11.5" font-weight="700">开销：1.8% 延迟</text></g>
+            <line x1="236" y1="108" x2="292" y2="108" stroke="#0D9488" stroke-width="2.5" marker-end="url(#ar2)"/>
+            <g class="svg-node muted" data-step="1"><rect x="298" y="28" width="234" height="160" rx="10" fill="#FFFFFF" stroke="#1B2A4A" stroke-width="2.5"/><text x="415" y="60" text-anchor="middle" fill="#1B2A4A" font-size="14" font-weight="800">② 双层预算驱逐路由</text><rect x="318" y="76" width="194" height="30" rx="6" fill="#CCFBF1"/><text x="415" y="96" text-anchor="middle" fill="#115E59" font-size="11.5" font-weight="700">Top 12% → FP16 热池</text><rect x="318" y="114" width="194" height="30" rx="6" fill="#FEF3C7"/><text x="415" y="134" text-anchor="middle" fill="#92400E" font-size="11.5" font-weight="700">Mid 28% → INT4 温池</text><text x="415" y="170" text-anchor="middle" fill="#6B7280" font-size="11">其余 60% 低贡献键安全释放</text></g>
+            <line x1="532" y1="108" x2="588" y2="108" stroke="#0D9488" stroke-width="2.5" marker-end="url(#ar2)"/>
+            <g class="svg-node muted" data-step="2"><rect x="594" y="40" width="208" height="136" rx="10" fill="#1B2A4A" stroke="#1B2A4A" stroke-width="2"/><text x="698" y="72" text-anchor="middle" fill="#FFFFFF" font-size="14" font-weight="800">③ 融合注意力核重排</text><text x="698" y="102" text-anchor="middle" fill="#CBD5E1" font-size="12">连续页表消除碎片读取</text><text x="698" y="126" text-anchor="middle" fill="#CBD5E1" font-size="12">热温双池单次核融合解码</text><text x="698" y="156" text-anchor="middle" fill="#34D399" font-size="12" font-weight="800">实测吞吐 3.4× 提升</text></g>
+          </svg>
+        </div>
+        <div class="cue-strip"><span>规则 PCT-04：渐进高亮追踪单次真实请求路径</span><span>Slide 3 / 5</span></div>
+      </div>
+    </section>
+
+    <section class="slide" data-budget="210" data-cue="衔接下页：通过真实并发负载演示验证端到端吞吐并附开源链接。">
+      <div class="hdr"><span class="hdr-title">核心评测与消融实验（Llama-3-70B · 128K 基准）</span><span class="hdr-meta">03 · EVALUATION &amp; ABLATION</span></div>
+      <div class="body">
+        <div class="takeaway">主要结论：完整 SparseKV 显存占用压降 68%、首字延迟下降 61%，长程评测精度保持 99.4%。</div>
+        <table class="ablation" aria-label="方法对比与消融实验表">
+          <thead><tr><th>方案 / 消融变体</th><th>显存占用</th><th>吞吐 (tok/s)</th><th>首字延迟</th><th>RULER 精度</th></tr></thead>
+          <tbody>
+            <tr><td>全量 KV 基线 (Full FP16)</td><td>42.8 GB</td><td>118</td><td>4.12 s</td><td>88.6</td></tr>
+            <tr><td>静态滑动窗口 (Sliding-16K)</td><td>14.1 GB</td><td>312</td><td>1.88 s</td><td>75.9 (-12.7)</td></tr>
+            <tr><td>仅热层驱逐（无 INT4 温层）</td><td>12.9 GB</td><td>365</td><td>1.72 s</td><td>85.4 (-3.2)</td></tr>
+            <tr><td>仅双层压缩（无融合核重排）</td><td>13.6 GB</td><td>284</td><td>2.04 s</td><td>88.1 (-0.5)</td></tr>
+            <tr class="ours"><td>SparseKV 完整版（本文）</td><td>13.6 GB (-68%)</td><td>401 (3.4×)</td><td>1.61 s (-61%)</td><td>88.1 (99.4%)</td></tr>
+          </tbody>
+        </table>
+        <div class="cue-strip"><span>细节分任务表与长尾延迟曲线已收纳于问答备用页</span><span>Slide 4 / 5</span></div>
+      </div>
+    </section>
+
+    <section class="slide" data-budget="120" data-cue="收尾 Q&amp;A：感谢聆听，可按需调出问答备用页查看细粒度误差。">
+      <div class="hdr"><span class="hdr-title">真实负载演示兜底与核心要点收束</span><span class="hdr-meta">04 · DEMO &amp; TAKEAWAYS</span></div>
+      <div class="body">
+        <div class="cols">
+          <div>
+            <h3 style="font-size:16px;color:var(--navy);margin-bottom:10px">带走三句话（Takeaways）</h3>
+            <ul class="pts">
+              <li>长上下文瓶颈在带宽而非纯算力，需在线动态分层。</li>
+              <li>FP16 热池 + INT4 温池兼顾 3.4× 吞吐与 99.4% 保真。</li>
+              <li>零重训即插即用，已开源全部融合核与复现脚本。</li>
+            </ul>
+            <div style="margin-top:14px;display:flex;align-items:center;gap:12px">
+              <svg viewBox="0 0 56 56" width="52" height="52" aria-label="论文与开源二维码示意"><rect width="56" height="56" rx="6" fill="#1B2A4A"/><g fill="#fff"><rect x="6" y="6" width="14" height="14"/><rect x="36" y="6" width="14" height="14"/><rect x="6" y="36" width="14" height="14"/><rect x="25" y="25" width="8" height="8"/><rect x="37" y="37" width="13" height="6"/><rect x="24" y="6" width="6" height="14"/></g></svg>
+              <div style="font-size:12px;color:var(--muted);line-height:1.5"><b style="color:var(--navy)">代码与论文预印本</b><br/>双格式同源交付（Beamer + 可编辑稿）</div>
+            </div>
+          </div>
+          <div class="box" style="background:#0F172A;color:#E2E8F0;border-color:#334155">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><span style="font-family:var(--mono);font-size:11px;color:#34D399">● DEMO · 8×H100 真实负载</span><span style="font-size:10.5px;background:#D97706;color:#111827;font-weight:800;padding:2px 8px;border-radius:99px">已备离线预录屏兜底</span></div>
+            <div style="font-family:var(--mono);font-size:11.5px;line-height:1.65;background:#1E293B;padding:12px;border-radius:7px;color:#CBD5E1">$ sparsekv-bench --ctx 131072 --batch 8<br/>[热池 12%] 15,728 tokens · FP16<br/>[温池 28%] 36,700 tokens · INT4<br/><span style="color:#34D399">吞吐: 401.2 tok/s · 延迟: 1.61s · PASS</span></div>
+            <p style="font-size:11.5px;color:#94A3B8;margin-top:10px">规则 PCT-02：现场断网时一键切换本地 1080p 真实负载录屏。</p>
+          </div>
+        </div>
+        <div class="cue-strip"><span>十项演前检查单已核销 · 欢迎提问</span><span>Slide 5 / 5</span></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="pacer" aria-label="学术报告计时标尺与翻页控制">
+    <div class="pacer-top">
+      <div class="grp"><button type="button" class="btn" id="prevBtn">← 上页</button><button type="button" class="btn" id="nextBtn">下页 →</button><div class="grp" id="nums"></div></div>
+      <div class="cue-txt" id="cueOut"></div>
+      <div class="grp"><span class="clock" id="clock">00:00 / 13:00</span><button type="button" class="btn on" id="timerBtn">开始计时</button></div>
+    </div>
+    <div class="track"><i id="tbar" style="width:12%"></i></div>
+  </footer>
+</div>
+<script>
+const slides=[...document.querySelectorAll('.slide')],nums=document.getElementById('nums');
+const prevBtn=document.getElementById('prevBtn'),nextBtn=document.getElementById('nextBtn'),cueOut=document.getElementById('cueOut'),clock=document.getElementById('clock'),tbar=document.getElementById('tbar'),timerBtn=document.getElementById('timerBtn');
+const totalSec=slides.reduce((a,s)=>a+Number(s.dataset.budget),0);let cur=0,elapsed=0,tick=null;
+const fmt=s=>`${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;
+slides.forEach((_,i)=>{const b=document.createElement('button');b.type='button';b.className='btn';b.textContent=i+1;b.onclick=()=>go(i);nums.appendChild(b);});
+function go(n){cur=Math.max(0,Math.min(slides.length-1,n));slides.forEach((s,i)=>s.classList.toggle('active',i===cur));[...nums.children].forEach((b,i)=>b.classList.toggle('on',i===cur));cueOut.textContent=slides[cur].dataset.cue;prevBtn.disabled=cur===0;nextBtn.disabled=cur===slides.length-1;updateBar();}
+function updateBar(){const target=slides.slice(0,cur+1).reduce((a,s)=>a+Number(s.dataset.budget),0);tbar.style.width=(tick?Math.min(100,elapsed/totalSec*100):(target/totalSec*100))+'%';clock.textContent=`${fmt(elapsed)} / ${fmt(totalSec)} · 配额 ${fmt(Number(slides[cur].dataset.budget))}`;}
+timerBtn.onclick=()=>{if(tick){clearInterval(tick);tick=null;timerBtn.textContent='继续计时';timerBtn.classList.remove('on');}else{tick=setInterval(()=>{elapsed++;updateBar();},1000);timerBtn.textContent='暂停计时';timerBtn.classList.add('on');}};
+const stepNotes=['步骤 ①：在预填充末端按头聚合累计注意力分数，耗时仅占整体 1.8%。','步骤 ②：将 Top 12% 写入 FP16 热池、28% 量化至 INT4 温池，其余 60% 安全释放。','步骤 ③：融合注意力核一次扫描热温双池，消除页表碎片并实现 3.4× 吞吐提升。'];
+document.querySelectorAll('.stab').forEach(b=>b.onclick=()=>{const k=Number(b.dataset.ms);document.querySelectorAll('.stab').forEach(x=>x.classList.toggle('on',x===b));document.querySelectorAll('.svg-node').forEach(g=>g.classList.toggle('muted',Number(g.dataset.step)!==k));document.getElementById('stepDesc').textContent=stepNotes[k];});
+prevBtn.onclick=()=>go(cur-1);nextBtn.onclick=()=>go(cur+1);
+document.addEventListener('keydown',e=>{if(e.key==='ArrowRight')go(cur+1);if(e.key==='ArrowLeft')go(cur-1);});
+go(0);
+</script>
+</body>
+</html>
