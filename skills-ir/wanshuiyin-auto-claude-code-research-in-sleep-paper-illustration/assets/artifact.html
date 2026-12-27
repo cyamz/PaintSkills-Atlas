@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>paper-illustration · 顶会论文架构图规划与严审打分台</title>
+<style>
+  :root{--bg:#eef1f5;--ink:#111827;--muted:#526071;--line:#d5dce6;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;--sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:100%;height:100%;overflow:hidden}
+  body{font-family:var(--sans);background:var(--bg);color:var(--ink);display:flex;flex-direction:column}
+  .top{height:40px;background:#111827;color:#f3f6fa;padding:0 14px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+  .tl{display:flex;align-items:center;gap:8px}
+  .tt{font-size:13px;font-weight:700}
+  .tbadge{font-size:10px;padding:2px 8px;border-radius:999px;background:#1f2a3d;color:#b8c7dc;border:1px solid #324159}
+  .iter-sw{display:flex;gap:5px}
+  .ibtn{border:1px solid #374151;background:#1f2937;color:#cbd5e1;font-size:10.5px;font-weight:700;padding:4px 9px;border-radius:5px;cursor:pointer}
+  .ibtn.on.pass{background:#15803d;border-color:#15803d;color:#fff}
+  .ibtn.on.fail{background:#b91c1c;border-color:#b91c1c;color:#fff}
+  .ibtn.on.gray{background:#475569;border-color:#64748b;color:#fff}
+  .pipe{height:24px;background:#ffffff;border-bottom:1px solid var(--line);padding:0 14px;display:flex;align-items:center;justify-content:space-between;font-size:10px;color:var(--muted);flex-shrink:0}
+  .stages{display:flex;align-items:center;gap:4px}
+  .st{padding:1px 6px;border-radius:4px;background:#f1f5f9;font-weight:600;color:#334155}
+  .st.cur{background:#e0f2fe;color:#0369a1;font-weight:700}
+  .wrap{flex:1;display:grid;grid-template-columns:592px 1fr;gap:10px;padding:8px 14px 9px;min-height:0}
+  .canvas-card{background:#ffffff;border:1px solid var(--line);border-radius:8px;padding:7px 10px;display:flex;flex-direction:column;gap:6px;min-height:0}
+  .ch{display:flex;align-items:center;justify-content:space-between;font-size:10.5px;font-weight:800;color:var(--muted)}
+  .legend{display:flex;gap:7px;font-size:10px}
+  .lg{display:flex;align-items:center;gap:3px;font-weight:600;color:#334155}
+  .lg i{width:8px;height:8px;border-radius:2px;display:inline-block}
+  .svg-box{flex:1;background:#ffffff;border:1px solid #e5e7eb;border-radius:6px;display:flex;align-items:center;justify-content:center;overflow:hidden;min-height:0}
+  .cap-bar{font-size:10px;line-height:1.38;color:#334155;background:#f8fafc;border:1px solid #e2e8f0;border-radius:5px;padding:5px 8px;flex-shrink:0}
+  .side{display:flex;flex-direction:column;gap:7px;min-height:0}
+  .card{background:#ffffff;border:1px solid var(--line);border-radius:8px;padding:7px 10px;display:flex;flex-direction:column;gap:5px}
+  .score-head{display:flex;align-items:center;justify-content:space-between;padding:5px 8px;border-radius:6px}
+  .score-head.pass{background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46}
+  .score-head.fail{background:#fef2f2;border:1px solid #fecaca;color:#991b1b}
+  .score-num{font-family:var(--mono);font-size:20px;font-weight:800;line-height:1}
+  .rubric{display:flex;flex-direction:column;gap:3px}
+  .r-row{display:flex;align-items:center;justify-content:space-between;font-size:10.2px;padding:2.5px 6px;border-radius:4px;background:#f8fafc;border:1px solid #e6ebf2}
+  .r-row.bad{background:#fff5f5;border-color:#fca5a5;color:#991b1b;font-weight:600}
+  .tag-ok{color:#15803d;font-weight:700;font-family:var(--mono);font-size:9.8px}
+  .tag-no{color:#b91c1c;font-weight:800;font-family:var(--mono);font-size:9.8px}
+  .tex{font-family:var(--mono);font-size:9.4px;line-height:1.38;background:#111827;color:#d8e3f0;padding:6px 8px;border-radius:6px;white-space:pre-wrap;flex:1;overflow:auto}
+  .tk{color:#7dd3fc}.tv{color:#86efac}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="tl">
+    <span class="tt">paper-illustration · 顶会论文架构图规划与严审打分台</span>
+    <span class="tbadge">旁证示意 · 本地矢量预览无 API 调用</span>
+  </div>
+  <div class="iter-sw">
+    <button type="button" class="ibtn" id="btnR1">第 1 轮 · 6.0 分拦截</button>
+    <button type="button" class="ibtn on pass" id="btnR2">第 2 轮 · 9.4 分放行</button>
+    <button type="button" class="ibtn" id="btnGray">灰度打印校验</button>
+  </div>
+</header>
+<div class="pipe">
+  <div class="stages">
+    <span class="st">01 提示词规划</span>→<span class="st">02 布局避交叉</span>→<span class="st">03 学术风核查</span>→<span class="st">04 迭代渲染</span>→<span class="st cur" id="stageNow">05 严审打分 (9.4 分放行)</span>
+  </div>
+  <span style="font-family:var(--mono);font-weight:700" id="loopNote">迭代 2/5 · 零交叉粗黑箭头</span>
+</div>
+<main class="wrap">
+  <section class="canvas-card">
+    <div class="ch">
+      <span>纯白底语义四色架构图（CVPR / NeurIPS 科研平衡范式）</span>
+      <div class="legend">
+        <span class="lg"><i style="background:#2e7d32"></i>输入</span>
+        <span class="lg"><i style="background:#1565c0"></i>编码</span>
+        <span class="lg"><i style="background:#6a1b9a"></i>融合</span>
+        <span class="lg"><i style="background:#d84315"></i>输出</span>
+      </div>
+    </div>
+    <div class="svg-box">
+      <svg id="archSvg" viewBox="0 0 572 308" width="100%" height="100%" role="img" aria-label="多模态编码融合论文架构图矢量预览">
+        <defs>
+          <marker id="arrBlk" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 1 L9 5 L0 9 Z" fill="#111827"/></marker>
+          <marker id="arrRed" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 1 L9 5 L0 9 Z" fill="#c62828"/></marker>
+          <linearGradient id="gIn" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f1f8e9"/><stop offset="100%" stop-color="#dcedc8"/></linearGradient>
+          <linearGradient id="gEnc" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#e3f2fd"/><stop offset="100%" stop-color="#bbdefb"/></linearGradient>
+          <linearGradient id="gFus" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f3e5f5"/><stop offset="100%" stop-color="#e1bee7"/></linearGradient>
+          <linearGradient id="gOut" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fff3e0"/><stop offset="100%" stop-color="#ffe0b2"/></linearGradient>
+        </defs>
+        <rect width="572" height="308" fill="#ffffff"/>
+        <rect x="10" y="28" width="102" height="268" rx="8" fill="#f9fbf9" stroke="#a5d6a7" stroke-dasharray="4 3"/>
+        <text x="61" y="45" text-anchor="middle" fill="#2e7d32" font-size="10.2" font-weight="800">模态输入层</text>
+        <rect x="134" y="28" width="136" height="268" rx="8" fill="#f8fbff" stroke="#90caf9" stroke-dasharray="4 3"/>
+        <text x="202" y="45" text-anchor="middle" fill="#1565c0" font-size="10.2" font-weight="800">双分支表征编码</text>
+        <rect x="314" y="28" width="128" height="268" rx="8" fill="#fcf8fd" stroke="#ce93d8" stroke-dasharray="4 3"/>
+        <text x="378" y="45" text-anchor="middle" fill="#6a1b9a" font-size="10.2" font-weight="800">跨模态对齐融合</text>
+        <rect x="20" y="68" width="82" height="68" rx="8" fill="url(#gIn)" stroke="#2e7d32" stroke-width="2"/>
+        <text x="61" y="98" text-anchor="middle" fill="#1b5e20" font-size="11" font-weight="800">视觉帧序列</text>
+        <text x="61" y="116" text-anchor="middle" fill="#33691e" font-size="9" font-family="monospace">I ∈ R^(H×W×3)</text>
+        <rect x="20" y="190" width="82" height="68" rx="8" fill="url(#gIn)" stroke="#2e7d32" stroke-width="2"/>
+        <text x="61" y="220" text-anchor="middle" fill="#1b5e20" font-size="11" font-weight="800">语义指令流</text>
+        <text x="61" y="238" text-anchor="middle" fill="#33691e" font-size="9" font-family="monospace">T = {w_1..w_L}</text>
+        <rect x="145" y="62" width="114" height="80" rx="8" fill="url(#gEnc)" stroke="#1565c0" stroke-width="2"/>
+        <text x="202" y="86" text-anchor="middle" fill="#0d47a1" font-size="11" font-weight="800">视觉 ViT 编码器</text>
+        <rect x="156" y="95" width="92" height="17" rx="4" fill="#fff" stroke="#64b5f6"/><text x="202" y="107" text-anchor="middle" fill="#1565c0" font-size="9" font-weight="700">Patch + PosEmb</text>
+        <rect x="156" y="117" width="92" height="17" rx="4" fill="#fff" stroke="#64b5f6"/><text x="202" y="129" text-anchor="middle" fill="#1565c0" font-size="9" font-weight="700">12× Self-Attn</text>
+        <rect x="145" y="184" width="114" height="80" rx="8" fill="url(#gEnc)" stroke="#1565c0" stroke-width="2"/>
+        <text x="202" y="208" text-anchor="middle" fill="#0d47a1" font-size="11" font-weight="800">文本编码器</text>
+        <rect x="156" y="217" width="92" height="17" rx="4" fill="#fff" stroke="#64b5f6"/><text x="202" y="229" text-anchor="middle" fill="#1565c0" font-size="9" font-weight="700">Token Embed</text>
+        <rect x="156" y="239" width="92" height="17" rx="4" fill="#fff" stroke="#64b5f6"/><text x="202" y="251" text-anchor="middle" fill="#1565c0" font-size="9" font-weight="700">LayerNorm + MLP</text>
+        <rect x="325" y="92" width="106" height="142" rx="9" fill="url(#gFus)" stroke="#6a1b9a" stroke-width="2.2"/>
+        <text x="378" y="116" text-anchor="middle" fill="#4a148c" font-size="11" font-weight="800">门控跨模态融合</text>
+        <rect x="336" y="128" width="84" height="25" rx="5" fill="#fff" stroke="#ba68c8"/><text x="378" y="144" text-anchor="middle" fill="#6a1b9a" font-size="9" font-weight="700">Cross-Attention</text>
+        <rect x="336" y="160" width="84" height="25" rx="5" fill="#fff" stroke="#ba68c8"/><text x="378" y="176" text-anchor="middle" fill="#6a1b9a" font-size="9" font-weight="700">Gated Residual</text>
+        <rect x="336" y="192" width="84" height="25" rx="5" fill="#fff" stroke="#ba68c8"/><text x="378" y="208" text-anchor="middle" fill="#6a1b9a" font-size="9" font-weight="700">对比对齐损失</text>
+        <rect x="468" y="120" width="92" height="86" rx="9" fill="url(#gOut)" stroke="#d84315" stroke-width="2.2"/>
+        <text x="514" y="150" text-anchor="middle" fill="#bf360c" font-size="11" font-weight="800">联合预测头</text>
+        <text x="514" y="170" text-anchor="middle" fill="#d84315" font-size="9.5" font-weight="700">Task Logits</text>
+        <text x="514" y="188" text-anchor="middle" fill="#7f2a0c" font-size="9" font-family="monospace">ŷ ∈ R^C</text>
+        <line x1="102" y1="102" x2="139" y2="102" stroke="#111827" stroke-width="3.6" marker-end="url(#arrBlk)"/>
+        <line x1="102" y1="224" x2="139" y2="224" stroke="#111827" stroke-width="3.6" marker-end="url(#arrBlk)"/>
+        <path d="M259 102 H292 V142 H319" fill="none" stroke="#111827" stroke-width="3.6" marker-end="url(#arrBlk)"/>
+        <rect x="266" y="82" width="54" height="14" rx="3" fill="#ffffff"/><text x="293" y="92" text-anchor="middle" fill="#111827" font-size="8.5" font-weight="700" font-family="monospace">F_v [B,N,D]</text>
+        <path d="M259 224 H292 V184 H319" fill="none" stroke="#111827" stroke-width="3.6" marker-end="url(#arrBlk)"/>
+        <rect x="266" y="230" width="54" height="14" rx="3" fill="#ffffff"/><text x="293" y="240" text-anchor="middle" fill="#111827" font-size="8.5" font-weight="700" font-family="monospace">F_t [B,L,D]</text>
+        <line x1="431" y1="163" x2="462" y2="163" stroke="#111827" stroke-width="3.8" marker-end="url(#arrBlk)"/>
+        <text x="449" y="152" text-anchor="middle" fill="#111827" font-size="8.8" font-weight="700" font-family="monospace">Z_fuse</text>
+        <g id="resGood">
+          <path d="M202 62 V12 H514 V113" fill="none" stroke="#111827" stroke-width="3.4" stroke-dasharray="6 3" marker-end="url(#arrBlk)"/>
+          <rect x="312" y="2" width="134" height="17" rx="4" fill="#ffffff" stroke="#111827"/>
+          <text x="379" y="13.5" text-anchor="middle" fill="#111827" font-size="9.5" font-weight="700">残差直连跳过路径 (Skip)</text>
+        </g>
+        <g id="resBad" style="display:none">
+          <path d="M514 118 V12 H202 V56" fill="none" stroke="#c62828" stroke-width="3.8" marker-end="url(#arrRed)"/>
+          <rect x="282" y="1" width="194" height="19" rx="4" fill="#fef2f2" stroke="#c62828" stroke-width="1.5"/>
+          <text x="379" y="13.5" text-anchor="middle" fill="#b91c1c" font-size="9.5" font-weight="800">✕ 箭头反向 + 漏标（上限封顶 ≤ 6 分）</text>
+        </g>
+      </svg>
+    </div>
+    <div class="cap-bar" id="capText"></div>
+  </section>
+  <section class="side">
+    <div class="card">
+      <div class="ch"><span>严审打分门禁（放行线 ≥ 9.0）</span><span style="font-family:var(--mono)">ARROW-AND-9</span></div>
+      <div class="score-head pass" id="scoreBox">
+        <div>
+          <div style="font-size:11.5px;font-weight:800" id="verdictTitle">严审通过 · 准予交付终稿</div>
+          <div style="font-size:10px;opacity:.85" id="verdictSub">全部核查全绿 · 残差指向已修正</div>
+        </div>
+        <div class="score-num" id="scoreVal">9.4</div>
+      </div>
+      <div class="rubric" id="rubricList"></div>
+    </div>
+    <div class="card" style="flex:1;min-height:0">
+      <div class="ch"><span>LaTeX 双栏插图代码片段</span><span style="color:#1565c0">即贴即用</span></div>
+      <pre class="tex" id="texOut"></pre>
+    </div>
+  </section>
+</main>
+<script>
+(() => {
+  let round = 2, gray = false;
+  const $ = (id) => document.getElementById(id);
+  function render() {
+    const pass = round === 2;
+    $("btnR1").className = "ibtn " + (!pass ? "on fail" : "");
+    $("btnR2").className = "ibtn " + (pass ? "on pass" : "");
+    $("btnGray").className = "ibtn " + (gray ? "on gray" : "");
+    $("archSvg").style.filter = gray ? "grayscale(1) contrast(1.06)" : "none";
+    $("resGood").style.display = pass ? "block" : "none";
+    $("resBad").style.display = pass ? "none" : "block";
+    $("loopNote").textContent = pass ? "迭代 2/5 · 零交叉粗黑箭头" : "迭代 1/5 · 箭头错向触发回炉";
+    $("stageNow").textContent = pass ? "05 严审打分 (9.4 分放行)" : "05 严审打分 (6.0 分拦截回炉)";
+    $("scoreBox").className = "score-head " + (pass ? "pass" : "fail");
+    $("verdictTitle").textContent = pass ? "严审通过 · 准予交付终稿" : "一票否决 · 强制回炉返修";
+    $("verdictSub").textContent = pass ? "全项核查达标，解锁 LaTeX 代码" : "残差箭头反向漏标，封顶 ≤ 6.0";
+    $("scoreVal").textContent = pass ? "9.4" : "6.0";
+    $("capText").innerHTML = pass
+      ? "<strong>Figure 1（第 2 轮定稿）：</strong>双分支编码器提取视觉与文本表征，经门控跨模态融合与残差直连路径输出预测；粗黑实心箭头全量标注张量维度且零交叉，灰度打印层次清晰。"
+      : "<strong>第 1 轮定向返修：</strong>顶部残差箭头错由预测头指回视觉编码器且漏数据标，须反向修正为 ViT→Output 并补标 Skip，保留四色模块与分组框，回流布局重出第 2 版。";
+    const items = [
+      ["每根箭头起点与终点方向", pass, pass ? "100% 准确" : "反向(≤6分)"],
+      ["箭头粗黑线宽与维度标签", pass, pass ? "全量带标" : "残差漏标"],
+      ["零交叉走线与模块分组间距", true, "无交叉"],
+      ["纯白底 + 3~4 种学术语义色", true, "四色平衡"],
+      ["禁彩虹渐变 / 重阴影 / 发光", true, "零红旗"],
+      ["灰度打印可读性与对比层级", true, gray ? "灰度实测优" : "层级清晰"]
+    ];
+    $("rubricList").innerHTML = items.map(([l, ok, v]) => `<div class="r-row ${ok?"":"bad"}"><span>${l}</span><span class="${ok?"tag-ok":"tag-no"}">${ok?"✓ ":"✕ "}${v}</span></div>`).join("");
+    $("texOut").innerHTML = pass
+      ? `<span class="tk">\\begin{figure*}</span>[t]\n  \\centering\n  \\includegraphics[width=.96\\textwidth]{<span class="tv">figures/arch_v2.pdf</span>}\n  \\caption{Dual-encoder cross-modal fusion.}\n  \\label{fig:arch}\n<span class="tk">\\end{figure*}</span>`
+      : `% [门禁拦截] 第 1 轮 6.0 分 (< 9.0)\n% 禁止输出论文代码，已生成定向返修指令：\n% FIX: 残差箭头改为 ViT -> Output 并补标 Skip\n% KEEP: 保留四色分组框与粗黑箭头规范`;
+  }
+  $("btnR1").onclick = () => { round = 1; render(); };
+  $("btnR2").onclick = () => { round = 2; render(); };
+  $("btnGray").onclick = () => { gray = !gray; render(); };
+  render();
+})();
+</script>
+</body>
+</html>

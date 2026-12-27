@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>baoyu-slide-deck · 阅读型幻灯片预设与五页分镜台</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{--bg:#EEF0F4;--card:#FFFFFF;--ink:#161C24;--muted:#5B6574;--line:#D6DCE5;--mono:"SFMono-Regular",Consolas,monospace;--sans:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+  html,body{height:100%;background:var(--bg);color:var(--ink);font-family:var(--sans);overflow:hidden}
+  .app{width:100%;height:100vh;margin:0 auto;display:grid;grid-template-rows:40px minmax(0,1fr) 114px;background:var(--bg)}
+  header{display:flex;align-items:center;justify-content:space-between;padding:0 14px;background:#111827;color:#F9FAFB;border-bottom:2px solid #2563EB}
+  .brand{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700}
+  .honest{font-size:10px;padding:2px 7px;border-radius:99px;background:rgba(37,99,235,.26);color:#BFDBFE;border:1px solid rgba(147,197,253,.4)}
+  .pbar{display:flex;gap:4px}
+  .pbtn{font-size:10.5px;padding:3px 8px;border-radius:5px;border:1px solid #374151;background:#1F2937;color:#D1D5DB;cursor:pointer;font-family:var(--sans)}
+  .pbtn.on{background:#FFF;color:#111827;border-color:#FFF;font-weight:700}
+  .mid{display:grid;grid-template-columns:578px 1fr;gap:9px;padding:8px 12px 5px;min-height:0;overflow:hidden}
+  .stage-wrap{background:var(--card);border:1px solid var(--line);border-radius:9px;padding:7px 9px;display:flex;flex-direction:column;gap:5px;min-height:0}
+  .hd{display:flex;justify-content:space-between;align-items:center;font-size:10.5px;font-weight:700;color:var(--muted)}
+  .slide-box{flex:1;min-height:0;border-radius:7px;overflow:hidden;border:1.5px solid #334155;box-shadow:0 4px 14px rgba(15,23,42,.12);display:flex}
+  .slide-box svg,.mini svg{width:100%;height:100%;display:block}
+  .side{background:var(--card);border:1px solid var(--line);border-radius:9px;padding:8px 10px;display:flex;flex-direction:column;gap:6px;min-height:0;overflow:hidden}
+  .dim-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:4px}
+  .dim{background:#F8FAFC;border:1px solid var(--line);border-radius:5px;padding:4px 6px;font-size:10px}
+  .dim b{display:block;font-size:9.5px;color:var(--muted);margin-bottom:1px}
+  .outline-box{flex:1;background:#0F172A;color:#E2E8F0;border-radius:6px;padding:7px 9px;font-family:var(--mono);font-size:10.2px;line-height:1.44;overflow:auto}
+  .pipe{display:flex;gap:3px;font-size:9.8px;align-items:center;flex-wrap:wrap}
+  .step{padding:2px 5px;border-radius:4px;background:#EFF6FF;color:#1E40AF;border:1px solid #BFDBFE;font-weight:600}
+  .step.warn{background:#FEF2F2;color:#991B1B;border-color:#FECACA}
+  .strip{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;padding:3px 12px 8px;min-height:0}
+  .thumb{background:var(--card);border:2px solid var(--line);border-radius:7px;padding:4px;cursor:pointer;display:flex;flex-direction:column;gap:3px;text-align:left;font-family:var(--sans);transition:.12s;min-height:0}
+  .thumb:hover{border-color:#64748B}
+  .thumb.on{border-color:#2563EB;box-shadow:0 0 0 2px rgba(37,99,235,.18)}
+  .mini{flex:1;min-height:0;border-radius:4px;overflow:hidden;border:1px solid rgba(15,23,42,.15)}
+  .tcap{display:flex;justify-content:space-between;align-items:center;font-size:10px;font-weight:700;color:var(--ink)}
+  .tslug{font-size:9px;color:var(--muted);font-family:var(--mono)}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">
+      <span>阅读型幻灯片风格预设与五页分镜台</span>
+      <span class="honest">旁证示意 · 未调用位图出图与合包脚本</span>
+    </div>
+    <div class="pbar" id="presetBar"></div>
+  </header>
+
+  <section class="mid">
+    <div class="stage-wrap">
+      <div class="hd"><span id="stageLabel">01 / 05 · 封面页</span><span id="presetMeta">16:9 阅读分享型 · 工程蓝图</span></div>
+      <div class="slide-box" id="slideStage"></div>
+    </div>
+    <div class="side">
+      <div class="hd"><span>当前页四维规格与单页提示词</span><span style="color:#2563EB">525 维自由组合</span></div>
+      <div class="dim-grid" id="dimGrid"></div>
+      <div class="outline-box" id="promptBox"></div>
+      <div class="pipe">
+        <span class="step">大纲复审</span><span>→</span>
+        <span class="step">逐页落盘</span><span>→</span>
+        <span class="step">批跑位图</span><span>→</span>
+        <span class="step">合并 PPTX/PDF</span>
+        <span class="step warn">改字须重绘单页</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="strip" id="thumbStrip"></section>
+</div>
+<script>
+const PRESETS=[
+  {id:"bp",name:"工程蓝图",bg:"#FAF8F5",sf:"#DBEAFE",sf2:"#E2E8F0",ink:"#1E3A5F",mut:"#475569",acc:"#2563EB",acc2:"#F59E0B",grid:true,dims:["淡米技术网格","冷静精密","无衬线工程","中高密度"]},
+  {id:"corp",name:"商务深蓝金",bg:"#FFFFFF",sf:"#F3F4F6",sf2:"#E5E7EB",ink:"#1E3A5F",mut:"#4A5568",acc:"#C9A227",acc2:"#3D5A80",grid:false,dims:["纯白商务纸","稳重克制","衬线配黑体","中等留白"]},
+  {id:"edu",name:"手绘教育",bg:"#F5F0E8",sf:"#A8D8EA",sf2:"#B5E5CF",ink:"#2D2D2D",mut:"#6B6B6B",acc:"#E8655A",acc2:"#D5C6E0",grid:false,dims:["暖米手绘纸","亲和明快","手写涂鸦感","图解为主"]},
+  {id:"dark",name:"暗调电影",bg:"#0D0D1A",sf:"#1A1A2E",sf2:"#252542",ink:"#FFFFFF",mut:"#A0AEC0",acc:"#8B5CF6",acc2:"#06B6D4",grid:true,dims:["深紫黑氛围","剧场聚焦","几何粗标题","强焦点留白"]}
+];
+const SLIDES=[
+  {n:"01",slug:"01-cover",role:"封面定调",title:"微服务网关平滑演进路线",sub:"面向架构师的 12 页阅读分享型方案 · 零停机灰度迁移",layout:"不对称居中主标题 + 拓扑徽标",
+   body:"以主标题+核心副标题建立技术可信度，右侧放置抽象双环网关流向图，无页码脚标干扰。"},
+  {n:"02",slug:"02-pain",role:"痛点诊断",title:"单体入口的三大吞吐瓶颈",sub:"鉴权耦合、发布全量重启与跨区长尾延迟",layout:"三列指标诊断卡",
+   body:"并列三张核心问题卡：连接池耗尽、规则热更阻塞与 P99 飙升至 380ms，每卡限 12 字结论。"},
+  {n:"03",slug:"03-arch",role:"架构方案",title:"控制面与数据面解耦设计",sub:"配置中心秒级推送 · 无状态边缘路由节点",layout:"上下分层架构图",
+   body:"上层为声明式策略控制面，下层为多可用区高并发数据面，强调单向配置下发与局部熔断。"},
+  {n:"04",slug:"04-canary",role:"灰度数据",title:"四阶段流量切分实测表现",sub:"1% → 10% → 50% → 100% 关键延迟收敛曲线",layout:"左曲线图 + 右三指标卡",
+   body:"左侧折线展示错误率稳定低于 0.01%，右侧三组数字卡突出吞吐提升 2.8 倍与延迟下降 64%。"},
+  {n:"05",slug:"05-plan",role:"落地节奏",title:"六周迁移里程碑与回滚守则",sub:"自动探测异常 15 秒切回旧网关",layout:"四步时间轴 + 底栏承诺",
+   body:"四阶段推进条配明确验收门槛，底部高亮一键降级回滚承诺，适合异步传阅快速拍板。"}
+];
+const st={p:0,s:0};
+const $=id=>document.getElementById(id);
+function drawSlide(p,s,mini){
+  const g=p.grid?`<g opacity=".14" stroke="${p.ink}" stroke-width=".8">${Array.from({length:11},(_,i)=>`<line x1="${i*56}" y1="0" x2="${i*56}" y2="320"/>`).join("")}${Array.from({length:6},(_,i)=>`<line x1="0" y1="${i*56}" x2="560" y2="${i*56}"/>`).join("")}</g>`:"";
+  let inner="";
+  if(s.n==="01"){
+    inner=`<rect x="34" y="64" width="64" height="7" rx="3" fill="${p.acc}"/>
+      <text x="34" y="122" fill="${p.ink}" font-size="28" font-weight="800">${s.title}</text>
+      <text x="34" y="156" fill="${p.mut}" font-size="13.5">${s.sub}</text>
+      <rect x="34" y="218" width="170" height="32" rx="6" fill="${p.sf}" stroke="${p.acc}" stroke-width="1.6"/>
+      <text x="119" y="239" text-anchor="middle" fill="${p.ink}" font-size="12" font-weight="700">阅读分享型 · 无需口述</text>
+      <circle cx="445" cy="166" r="68" fill="${p.sf}" stroke="${p.acc}" stroke-width="2.5"/>
+      <circle cx="445" cy="166" r="36" fill="${p.sf2}" stroke="${p.ink}" stroke-width="2"/>
+      <circle cx="445" cy="166" r="10" fill="${p.acc}"/>`;
+  }else if(s.n==="02"){
+    inner=`<text x="32" y="54" fill="${p.ink}" font-size="21" font-weight="800">${s.title}</text>
+      ${[["01 鉴权耦合","发布牵连全局",p.sf,32],["02 重启抖动","连接瞬间跌落",p.sf2,202],["03 尾延迟高","P99 达 380ms",p.sf,372]].map(([t,v,c,x])=>`
+      <rect x="${x}" y="86" width="154" height="176" rx="10" fill="${c}" stroke="${p.ink}" stroke-width="1.8"/>
+      <rect x="${x+16}" y="106" width="44" height="6" rx="3" fill="${p.acc}"/>
+      <text x="${x+16}" y="144" fill="${p.ink}" font-size="14" font-weight="700">${t}</text>
+      <text x="${x+16}" y="176" fill="${p.mut}" font-size="12">${v}</text>`).join("")}`;
+  }else if(s.n==="03"){
+    inner=`<text x="32" y="50" fill="${p.ink}" font-size="21" font-weight="800">${s.title}</text>
+      <rect x="32" y="76" width="496" height="68" rx="10" fill="${p.sf}" stroke="${p.acc}" stroke-width="2"/>
+      <text x="280" y="116" text-anchor="middle" fill="${p.ink}" font-size="15" font-weight="700">控制面：声明式规则仓库 · 秒级配置下发</text>
+      <path d="M160 144 V178 M280 144 V178 M400 144 V178" stroke="${p.acc}" stroke-width="3"/>
+      ${[32,204,376].map((x,i)=>`<rect x="${x}" y="182" width="152" height="92" rx="10" fill="${p.sf2}" stroke="${p.ink}" stroke-width="1.8"/>
+      <text x="${x+76}" y="222" text-anchor="middle" fill="${p.ink}" font-size="13.5" font-weight="700">数据面节点 AZ-${i+1}</text>
+      <text x="${x+76}" y="248" text-anchor="middle" fill="${p.acc}" font-size="11.5" font-weight="700">无状态路由 · 局部熔断</text>`).join("")}`;
+  }else if(s.n==="04"){
+    inner=`<text x="32" y="50" fill="${p.ink}" font-size="21" font-weight="800">${s.title}</text>
+      <rect x="32" y="76" width="320" height="196" rx="10" fill="${p.sf}" stroke="${p.ink}" stroke-width="1.6"/>
+      <polyline points="62,226 146,184 230,136 318,108" fill="none" stroke="${p.acc}" stroke-width="4"/>
+      ${[[62,226,"1%"],[146,184,"10%"],[230,136,"50%"],[318,108,"100%"]].map(([x,y,l])=>`<circle cx="${x}" cy="${y}" r="6" fill="${p.bg}" stroke="${p.acc}" stroke-width="3"/><text x="${x}" y="254" text-anchor="middle" fill="${p.mut}" font-size="11">${l}</text>`).join("")}
+      ${[["吞吐提升","2.8×",76],["尾延迟","-64%",144],["错误率","<0.01%",212]].map(([k,v,y])=>`<rect x="372" y="${y}" width="156" height="56" rx="8" fill="${p.sf2}" stroke="${p.ink}" stroke-width="1.5"/>
+      <text x="388" y="${y+24}" fill="${p.mut}" font-size="11">${k}</text><text x="388" y="${y+46}" fill="${p.acc}" font-size="18" font-weight="800">${v}</text>`).join("")}`;
+  }else{
+    inner=`<text x="32" y="50" fill="${p.ink}" font-size="21" font-weight="800">${s.title}</text>
+      <line x1="56" y1="146" x2="504" y2="146" stroke="${p.acc}" stroke-width="3"/>
+      ${[["W1-2","双写校验",90],["W3","10%灰度",216],["W4-5","核心切流",342],["W6","旧口下线",468]].map(([w,t,x])=>`
+      <circle cx="${x}" cy="146" r="10" fill="${p.acc}"/><text x="${x}" y="122" text-anchor="middle" fill="${p.acc}" font-size="12" font-weight="800">${w}</text>
+      <text x="${x}" y="180" text-anchor="middle" fill="${p.ink}" font-size="13" font-weight="700">${t}</text>`).join("")}
+      <rect x="32" y="218" width="496" height="50" rx="8" fill="${p.sf}" stroke="${p.acc}" stroke-width="1.8"/>
+      <text x="280" y="248" text-anchor="middle" fill="${p.ink}" font-size="13.5" font-weight="700">熔断兜底承诺：任一核心指标越界，15 秒自动切回旧入口</text>`;
+  }
+  return `<svg viewBox="0 0 560 320" width="100%" height="100%">
+    <rect width="560" height="320" fill="${p.bg}"/>${g}${inner}
+    ${mini?"":`<text x="536" y="304" text-anchor="end" fill="${p.mut}" font-size="10">分镜概念草图（真实技能输出位图后合并 PPTX/PDF）</text>`}
+  </svg>`;
+}
+function render(){
+  const p=PRESETS[st.p], s=SLIDES[st.s];
+  $("presetBar").innerHTML=PRESETS.map((x,i)=>`<button class="pbtn ${i===st.p?"on":""}" data-p="${i}" type="button">${x.name}</button>`).join("");
+  $("stageLabel").textContent=`${s.n} / 05 · ${s.role}（${s.slug}）`;
+  $("presetMeta").textContent=`16:9 预设：${p.name}`;
+  $("slideStage").innerHTML=drawSlide(p,s,false);
+  const labels=["背景质感","色彩情绪","字体气质","信息密度"];
+  $("dimGrid").innerHTML=p.dims.map((d,i)=>`<div class="dim"><b>${labels[i]}</b>${d}</div>`).join("");
+  $("promptBox").innerHTML=`<div style="color:#93C5FD"># 单页大纲与提示词唯一事实源</div>
+<div>页序标识：${s.slug} ｜ 版式：${s.layout}</div>
+<div style="margin-top:4px;color:#FCD34D">主旨：${s.title}</div>
+<div style="margin-top:3px">${s.body}</div>
+<div style="margin-top:5px;color:#86EFAC">局部重绘守则：改单页文案须先修订对应提示词并换路径重绘，保留语义短名不变，再重跑合并脚本。</div>`;
+  $("thumbStrip").innerHTML=SLIDES.map((x,i)=>`<button class="thumb ${i===st.s?"on":""}" data-s="${i}" type="button">
+    <div class="mini">${drawSlide(p,x,true)}</div>
+    <div class="tcap"><span>${x.n} ${x.role}</span><span class="tslug">${x.slug.slice(3)}</span></div>
+  </button>`).join("");
+}
+document.addEventListener("click",e=>{
+  const b=e.target.closest("button"); if(!b)return;
+  if(b.dataset.p!==undefined) st.p=+b.dataset.p;
+  if(b.dataset.s!==undefined) st.s=+b.dataset.s;
+  render();
+});
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>baoyu-comic · 知识漫画四格分镜与角色设定锚定台</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{--bg:#F4EFE4;--paper:#FFFDF7;--ink:#141414;--muted:#5E5A52;--line:#D6CEBE;--red:#D14334;--mono:"SFMono-Regular",Consolas,monospace;--sans:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+  html,body{height:100%;background:var(--bg);color:var(--ink);font-family:var(--sans);overflow:hidden}
+  .app{width:100%;height:100vh;margin:0 auto;display:grid;grid-template-rows:40px minmax(0,1fr);background:var(--bg)}
+  header{display:flex;align-items:center;justify-content:space-between;padding:0 14px;background:#141414;color:#FAF7F0;border-bottom:2px solid var(--red)}
+  .brand{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:800}
+  .honest{font-size:10px;padding:2px 7px;border-radius:99px;background:rgba(209,67,52,.25);color:#FCA5A5;border:1px solid rgba(252,165,165,.4)}
+  .pbar{display:flex;gap:4px}
+  .pbtn{font-size:10.5px;padding:3px 7px;border-radius:5px;border:1px solid #3F3F46;background:#27272A;color:#E4E4E7;cursor:pointer;font-family:var(--sans)}
+  .pbtn.on{background:#FAF7F0;color:#141414;border-color:#FAF7F0;font-weight:800}
+  main{display:grid;grid-template-columns:278px 1fr;gap:9px;padding:8px 12px;min-height:0;overflow:hidden}
+  .sheet{background:var(--paper);border:2px solid var(--ink);border-radius:9px;padding:8px 9px;display:flex;flex-direction:column;gap:6px;box-shadow:3px 3px 0 rgba(20,20,20,.12);min-height:0}
+  .hd{display:flex;justify-content:space-between;align-items:center;font-size:10.5px;font-weight:800;color:var(--muted)}
+  .lock{font-size:9.8px;padding:1.5px 6px;border-radius:4px;background:#FEE2E2;color:#991B1B;border:1px solid #FCA5A5}
+  .char-svg{height:150px;flex-shrink:0;border:1.5px solid var(--ink);border-radius:6px;overflow:hidden;background:#FAF6ED}
+  .char-svg svg,.panel svg{width:100%;height:100%;display:block}
+  .traits{display:flex;flex-direction:column;gap:4px;font-size:10.2px}
+  .tr{background:#F7F2E7;border:1px solid var(--line);border-radius:5px;padding:4px 7px;line-height:1.34}
+  .tr b{color:var(--ink)}
+  .rule-box{margin-top:auto;background:#18181B;color:#F4F4F5;border-radius:6px;padding:6px 8px;font-size:10px;line-height:1.4}
+  .right{display:flex;flex-direction:column;gap:7px;min-height:0}
+  .board{flex:1;min-height:0;background:var(--paper);border:2px solid var(--ink);border-radius:9px;padding:6px;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:minmax(0,1fr) minmax(0,1fr);gap:6px;box-shadow:3px 3px 0 rgba(20,20,20,.12)}
+  .panel{border:2px solid var(--ink);border-radius:5px;overflow:hidden;position:relative;cursor:pointer;background:#FFF;padding:0;transition:.12s;min-height:0}
+  .panel:hover{box-shadow:0 0 0 2px rgba(209,67,52,.35)}
+  .panel.on{border-color:var(--red);box-shadow:0 0 0 2.5px rgba(209,67,52,.3)}
+  .pnum{position:absolute;top:4px;left:4px;background:#141414;color:#FFF;font-size:9.5px;font-weight:800;padding:1px 5px;border-radius:3px}
+  .panel.on .pnum{background:var(--red)}
+  .insp{height:68px;flex-shrink:0;background:#18181B;color:#E4E4E7;border-radius:7px;padding:6px 10px;display:grid;grid-template-columns:1fr 188px;gap:8px;align-items:center}
+  .insp-txt{font-family:var(--mono);font-size:10.2px;line-height:1.4}
+  .insp-meta{display:flex;flex-direction:column;gap:2px;font-size:10px;border-left:1px solid #3F3F46;padding-left:9px}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">
+      <span>知识漫画四格分镜与角色设定锚定台</span>
+      <span class="honest">旁证示意 · 未调用位图生图与合册脚本</span>
+    </div>
+    <div class="pbar" id="presetBar"></div>
+  </header>
+  <main>
+    <aside class="sheet">
+      <div class="hd"><span>步骤① 角色设定锚定表</span><span class="lock">必先出图压缩</span></div>
+      <div class="char-svg" id="charBox"></div>
+      <div class="traits" id="traitBox"></div>
+      <div class="rule-box" id="presetRule"></div>
+    </aside>
+
+    <section class="right">
+      <div class="board" id="panelBoard"></div>
+      <div class="insp">
+        <div class="insp-txt" id="inspTxt"></div>
+        <div class="insp-meta" id="inspMeta"></div>
+      </div>
+    </section>
+  </main>
+</div>
+<script>
+const PRESETS=[
+  {id:"ohmsha",name:"欧姆社科普",bg:"#FFFDF7",tint:"#EBF5FF",acc:"#2563EB",sfx:"#E11D48",rule:"欧姆社规约：强制视觉隐喻与法宝揭晓，严禁角色站桩指黑板说教；默认师生双人互动。"},
+  {id:"four",name:"极简四格",bg:"#FFFFFF",tint:"#F4F4F5",acc:"#D14334",sfx:"#D14334",rule:"极简四格规约：严格 2×2 起承转合结构，九成黑白线稿配单一强调色，突出反转包袱。"},
+  {id:"wuxia",name:"港漫武侠",bg:"#F7F1E3",tint:"#EAE0CC",acc:"#991B1B",sfx:"#B45309",rule:"水墨武侠规约：强动势速度线与水墨飞白，将技术机制拟作武学心法与真气光效。"},
+  {id:"story",name:"概念故事弧",bg:"#FFF9F0",tint:"#FEEBC8",acc:"#C05621",sfx:"#2B6CB0",rule:"概念故事规约：绑定贯穿全篇的核心视觉符号（聚光手电），靠行动推进五幕认知转折。"},
+  {id:"shoujo",name:"浪漫少女漫",bg:"#FFF5F8",tint:"#FCE7F3",acc:"#DB2777",sfx:"#9333EA",rule:"少女漫规约：大眼高光配花瓣星光情绪装饰，以特写慢放放大顿悟瞬间的情绪节拍。"}
+];
+const PANELS=[
+  {n:"① 起",shot:"全景建立",comp:"左密集词墙 · 右困惑学徒",bubble:"右上圆气泡（14字）",sfx:"嗡嗡…",
+   line:"「几千个词同时涌进来，模型先看谁？」",
+   note:"交代信息过载冲突，为后续视觉隐喻法宝做铺垫，挂载压缩后的 4:3 角色表参考。"},
+  {n:"② 承",shot:"中景互动",comp:"导师递出聚光手电道具",bubble:"中上双人对话泡",sfx:"啪嗒！",
+   line:"「别背公式了，拿这盏权重聚光灯照！」",
+   note:"遵守欧姆社禁站桩说教规则，用可握持道具将注意力权重具象化。"},
+  {n:"③ 转",shot:"暗景特写",comp:"光束精准打亮主谓关键词",bubble:"左下顿悟感叹泡",sfx:"唰——",
+   line:"「相关性越高的词，聚光灯就越亮！」",
+   note:"强明暗反差凸显「权重分配」核心原理，其余无关词退入阴影。"},
+  {n:"④ 合",shot:"广角点题",comp:"发光连线串联语义网络",bubble:"顶部收束总结泡",sfx:"叮！",
+   line:"「原来注意力就是动态调光的手电筒！」",
+   note:"画面收束核心概念并衔接后续 PDF 合册页序，错字须改提示词重绘禁覆字。"}
+];
+const st={p:0,pan:0};
+const $=id=>document.getElementById(id);
+function drawChars(p){
+  return `<svg viewBox="0 0 250 180" width="100%" height="100%">
+    <rect width="250" height="180" fill="${p.bg}"/>
+    <line x1="125" y1="12" x2="125" y2="168" stroke="#D4CFC4" stroke-dasharray="4 3"/>
+    <g transform="translate(62,74)">
+      <circle cx="0" cy="-22" r="24" fill="${p.tint}" stroke="#141414" stroke-width="2.2"/>
+      <path d="M-22 -30 Q0 -52 22 -30" fill="#141414"/>
+      <rect x="-15" y="-26" width="12" height="8" rx="2" fill="none" stroke="#141414" stroke-width="1.8"/>
+      <rect x="3" y="-26" width="12" height="8" rx="2" fill="none" stroke="#141414" stroke-width="1.8"/>
+      <line x1="-3" y1="-22" x2="3" y2="-22" stroke="#141414" stroke-width="1.8"/>
+      <path d="M-24 44 L-18 8 L18 8 L24 44 Z" fill="${p.acc}" stroke="#141414" stroke-width="2"/>
+      <text x="0" y="66" text-anchor="middle" fill="#141414" font-size="11" font-weight="800">林博士（导师）</text>
+      <text x="0" y="81" text-anchor="middle" fill="#666" font-size="9.5">方框眼镜 · 深色长褂</text>
+    </g>
+    <g transform="translate(188,74)">
+      <circle cx="0" cy="-20" r="22" fill="${p.tint}" stroke="#141414" stroke-width="2.2"/>
+      <path d="M-20 -26 L-8 -44 L4 -36 L14 -45 L20 -26" fill="#141414"/>
+      <circle cx="-7" cy="-20" r="2.6" fill="#141414"/><circle cx="7" cy="-20" r="2.6" fill="#141414"/>
+      <path d="M-20 44 L-15 10 L15 10 L20 44 Z" fill="#FFF" stroke="#141414" stroke-width="2"/>
+      <path d="M-12 10 L12 10 L6 22 L-6 22 Z" fill="${p.sfx}"/>
+      <text x="0" y="66" text-anchor="middle" fill="#141414" font-size="11" font-weight="800">小助（学徒）</text>
+      <text x="0" y="81" text-anchor="middle" fill="#666" font-size="9.5">刺猬短发 · 红领巾</text>
+    </g>
+    <text x="125" y="172" text-anchor="middle" fill="${p.acc}" font-size="9.5" font-weight="700">4:3 角色设定参考示意 · 贯穿全册防换脸</text>
+  </svg>`;
+}
+function drawPanel(p,pan,idx){
+  let scene="";
+  if(idx===0){
+    scene=`<rect x="14" y="34" width="128" height="114" rx="5" fill="${p.tint}" stroke="#141414" stroke-width="1.5"/>
+      ${[0,1,2,3].map(r=>`<text x="22" y="${58+r*24}" fill="#52525B" font-size="10.5" font-weight="700">词元[${r*8+1}] 向量 语义…</text>`).join("")}
+      <circle cx="232" cy="108" r="20" fill="#FFF" stroke="#141414" stroke-width="2"/>
+      <path d="M214 148 L220 128 L244 128 L250 148 Z" fill="${p.sfx}" stroke="#141414" stroke-width="2"/>
+      <text x="232" y="80" text-anchor="middle" fill="${p.sfx}" font-size="13" font-weight="900">？！</text>`;
+  }else if(idx===1){
+    scene=`<circle cx="74" cy="104" r="20" fill="${p.tint}" stroke="#141414" stroke-width="2"/>
+      <path d="M54 148 L60 124 L88 124 L94 148 Z" fill="${p.acc}" stroke="#141414" stroke-width="2"/>
+      <rect x="112" y="96" width="52" height="18" rx="4" fill="#141414"/>
+      <polygon points="164,96 202,76 202,134 164,114" fill="${p.acc}" opacity=".28"/>
+      <text x="180" y="150" text-anchor="middle" fill="${p.acc}" font-size="10.5" font-weight="800">视觉隐喻：权重聚光灯</text>`;
+  }else if(idx===2){
+    scene=`<rect x="10" y="34" width="276" height="118" rx="5" fill="#18181B"/>
+      <polygon points="18,92 260,44 260,140" fill="#FDE047" opacity=".26"/>
+      <text x="58" y="66" fill="#52525B" font-size="10">背景词 0.02</text>
+      <rect x="116" y="76" width="118" height="32" rx="6" fill="#FDE047" stroke="#141414" stroke-width="1.8"/>
+      <text x="175" y="97" text-anchor="middle" fill="#141414" font-size="13" font-weight="900">主语 → 动词 0.89</text>
+      <text x="88" y="136" fill="#52525B" font-size="10">无关词 0.04</text>`;
+  }else{
+    scene=`<g stroke="${p.acc}" stroke-width="2.2">
+        <line x1="68" y1="88" x2="152" y2="72"/><line x1="152" y1="72" x2="230" y2="106"/><line x1="68" y1="88" x2="146" y2="128"/>
+      </g>
+      ${[[68,88,"查询 Q"],[152,72,"键 K"],[230,106,"值 V"],[146,128,"输出"]].map(([x,y,l])=>`
+        <circle cx="${x}" cy="${y}" r="18" fill="${p.tint}" stroke="#141414" stroke-width="2"/>
+        <text x="${x}" y="${y+4}" text-anchor="middle" fill="#141414" font-size="10.5" font-weight="800">${l}</text>`).join("")}`;
+  }
+  return `<svg viewBox="0 0 296 196" width="100%" height="100%">
+    <rect width="296" height="196" fill="${p.bg}"/>
+    ${scene}
+    <rect x="14" y="156" width="268" height="30" rx="12" fill="#FFF" stroke="#141414" stroke-width="1.8"/>
+    <text x="148" y="175" text-anchor="middle" fill="#141414" font-size="11.5" font-weight="700">${pan.line}</text>
+    <text x="282" y="22" text-anchor="end" fill="${p.sfx}" font-size="12" font-weight="900">${pan.sfx}</text>
+  </svg>`;
+}
+function render(){
+  const p=PRESETS[st.p], pan=PANELS[st.pan];
+  $("presetBar").innerHTML=PRESETS.map((x,i)=>`<button class="pbtn ${i===st.p?"on":""}" data-p="${i}" type="button">${x.name}</button>`).join("");
+  $("charBox").innerHTML=drawChars(p);
+  $("traitBox").innerHTML=`
+    <div class="tr"><b>视觉道具锚点：</b>权重聚光手电筒（替代公式板书）</div>
+    <div class="tr"><b>超限容错降级：</b>参考图先压缩重试，失败再转角色文字详述前置</div>`;
+  $("presetRule").textContent=p.rule;
+  $("panelBoard").innerHTML=PANELS.map((x,i)=>`<button class="panel ${i===st.pan?"on":""}" data-pan="${i}" type="button">
+    <span class="pnum">${x.n} · ${x.shot}</span>${drawPanel(p,x,i)}
+  </button>`).join("");
+  $("inspTxt").innerHTML=`<div style="color:#FDE047">选中分格：${pan.n}｜景别：${pan.shot}｜构图：${pan.comp}</div>
+<div style="margin-top:3px">对白气泡：${pan.bubble} · ${pan.line}</div>
+<div style="margin-top:2px;color:#86EFAC">${pan.note}</div>`;
+  $("inspMeta").innerHTML=`<div><b style="color:#FCA5A5">前置依赖：</b>角色设定图 → 漫页批跑</div>
+<div><b style="color:#93C5FD">合册收尾：</b>全页就绪合并 PDF</div>
+<div style="color:#A1A1AA">改字须改词重绘 · 禁代码覆字</div>`;
+}
+document.addEventListener("click",e=>{
+  const b=e.target.closest("button"); if(!b)return;
+  if(b.dataset.p!==undefined) st.p=+b.dataset.p;
+  if(b.dataset.pan!==undefined) st.pan=+b.dataset.pan;
+  render();
+});
+render();
+</script>
+</body>
+</html>

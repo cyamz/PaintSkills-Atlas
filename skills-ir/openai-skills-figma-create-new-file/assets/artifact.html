@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>create_new_file 建档编排、方案消歧与骨架规格台</title>
+<style>
+  :root{--bg:#f8f9fc;--card:#ffffff;--ink:#141821;--muted:#647084;--line:#e2e6f0;--violet:#6d4aff;--green:#0e9f6e;--red:#e11d48;--amber:#d97706;--font:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:var(--font);background:var(--bg);color:var(--ink);height:100vh;min-height:600px;display:flex;flex-direction:column;overflow:hidden;font-size:12px}
+  .top{height:46px;background:var(--card);border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 14px;flex-shrink:0}
+  .brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:13px}
+  .honest{font-size:10.5px;padding:3px 9px;border-radius:999px;background:#fef3c7;color:#92400e;border:1px solid #fcd34d;font-weight:600}
+  .grid{flex:1;display:grid;grid-template-columns:284px 1fr 264px;min-height:0}
+  .col{border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+  .col:last-child{border-right:none}
+  .hd{padding:9px 12px;background:#f1f3f9;border-bottom:1px solid var(--line);font-weight:700;font-size:11px;display:flex;justify-content:space-between;align-items:center}
+  .body{padding:8px 10px;overflow:auto;flex:1;display:flex;flex-direction:column;gap:7px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:9px;padding:8px 9px}
+  .lbl{font-size:10.5px;font-weight:700;color:var(--muted);margin-bottom:5px;display:flex;justify-content:space-between}
+  .seg{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+  .sbtn{padding:7px 4px;border-radius:7px;border:1px solid var(--line);background:#fafbfe;cursor:pointer;font-size:11px;font-weight:600;color:var(--muted);text-align:center}
+  .sbtn.on{border-color:var(--violet);background:#f3f0ff;color:var(--violet)}
+  .sbtn.on.figjam{border-color:var(--green);background:#ecfdf5;color:#047857}
+  .sbtn.on.bad{border-color:var(--red);background:#fff1f2;color:var(--red)}
+  .inp{width:100%;padding:7px 9px;border:1px solid var(--line);border-radius:7px;font-size:12px;color:var(--ink);font-family:var(--font)}
+  .inp:focus{outline:none;border-color:var(--violet)}
+  .plan-item{display:flex;align-items:center;justify-content:space-between;padding:7px 8px;border-radius:7px;border:1px solid var(--line);margin-top:5px;cursor:pointer;background:#fff}
+  .plan-item.on{border-color:var(--violet);background:#f5f3ff}
+  .plan-item small{display:block;font-size:10px;color:var(--muted)}
+  .flow{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+  .fl{padding:7px 6px;border-radius:8px;border:1px solid var(--line);background:#fff;text-align:center;font-size:10.5px}
+  .fl b{display:block;font-size:11px;margin-bottom:2px}
+  .fl.ok{border-color:#a7f3d0;background:#ecfdf5;color:#065f46}
+  .fl.wait{border-color:#fcd34d;background:#fffbeb;color:#92400e}
+  .fl.block{border-color:#fda4af;background:#fff1f2;color:#be123c}
+  .alert{padding:8px 10px;border-radius:8px;font-size:11px;line-height:1.45;border:1px solid #a7f3d0;background:#ecfdf5;color:#065f46}
+  .alert.wait{border-color:#fcd34d;background:#fffbeb;color:#92400e}
+  .alert.block{border-color:#fda4af;background:#fff1f2;color:#be123c}
+  .tree-box{background:#fff;border:1px solid var(--line);border-radius:9px;padding:8px 9px;flex:1;display:flex;flex-direction:column;gap:6px}
+  .pg-row{border:1px solid var(--line);border-radius:7px;padding:6px 8px;background:#fafbfe}
+  .pg-top{display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:11px;margin-bottom:4px}
+  .frames{display:flex;flex-wrap:wrap;gap:4px}
+  .fr{font-family:var(--mono);font-size:9.8px;padding:2px 5px;border-radius:5px;background:#eef2ff;color:#4338ca;border:1px solid #e0e7ff}
+  .fr.g{background:#ecfdf5;color:#047857;border-color:#d1fae5}
+  .json{background:#121622;color:#e2e8f0;font-family:var(--mono);font-size:10px;line-height:1.45;padding:9px;border-radius:9px;white-space:pre-wrap;word-break:break-all;overflow:auto}
+  .gate-btn{width:100%;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:#fff;cursor:pointer;font-size:11.5px;font-weight:700;display:flex;align-items:center;justify-content:space-between}
+  .gate-btn.on{border-color:#10b981;background:#ecfdf5;color:#065f46}
+  .gate-btn.off{border-color:#f43f5e;background:#fff1f2;color:#be123c}
+  .tag{font-size:9.5px;padding:2px 6px;border-radius:999px;font-weight:700;background:#ede9fe;color:#5b21b6}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <span style="width:20px;height:20px;border-radius:6px;background:var(--violet);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:12px">+</span>
+    <span>create_new_file 建档参数消歧与页面规格预览台</span>
+    <span class="honest">本地旁证示意 · 未创建云端文件</span>
+  </div>
+  <span class="tag">草稿箱建档 → file_key 交接</span>
+</header>
+<div class="grid">
+  <aside class="col">
+    <div class="hd"><span>建档参数与方案消歧</span><span style="color:var(--violet)">ARG-01 / PLAN-01</span></div>
+    <div class="body">
+      <div class="card">
+        <div class="lbl"><span>1. 编辑器类型 (editorType)</span><span>仅限两类</span></div>
+        <div class="seg" id="edSeg">
+          <button class="sbtn on" data-ed="design">design</button>
+          <button class="sbtn" data-ed="figjam">figjam</button>
+          <button class="sbtn" data-ed="slides">slides(越界)</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="lbl"><span>2. 新文件名称 (fileName)</span><span>缺省 Untitled</span></div>
+        <input class="inp" id="fnInp" value="设计令牌与组件规范" placeholder="留空将自动兜底 Untitled">
+      </div>
+      <div class="card">
+        <div class="lbl"><span>3. whoami 归属方案模式</span><span>防盲选</span></div>
+        <div class="seg" style="grid-template-columns:1fr 1fr;margin-bottom:6px" id="pmSeg">
+          <button class="sbtn" data-pm="single">单方案直建</button>
+          <button class="sbtn on" data-pm="multi">多方案先问</button>
+        </div>
+        <div id="planList"></div>
+      </div>
+    </div>
+  </aside>
+  <section class="col">
+    <div class="hd"><span>建档决策流与后续页面结构蓝图</span><span id="locTag" style="color:var(--green)">落盘：目标方案草稿箱</span></div>
+    <div class="body">
+      <div class="flow" id="flow"></div>
+      <div class="alert" id="alert"></div>
+      <div class="tree-box">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <strong style="font-size:11.5px">拿到 file_key 后的推荐自动布局页面规格（交由 figma-use 写入）</strong>
+          <span style="font-size:10px;color:var(--muted)" id="bpMode">design 三页架构</span>
+        </div>
+        <div id="blueprint" style="display:flex;flex-direction:column;gap:7px"></div>
+      </div>
+    </div>
+  </section>
+  <aside class="col">
+    <div class="hd"><span>接口载荷与下游门禁</span><span style="color:var(--violet)">EXEC-01 / NEXT-01</span></div>
+    <div class="body">
+      <div style="font-size:10.5px;font-weight:700;color:var(--muted)">调用参数与返回预览</div>
+      <div class="json" id="jsonOut"></div>
+      <div class="card">
+        <div class="lbl"><span>下游绘图交接门禁</span><span>NEXT-01</span></div>
+        <button class="gate-btn on" id="handoffBtn" type="button">
+          <span id="handoffTxt">已加载 figma-use 前置技能</span>
+          <span id="handoffStat">放行</span>
+        </button>
+        <p id="handoffNote" style="font-size:10.5px;color:var(--muted);margin-top:6px;line-height:1.45"></p>
+      </div>
+    </div>
+  </aside>
+</div>
+<script>
+const PLANS = [
+  {key:"plan_design_core",name:"核心设计系统团队",seat:"企业席位 · Full"},
+  {key:"plan_growth_lab",name:"增长实验工作区",seat:"专业席位 · Full"},
+  {key:"plan_personal",name:"个人草稿空间",seat:"入门席位 · Starter"}
+];
+const BP_DESIGN = [
+  {p:"01 / Foundations 基础令牌页",c:["Color_Primitives [H-Auto 16]","Semantic_Light_Dark [V-Auto 12]","Type_Scale_26 [V-Auto 8]","Spacing_Radius_Spec"]},
+  {p:"02 / Components 组件集页",c:["Button_Set [5×5 Variants]","Input_Field [Auto FILL]","Pricing_Card_Master"]},
+  {p:"03 / Screens 业务页面",c:["Desktop_1440 [V-Auto]","Hero_Section","Pricing_Grid [3-Col]"]}
+];
+const BP_FIGJAM = [
+  {p:"01 / 架构评审白板",c:["Sticky_Cluster 目标拆解","Connector_Flow 服务链路","Section_Risk 风险清单"]},
+  {p:"02 / 决策归档区",c:["Vote_Matrix 优先级投票","Owner_Table 行动项"]}
+];
+let s = {ed:"design",name:"设计令牌与组件规范",pm:"multi",planKey:"plan_design_core",confirmed:true,loadedUse:true};
+function render(){
+  const badEd = s.ed==="slides";
+  const needAsk = s.pm==="multi" && !s.confirmed;
+  const activePlan = s.pm==="single" ? PLANS[0] : (PLANS.find(p=>p.key===s.planKey) || null);
+  const fileName = (s.name||"").trim() || "Untitled";
+  document.querySelectorAll("#edSeg .sbtn").forEach(b=>{
+    const on = b.dataset.ed===s.ed;
+    b.className = "sbtn" + (on ? (s.ed==="figjam"?" on figjam":s.ed==="slides"?" on bad":" on") : "");
+  });
+  document.querySelectorAll("#pmSeg .sbtn").forEach(b=>b.className="sbtn"+(b.dataset.pm===s.pm?" on":""));
+  const pl = document.getElementById("planList");
+  if(s.pm==="single"){
+    pl.innerHTML = `<div class="plan-item on"><div><strong>${PLANS[0].name}</strong><small>whoami 仅检出 1 个方案 · 自动选用</small></div><span class="tag">直选</span></div>`;
+  } else {
+    pl.innerHTML = PLANS.map(p=>`<div class="plan-item ${s.confirmed && s.planKey===p.key?"on":""}" data-pk="${p.key}"><div><strong>${p.name}</strong><small>${p.seat}</small></div><span style="font-size:10px;color:${s.confirmed&&s.planKey===p.key?"#6d4aff":"#94a3b8"}">${s.confirmed&&s.planKey===p.key?"已确认":"点此选定"}</span></div>`).join("") +
+      `<button type="button" id="unconf" style="margin-top:6px;width:100%;padding:5px;border:1px dashed #cbd5e1;background:#f8fafc;border-radius:6px;font-size:10.5px;cursor:pointer;color:#475569">${s.confirmed?"模拟“未向用户确认直接盲选”拦截":"已处于待确认拦截态（点上方团队恢复）"}</button>`;
+  }
+  const steps = [
+    {t:"1 参数解析",st:badEd?"block":"ok",d:badEd?"非法类型":"校验通过"},
+    {t:"2 whoami消歧",st:badEd?"wait":needAsk?"block":"ok",d:needAsk?"待用户选定":activePlan.name.slice(0,5)},
+    {t:"3 草稿箱建档",st:badEd||needAsk?"wait":"ok",d:badEd||needAsk?"暂停调用":"写入 Drafts"},
+    {t:"4 交付衔接",st:badEd||needAsk?"wait":s.loadedUse?"ok":"block",d:s.loadedUse?"可接 figma-use":"禁裸调写入"}
+  ];
+  document.getElementById("flow").innerHTML = steps.map(x=>`<div class="fl ${x.st}"><b>${x.t}</b>${x.d}</div>`).join("");
+  const al = document.getElementById("alert");
+  if(badEd){
+    al.className="alert block";
+    al.innerHTML=`<strong>ARG-01 红线拦截：</strong>create_new_file 仅支持 <code>design</code> 与 <code>figjam</code> 两种编辑器类型，已拒绝不支持的 <code>slides</code> 建档请求。`;
+  } else if(needAsk){
+    al.className="alert block";
+    al.innerHTML=`<strong>PLAN-01 红线拦截：</strong>whoami 检出 3 个团队方案，严禁擅自盲选第一项！请先在左侧选定目标归属团队再执行建档。`;
+  } else {
+    al.className="alert";
+    al.innerHTML=`<strong>建档条件齐备：</strong>将在「${activePlan.name}」草稿箱新建空白 <code>${s.ed}</code> 文件「${fileName}」，并回传 file_key 供下游衔接。`;
+  }
+  const bp = s.ed==="figjam" ? BP_FIGJAM : BP_DESIGN;
+  document.getElementById("bpMode").textContent = s.ed==="figjam" ? "figjam 白板分区" : "design 三页自动布局架构";
+  document.getElementById("blueprint").innerHTML = bp.map(x=>`<div class="pg-row"><div class="pg-top"><span>${x.p}</span><span style="font-size:10px;color:var(--muted)">${x.c.length} 个主容器</span></div><div class="frames">${x.c.map(f=>`<span class="fr ${s.ed==="figjam"?"g":""}">${f}</span>`).join("")}</div></div>`).join("");
+  document.getElementById("jsonOut").textContent = badEd || needAsk
+    ? `// 已拦截，未发起远程建档\n{\n  "status": "BLOCKED",\n  "guard": "${badEd?"ARG-01":"PLAN-01"}",\n  "editorType": "${s.ed}",\n  "fileName": "${fileName}"\n}`
+    : `// 请求载荷 (create_new_file)\n{\n  "planKey": "${activePlan.key}",\n  "fileName": "${fileName}",\n  "editorType": "${s.ed}"\n}\n\n// 模拟返回 (Drafts)\n{\n  "file_key": "k9M4xQ8v2Lp",\n  "file_url": "figma.com/${s.ed==="figjam"?"board":"design"}/k9M4xQ8v2Lp"\n}`;
+  const hb = document.getElementById("handoffBtn");
+  hb.className = "gate-btn " + (s.loadedUse ? "on" : "off");
+  document.getElementById("handoffTxt").textContent = s.loadedUse ? "已加载 figma-use 前置技能" : "试图裸调 use_figma 绘图";
+  document.getElementById("handoffStat").textContent = s.loadedUse ? "放行" : "拦截";
+  document.getElementById("handoffNote").textContent = s.loadedUse
+    ? "符合 NEXT-01 要求：本技能只产出空白文件，拿到 file_key 后已衔接 figma-use 执行安全写入。"
+    : "触发 NEXT-01 守卫：禁止建档后直接裸调 use_figma，必须先加载 figma-use 规则。";
+}
+document.addEventListener("click",e=>{
+  const ed = e.target.closest("[data-ed]"); if(ed){s.ed=ed.dataset.ed;render();return;}
+  const pm = e.target.closest("[data-pm]"); if(pm){s.pm=pm.dataset.pm;s.confirmed=true;render();return;}
+  const pk = e.target.closest("[data-pk]"); if(pk){s.planKey=pk.dataset.pk;s.confirmed=true;render();return;}
+  if(e.target.id==="unconf"){s.confirmed=!s.confirmed;render();return;}
+  if(e.target.closest("#handoffBtn")){s.loadedUse=!s.loadedUse;render();}
+});
+document.getElementById("fnInp").addEventListener("input",e=>{s.name=e.target.value;render();});
+render();
+</script>
+</body>
+</html>

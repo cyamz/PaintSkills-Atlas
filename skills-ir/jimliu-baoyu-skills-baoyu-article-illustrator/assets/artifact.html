@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>baoyu-article-illustrator · 文章配图三维规划与锚点台</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{--bg:#F6F3EC;--card:#FFFDF8;--ink:#1D2321;--muted:#646C67;--line:#DFD8C8;--accent:#C8553D;--mono:"SFMono-Regular",Consolas,monospace;--sans:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+  html,body{height:100%;background:var(--bg);color:var(--ink);font-family:var(--sans);overflow:hidden}
+  .app{width:100%;height:100vh;margin:0 auto;display:grid;grid-template-rows:40px minmax(0,1fr);background:var(--bg)}
+  header{display:flex;align-items:center;justify-content:space-between;padding:0 14px;background:#1E2422;color:#F8FAFC;border-bottom:2px solid #E8655A}
+  .title{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700}
+  .honest{font-size:10px;padding:2px 7px;border-radius:99px;background:rgba(232,101,90,.2);color:#FCA5A5;border:1px solid rgba(252,165,165,.35)}
+  .presets{display:flex;gap:4px}
+  .pbtn{font-size:10.5px;padding:3px 8px;border-radius:5px;border:1px solid #394440;background:#2A3330;color:#DCE4E0;cursor:pointer;font-family:var(--sans)}
+  .pbtn.on{background:#FAF7F2;color:#1D2321;border-color:#FAF7F2;font-weight:700}
+  main{display:grid;grid-template-columns:326px 1fr;gap:9px;padding:8px 12px;min-height:0;overflow:hidden}
+  .col{display:flex;flex-direction:column;gap:7px;min-height:0}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:9px;padding:7px 10px}
+  .hd{display:flex;justify-content:space-between;align-items:center;font-size:10.5px;font-weight:700;color:var(--muted);margin-bottom:5px}
+  .art-title{font-size:12px;font-weight:800;margin-bottom:5px;padding-bottom:4px;border-bottom:1px dashed var(--line)}
+  .anchors{display:flex;flex-direction:column;gap:4px;flex:1;justify-content:space-between}
+  .anc{border:1px solid var(--line);border-radius:6px;padding:5px 8px;cursor:pointer;background:#FAF7F0;transition:.12s;text-align:left;width:100%;font-family:var(--sans)}
+  .anc:hover{border-color:#94A3B8}
+  .anc.on{background:#1E2422;color:#FFF;border-color:#1E2422}
+  .anc-top{display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:700;margin-bottom:2px}
+  .anc-tag{font-size:9.5px;padding:1px 5px;border-radius:4px;background:rgba(232,101,90,.15);color:#C8553D}
+  .anc.on .anc-tag{background:rgba(255,255,255,.16);color:#FCD34D}
+  .anc-sub{font-size:10px;color:var(--muted);line-height:1.3}
+  .anc.on .anc-sub{color:#CBD5E1}
+  .gates{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+  .gbox{background:#F3EFE6;border:1px solid var(--line);border-radius:6px;padding:5px 6px;font-size:10px;line-height:1.3}
+  .gbox strong{display:block;font-size:10.5px;color:#1E2422;margin-bottom:1px}
+  .frame-card{flex:1;display:flex;flex-direction:column;gap:5px;min-height:0}
+  .svg-wrap{flex:1;min-height:0;border-radius:7px;overflow:hidden;border:1.5px solid #2A3330;position:relative;display:flex}
+  .svg-wrap svg{width:100%;height:100%;display:block}
+  .swatches{display:flex;gap:4px;align-items:center}
+  .sw{width:12px;height:12px;border-radius:3px;border:1px solid rgba(0,0,0,.2)}
+  .prompt-card{height:132px;flex-shrink:0;display:flex;flex-direction:column;gap:4px}
+  .tags{display:flex;gap:4px;flex-wrap:wrap}
+  .tag{font-size:10px;padding:1.5px 6px;border-radius:4px;background:#F1ECE2;border:1px solid var(--line);font-family:var(--mono)}
+  .tag.red{background:#FEE2E2;border-color:#FCA5A5;color:#991B1B}
+  .code{flex:1;background:#1A201E;color:#E2E8F0;border-radius:6px;padding:6px 9px;font-family:var(--mono);font-size:10.3px;line-height:1.42;overflow:auto}
+  .hl{color:#FCD34D}.ok{color:#86EFAC}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="title">
+      <span>文章配图三维规划与锚点蓝图台</span>
+      <span class="honest">旁证示意 · 未调用位图生图接口</span>
+    </div>
+    <div class="presets" id="presetBar"></div>
+  </header>
+  <main>
+    <section class="col">
+      <div class="card" style="flex:1;display:flex;flex-direction:column">
+        <div class="hd"><span>文稿章节 → 插图锚点映射</span><span>4 处建议配图</span></div>
+        <div class="art-title">《分布式缓存雪崩：从原理到四层防线》</div>
+        <div class="anchors" id="anchorList"></div>
+      </div>
+      <div class="card">
+        <div class="hd"><span>执行前强制门禁与红线</span><span style="color:#B91C1C">纯位图契约</span></div>
+        <div class="gates">
+          <div class="gbox"><strong>① 人工确认</strong>单次合并确认类型风格密度</div>
+          <div class="gbox"><strong>② 词先落盘</strong>全部提示词存盘后再批跑</div>
+          <div class="gbox"><strong>③ 严禁补字</strong>错字须改词换路径重绘</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="col">
+      <div class="card frame-card">
+        <div class="hd">
+          <span id="frameTitle">概念分镜占位：01 场景隐喻图</span>
+          <div class="swatches" id="swatchBar"></div>
+        </div>
+        <div class="svg-wrap" id="svgWrap"></div>
+      </div>
+      <div class="card prompt-card">
+        <div class="hd"><span>落盘提示词结构预览（文稿真实数据入词）</span><span style="color:#15803D">批量并发默认 4 张 · 失败重试 1 次</span></div>
+        <div class="tags" id="metaTags"></div>
+        <div class="code" id="promptOut"></div>
+      </div>
+    </section>
+  </main>
+</div>
+<script>
+const PRESETS=[
+  {id:"edu",name:"手绘教育图解",bg:"#F5F0E8",sf:"#A8D8EA",sf2:"#B5E5CF",sf3:"#D5C6E0",ink:"#1A1A1A",mut:"#5E5E5E",acc:"#E8655A",grid:false,sw:["#F5F0E8","#1A1A1A","#A8D8EA","#B5E5CF","#D5C6E0","#E8655A"]},
+  {id:"bp",name:"工程蓝图",bg:"#FAF8F5",sf:"#DBEAFE",sf2:"#BFDBFE",sf3:"#E2E8F0",ink:"#1E3A5F",mut:"#475569",acc:"#2563EB",grid:true,sw:["#FAF8F5","#E5E5E5","#334155","#2563EB","#1E3A5F","#F59E0B"]},
+  {id:"warm",name:"暖大地色",bg:"#FFECD2",sf:"#F6AD55",sf2:"#FBD38D",sf3:"#FEEBC8",ink:"#3B2613",mut:"#744210",acc:"#C05621",grid:false,sw:["#FFECD2","#2D2D2D","#ED8936","#C05621","#F6AD55","#744210"]},
+  {id:"neon",name:"霓虹暗底",bg:"#1D1236",sf:"#0F4C5C",sf2:"#2A1B4E",sf3:"#1A2E44",ink:"#FFFFFF",mut:"#7DD3FC",acc:"#FF1493",grid:true,sw:["#2D1B4E","#0F4C5C","#FF1493","#00FFFF","#FFFF00","#FFFFFF"]},
+  {id:"ink",name:"黑白墨线",bg:"#FFFFFF",sf:"#F3F4F6",sf2:"#E5E7EB",sf3:"#FAFAFA",ink:"#1A1A1A",mut:"#6B7280",acc:"#E8655A",grid:false,sw:["#FFFFFF","#1A1A1A","#E8655A","#5FA8A8","#9B8AB5","#F0F0F0"]}
+];
+const ANCHORS=[
+  {id:"01",sec:"§1 痛点起势",type:"场景隐喻图",slug:"01-scene-avalanche",ratio:"16:9",pos:"第 2 段末尾回插",
+   sub:"隐喻转译：将缓存同时失效画作多闸门齐开冲垮后端水坝",
+   data:["失效窗口 00:00","峰值流量 48,000 QPS","数据库负载 98%"],
+   prompt:"概念场景隐喻，不直译字面雪花：左侧三道写着「TTL 同时归零」的缓存闸门瞬间敞开，高亮数据洪流直冲右侧过载 98% 的核心数据库堤坝。"},
+  {id:"02",sec:"§2 链路拆解",type:"架构流程图",slug:"02-flow-three-tier",ratio:"16:9",pos:"第 5 段末尾回插",
+   sub:"三级读写流：本地缓存 → 分布式集群 → 互斥回源",
+   data:["L1 耗时 0.4 ms","L2 命中率 94.6%","回源降幅 -86%"],
+   prompt:"三段式左向右分层架构图：入口流量先过 L1 本地缓存（0.4 ms），未命中进入 L2 集群（94.6%），仅余单飞锁回源通道直达持久库。"},
+  {id:"03",sec:"§3 策略取舍",type:"对比矩阵图",slug:"03-compare-defenses",ratio:"16:9",pos:"第 9 段末尾回插",
+   sub:"横向对照：随机过期 / 互斥锁 / 逻辑过期三方案权衡",
+   data:["实现成本 低/中/高","强一致性 弱/强/最终","尾延迟抖动 -72%"],
+   prompt:"三栏对比卡片结构：并列呈现「随机打散过期」「单飞互斥锁」「异步逻辑过期」，用统一徽章对比一致性、延迟抖动与改造复杂度。"},
+  {id:"04",sec:"§4 压测复盘",type:"指标时间线",slug:"04-timeline-recovery",ratio:"16:9",pos:"文末总结前插",
+   sub:"四阶段演进：裸奔压测 → 打散过期 → 熔断兜底 → 稳定达标",
+   data:["可用性 99.12%→99.98%","P99 420ms→14ms","零级联故障"],
+   prompt:"四节点阶梯演进时间线：串联四次压测里程碑，顶部标注真实可用性与 P99 延迟从 420ms 收敛至 14ms 的阶跃折线。"}
+];
+const st={p:0,a:0};
+const $=id=>document.getElementById(id);
+function drawSvg(p,a){
+  const grid=p.grid?`<g opacity=".18" stroke="${p.ink}" stroke-width=".6">${Array.from({length:12},(_,i)=>`<line x1="${i*46}" y1="0" x2="${i*46}" y2="270"/>`).join("")}${Array.from({length:6},(_,i)=>`<line x1="0" y1="${i*46}" x2="540" y2="${i*46}"/>`).join("")}</g>`:"";
+  let body="";
+  if(a.id==="01"){
+    body=`<rect x="28" y="48" width="136" height="170" rx="10" fill="${p.sf}" stroke="${p.ink}" stroke-width="2"/>
+      <text x="96" y="76" text-anchor="middle" fill="${p.ink}" font-size="12" font-weight="700">缓存层 · 齐失效</text>
+      <rect x="46" y="94" width="100" height="24" rx="5" fill="${p.bg}" stroke="${p.ink}" stroke-width="1.3"/>
+      <text x="96" y="110" text-anchor="middle" fill="${p.acc}" font-size="11" font-weight="700">TTL = 00:00</text>
+      <rect x="46" y="130" width="100" height="24" rx="5" fill="${p.bg}" stroke="${p.ink}" stroke-width="1.3"/>
+      <text x="96" y="146" text-anchor="middle" fill="${p.acc}" font-size="11" font-weight="700">48,000 QPS</text>
+      <path d="M174 110 C225 110 235 80 308 88 M174 134 C230 134 240 134 308 134 M174 158 C225 158 235 186 308 176" fill="none" stroke="${p.acc}" stroke-width="4" stroke-dasharray="7 4"/>
+      <polygon points="312,134 296,124 296,144" fill="${p.acc}"/>
+      <rect x="322" y="56" width="184" height="154" rx="10" fill="${p.sf2}" stroke="${p.ink}" stroke-width="2"/>
+      <text x="414" y="88" text-anchor="middle" fill="${p.ink}" font-size="13" font-weight="700">核心数据库堤坝</text>
+      <rect x="346" y="108" width="136" height="20" rx="6" fill="${p.bg}" stroke="${p.ink}" stroke-width="1.2"/>
+      <rect x="348" y="110" width="126" height="16" rx="5" fill="${p.acc}"/>
+      <text x="414" y="152" text-anchor="middle" fill="${p.ink}" font-size="12" font-weight="700">过载告警：CPU 98%</text>
+      <text x="414" y="176" text-anchor="middle" fill="${p.mut}" font-size="10.5">概念隐喻而非字面画雪花</text>`;
+  }else if(a.id==="02"){
+    body=`${[["L1 本地缓存","0.4 ms",p.sf,34],["L2 分布集群","命中 94.6%",p.sf2,202],["互斥回源库","降幅 -86%",p.sf3,370]].map(([t,v,c,x])=>`
+      <rect x="${x}" y="66" width="134" height="134" rx="10" fill="${c}" stroke="${p.ink}" stroke-width="2"/>
+      <text x="${x+67}" y="104" text-anchor="middle" fill="${p.ink}" font-size="12.5" font-weight="700">${t}</text>
+      <rect x="${x+20}" y="122" width="94" height="30" rx="6" fill="${p.bg}" stroke="${p.ink}" stroke-width="1.3"/>
+      <text x="${x+67}" y="142" text-anchor="middle" fill="${p.acc}" font-size="12" font-weight="700">${v}</text>`).join("")}
+      <path d="M168 133 H198 M336 133 H366" stroke="${p.acc}" stroke-width="3"/>
+      <polygon points="200,133 190,127 190,139" fill="${p.acc}"/><polygon points="368,133 358,127 358,139" fill="${p.acc}"/>`;
+  }else if(a.id==="03"){
+    body=`${[["随机打散过期","成本：低","一致：弱",p.sf,28],["单飞互斥锁","成本：中","一致：强",p.sf2,198],["异步逻辑过期","成本：高","抖动：-72%",p.sf3,368]].map(([t,l1,l2,c,x])=>`
+      <rect x="${x}" y="52" width="144" height="172" rx="10" fill="${c}" stroke="${p.ink}" stroke-width="2"/>
+      <rect x="${x+12}" y="66" width="120" height="28" rx="6" fill="${p.bg}" stroke="${p.ink}" stroke-width="1.3"/>
+      <text x="${x+72}" y="84" text-anchor="middle" fill="${p.ink}" font-size="11.5" font-weight="700">${t}</text>
+      <text x="${x+72}" y="132" text-anchor="middle" fill="${p.ink}" font-size="12">${l1}</text>
+      <text x="${x+72}" y="166" text-anchor="middle" fill="${p.acc}" font-size="12.5" font-weight="700">${l2}</text>`).join("")}`;
+  }else{
+    body=`<line x1="48" y1="186" x2="492" y2="186" stroke="${p.ink}" stroke-width="2.2"/>
+      <polyline points="82,162 204,132 326,96 454,68" fill="none" stroke="${p.acc}" stroke-width="3.2"/>
+      ${[[82,162,"裸奔压测","420ms"],[204,132,"打散过期","118ms"],[326,96,"互斥限流","31ms"],[454,68,"稳定达标","14ms"]].map(([x,y,t,v])=>`
+      <circle cx="${x}" cy="${y}" r="8" fill="${p.bg}" stroke="${p.acc}" stroke-width="3"/>
+      <rect x="${x-42}" y="${y-36}" width="84" height="22" rx="5" fill="${p.sf}" stroke="${p.ink}" stroke-width="1.2"/>
+      <text x="${x}" y="${y-21}" text-anchor="middle" fill="${p.ink}" font-size="11" font-weight="700">P99 ${v}</text>
+      <text x="${x}" y="208" text-anchor="middle" fill="${p.ink}" font-size="11" font-weight="700">${t}</text>`).join("")}`;
+  }
+  return `<svg viewBox="0 0 540 270" width="100%" height="100%">
+    <rect width="540" height="270" fill="${p.bg}"/>${grid}
+    <text x="18" y="26" fill="${p.ink}" font-size="12" font-weight="800">${a.sec} · ${a.type}（概念布局草图 · 非位图成图）</text>
+    <text x="522" y="26" text-anchor="end" fill="${p.mut}" font-size="10.5">风格：${p.name} · 16:9</text>
+    ${body}
+    <text x="18" y="254" fill="${p.mut}" font-size="10">回插位：${a.pos} ｜ 真实数据标签：${a.data.join(" · ")}</text>
+  </svg>`;
+}
+function render(){
+  const p=PRESETS[st.p], a=ANCHORS[st.a];
+  $("presetBar").innerHTML=PRESETS.map((x,i)=>`<button class="pbtn ${i===st.p?"on":""}" data-p="${i}" type="button">${x.name}</button>`).join("");
+  $("anchorList").innerHTML=ANCHORS.map((x,i)=>`<button class="anc ${i===st.a?"on":""}" data-a="${i}" type="button">
+    <div class="anc-top"><span>${x.id} · ${x.sec}</span><span class="anc-tag">${x.type}</span></div>
+    <div class="anc-sub">${x.sub}</div></button>`).join("");
+  $("frameTitle").textContent=`概念蓝图预览：${a.id} ${a.type} × ${p.name}`;
+  $("swatchBar").innerHTML=p.sw.map(c=>`<span class="sw" style="background:${c}" title="${c}"></span>`).join("");
+  $("svgWrap").innerHTML=drawSvg(p,a);
+  $("metaTags").innerHTML=`<span class="tag">类型：${a.type}</span><span class="tag">预设：${p.name}</span><span class="tag">比例：${a.ratio}</span><span class="tag red">禁位图补字</span>`;
+  $("promptOut").innerHTML=`<div><span class="hl">---</span> 类型: ${a.type} | 视觉预设: ${p.name} | 命名标识: ${a.slug} <span class="hl">---</span></div>
+<div><span class="ok">[核心视觉构图]</span> ${a.prompt}</div>
+<div><span class="hl">[真实文章标签]</span> ${a.data.join(" / ")}（严禁占位假数据或虚构指标）</div>
+<div>[交付契约] 落盘独立提示词后调用位图后端并发生成，完成后以相对路径回插「${a.pos}」。</div>`;
+}
+document.addEventListener("click",e=>{
+  const b=e.target.closest("button"); if(!b)return;
+  if(b.dataset.p!==undefined) st.p=+b.dataset.p;
+  if(b.dataset.a!==undefined) st.a=+b.dataset.a;
+  render();
+});
+render();
+</script>
+</body>
+</html>

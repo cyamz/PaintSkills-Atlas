@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>generate-image · 科研插图提示词、色盲安全色板与端点预检台</title>
+<style>
+  :root{--bg:#f4f7fb;--card:#ffffff;--ink:#0f2034;--muted:#526478;--line:#d8e2ee;--navy:#0e2239;--blue:#0072b2;--green:#009e73;--vermilion:#d55e00;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;--sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:100%;height:100%;overflow:hidden}
+  body{font-family:var(--sans);background:var(--bg);color:var(--ink);display:flex;flex-direction:column}
+  .top{height:40px;background:var(--navy);color:#eef4fb;padding:0 15px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+  .t-l{display:flex;align-items:center;gap:9px}
+  .t-title{font-size:13px;font-weight:700}
+  .t-sub{font-size:10.5px;background:#1c3654;color:#b8d0ea;padding:2px 8px;border-radius:999px}
+  .preflight{font-size:11px;font-weight:700;padding:4px 10px;border-radius:6px}
+  .preflight.ok{background:rgba(0,158,115,.2);color:#6ef0c8;border:1px solid rgba(0,158,115,.5)}
+  .preflight.bad{background:rgba(213,94,0,.24);color:#ffbe8a;border:1px solid rgba(213,94,0,.6)}
+  .grid{flex:1;display:grid;grid-template-columns:408px 1fr;gap:10px;padding:8px 14px 9px;min-height:0}
+  .col{display:flex;flex-direction:column;gap:7px;min-height:0}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:7px 10px;display:flex;flex-direction:column;gap:5px}
+  .ch{display:flex;justify-content:space-between;align-items:center;font-size:10.5px;font-weight:800;color:var(--muted)}
+  .ctrl-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+  .field label{display:block;font-size:9.8px;color:var(--muted);font-weight:600;margin-bottom:2px}
+  .field select{width:100%;font-size:10.5px;padding:3.5px 6px;border:1px solid var(--line);border-radius:5px;background:#fbfdff;color:var(--ink)}
+  .sw-row{display:flex;gap:5px}
+  .sw{flex:1;height:22px;border-radius:5px;border:2px solid transparent;cursor:pointer;font-family:var(--mono);font-size:9.2px;font-weight:700;color:#fff}
+  .sw.on{border-color:var(--ink);box-shadow:0 0 0 2px #fff inset}
+  .p-box{font-family:var(--mono);font-size:10px;line-height:1.42;background:#0f1d2e;color:#d6e4f2;padding:7px 9px;border-radius:6px;white-space:pre-wrap;flex:1;overflow:auto}
+  .p-k{color:#6ee7b7}.p-w{color:#fbbf24}
+  .fig-card{flex:0.88;min-height:0}
+  .sim-tabs{display:flex;gap:4px}
+  .sim-b{border:1px solid var(--line);background:#f7fafe;color:var(--muted);font-size:9.8px;font-weight:700;padding:2px 7px;border-radius:4px;cursor:pointer}
+  .sim-b.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+  .fig-wrap{flex:1;border:1px solid var(--line);border-radius:6px;background:#fbfdff;display:flex;align-items:center;justify-content:center;overflow:hidden;min-height:0}
+  .chk-list{display:flex;flex-direction:column;gap:4px;flex:1;min-height:0;justify-content:space-between}
+  .chk-item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 7px;border-radius:5px;border:1px solid var(--line);background:#fafcff;font-size:10.4px;cursor:pointer}
+  .chk-item.fail{background:#fff5f0;border-color:#f2b594;color:#8f3700}
+  .chk-l{display:flex;align-items:center;gap:6px}
+  .chk-code{font-family:var(--mono);font-size:9.8px;font-weight:800;padding:1px 5px;border-radius:4px;background:#e6eff9;color:var(--navy)}
+  .chk-item.fail .chk-code{background:#fddbc7;color:#993800}
+  .st{font-size:10.5px;font-weight:700;white-space:nowrap}
+  .st.ok{color:var(--green)}.st.no{color:var(--vermilion)}
+  .foot-bar{display:flex;justify-content:space-between;align-items:center;font-size:10.2px;color:var(--muted)}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="t-l">
+    <span class="t-title">generate-image · 科研插图提示词、色盲安全色板与端点预检台</span>
+    <span class="t-sub">旁证示意 · 免费预检无扣费</span>
+  </div>
+  <div class="preflight ok" id="pfBadge">● 计费前预检通过 · 0 扣费</div>
+</header>
+<main class="grid">
+  <section class="col">
+    <div class="card">
+      <div class="ch"><span>01 多模型端点能力与参数预检（GI-05）</span><span style="font-family:var(--mono);color:var(--blue)" id="costEst">试稿档 · 干跑模式</span></div>
+      <div class="ctrl-grid">
+        <div class="field"><label>目标图像模型</label>
+          <select id="selModel">
+            <option value="gemini">Gemini 3.1 Flash（默认）</option>
+            <option value="recraft">Recraft V3（原生矢量 SVG）</option>
+            <option value="gptimg">GPT-Image（支持透明底）</option>
+            <option value="seedream">Seedream（高清概念插画）</option>
+          </select>
+        </div>
+        <div class="field"><label>画幅与分辨率</label>
+          <select id="selRes">
+            <option value="21:9|2K">21:9 · 2K 海报宽幅头图</option>
+            <option value="16:9|1K">16:9 · 1K 幻灯片概念图</option>
+            <option value="1:1|SVG">1:1 · 矢量 SVG 徽标</option>
+          </select>
+        </div>
+        <div class="field"><label>背景通道选项</label>
+          <select id="selBg">
+            <option value="opaque">纯浅色科研底（通用）</option>
+            <option value="transparent">透明底 PNG（部分端点）</option>
+          </select>
+        </div>
+        <div class="field"><label>任务类型边界校验</label>
+          <select id="selTask">
+            <option value="concept">机制概念配图（允许）</option>
+            <option value="evidence">论文实验显微图（GI-01 拦）</option>
+            <option value="pathway">精确信号通路图（转示意图）</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="ch"><span>02 Okabe-Ito 色盲安全科研色板（点击切换主色）</span><span style="font-family:var(--mono)" id="accHex">#0072B2</span></div>
+      <div class="sw-row" id="swRow">
+        <button type="button" class="sw on" style="background:#0072B2" data-c="#0072B2">#0072B2</button>
+        <button type="button" class="sw" style="background:#009E73" data-c="#009E73">#009E73</button>
+        <button type="button" class="sw" style="background:#E69F00;color:#1b1506" data-c="#E69F00">#E69F00</button>
+        <button type="button" class="sw" style="background:#D55E00" data-c="#D55E00">#D55E00</button>
+        <button type="button" class="sw" style="background:#CC79A7" data-c="#CC79A7">#CC79A7</button>
+      </div>
+    </div>
+    <div class="card" style="flex:1;min-height:0">
+      <div class="ch"><span>03 五要素提示词与干跑请求载荷</span><span style="color:var(--green)">GI-04 留白无字</span></div>
+      <pre class="p-box" id="promptBox"></pre>
+    </div>
+  </section>
+  <section class="col">
+    <div class="card fig-card">
+      <div class="ch">
+        <span>04 海报头图留白构图与视觉无障碍模拟</span>
+        <div class="sim-tabs" id="simTabs">
+          <button type="button" class="sim-b on" data-v="normal">正常视觉</button>
+          <button type="button" class="sim-b" data-v="deut">红绿色盲模拟</button>
+          <button type="button" class="sim-b" data-v="gray">灰度打印</button>
+        </div>
+      </div>
+      <div class="fig-wrap">
+        <svg viewBox="0 0 500 174" width="100%" height="100%" role="img" aria-label="科研概念头图与右侧留白排版示意图">
+          <defs><linearGradient id="labBg" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#eaf2fa"/><stop offset="60%" stop-color="#f6f9fd"/><stop offset="100%" stop-color="#ffffff"/></linearGradient></defs>
+          <rect x="6" y="5" width="488" height="164" rx="7" fill="url(#labBg)" stroke="#dce6f2"/>
+          <g id="artLayer">
+            <circle cx="118" cy="87" r="56" fill="none" stroke="#0072B2" stroke-width="2.4" stroke-dasharray="6 4" opacity="0.55" id="ringMain"/>
+            <ellipse cx="118" cy="87" rx="72" ry="24" fill="none" stroke="#009E73" stroke-width="2" transform="rotate(-24 118 87)"/>
+            <ellipse cx="118" cy="87" rx="72" ry="24" fill="none" stroke="#E69F00" stroke-width="2" transform="rotate(28 118 87)"/>
+            <circle cx="118" cy="87" r="22" fill="#0072B2" id="coreNode"/>
+            <circle cx="174" cy="58" r="9" fill="#009E73"/><circle cx="68" cy="116" r="8.5" fill="#E69F00"/><circle cx="162" cy="124" r="7.5" fill="#D55E00"/>
+            <path d="M192 87 C222 87,228 56,256 56 M192 87 C222 87,228 118,256 118" fill="none" stroke="#526478" stroke-width="1.8" stroke-dasharray="3 3"/>
+            <circle cx="256" cy="56" r="5" fill="#CC79A7"/><circle cx="256" cy="118" r="5" fill="#0072B2"/>
+          </g>
+          <rect x="282" y="16" width="198" height="142" rx="7" fill="#ffffff" fill-opacity="0.78" stroke="#0072B2" stroke-width="1.5" stroke-dasharray="5 4"/>
+          <text x="381" y="60" text-anchor="middle" fill="#0e2239" font-size="12" font-weight="800">排版留白安全区（≥40%）</text>
+          <text x="381" y="82" text-anchor="middle" fill="#526478" font-size="10.5">提示词强制要求「画面零文字」</text>
+          <text x="381" y="100" text-anchor="middle" fill="#526478" font-size="10.5">标题与图注由排版软件叠加</text>
+          <rect x="312" y="116" width="138" height="22" rx="4" fill="#e8f3fb"/>
+          <text x="381" y="131" text-anchor="middle" fill="#0072B2" font-size="10" font-weight="700">图注标注：概念示意图</text>
+        </svg>
+      </div>
+    </div>
+    <div class="card" style="flex:1;justify-content:space-between;min-height:0">
+      <div class="ch"><span>05 科研伦理与交付验收检查表（点击切换模拟合规态）</span><span id="chkSum" style="color:var(--green)">5/5 可放行</span></div>
+      <div class="chk-list" id="chkList"></div>
+      <div class="foot-bar">
+        <span>先轻量低分试稿定词，满意后再切旗舰出终稿（GI-08）</span>
+        <span style="font-family:var(--mono);font-weight:700">dry_run=true</span>
+      </div>
+    </div>
+  </section>
+</main>
+<script>
+(() => {
+  const CAPS = {
+    gemini:  { name: "Gemini 3.1 Flash", svg: false, trans: false, cost: "低价默认 · 试稿首选" },
+    recraft: { name: "Recraft V3",       svg: true,  trans: true,  cost: "矢量直出 · 徽标专用" },
+    gptimg:  { name: "GPT-Image",        svg: false, trans: true,  cost: "旗舰高质 · 支持透明底" },
+    seedream:{ name: "Seedream",         svg: false, trans: false, cost: "高清插画 · 纯文生图" }
+  };
+  let accent = "#0072B2", view = "normal", noSensitive = true, inspected = true;
+  const $ = (id) => document.getElementById(id);
+  function update() {
+    const m = CAPS[$("selModel").value], res = $("selRes").value, bg = $("selBg").value, task = $("selTask").value;
+    const errs = [];
+    if (res === "1:1|SVG" && !m.svg) errs.push(`${m.name} 不支持原生矢量 SVG，请切 Recraft V3`);
+    if (bg === "transparent" && !m.trans) errs.push(`${m.name} 不支持透明通道，请改用 GPT-Image`);
+    if (task === "evidence") errs.push("GI-01 红线阻断：严禁将生成图冒充实验显微证据");
+    if (task === "pathway") errs.push("边界分流：精确信号通路与流程图应转交技术示意图技能");
+    const ok = errs.length === 0 && noSensitive && inspected;
+    const pf = $("pfBadge");
+    pf.className = "preflight " + (errs.length === 0 ? "ok" : "bad");
+    pf.textContent = errs.length === 0 ? "● 端点能力预检通过 · 0 扣费" : `▲ 预检阻断 (${errs.length} 项) · 已防误扣费`;
+    $("costEst").textContent = m.cost; $("accHex").textContent = accent;
+    $("coreNode").setAttribute("fill", accent); $("ringMain").setAttribute("stroke", accent);
+    $("artLayer").style.filter = view === "normal" ? "none" : view === "deut" ? "saturate(0.55) hue-rotate(-18deg) contrast(1.06)" : "grayscale(1) contrast(1.08)";
+    const [ratio, size] = res.split("|");
+    $("promptBox").innerHTML = [
+      `<span class="p-k">[1 主体场景]</span> 极简现代分子光学概念结构置于画面左半区`,
+      `<span class="p-k">[2 媒介风格]</span> ${res==="1:1|SVG"?"扁平双色科研矢量徽标":"出版级科研期刊扁平几何概念插图"}`,
+      `<span class="p-k">[3 安全色板]</span> 主色 ${accent} 配 Okabe-Ito 绿/橙高亮，浅冷白底`,
+      `<span class="p-k">[4 留白构图]</span> 右侧 40% 干净留白供标题排版，画幅 ${ratio} / ${size}`,
+      `<span class="p-k">[5 负向合规]</span> 严禁任何文字数字坐标轴与水印；图注标明示意图`,
+      errs.length ? `<span class="p-w">[预检拦截]</span> ${errs[0]}` : `<span class="p-k">[干跑载荷]</span> model=${$("selModel").value} bg=${bg} key=ENV_ONLY dry_run=true`
+    ].join("\n");
+    const checks = [
+      { code: "GI-01", text: "仅作原理概念插图，绝不冒充实测显微或实验证据", pass: task !== "evidence" },
+      { code: "GI-02", text: "参考图已脱敏，不含未发表实验数据或患者影像", pass: noSensitive, toggle: () => { noSensitive = !noSensitive; } },
+      { code: "GI-04", text: "已要求画面零文字并预留右侧排版留白安全区", pass: task !== "pathway" },
+      { code: "GI-05", text: "实时端点能力校验：分辨率 / 透明底 / 格式全兼容", pass: !(res==="1:1|SVG"&&!m.svg) && !(bg==="transparent"&&!m.trans) },
+      { code: "GI-07", text: "按返回真实媒体类型存后缀，落盘后读回核查伪影", pass: inspected, toggle: () => { inspected = !inspected; } }
+    ];
+    const passN = checks.filter((c) => c.pass).length;
+    $("chkSum").textContent = `${passN}/5 ${ok ? "可放行" : "存在阻断"}`;
+    $("chkSum").style.color = ok ? "#009e73" : "#d55e00";
+    $("chkList").innerHTML = checks.map((c, i) => `<div class="chk-item ${c.pass?"":"fail"}" data-idx="${i}"><div class="chk-l"><span class="chk-code">${c.code}</span><span>${c.text}</span></div><span class="st ${c.pass?"ok":"no"}">${c.pass?"✓ 通过":"✕ 拦截"}</span></div>`).join("");
+    $("chkList").onclick = (e) => { const r = e.target.closest("[data-idx]"); if (!r) return; const fn = checks[Number(r.dataset.idx)].toggle; if (fn) { fn(); update(); } };
+  }
+  ["selModel","selRes","selBg","selTask"].forEach((id) => { $(id).onchange = update; });
+  $("swRow").onclick = (e) => { const b = e.target.closest("[data-c]"); if (!b) return; accent = b.dataset.c; document.querySelectorAll(".sw").forEach((x) => x.classList.toggle("on", x === b)); update(); };
+  $("simTabs").onclick = (e) => { const b = e.target.closest("[data-v]"); if (!b) return; view = b.dataset.v; document.querySelectorAll(".sim-b").forEach((x) => x.classList.toggle("on", x === b)); update(); };
+  update();
+})();
+</script>
+</body>
+</html>

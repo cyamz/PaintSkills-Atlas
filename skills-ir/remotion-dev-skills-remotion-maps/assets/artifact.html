@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Remotion 确定性地图运镜与航线关键帧工作台（本地旁证示意）</title>
+<style>
+:root{
+  --bg:#09101d;--panel:#111a2b;--panel2:#172338;--line:#263652;
+  --ink:#e5edf7;--muted:#8da0bc;--cyan:#38bdf8;--amber:#f59e0b;--ok:#10b981;--rose:#fb7185;
+  --font:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Consolas,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  background:var(--bg);color:var(--ink);font-family:var(--font);font-size:11.5px;
+  height:100vh;display:flex;flex-direction:column;overflow:hidden;
+}
+.top{
+  background:var(--panel);border-bottom:1px solid var(--line);padding:7px 14px;
+  display:flex;align-items:center;justify-content:space-between;gap:8px;flex-shrink:0;
+}
+.brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:13px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--cyan);box-shadow:0 0 8px var(--cyan)}
+.badge{font-size:10.5px;padding:2px 8px;border-radius:999px;background:rgba(245,158,11,.14);color:#fcd34d;border:1px solid rgba(245,158,11,.45)}
+.routes{
+  background:#0d1525;border-bottom:1px solid var(--line);padding:6px 14px;
+  display:flex;align-items:center;justify-content:space-between;gap:8px;flex-shrink:0;
+}
+.r-group{display:flex;gap:5px;align-items:center;flex-wrap:wrap}
+button{
+  font-family:inherit;font-size:11px;padding:4px 9px;border-radius:5px;
+  border:1px solid var(--line);background:var(--panel2);color:var(--ink);cursor:pointer;
+}
+button.on{background:#0284c7;border-color:var(--cyan);color:#fff}
+.mid{flex:1;display:grid;grid-template-columns:1fr 288px;min-height:0;overflow:hidden}
+.map-pane{position:relative;padding:8px 10px;display:flex;flex-direction:column;gap:6px;min-height:0;overflow:hidden}
+.map-box{
+  flex:1;min-height:0;border:1px solid var(--line);border-radius:8px;background:#0b1526;
+  overflow:hidden;position:relative;
+}
+.attrib{
+  position:absolute;bottom:7px;right:9px;font-size:10px;padding:2px 7px;border-radius:4px;
+  background:rgba(9,16,29,.82);border:1px solid var(--line);color:var(--muted);
+}
+.plate-tag{
+  position:absolute;top:8px;left:9px;font-size:10.5px;font-family:var(--mono);
+  padding:3px 7px;border-radius:4px;background:rgba(9,16,29,.86);border:1px solid rgba(56,189,248,.45);color:var(--cyan);
+}
+.side{
+  background:var(--panel);border-left:1px solid var(--line);padding:8px 10px;
+  display:flex;flex-direction:column;gap:6px;overflow-y:auto;min-height:0;
+}
+.card{background:var(--panel2);border:1px solid var(--line);border-radius:7px;padding:7px 9px;display:flex;flex-direction:column;gap:4px}
+.k{font-size:10.5px;color:var(--muted);display:flex;justify-content:space-between}
+.tel-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.tel{background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:4px 6px}
+.tel span{font-size:9.8px;color:var(--muted);display:block}
+.tel b{font-family:var(--mono);font-size:12px;color:var(--ink)}
+.chk{display:flex;justify-content:space-between;font-size:10.5px;padding:2.5px 0;border-bottom:1px dashed var(--line)}
+.chk:last-child{border:none}
+.ok{color:var(--ok);font-family:var(--mono);font-weight:700}
+.timeline{
+  background:var(--panel);border-top:1px solid var(--line);padding:6px 14px;
+  display:flex;align-items:center;gap:8px;flex-shrink:0;
+}
+input[type="range"]{flex:1;accent-color:var(--cyan);cursor:pointer}
+.kf-btn{font-size:10.5px;padding:3px 7px}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="dot"></span><span>Remotion 地图视频五路线选型与确定性航线关键帧台</span></div>
+  <span class="badge">旁证示意 · 未拉取 Mapbox/MapTiler/Cesium 瓦片</span>
+</header>
+
+<div class="routes">
+  <div class="r-group" id="routeBar">
+    <span style="font-size:11px;color:var(--muted)">单选路线 (MAPS-SINGLE):</span>
+    <button type="button" class="on" data-r="maptiler">MapTiler 2D固定底板</button>
+    <button type="button" data-r="cesium">Cesium 3D地形飞越</button>
+    <button type="button" data-r="maplibre">MapLibre 零密钥</button>
+    <button type="button" data-r="mapbox">Mapbox 球体地标</button>
+    <button type="button" data-r="static">静态定位图</button>
+  </div>
+  <button type="button" id="rawBtn" class="on">显示原始折线对照</button>
+</div>
+
+<div class="mid">
+  <main class="map-pane">
+    <div class="map-box">
+      <div class="plate-tag" id="plateTag"></div>
+      <svg id="mapSvg" viewBox="0 0 620 375" width="100%" height="100%" role="img" aria-label="阿尔卑斯跨谷航线平滑曲线与相机视口示意图"></svg>
+      <div class="attrib">© 本地矢量拓扑示意 · MAPS-VERIFY 版权标识常驻不遮挡</div>
+    </div>
+  </main>
+
+  <aside class="side">
+    <div class="card">
+      <div class="k"><span>当前单选路线说明</span><span id="keyNeed" style="color:var(--amber)"></span></div>
+      <div id="routeDesc" style="font-size:11px;line-height:1.48;color:#cbd5e1"></div>
+    </div>
+
+    <div class="card">
+      <div class="k"><span>弧长匀速与相机姿态遥测</span><span id="secRead" style="font-family:var(--mono);color:var(--cyan)"></span></div>
+      <div class="tel-grid" id="telGrid"></div>
+    </div>
+
+    <div class="card">
+      <div class="k"><span>无头防抖与同步契约</span><span class="ok">全项锁定</span></div>
+      <div class="chk"><span>逐帧 jumpTo 重绘</span><span class="ok">已阻断</span></div>
+      <div class="chk"><span>preserveDrawingBuffer</span><span class="ok">true</span></div>
+      <div class="chk"><span>delayRender 瓦片门控</span><span class="ok">逐帧放行</span></div>
+      <div class="chk"><span>清理钩子 map.remove()</span><span class="ok">已禁用</span></div>
+      <div class="chk"><span>底板尺度与缩放上限</span><span class="ok">≤4096 · ≤1.0×</span></div>
+    </div>
+  </aside>
+</div>
+
+<footer class="timeline">
+  <button type="button" id="playBtn">▶ 播放 30fps</button>
+  <input type="range" id="scrubber" min="0" max="300" value="126" aria-label="帧号时间轴滑块">
+  <div class="r-group">
+    <button type="button" class="kf-btn" data-f="0">F0 起飞</button>
+    <button type="button" class="kf-btn" data-f="95">F95 隘口左压弯</button>
+    <button type="button" class="kf-btn" data-f="195">F195 湖谷俯冲</button>
+    <button type="button" class="kf-btn" data-f="290">F290 抵达米兰</button>
+  </div>
+</footer>
+
+<script>
+const ROUTES = {
+  maptiler: { name:"MapTiler 2D固定底板", key:"需 MapTiler 密钥", tag:"固定底板 3840×2160 · CSS 变换缩放 ≤ 1.00×", desc:"先按航线最大缩放一次性渲染静止大底板，每帧仅通过外层 CSS 平移缩放驱动镜头与国界矢量标注，根治无头重采样微颤。" },
+  cesium: { name:"Cesium 3D地形飞越", key:"需地形/实景密钥", tag:"3D 航线：切角平滑 ×3 + 弧长匀速 + 前瞻压弯滚转", desc:"模拟飞行器低空穿越山谷或实景三维城市；禁用默认渲染循环，调用视图级渲染并逐帧门控等待全球瓦片彻底载入。" },
+  maplibre: { name:"MapLibre 零密钥矢量", key:"零密钥免费运行", tag:"开源矢量样式 · 无 3D 拉伸建筑 · 零清理销毁", desc:"完全免密钥接入开源矢量底图并驱动航线动画，保持非交互模式、关闭淡入过渡并在组件卸载时禁用销毁钩子。" },
+  mapbox: { name:"Mapbox 球体地标", key:"需 Mapbox 令牌", tag:"Globe 球体视角 + Turf 空间采样 + 保留缓冲", desc:"适合需要缩放至地球球体或叠加精装地标的镜头，开启保留绘图缓冲并以延迟渲染门控等待瓦片完全空闲。" },
+  static: { name:"静态定位图", key:"零密钥免瓦片", tag:"静止高清底图 · 零 WebGL 闪烁风险", desc:"当镜头与底图均静止时直接把高分底图放进公开目录叠加矢量航线，体积最小且像素绝对稳定。" }
+};
+
+// Raw waypoints: Zurich -> Lucerne -> Gotthard -> Como -> Milan
+const RAW = [[78,78],[192,118],[298,224],[426,214],[542,326]];
+const LABELS = ["苏黎世","卢塞恩湖","圣哥达山口","科莫湖","米兰"];
+
+function chaikin(pts, iters){
+  let cur = pts;
+  for(let k = 0; k < iters; k++){
+    const nxt = [cur[0]];
+    for(let i = 0; i < cur.length - 1; i++){
+      const [x0,y0] = cur[i], [x1,y1] = cur[i+1];
+      nxt.push([0.75*x0 + 0.25*x1, 0.75*y0 + 0.25*y1]);
+      nxt.push([0.25*x0 + 0.75*x1, 0.25*y0 + 0.75*y1]);
+    }
+    nxt.push(cur[cur.length - 1]);
+    cur = nxt;
+  }
+  return cur;
+}
+
+const SMOOTH = chaikin(RAW, 3);
+const CUM = [0];
+for(let i = 1; i < SMOOTH.length; i++){
+  const dx = SMOOTH[i][0] - SMOOTH[i-1][0], dy = SMOOTH[i][1] - SMOOTH[i-1][1];
+  CUM.push(CUM[i-1] + Math.hypot(dx, dy));
+}
+const TOTAL_LEN = CUM[CUM.length - 1];
+
+function sampleArc(t){
+  const target = Math.max(0, Math.min(1, t)) * TOTAL_LEN;
+  let i = 0;
+  while(i < CUM.length - 2 && CUM[i+1] < target) i++;
+  const seg = (CUM[i+1] - CUM[i]) || 1;
+  const f = (target - CUM[i]) / seg;
+  return [
+    SMOOTH[i][0] + (SMOOTH[i+1][0] - SMOOTH[i][0]) * f,
+    SMOOTH[i][1] + (SMOOTH[i+1][1] - SMOOTH[i][1]) * f
+  ];
+}
+
+let route = "maptiler";
+let frame = 126;
+let showRaw = true;
+let timer = null;
+
+function render(){
+  const r = ROUTES[route];
+  const t = frame / 300;
+  const pos = sampleArc(t);
+  const ahead = sampleArc(Math.min(1, t + 0.04));
+  const ahead2 = sampleArc(Math.min(1, t + 0.08));
+  const hdg = Math.atan2(ahead[1] - pos[1], ahead[0] - pos[0]) * 180 / Math.PI;
+  const hdg2 = Math.atan2(ahead2[1] - ahead[1], ahead2[0] - ahead[0]) * 180 / Math.PI;
+  const roll = route === "cesium" ? Math.max(-18, Math.min(18, (hdg2 - hdg) * 0.85)) : 0;
+  const zoom = route === "static" ? 1.00 : (0.72 + 0.24 * Math.sin(t * Math.PI));
+
+  document.getElementById("plateTag").textContent = r.tag;
+  document.getElementById("keyNeed").textContent = r.key;
+  document.getElementById("routeDesc").textContent = r.desc;
+  document.getElementById("secRead").textContent = `F${frame}/300 · ${(frame/30).toFixed(2)}s`;
+
+  document.getElementById("telGrid").innerHTML = `
+    <div class="tel"><span>当前帧 / 时长</span><b>${frame} / 300f</b></div>
+    <div class="tel"><span>弧长进度 (恒速)</span><b>${(t*248).toFixed(1)} km</b></div>
+    <div class="tel"><span>底板 CSS 缩放</span><b>${zoom.toFixed(2)}× (≤1)</b></div>
+    <div class="tel"><span>前瞻航向 / 滚转</span><b>${hdg.toFixed(0)}° / ${roll.toFixed(1)}°</b></div>
+  `;
+
+  const rawD = "M" + RAW.map(p => p.join(",")).join(" L");
+  const smoothD = "M" + SMOOTH.map(p => p.join(",")).join(" L");
+  const passedPts = [];
+  for(let k = 0; k <= 40; k++){
+    const st = (k / 40) * t;
+    passedPts.push(sampleArc(st).map(v => v.toFixed(1)).join(","));
+  }
+  const fw = 152 / zoom, fh = 96 / zoom;
+  const fx = Math.max(12, Math.min(608 - fw, pos[0] - fw/2));
+  const fy = Math.max(12, Math.min(398 - fh, pos[1] - fh/2));
+
+  document.getElementById("mapSvg").innerHTML = `
+    <g opacity=".22" stroke="#38bdf8" fill="none">
+      <path d="M-10,160 Q140,80 280,150 T630,110" stroke-width="1"/>
+      <path d="M-10,235 Q180,155 330,240 T630,200" stroke-width="1"/>
+      <path d="M-10,320 Q200,250 380,325 T630,295" stroke-width="1"/>
+      <ellipse cx="298" cy="224" rx="88" ry="44" stroke-dasharray="4 4"/>
+      <ellipse cx="298" cy="224" rx="142" ry="76" stroke-dasharray="3 5"/>
+    </g>
+    <path d="M120,395 C180,310 230,270 302,222 C370,175 435,195 510,95" fill="none" stroke="#1e3a5f" stroke-width="10" stroke-linecap="round" opacity=".55"/>
+    ${showRaw ? `<path d="${rawD}" fill="none" stroke="#64748b" stroke-width="1.4" stroke-dasharray="5 4"/>` : ""}
+    <path d="${smoothD}" fill="none" stroke="#1d4ed8" stroke-width="2.6" opacity=".45"/>
+    <path d="M${passedPts.join(" L")}" fill="none" stroke="#38bdf8" stroke-width="3.2" stroke-linecap="round"/>
+    ${RAW.map((p,i) => `
+      <circle cx="${p[0]}" cy="${p[1]}" r="4.5" fill="#0f172a" stroke="#f59e0b" stroke-width="1.8"/>
+      <text x="${p[0]+9}" y="${p[1]-6}" font-size="10.5" fill="#e5edf7" font-weight="600">${LABELS[i]}</text>
+    `).join("")}
+    <rect x="${fx.toFixed(1)}" y="${fy.toFixed(1)}" width="${fw.toFixed(1)}" height="${fh.toFixed(1)}" rx="4" fill="rgba(56,189,248,.07)" stroke="#f59e0b" stroke-width="1.4" stroke-dasharray="5 3"/>
+    <text x="${(fx+4).toFixed(1)}" y="${(fy-5).toFixed(1)}" font-size="9.5" fill="#fcd34d" font-family="monospace">CAM FRUSTUM (${zoom.toFixed(2)}×)</text>
+    <g transform="translate(${pos[0].toFixed(1)},${pos[1].toFixed(1)}) rotate(${hdg.toFixed(1)})">
+      <polygon points="11,0 -7,-6 -4,0 -7,6" fill="#38bdf8" stroke="#fff" stroke-width="1"/>
+    </g>
+  `;
+}
+
+document.getElementById("routeBar").addEventListener("click", e => {
+  const b = e.target.closest("button[data-r]");
+  if(!b) return;
+  route = b.dataset.r;
+  document.querySelectorAll("#routeBar button").forEach(x => x.classList.toggle("on", x === b));
+  render();
+});
+document.getElementById("rawBtn").addEventListener("click", e => {
+  showRaw = !showRaw; e.target.classList.toggle("on", showRaw); render();
+});
+document.getElementById("scrubber").addEventListener("input", e => {
+  frame = Number(e.target.value); render();
+});
+document.querySelectorAll(".kf-btn").forEach(b => {
+  b.addEventListener("click", () => {
+    frame = Number(b.dataset.f);
+    document.getElementById("scrubber").value = frame;
+    render();
+  });
+});
+document.getElementById("playBtn").addEventListener("click", e => {
+  if(timer){
+    clearInterval(timer); timer = null; e.target.textContent = "▶ 播放 30fps"; e.target.classList.remove("on");
+  } else {
+    e.target.textContent = "⏸ 暂停预览"; e.target.classList.add("on");
+    timer = setInterval(() => {
+      frame = (frame + 3) % 301;
+      document.getElementById("scrubber").value = frame;
+      render();
+    }, 60);
+  }
+});
+
+render();
+</script>
+</body>
+</html>

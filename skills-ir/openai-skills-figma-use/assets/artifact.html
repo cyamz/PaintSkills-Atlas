@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>use_figma 前置守卫、工具路由与令牌读取台</title>
+<style>
+  :root{--bg:#f5f4ef;--card:#ffffff;--ink:#17191f;--muted:#646a78;--line:#dcd9cf;--blue:#1b5cf5;--mint:#079455;--red:#d92d20;--amber:#d97706;--font:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:var(--font);background:var(--bg);color:var(--ink);height:100vh;min-height:600px;display:flex;flex-direction:column;overflow:hidden;font-size:12px}
+  .top{height:46px;background:var(--card);border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 14px;flex-shrink:0}
+  .title{display:flex;align-items:center;gap:8px;font-weight:700;font-size:13px}
+  .chip{font-size:10.5px;padding:3px 8px;border-radius:999px;font-weight:600}
+  .chip.honest{background:#fef3c7;color:#92400e;border:1px solid #fcd34d}
+  .mode-sw{display:flex;background:#eceae2;padding:3px;border-radius:8px;gap:3px}
+  .mbtn{border:none;background:transparent;padding:4px 10px;border-radius:6px;cursor:pointer;font-size:11px;font-weight:600;color:var(--muted)}
+  .mbtn.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+  .mbtn.on.bad{background:#fee2e2;color:#b91c1c}
+  .grid{flex:1;display:grid;grid-template-columns:230px minmax(0,1fr) 268px;grid-template-rows:minmax(0,1fr);min-height:0}
+  .col{border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0;background:var(--bg)}
+  .col:last-child{border-right:none}
+  .shd{padding:9px 12px;background:#efede6;border-bottom:1px solid var(--line);font-weight:700;font-size:11px;display:flex;justify-content:space-between;align-items:center}
+  .scroll{padding:8px 9px;overflow:auto;flex:1;display:flex;flex-direction:column;gap:6px}
+  .box{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:7px 8px}
+  .pg{display:flex;align-items:center;justify-content:space-between;padding:4px 7px;border-radius:6px;cursor:pointer;border:1px solid transparent;margin-top:3px;font-size:11px}
+  .pg:hover{background:#f3f2ec}
+  .pg.active{background:#eff6ff;border-color:#93c5fd;color:#1d4ed8;font-weight:600}
+  .warn-note{font-size:10px;line-height:1.4;padding:6px 8px;border-radius:7px;background:#fff7ed;border:1px solid #fed7aa;color:#9a3412}
+  .tok-row{display:flex;align-items:center;justify-content:space-between;padding:4px 0;border-bottom:1px dashed #e6e3da;font-size:10.5px}
+  .tok-row:last-child{border-bottom:none}
+  .scope{font-family:var(--mono);font-size:9px;padding:1px 5px;border-radius:4px;background:#eef2ff;color:#3730a3}
+  .loop-bar{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding:7px 9px;background:var(--card);border-bottom:1px solid var(--line)}
+  .lp{padding:5px 3px;border-radius:6px;border:1px solid var(--line);text-align:center;cursor:pointer;font-size:9.5px;background:#faf9f5}
+  .lp b{display:block;font-size:10px;margin-bottom:1px}
+  .lp.active{border-color:var(--blue);background:#eff6ff;color:#1d4ed8}
+  .lp.err{border-color:#f87171;background:#fef2f2;color:#b91c1c}
+  .code-wrap{background:#161922;color:#e5e7eb;border-radius:9px;padding:8px 10px;font-family:var(--mono);font-size:10px;line-height:1.45;overflow:auto;flex:0 0 auto;border:1px solid #2b3040}
+  .ln{display:flex;gap:6px;padding:1px 3px;border-radius:3px}
+  .ln.ok{background:rgba(16,185,129,.12)}
+  .ln.bad{background:rgba(239,68,68,.22);color:#fecaca}
+  .lnum{color:#64748b;user-select:none;width:16px;text-align:right}
+  .chk-item{display:flex;align-items:center;justify-content:space-between;padding:6px 8px;border-radius:7px;background:var(--card);border:1px solid var(--line);cursor:pointer;font-size:11px}
+  .chk-item.pass{border-color:#a7f3d0;background:#ecfdf5}
+  .chk-item.fail{border-color:#fca5a5;background:#fef2f2;color:#991b1b}
+  .pill{font-size:9.5px;padding:2px 6px;border-radius:999px;font-weight:700}
+  .pill.p{background:#d1fae5;color:#065f46}.pill.f{background:#fee2e2;color:#991b1b}
+  .mini-map{background:#f8fafc;border:1px solid var(--line);border-radius:7px;padding:4px 6px}
+  .ret-box{background:#111827;color:#a7f3d0;font-family:var(--mono);font-size:9.5px;padding:6px 7px;border-radius:7px;line-height:1.38;white-space:pre-wrap}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="title">
+    <span style="display:inline-flex;width:20px;height:20px;border-radius:6px;background:var(--blue);color:#fff;align-items:center;justify-content:center;font-size:11px;font-weight:800">U</span>
+    <span>use_figma 画布写入路由、令牌读取与前置守卫台</span>
+    <span class="chip honest">本地旁证示意 · 未执行插件脚本</span>
+  </div>
+  <div class="mode-sw" id="modeSw">
+    <button class="mbtn on" data-mode="safe">合规小步脚本</button>
+    <button class="mbtn" data-mode="bad">高危违规拦截演示</button>
+  </div>
+</header>
+<div class="grid">
+  <aside class="col">
+    <div class="shd"><span>文件选页与令牌读取</span><span style="color:var(--blue)">PREP-01</span></div>
+    <div class="scroll">
+      <div class="box">
+        <div style="font-size:10.5px;color:var(--muted);margin-bottom:3px">目标设计文件（figma 模式）</div>
+        <div style="font-family:var(--mono);font-size:11px;font-weight:700">fileKey: ds_88a4K9p2</div>
+        <div id="pages"></div>
+      </div>
+      <div class="warn-note" id="pageWarn"></div>
+      <div class="box">
+        <div style="font-weight:700;font-size:11px;margin-bottom:5px;display:flex;justify-content:space-between"><span>只读探查变量表</span><span class="scope">scopes 精准</span></div>
+        <div class="tok-row"><span>color/brand/500</span><span class="scope">FRAME_FILL</span></div>
+        <div class="tok-row"><span>color/ink/strong</span><span class="scope">TEXT_FILL</span></div>
+        <div class="tok-row"><span>space/stack/md</span><span class="scope">GAP</span></div>
+        <div class="tok-row"><span>radius/btn/md</span><span class="scope">CORNER_RADIUS</span></div>
+      </div>
+      <div class="box" style="font-size:10.5px;color:var(--muted);line-height:1.45">
+        <strong style="color:var(--ink)">模式边界拦截：</strong>设计模式禁用 FigJam 便签、连线与代码块节点，追踪参数固定携带 <code style="color:var(--blue)">skillNames</code>。
+      </div>
+    </div>
+  </aside>
+  <section class="col">
+    <div class="loop-bar" id="loopBar"></div>
+    <div class="scroll" style="padding:10px 12px">
+      <div id="statusBar" class="box" style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px"></div>
+      <div class="code-wrap" id="codeWrap"></div>
+      <div class="box" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:6px 8px;flex-shrink:0">
+        <div>
+          <div style="font-size:10.5px;font-weight:700;margin-bottom:4px">顶层落位防叠压示意（CLEAN-01）</div>
+          <div class="mini-map" id="mapSvg"></div>
+        </div>
+        <div>
+          <div style="font-size:10.5px;font-weight:700;margin-bottom:4px">return 全量返号载荷（RUN-01）</div>
+          <div class="ret-box" id="retBox"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+  <aside class="col">
+    <div class="shd"><span>起飞前硬检清单</span><span id="scoreBadge" class="pill p">7 / 7 通过</span></div>
+    <div class="scroll" id="checks"></div>
+  </aside>
+</div>
+<script>
+const PAGES = [
+  {id:"p1",name:"01 Foundations（首页）",needSwitch:false,maxX:980},
+  {id:"p2",name:"02 Button Components",needSwitch:true,maxX:1420},
+  {id:"p3",name:"03 Pricing Screen",needSwitch:true,maxX:1680}
+];
+const LOOP = [
+  ["1 只读探查","扫描命名约定"],
+  ["2 十六项硬检","色域/字体/异步"],
+  ["3 小步执行","一次一事写入"],
+  ["4 元数+截图","双阶段验图"],
+  ["5 遇错停机","清理孤立节点"]
+];
+const SAFE_CODE = [
+  ["ok","// skillNames: ['figma-use'] · 顶层 await，无自执行包装"],
+  ["ok","const target = figma.root.children.find(p => p.name === '__PAGE__');"],
+  ["ok","await figma.setCurrentPageAsync(target); // 跨调用重置回首页须异步切页"],
+  ["ok","await figma.loadFontAsync({ family: 'Inter', style: 'Semi Bold' });"],
+  ["ok","const card = figma.createFrame(); card.x = __X__; card.y = 0; // 避开原点"],
+  ["ok","card.fills = [{ type: 'SOLID', color: { r: 0.11, g: 0.36, b: 0.96 } }];"],
+  ["ok","card.layoutMode = 'VERTICAL'; card.resize(260, 88);"],
+  ["ok","const label = figma.createText(); label.characters = '提交订单';"],
+  ["ok","card.appendChild(label); label.layoutSizingHorizontal = 'FILL';"],
+  ["ok","return { page: target.name, createdNodeIds: [card.id, label.id] };"]
+];
+const BAD_CODE = [
+  ["bad","(async () => { // 违规 RUN-01：禁止外包异步自执行函数"],
+  ["bad","  figma.currentPage = target; // 违规 ASYNC-01：禁止同步切页"],
+  ["bad","  card.fills.push({ type:'SOLID', color:{ r:27, g:92, b:245 } }); // 255色域+改只读数组"],
+  ["bad","  label.characters = '提交订单'; // 违规 ASYNC-01：未先 loadFontAsync"],
+  ["bad","  label.layoutSizingHorizontal = 'FILL'; card.appendChild(label); // 顺序倒置"],
+  ["bad","  card.x = 0; card.y = 0; // 违规 CLEAN-01：直接叠压在画布原点"],
+  ["bad","  console.log('done', card.id); // 违规 RUN-01：日志黑洞无 return"],
+  ["bad","  figma.notify('OK'); figma.closePlugin(); // 违规 RUN-01：禁调关闭与提示"],
+  ["bad","})(); // 违规 ERR-01：报错后盲目重跑将残留孤立节点"]
+];
+const CHECKS = [
+  {id:"c1",code:"RUN-01",t:"顶层 await 且 return 全量节点号"},
+  {id:"c2",code:"RUN-01",t:"禁调 closePlugin / notify / console"},
+  {id:"c3",code:"ASYNC-01",t:"异步切页 setCurrentPageAsync"},
+  {id:"c4",code:"ASYNC-01",t:"先 loadFontAsync 再改 characters"},
+  {id:"c5",code:"API-01",t:"RGB 归一化 0–1 且克隆重赋 fills"},
+  {id:"c6",code:"API-01",t:"先 appendChild 后设 FILL 伸缩"},
+  {id:"c7",code:"CLEAN-01",t:"右移避开 (0,0) 并限定变量 scopes"}
+];
+let st = {mode:"safe",page:"p2",step:1};
+function render(){
+  const pg = PAGES.find(p=>p.id===st.page);
+  document.querySelectorAll("#modeSw .mbtn").forEach(b=>{
+    b.className = "mbtn" + (b.dataset.mode===st.mode ? (st.mode==="bad"?" on bad":" on") : "");
+  });
+  document.getElementById("pages").innerHTML = PAGES.map(p=>
+    `<div class="pg ${p.id===st.page?"active":""}" data-pg="${p.id}"><span>${p.name}</span><span style="font-size:10px">${p.needSwitch?"需切页":"默认"}</span></div>`
+  ).join("");
+  document.getElementById("pageWarn").innerHTML = pg.needSwitch
+    ? `<strong>跨调用重置提醒：</strong>每次调用默认回到首页，操作「${pg.name}」前必须执行 <code>await setCurrentPageAsync</code>。`
+    : `当前为首页，仍建议显式校验节点存在性并仅执行单一步骤写入。`;
+  document.getElementById("loopBar").innerHTML = LOOP.map(([a,b],i)=>{
+    const cls = st.mode==="bad" && (i===1||i===4) ? "err" : i===st.step ? "active" : "";
+    return `<div class="lp ${cls}" data-step="${i}"><b>${a}</b>${b}</div>`;
+  }).join("");
+  const sbar = document.getElementById("statusBar");
+  if(st.mode==="safe"){
+    sbar.style.borderColor="#a7f3d0"; sbar.style.background="#ecfdf5";
+    sbar.innerHTML = `<span style="color:#065f46"><strong>起飞前硬检通过：</strong>已拆为单一增量脚本，执行后接 get_metadata 与里程碑截图双校验。</span><span class="pill p">允许写入</span>`;
+  } else {
+    sbar.style.borderColor="#fca5a5"; sbar.style.background="#fef2f2";
+    sbar.innerHTML = `<span style="color:#991b1b"><strong>红线阻断（7 项违规）：</strong>检测到同步切页、255 色值、漏载字体与日志黑洞，已停机禁止盲目重试。</span><span class="pill f">ERR-01 停机</span>`;
+  }
+  const lines = st.mode==="safe" ? SAFE_CODE : BAD_CODE;
+  document.getElementById("codeWrap").innerHTML = lines.map(([c,txt],i)=>{
+    const s = txt.replace("__PAGE__",pg.name).replace("__X__",String(pg.maxX+120));
+    return `<div class="ln ${c}"><span class="lnum">${i+1}</span><span>${s.replace(/</g,"&lt;")}</span></div>`;
+  }).join("");
+  const safeX = pg.maxX + 120;
+  document.getElementById("mapSvg").innerHTML = `<svg width="100%" height="62" viewBox="0 0 210 62">
+    <rect x="6" y="10" width="94" height="40" rx="4" fill="#e2e8f0" stroke="#94a3b8"/>
+    <text x="14" y="27" font-size="8.5" fill="#334155">已有内容边界</text>
+    <text x="14" y="40" font-size="8" fill="#64748b">maxX = ${pg.maxX}</text>
+    ${st.mode==="safe"
+      ? `<line x1="100" y1="30" x2="124" y2="30" stroke="#1b5cf5" stroke-dasharray="2 2"/><rect x="124" y="10" width="78" height="40" rx="4" fill="#dbeafe" stroke="#1b5cf5"/><text x="131" y="27" font-size="8.5" fill="#1e40af" font-weight="700">新组件落位</text><text x="131" y="40" font-size="8" fill="#1d4ed8">x = ${safeX}</text>`
+      : `<rect x="12" y="14" width="76" height="36" rx="4" fill="rgba(217,45,32,.22)" stroke="#d92d20"/><text x="18" y="35" font-size="8.5" fill="#991b1b" font-weight="700">叠压 (0,0)!</text>`}
+  </svg>`;
+  document.getElementById("retBox").textContent = st.mode==="safe"
+    ? `{\n  "skillNames": ["figma-use"],\n  "page": "${pg.name}",\n  "createdNodeIds": ["44:102","44:103"]\n}`
+    : `// 返回值缺失 (undefined)\n// console.log 不会回传给代理\n// 残留孤立节点需先清理再重试`;
+  document.getElementById("scoreBadge").className = st.mode==="safe" ? "pill p" : "pill f";
+  document.getElementById("scoreBadge").textContent = st.mode==="safe" ? "7 / 7 通过" : "0 / 7 拦截";
+  document.getElementById("checks").innerHTML = CHECKS.map(c=>
+    `<div class="chk-item ${st.mode==="safe"?"pass":"fail"}"><div><strong style="font-family:var(--mono);font-size:10px;margin-right:5px">${c.code}</strong>${c.t}</div><span class="pill ${st.mode==="safe"?"p":"f"}">${st.mode==="safe"?"通过":"拦截"}</span></div>`
+  ).join("");
+}
+document.addEventListener("click",e=>{
+  const m = e.target.closest("[data-mode]"); if(m){st.mode=m.dataset.mode;render();return;}
+  const p = e.target.closest("[data-pg]"); if(p){st.page=p.dataset.pg;render();return;}
+  const s = e.target.closest("[data-step]"); if(s){st.step=+s.dataset.step;render();}
+});
+render();
+</script>
+</body>
+</html>

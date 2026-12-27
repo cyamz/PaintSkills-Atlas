@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>implement-design 1:1 视觉还原与令牌差值检视台</title>
+<style>
+  :root{--bg:#f4f6fa;--card:#ffffff;--ink:#0f172a;--muted:#64748b;--line:#dde3ee;--blue:#2563eb;--cyan:#0ea5e9;--mint:#10b981;--rose:#e11d48;--dark:#111622;--font:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:var(--font);background:var(--bg);color:var(--ink);height:100vh;min-height:600px;display:flex;flex-direction:column;overflow:hidden;font-size:12px}
+  .top{height:45px;background:var(--dark);color:#f8fafc;display:flex;align-items:center;justify-content:space-between;padding:0 14px;flex-shrink:0}
+  .brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:13px}
+  .honest{font-size:10.5px;padding:3px 8px;border-radius:999px;background:rgba(251,191,36,.16);color:#fcd34d;border:1px solid rgba(251,191,36,.38)}
+  .ctrls{display:flex;gap:5px;align-items:center}
+  .cbtn{border:1px solid #334155;background:#1e293b;color:#cbd5e1;padding:4px 8px;border-radius:6px;font-size:11px;cursor:pointer;font-weight:600}
+  .cbtn.on{background:var(--blue);border-color:var(--blue);color:#fff}
+  .main{flex:1;display:grid;grid-template-columns:1.12fr 0.88fr;min-height:0}
+  .left{border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+  .right{display:flex;flex-direction:column;min-height:0;background:var(--bg)}
+  .subhd{padding:8px 12px;background:#fff;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:11px}
+  .state-bar{display:flex;gap:4px}
+  .sbtn{padding:3px 7px;border-radius:5px;border:1px solid var(--line);background:#f8fafc;font-size:10.5px;cursor:pointer;color:var(--muted);font-weight:600}
+  .sbtn.on{background:#eff6ff;border-color:#93c5fd;color:var(--blue)}
+  .canvas{flex:1;padding:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:radial-gradient(#cbd5e1 1px,transparent 1px);background-size:16px 16px;overflow:auto}
+  .frame{background:#fff;border-radius:12px;border:1px solid #dbe2ee;box-shadow:0 10px 26px rgba(15,23,42,.08);padding:18px;transition:width .2s;position:relative}
+  .frame.w-d{width:460px}.frame.w-t{width:370px}.frame.w-m{width:284px}
+  .ruler{display:none;position:absolute;font-family:var(--mono);font-size:9.5px;background:rgba(14,165,233,.92);color:#fff;padding:1px 5px;border-radius:3px;pointer-events:none}
+  .show-r .ruler{display:block}
+  .kpi-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin:12px 0}
+  .frame.w-m .kpi-grid{grid-template-columns:1fr}
+  .kpi{padding:11px;border-radius:9px;background:#f8fafc;border:1px solid #e2e8f0}
+  .kpi small{font-size:10.5px;color:var(--muted)}
+  .kpi strong{display:block;font-size:20px;margin-top:3px;letter-spacing:-.5px}
+  .act-btn{width:100%;padding:9px 12px;border-radius:8px;border:none;background:var(--blue);color:#fff;font-weight:600;font-size:12px;display:flex;align-items:center;justify-content:center;gap:6px;transition:.15s}
+  .act-btn.st-hover{background:#1d4ed8;transform:translateY(-1px)}
+  .act-btn.st-focus{box-shadow:0 0 0 3px #fff,0 0 0 5px var(--blue)}
+  .act-btn.st-disabled{background:#cbd5e1;color:#64748b}
+  .parity-strip{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%;max-width:460px}
+  .pcard{background:#fff;border:1px solid var(--line);border-radius:8px;padding:7px 9px;text-align:center}
+  .pcard b{display:block;font-size:14px;color:var(--mint)}
+  .pcard span{font-size:10px;color:var(--muted)}
+  .rsec{padding:8px 11px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:6px}
+  .rsec:last-child{border-bottom:none;flex:1;min-height:0;overflow:auto}
+  table{width:100%;border-collapse:collapse;background:#fff;border-radius:8px;overflow:hidden;border:1px solid var(--line);font-size:11px}
+  th,td{padding:5px 7px;text-align:left;border-bottom:1px solid #eef2f7}
+  th{background:#f8fafc;color:var(--muted);font-size:10px;font-weight:700}
+  tr:last-child td{border-bottom:none}
+  .mono{font-family:var(--mono);font-size:10.5px}
+  .ok-pill{font-size:10px;padding:1px 6px;border-radius:999px;background:#d1fae5;color:#065f46;font-weight:700}
+  .chk-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .ck{background:#fff;border:1px solid var(--line);border-radius:7px;padding:6px 8px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;font-size:11px}
+  .ck.on{border-color:#6ee7b7;background:#ecfdf5;color:#065f46}
+  .chunk-box{background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:7px 9px;font-size:10.5px;color:#1e40af;display:flex;justify-content:space-between;align-items:center;gap:8px}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <span style="width:20px;height:20px;border-radius:6px;background:var(--cyan);color:#0f172a;display:inline-flex;align-items:center;justify-content:center;font-weight:900">1:1</span>
+    <span>implement-design 视觉还原与令牌差值检视台</span>
+    <span class="honest">本地旁证示意 · 未拉取云端截图</span>
+  </div>
+  <div class="ctrls">
+    <button class="cbtn on" data-vp="d">桌面 1280</button>
+    <button class="cbtn" data-vp="t">平板 768</button>
+    <button class="cbtn" data-vp="m">移动 390</button>
+    <button class="cbtn on" id="rulerBtn">像素标尺</button>
+  </div>
+</header>
+<div class="main">
+  <section class="left">
+    <div class="subhd">
+      <span>项目组件还原预览（节点 88:2410 · 对照官方截图基准）</span>
+      <div class="state-bar" id="stBar">
+        <button class="sbtn on" data-st="default">默认</button>
+        <button class="sbtn" data-st="hover">悬停</button>
+        <button class="sbtn" data-st="focus">聚焦</button>
+        <button class="sbtn" data-st="disabled">禁用</button>
+      </div>
+    </div>
+    <div class="canvas">
+      <div class="frame w-d show-r" id="frame">
+        <span class="ruler" style="top:-9px;left:18px">pad: 18px · var(--sp-18)</span>
+        <span class="ruler" style="top:54px;right:12px">gap: 12px</span>
+        <span class="ruler" style="bottom:-9px;right:18px">rad: 12px · Δ 0px</span>
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div>
+            <div style="font-size:11px;color:var(--muted);font-weight:600">账单与额度总览</div>
+            <div style="font-size:17px;font-weight:700;margin-top:2px">本月接口调用消耗</div>
+          </div>
+          <span style="font-size:10.5px;padding:3px 8px;border-radius:999px;background:#ecfdf5;color:#047857;font-weight:700">状态正常 · AA 5.4:1</span>
+        </div>
+        <div class="kpi-grid">
+          <div class="kpi"><small>已用额度</small><strong>42,810</strong><span style="font-size:10px;color:#059669">较上月 -8.4%</span></div>
+          <div class="kpi"><small>剩余配额</small><strong>57,190</strong><span style="font-size:10px;color:#64748b">自动续费已启用</span></div>
+        </div>
+        <button class="act-btn" id="actBtn" type="button">
+          <svg width="13" height="13" viewBox="0 0 14 14"><path d="M2.5 7h9M8 3.5L11.5 7 8 10.5" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>导出月度对账明细</span>
+        </button>
+      </div>
+      <div class="parity-strip">
+        <div class="pcard"><b>0 px</b><span>间距与字阶误差</span></div>
+        <div class="pcard"><b>100%</b><span>项目令牌替换率</span></div>
+        <div class="pcard"><b>0 新增</b><span>第三方图标包依赖</span></div>
+      </div>
+    </div>
+  </section>
+  <aside class="right">
+    <div class="rsec">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <strong style="font-size:11.5px">间距、色彩与素材令牌映射表（SYS-01 / ASSET-01）</strong>
+        <span class="ok-pill">零硬编码</span>
+      </div>
+      <table>
+        <thead><tr><th>设计稿数值</th><th>项目映射令牌</th><th>偏差</th></tr></thead>
+        <tbody>
+          <tr><td class="mono">#2563EB 主色</td><td class="mono">var(--color-action)</td><td><span class="ok-pill">Δ 0 · 5.2:1</span></td></tr>
+          <tr><td class="mono">pad 18 / gap 12</td><td class="mono">--sp-18 / --sp-12</td><td><span class="ok-pill">Δ 0px</span></td></tr>
+          <tr><td class="mono">17px / 700 标题</td><td class="mono">--text-h3 / --fw-bold</td><td><span class="ok-pill">对齐</span></td></tr>
+          <tr><td class="mono">arrow-right.svg</td><td class="mono">MCP 本地载荷直连</td><td><span class="ok-pill">零图标库</span></td></tr>
+        </tbody>
+      </table>
+      <div class="chunk-box">
+        <span><strong>FETCH-01 大页防截断：</strong>复杂仪表盘先查 <code>get_metadata</code> 拆块，再逐区拉取上下文。</span>
+        <button class="sbtn on" id="chunkBtn" type="button">已分片</button>
+      </div>
+    </div>
+    <div class="rsec">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <strong style="font-size:11.5px">交付前七项视觉与无障碍验收（CHK-01）</strong>
+        <span id="chkStat" class="ok-pill">7 / 7 核验通过</span>
+      </div>
+      <div class="chk-grid" id="chkGrid"></div>
+      <div style="font-size:10.5px;color:var(--muted);line-height:1.45;background:#fff;border:1px solid var(--line);border-radius:7px;padding:7px 9px">
+        <strong>SCOPE-01 职责边界：</strong>本技能仅落地代码仓库实现；涉及 Figma 画布写入须分流 <code>figma-use</code>，全页设计生成分流设计生成技能。
+      </div>
+    </div>
+  </aside>
+</div>
+<script>
+const ITEMS = [
+  "1 布局与尺寸精确","2 字体字重行高一致","3 色彩对比度达标","4 悬停聚焦禁用态",
+  "5 响应式断点适配","6 本地资源加载无误","7 无障碍语义与键盘"
+];
+let st = {vp:"d",btn:"default",ruler:true,chunk:true,cks:ITEMS.map(()=>true)};
+function render(){
+  document.querySelectorAll("[data-vp]").forEach(b=>b.classList.toggle("on",b.dataset.vp===st.vp));
+  document.getElementById("rulerBtn").classList.toggle("on",st.ruler);
+  const f = document.getElementById("frame");
+  f.className = `frame w-${st.vp} ${st.ruler?"show-r":""}`;
+  document.querySelectorAll("[data-st]").forEach(b=>b.classList.toggle("on",b.dataset.st===st.btn));
+  const ab = document.getElementById("actBtn");
+  ab.className = "act-btn" + (st.btn==="default"?"":" st-"+st.btn);
+  document.getElementById("chunkBtn").textContent = st.chunk ? "已分片" : "切换分片";
+  document.getElementById("chunkBtn").className = "sbtn" + (st.chunk ? " on" : "");
+  const done = st.cks.filter(Boolean).length;
+  const cs = document.getElementById("chkStat");
+  cs.textContent = `${done} / 7 ${done===7?"核验通过":"待补齐"}`;
+  cs.style.background = done===7 ? "#d1fae5" : "#fef3c7";
+  cs.style.color = done===7 ? "#065f46" : "#92400e";
+  document.getElementById("chkGrid").innerHTML = ITEMS.map((t,i)=>
+    `<div class="ck ${st.cks[i]?"on":""}" data-ck="${i}"><span>${t}</span><strong>${st.cks[i]?"✓":"○"}</strong></div>`
+  ).join("");
+}
+document.addEventListener("click",e=>{
+  const vp = e.target.closest("[data-vp]"); if(vp){st.vp=vp.dataset.vp;render();return;}
+  if(e.target.id==="rulerBtn"){st.ruler=!st.ruler;render();return;}
+  const sb = e.target.closest("[data-st]"); if(sb){st.btn=sb.dataset.st;render();return;}
+  if(e.target.id==="chunkBtn"){st.chunk=!st.chunk;render();return;}
+  const ck = e.target.closest("[data-ck]"); if(ck){const i=+ck.dataset.ck;st.cks[i]=!st.cks[i];render();}
+});
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Figma 设计知识图谱与令牌依赖看板（本地旁证示意）</title>
+<style>
+:root{
+  --bg:#0d1117;--panel:#151b23;--panel2:#1c2430;--line:#2b3648;
+  --ink:#e6edf3;--muted:#8b949e;--brand:#7c6cf6;--cyan:#38bdf8;
+  --ok:#34d399;--amber:#f59e0b;--rose:#fb7185;
+  --font:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Consolas,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  background:var(--bg);color:var(--ink);font-family:var(--font);font-size:12px;
+  height:100vh;display:flex;flex-direction:column;overflow:hidden;
+}
+.top{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:8px 14px;background:var(--panel);border-bottom:1px solid var(--line);flex-shrink:0;
+}
+.title{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:600}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--brand)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.chip{
+  font-size:11px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);
+  background:var(--panel2);color:var(--muted);
+}
+.chip.ok{border-color:rgba(52,211,153,.4);color:var(--ok)}
+.chip.warn{border-color:rgba(245,158,11,.45);color:var(--amber)}
+.filters{
+  display:flex;align-items:center;justify-content:space-between;padding:7px 14px;
+  background:#11161e;border-bottom:1px solid var(--line);flex-shrink:0;
+}
+.btn-group{display:flex;gap:6px}
+button{
+  font-family:inherit;font-size:11.5px;color:var(--ink);background:var(--panel2);
+  border:1px solid var(--line);border-radius:5px;padding:4px 10px;cursor:pointer;
+}
+button.active{background:var(--brand);border-color:var(--brand);color:#fff}
+.grid{
+  flex:1;display:grid;grid-template-columns:1fr 315px;min-height:0;
+}
+.stage{
+  position:relative;padding:12px;display:flex;flex-direction:column;gap:8px;min-height:0;
+  background:radial-gradient(circle at 22% 18%,rgba(124,108,246,.08),transparent 42%),var(--bg);
+}
+.stage-head{display:flex;justify-content:space-between;font-size:11px;color:var(--muted)}
+.svg-wrap{
+  flex:1;border:1px solid var(--line);border-radius:8px;background:rgba(21,27,35,.72);
+  overflow:hidden;position:relative;
+}
+.side{
+  border-left:1px solid var(--line);background:var(--panel);padding:7px 10px;
+  display:flex;flex-direction:column;gap:5px;overflow-y:auto;min-height:0;
+}
+.card{
+  background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:6px 8px;
+  display:flex;flex-direction:column;gap:4px;
+}
+.k{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px}
+.v{font-size:13.5px;font-weight:600}
+.meta-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.kv{background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:6px 8px}
+.kv b{display:block;font-size:12.5px;margin-top:2px;font-family:var(--mono)}
+.tok-row{
+  display:flex;align-items:center;justify-content:space-between;gap:6px;
+  padding:3px 6px;border-radius:4px;background:var(--panel);border:1px solid var(--line);font-size:11px;
+}
+.sw{width:12px;height:12px;border-radius:3px;border:1px solid rgba(255,255,255,.25);flex-shrink:0}
+.mono{font-family:var(--mono);font-size:10.5px;color:var(--cyan)}
+.guard{
+  font-size:10.5px;padding:5px 7px;border-radius:5px;background:rgba(52,211,153,.08);
+  border:1px solid rgba(52,211,153,.32);color:#a7f3d0;line-height:1.38;
+}
+.node-g{cursor:pointer;transition:opacity .15s}
+.node-g.dim{opacity:.22}
+.edge-p{transition:opacity .15s,stroke-width .15s}
+.edge-p.dim{opacity:.12}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="title"><span class="dot"></span><span>Figma 设计知识图谱与组件令牌依赖台</span></div>
+  <div class="chips">
+    <span class="chip ok">ENV 令牌隔离 · 零落盘</span>
+    <span class="chip ok">版本缓存 UP_TO_DATE</span>
+    <span class="chip">分批 15 节点 × 5 并发</span>
+    <span class="chip warn">本地旁证 · 未连 Figma API</span>
+  </div>
+</header>
+
+<div class="filters">
+  <div class="btn-group" id="filterBar">
+    <button type="button" class="active" data-f="all">全量图谱 (10)</button>
+    <button type="button" data-f="page">页面与画板 (2)</button>
+    <button type="button" data-f="comp">组件与实例 (4)</button>
+    <button type="button" data-f="token">设计令牌 (4)</button>
+  </div>
+  <div class="btn-group">
+    <button type="button" data-pick="c_btn">查主按钮复用链</button>
+    <button type="button" data-pick="t_brand">查品牌色影响面</button>
+  </div>
+</div>
+
+<div class="grid">
+  <main class="stage">
+    <div class="stage-head">
+      <span>点击任意节点高亮上下游引用关系（数据源自脱敏结构样例）</span>
+      <span>扫描清单已保留 · 缩略图就地续期模式</span>
+    </div>
+    <div class="svg-wrap">
+      <svg id="graph" viewBox="0 0 610 385" width="100%" height="100%" role="img" aria-label="Figma 页面组件与令牌依赖关系图"></svg>
+    </div>
+  </main>
+
+  <aside class="side" id="inspector"></aside>
+</div>
+
+<script>
+const NODES = [
+  { id:"p_dash", type:"page", x:24, y:74, w:144, h:50, label:"工作台总览画板", sub:"Frame · 1440×900", batch:"Batch #1", count:"引用 18 实例", desc:"核心运营数据画板，聚合指标卡片、主按钮与告警横幅，画板缩略图支持增量续期。", tokens:["t_brand","t_space"] },
+  { id:"p_chk", type:"page", x:24, y:248, w:144, h:50, label:"订阅结算画板", sub:"Frame · 375×812", batch:"Batch #1", count:"引用 11 实例", desc:"移动端结账流程画板，重点校验表单输入组件、主按钮与错误状态语义令牌。", tokens:["t_brand","t_type","t_rad"] },
+  { id:"c_btn", type:"comp", x:224, y:40, w:152, h:48, label:"PrimaryButton", sub:"ComponentSet · 5 变体", batch:"Batch #2", count:"全文件复用 14 次", desc:"主操作按钮组件集，包含默认、悬停、按下、加载与禁用五态，绑定品牌主色与标准圆角。", tokens:["t_brand","t_rad"] },
+  { id:"c_card", type:"comp", x:224, y:134, w:152, h:48, label:"MetricCard", sub:"Component · 指标卡", batch:"Batch #2", count:"全文件复用 6 次", desc:"关键指标展示卡片，采用 8px 基准网格间距与双层信息层级。", tokens:["t_space","t_rad","t_type"] },
+  { id:"c_inp", type:"comp", x:224, y:228, w:152, h:48, label:"TextField", sub:"ComponentSet · 4 态", batch:"Batch #3", count:"全文件复用 9 次", desc:"表单输入框组件集，包含聚焦环与报错图标提示，严格引用正文排版与栅格间距令牌。", tokens:["t_space","t_type"] },
+  { id:"c_alert", type:"comp", x:224, y:322, w:152, h:48, label:"AlertBanner", sub:"Component · 状态横幅", batch:"Batch #3", count:"全文件复用 4 次", desc:"全局通知与异常恢复横幅，内嵌操作按钮并继承圆角与正文字号体系。", tokens:["t_rad","t_type"] },
+  { id:"t_brand", type:"token", x:434, y:42, w:154, h:46, label:"color/brand/600", sub:"#4F46E5 · 主强调色", hex:"#4F46E5", batch:"Styles", count:"被 2 组件引用", desc:"全局主品牌交互色令牌，用于主按钮填充与关键选中边界，白字对比度 6.2:1。" },
+  { id:"t_space", type:"token", x:434, y:136, w:154, h:46, label:"space/grid/8", sub:"8px · 基准间距步长", hex:"#38BDF8", batch:"Variables", count:"被 3 组件引用", desc:"8 像素栅格系统核心原子间距，统一约束卡片内边距与表单字段纵距。" },
+  { id:"t_rad", type:"token", x:434, y:230, w:154, h:46, label:"radius/card/12", sub:"12px · 卡片圆角", hex:"#34D399", batch:"Variables", count:"被 3 组件引用", desc:"卡片与横幅容器标准圆角令牌，保证桌面端与移动端容器视觉一致。" },
+  { id:"t_type", type:"token", x:434, y:324, w:154, h:46, label:"type/body/16", sub:"16px/24px · 正文阶梯", hex:"#F59E0B", batch:"Styles", count:"被 3 组件引用", desc:"基础正文文字样式令牌，兼顾桌面阅读密度与移动表单可读性底线。" }
+];
+
+const EDGES = [
+  ["p_dash","c_btn"],["p_dash","c_card"],["p_dash","c_alert"],
+  ["p_chk","c_btn"],["p_chk","c_inp"],["p_chk","c_alert"],
+  ["c_btn","t_brand"],["c_btn","t_rad"],
+  ["c_card","t_space"],["c_card","t_rad"],["c_card","t_type"],
+  ["c_inp","t_space"],["c_inp","t_type"],
+  ["c_alert","t_rad"],["c_alert","t_type"]
+];
+
+const COLORS = { page:"#38bdf8", comp:"#7c6cf6", token:"#34d399" };
+const TYPE_ZH = { page:"页面/画板", comp:"组件/组件集", token:"设计令牌" };
+let selected = "c_btn";
+let filter = "all";
+
+function connectedSet(id){
+  const s = new Set([id]);
+  EDGES.forEach(([a,b]) => { if(a === id) s.add(b); if(b === id) s.add(a); });
+  return s;
+}
+
+function render(){
+  const svg = document.getElementById("graph");
+  const rel = connectedSet(selected);
+  const cols = [
+    { x:24, txt:"1. 页面与画板层" },
+    { x:224, txt:"2. 组件与实例层" },
+    { x:434, txt:"3. 设计令牌层" }
+  ];
+  let html = cols.map(c => `<text x="${c.x}" y="24" font-size="11" fill="#8b949e" font-weight="600">${c.txt}</text>`).join("");
+
+  EDGES.forEach(([a,b]) => {
+    const na = NODES.find(n => n.id === a), nb = NODES.find(n => n.id === b);
+    const active = a === selected || b === selected;
+    const x1 = na.x + na.w, y1 = na.y + na.h/2, x2 = nb.x, y2 = nb.y + nb.h/2;
+    const mx = (x1 + x2) / 2;
+    html += `<path class="edge-p ${active ? '' : 'dim'}" d="M${x1} ${y1} C${mx} ${y1},${mx} ${y2},${x2} ${y2}" fill="none" stroke="${active ? '#38bdf8' : '#475569'}" stroke-width="${active ? 2.2 : 1.3}"/>`;
+  });
+
+  NODES.forEach(n => {
+    const matchFilter = filter === "all" || n.type === filter;
+    const isSel = n.id === selected;
+    const dim = !matchFilter || (!rel.has(n.id) && filter === "all");
+    const c = COLORS[n.type];
+    html += `<g class="node-g ${dim ? 'dim' : ''}" data-node="${n.id}">
+      <rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="7" fill="${isSel ? '#1e293b' : '#151b23'}" stroke="${isSel ? '#e6edf3' : c}" stroke-width="${isSel ? 2 : 1.3}"/>
+      <rect x="${n.x}" y="${n.y}" width="4" height="${n.h}" rx="2" fill="${c}"/>
+      <text x="${n.x+12}" y="${n.y+19}" font-size="11.5" font-weight="600" fill="#e6edf3">${n.label}</text>
+      <text x="${n.x+12}" y="${n.y+35}" font-size="10" fill="#8b949e">${n.sub}</text>
+    </g>`;
+  });
+  svg.innerHTML = html;
+
+  const cur = NODES.find(n => n.id === selected);
+  const up = EDGES.filter(([,b]) => b === cur.id).map(([a]) => NODES.find(n => n.id === a));
+  const down = EDGES.filter(([a]) => a === cur.id).map(([,b]) => NODES.find(n => n.id === b));
+
+  document.getElementById("inspector").innerHTML = `
+    <div class="card">
+      <span class="k">${TYPE_ZH[cur.type]} · 选中节点详情</span>
+      <div class="v">${cur.label}</div>
+      <div style="color:var(--muted);font-size:11.5px;line-height:1.5">${cur.desc}</div>
+      <div class="meta-grid">
+        <div class="kv"><span class="k">复用统计</span><b>${cur.count}</b></div>
+        <div class="kv"><span class="k">语义批次</span><b>${cur.batch}</b></div>
+      </div>
+    </div>
+    <div class="card">
+      <span class="k">上游依赖 (${up.length}) 与下游绑定 (${down.length})</span>
+      ${up.map(u => `<div class="tok-row"><span>↑ ${u.label}</span><span class="mono">${TYPE_ZH[u.type]}</span></div>`).join("")}
+      ${down.map(d => `<div class="tok-row"><span style="display:flex;align-items:center;gap:6px">${d.hex ? `<span class="sw" style="background:${d.hex}"></span>` : ""}↓ ${d.label}</span><span class="mono">${d.sub.split(" ")[0]}</span></div>`).join("")}
+      ${(!up.length && !down.length) ? '<div class="sub">无关联边</div>' : ""}
+    </div>
+    <div class="card">
+      <span class="k">流程红线与缓存校验</span>
+      <div class="guard">
+        • 凭据仅经请求头内存传递，绝不写入图谱与元信息。<br>
+        • 清理批次临时目录时完整保留确定性扫描清单。<br>
+        • 版本一致时仅刷新过期预签名缩略图，跳过全量重跑。
+      </div>
+    </div>
+  `;
+}
+
+document.getElementById("graph").addEventListener("click", e => {
+  const g = e.target.closest("[data-node]");
+  if(g){ selected = g.dataset.node; render(); }
+});
+document.getElementById("filterBar").addEventListener("click", e => {
+  const b = e.target.closest("button[data-f]");
+  if(!b) return;
+  filter = b.dataset.f;
+  document.querySelectorAll("#filterBar button").forEach(x => x.classList.toggle("active", x === b));
+  render();
+});
+document.querySelectorAll("button[data-pick]").forEach(b => {
+  b.addEventListener("click", () => {
+    filter = "all";
+    document.querySelectorAll("#filterBar button").forEach(x => x.classList.toggle("active", x.dataset.f === "all"));
+    selected = b.dataset.pick;
+    render();
+  });
+});
+
+render();
+</script>
+</body>
+</html>

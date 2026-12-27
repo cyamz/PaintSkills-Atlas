@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>baoyu-xhs-images · 小红书 3:4 卡片分镜与首图锚定台</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{--bg:#F7F4F0;--card:#FFFDFB;--ink:#1F1D1A;--muted:#6E675F;--line:#E5DDD3;--accent:#E11D48;--mono:"SFMono-Regular",Consolas,monospace;--sans:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+  html,body{height:100%;background:var(--bg);color:var(--ink);font-family:var(--sans);overflow:hidden}
+  .app{width:100%;height:100vh;margin:0 auto;display:grid;grid-template-rows:40px minmax(0,1fr);background:var(--bg)}
+  header{display:flex;align-items:center;justify-content:space-between;padding:0 14px;background:#1E1B18;color:#FFF;border-bottom:2px solid #FB7185}
+  .brand{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700}
+  .honest{font-size:10px;padding:2px 7px;border-radius:99px;background:rgba(251,113,133,.22);color:#FECDD3;border:1px solid rgba(254,205,211,.35)}
+  .pbar{display:flex;gap:4px}
+  .pbtn{font-size:10.5px;padding:3px 8px;border-radius:5px;border:1px solid #44403C;background:#292524;color:#E7E5E4;cursor:pointer;font-family:var(--sans)}
+  .pbtn.on{background:#FFF;color:#1C1917;border-color:#FFF;font-weight:700}
+  main{display:grid;grid-template-columns:602px 1fr;gap:9px;padding:8px 12px;min-height:0;overflow:hidden}
+  .left{display:flex;flex-direction:column;gap:7px;min-height:0}
+  .chain-bar{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 10px;display:flex;align-items:center;justify-content:space-between;font-size:10.5px;flex-shrink:0}
+  .chain-flow{display:flex;align-items:center;gap:5px;font-weight:700}
+  .cnode{padding:2px 7px;border-radius:4px;background:#FFF1F2;color:#BE123C;border:1px solid #FDA4AF}
+  .cnode.sub{background:#F0FDF4;color:#15803D;border-color:#86EFAC}
+  .cards-wrap{flex:1;min-height:0;background:var(--card);border:1px solid var(--line);border-radius:9px;padding:10px;display:grid;grid-template-columns:repeat(4,1fr);gap:9px;align-content:center}
+  .xcard{display:flex;flex-direction:column;gap:5px;cursor:pointer;background:transparent;border:none;text-align:left;font-family:var(--sans);padding:0}
+  .ratio34{width:100%;aspect-ratio:3/4;border-radius:9px;overflow:hidden;border:2px solid var(--line);box-shadow:0 4px 10px rgba(28,25,23,.08);transition:.14s;position:relative}
+  .ratio34 svg,.preview-inner svg{width:100%;height:100%;display:block}
+  .xcard.on .ratio34{border-color:#E11D48;box-shadow:0 0 0 2.5px rgba(225,29,72,.2);transform:translateY(-2px)}
+  .xmeta{display:flex;justify-content:space-between;align-items:center;font-size:10px;font-weight:700;color:var(--ink);gap:3px}
+  .xrole{font-size:9px;padding:1px 4px;border-radius:3px;background:#F3EFE9;color:var(--muted);flex-shrink:0}
+  .xcard.on .xrole{background:#FFE4E6;color:#BE123C}
+  .bottom-strip{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 10px;display:flex;justify-content:space-between;align-items:center;font-size:10.4px;color:var(--muted);flex-shrink:0}
+  .right{background:var(--card);border:1px solid var(--line);border-radius:9px;padding:8px 10px;display:flex;flex-direction:column;gap:6px;min-height:0;overflow:hidden}
+  .hd{display:flex;justify-content:space-between;align-items:center;font-size:10.5px;font-weight:700;color:var(--muted)}
+  .preview-mini{height:126px;flex-shrink:0;border-radius:7px;border:1.5px solid #292524;overflow:hidden;display:flex;align-items:center;justify-content:center;background:#EFECE6;padding:5px}
+  .preview-inner{height:100%;aspect-ratio:3/4;border-radius:6px;overflow:hidden;box-shadow:0 3px 10px rgba(0,0,0,.16)}
+  .kv{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+  .box{background:#F8F5F1;border:1px solid var(--line);border-radius:5px;padding:4px 6px;font-size:10px}
+  .box b{display:block;font-size:9.3px;color:var(--muted);margin-bottom:1px}
+  .box.ok{background:#F0FDF4;border-color:#86EFAC;color:#166534}
+  .prompt-box{flex:1;background:#1C1917;color:#F5F5F4;border-radius:6px;padding:7px 9px;font-family:var(--mono);font-size:10.1px;line-height:1.42;overflow:auto}
+  .swatches{display:flex;gap:4px}
+  .sw{width:12px;height:12px;border-radius:3px;border:1px solid rgba(0,0,0,.2)}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">
+      <span>小红书 3:4 图文卡片分镜与首图锚定台</span>
+      <span class="honest">旁证示意 · 未调用位图生图接口</span>
+    </div>
+    <div class="pbar" id="styleBar"></div>
+  </header>
+  <main>
+    <section class="left">
+      <div class="chain-bar">
+        <div class="chain-flow">
+          <span class="cnode">#01 封面先单出（无参考）</span>
+          <span>──锚定画风与角色──▶</span>
+          <span class="cnode sub">#02～#04 挂载首图参考并发</span>
+        </div>
+        <span style="color:#BE123C;font-weight:700">红线：严禁全量直发</span>
+      </div>
+      <div class="cards-wrap" id="cardGrid"></div>
+      <div class="bottom-strip">
+        <span>三路径确认门：<b>路径 A 快速确认</b> · 路径 B 五项定制 · 路径 C 三方案细选</span>
+        <span style="color:#15803D;font-weight:700">覆盖前自动时间戳备份</span>
+      </div>
+    </section>
+
+    <section class="right">
+      <div class="hd">
+        <span id="insTitle">选中卡片：#01 封面锚点</span>
+        <div class="swatches" id="swatchBar"></div>
+      </div>
+      <div class="preview-mini"><div class="preview-inner" id="zoomCard"></div></div>
+      <div class="kv" id="kvGrid"></div>
+      <div class="prompt-box" id="promptOut"></div>
+    </section>
+  </main>
+</div>
+<script>
+const STYLES=[
+  {id:"notion",name:"极简线稿",bg:"#FFFFFF",sf:"#F6F6F6",ink:"#1A1A1A",mut:"#555555",acc:"#3B82F6",acc2:"#F9E79F",compat:"优选搭配（高密度清晰）",sw:["#FFFFFF","#FAFAFA","#1A1A1A","#4A4A4A","#A8D4F0","#F9E79F"]},
+  {id:"cute",name:"甜美少女",bg:"#FFFAF0",sf:"#FED7E2",ink:"#702459",mut:"#97266D",acc:"#FF69B4",acc2:"#C6F6D5",compat:"推荐搭配（轻盈贴纸感）",sw:["#FFFAF0","#FFF5F7","#FED7E2","#FEEBC8","#C6F6D5","#FF69B4"]},
+  {id:"chalk",name:"彩色黑板",bg:"#1B261D",sf:"#243528",ink:"#F5F5F5",mut:"#A7F3D0",acc:"#FFE566",acc2:"#FF9999",compat:"优选搭配（课堂教学风）",sw:["#1A1A1A","#1C2B1C","#F5F5F5","#FFE566","#FF9999","#66B3FF"]},
+  {id:"print",name:"丝网海报",bg:"#141414",sf:"#F5E6D0",ink:"#F5E6D0",mut:"#F4A623",acc:"#E8751A",acc2:"#0A6E6E",compat:"预警：忌超密文字，宜大字",sw:["#121212","#F5E6D0","#E8751A","#0A6E6E","#C0392B","#F4A623"]},
+  {id:"neon",name:"霓虹高能",bg:"#1A1025",sf:"#2B1740",ink:"#FFFFFF",mut:"#00F5FF",acc:"#FF00FF",acc2:"#FFFF00",compat:"适中搭配（潮流观点卡）",sw:["#1A1025","#00F5FF","#FF00FF","#39FF14","#FF6EC7","#FFFF00"]}
+];
+const CARDS=[
+  {n:"01",role:"封面锚点",layout:"稀疏钩子版式",anchor:"首图无参考独立出图",hook:"3步搭好知识库",sub:"告别收藏夹吃灰",
+   spec:"封面承担首屏点击钩子与全套画风锚点，字数压在 14 字内，主视觉留足呼吸感并建立角色与线宽基准。"},
+  {n:"02",role:"痛点对比",layout:"双栏对比版式",anchor:"挂载 01-cover 为参考",hook:"收集 ≠ 消化",sub:"90%笔记失效真相",
+   spec:"上下或左右双栏对比「只囤不看」与「提炼输出」，强化痛点共鸣，严格沿用首图线宽与配色比例。"},
+  {n:"03",role:"方法拆解",layout:"高密度步骤版式",anchor:"挂载 01-cover 为参考",hook:"三层卡片流",sub:"闪念 → 永久 → 输出",
+   spec:"三层递进框图拆解个人知识流转路径，每层配 1 枚简笔图标与 8 字行动短句，杜绝密密麻麻段落。"},
+  {n:"04",role:"结尾互动",layout:"清单收束版式",anchor:"挂载 01-cover 为参考",hook:"今晚先做这3条",sub:"收藏照做 · 评论打卡",
+   spec:"以三项勾选项清单收束全篇并留出左下角行动引导区，角落附加偏好配置中的低调水印。"}
+];
+const st={s:0,c:0};
+const $=id=>document.getElementById(id);
+function cardSvg(s,c){
+  const isPrint=s.id==="print";
+  const fg=isPrint?"#141414":s.ink;
+  let mid="";
+  if(c.n==="01"){
+    mid=`<rect x="18" y="34" width="66" height="18" rx="9" fill="${s.acc}"/>
+      <text x="51" y="46" text-anchor="middle" fill="${s.id==="chalk"?"#141414":"#FFF"}" font-size="9" font-weight="800">封面 · 锚点</text>
+      <text x="18" y="88" fill="${s.ink}" font-size="22" font-weight="900">3步搭好</text>
+      <text x="18" y="116" fill="${s.ink}" font-size="22" font-weight="900">个人知识库</text>
+      <rect x="18" y="130" width="128" height="22" rx="5" fill="${s.acc2}"/>
+      <text x="82" y="145" text-anchor="middle" fill="#18181B" font-size="10.5" font-weight="700">${c.sub}</text>
+      <rect x="24" y="170" width="132" height="50" rx="8" fill="${s.sf}" stroke="${s.acc}" stroke-width="2"/>
+      <circle cx="52" cy="195" r="13" fill="${s.acc}"/><rect x="74" y="185" width="68" height="7" rx="3" fill="${fg}" opacity=".75"/>
+      <rect x="74" y="199" width="48" height="6" rx="3" fill="${fg}" opacity=".4"/>`;
+  }else if(c.n==="02"){
+    mid=`<text x="16" y="42" fill="${s.ink}" font-size="16" font-weight="800">${c.hook}</text>
+      <text x="16" y="59" fill="${s.mut}" font-size="10">${c.sub}</text>
+      <rect x="16" y="74" width="148" height="66" rx="8" fill="${s.sf}" stroke="${s.ink}" stroke-width="1.4"/>
+      <text x="26" y="96" fill="${s.acc}" font-size="11" font-weight="800">× 误区：只囤不理</text>
+      <text x="26" y="118" fill="${fg}" font-size="10">链接堆满 · 找不到重点</text>
+      <rect x="16" y="150" width="148" height="68" rx="8" fill="${s.acc2}" stroke="${s.ink}" stroke-width="1.4"/>
+      <text x="26" y="172" fill="#18181B" font-size="11" font-weight="800">✓ 正解：卡片消化</text>
+      <text x="26" y="194" fill="#18181B" font-size="10">用自己话重写 3 句</text>`;
+  }else if(c.n==="03"){
+    mid=`<text x="16" y="40" fill="${s.ink}" font-size="16" font-weight="800">${c.hook}</text>
+      ${[["01 闪念池","随手记一句",60],["02 永久卡","一卡只讲一件事",114],["03 输出稿","拼装成文章卡片",168]].map(([t,d,y])=>`
+      <rect x="16" y="${y}" width="148" height="42" rx="7" fill="${s.sf}" stroke="${s.acc}" stroke-width="1.6"/>
+      <text x="26" y="${y+18}" fill="${fg}" font-size="11" font-weight="800">${t}</text>
+      <text x="26" y="${y+33}" fill="${fg}" font-size="9.5" opacity=".78">${d}</text>`).join("")}`;
+  }else{
+    mid=`<text x="16" y="42" fill="${s.ink}" font-size="16" font-weight="800">${c.hook}</text>
+      ${["删掉 10 条过期收藏","挑 3 条写 1 句人话","给每张卡加 2 个标签"].map((t,i)=>`
+      <rect x="16" y="${64+i*42}" width="148" height="32" rx="6" fill="${s.sf}" stroke="${s.ink}" stroke-width="1.3"/>
+      <rect x="24" y="${73+i*42}" width="13" height="13" rx="3" fill="${s.acc}"/>
+      <text x="44" y="${84+i*42}" fill="${fg}" font-size="10.5" font-weight="700">${t}</text>`).join("")}
+      <rect x="16" y="196" width="148" height="26" rx="13" fill="${s.acc}"/>
+      <text x="90" y="213" text-anchor="middle" fill="${s.id==="chalk"?"#141414":"#FFF"}" font-size="10" font-weight="800">点赞收藏 · 跟着打卡</text>`;
+  }
+  return `<svg viewBox="0 0 180 240" width="100%" height="100%">
+    <rect width="180" height="240" fill="${s.bg}"/>
+    <rect x="7" y="7" width="166" height="226" rx="8" fill="none" stroke="${s.acc}" stroke-width="1.2" stroke-dasharray="4 3" opacity=".55"/>
+    ${mid}
+    <text x="166" y="232" text-anchor="end" fill="${s.mut}" font-size="8.5">3:4 · #${c.n}</text>
+  </svg>`;
+}
+function render(){
+  const s=STYLES[st.s], c=CARDS[st.c];
+  $("styleBar").innerHTML=STYLES.map((x,i)=>`<button class="pbtn ${i===st.s?"on":""}" data-s="${i}" type="button">${x.name}</button>`).join("");
+  $("cardGrid").innerHTML=CARDS.map((x,i)=>`<button class="xcard ${i===st.c?"on":""}" data-c="${i}" type="button">
+    <div class="ratio34">${cardSvg(s,x)}</div>
+    <div class="xmeta"><span>#${x.n} ${x.role}</span><span class="xrole">3:4</span></div>
+  </button>`).join("");
+  $("insTitle").textContent=`卡片规格：#${c.n} ${c.role}`;
+  $("swatchBar").innerHTML=s.sw.map(h=>`<span class="sw" style="background:${h}"></span>`).join("");
+  $("zoomCard").innerHTML=cardSvg(s,c);
+  $("kvGrid").innerHTML=`
+    <div class="box"><b>版式布局</b>${c.layout}</div>
+    <div class="box"><b>视觉风格</b>${s.name}（3:4）</div>
+    <div class="box ok" style="grid-column:span 2"><b>风格×布局兼容性核对</b>${s.compat}</div>
+    <div class="box" style="grid-column:span 2"><b>首图锚定链状态</b>${c.anchor}</div>`;
+  $("promptOut").innerHTML=`<div style="color:#FDA4AF"># 落盘提示词预览（卡片 #${c.n} / 04）</div>
+<div>标题钩子：${c.hook} ｜ 副标：${c.sub}</div>
+<div style="margin-top:4px;color:#FDE68A">${c.spec}</div>
+<div style="margin-top:4px;color:#86EFAC">执行约束：先落盘全部提示词，仅位图生成，错字禁脚本贴字覆盖。</div>`;
+}
+document.addEventListener("click",e=>{
+  const b=e.target.closest("button"); if(!b)return;
+  if(b.dataset.s!==undefined) st.s=+b.dataset.s;
+  if(b.dataset.c!==undefined) st.c=+b.dataset.c;
+  render();
+});
+render();
+</script>
+</body>
+</html>

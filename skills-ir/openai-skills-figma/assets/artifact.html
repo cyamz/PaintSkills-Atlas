@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Figma MCP 节点检视、变量提取与转码工作台</title>
+<style>
+  :root{--bg:#0f1217;--panel:#161b23;--panel2:#1d232e;--line:#2a3241;--ink:#edf2f7;--muted:#8f9bb0;--blue:#0d99ff;--mint:#14ae5c;--amber:#f2994a;--red:#f24822;--font:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:var(--font);background:var(--bg);color:var(--ink);height:100vh;min-height:600px;display:flex;flex-direction:column;overflow:hidden;font-size:12px}
+  .top{height:44px;background:var(--panel);border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 14px;gap:10px;flex-shrink:0}
+  .brand{display:flex;align-items:center;gap:8px;font-weight:600;font-size:13px}
+  .dot-logo{width:18px;height:18px;display:grid;grid-template-columns:1fr 1fr;gap:1.5px}
+  .dot-logo span{border-radius:3px}
+  .badge{font-size:11px;padding:3px 8px;border-radius:999px;background:#232a36;color:#cbd5e1;border:1px solid var(--line)}
+  .badge.honest{background:rgba(242,153,74,.14);color:#fbbf24;border-color:rgba(242,153,74,.38)}
+  .preflight{display:flex;align-items:center;gap:6px}
+  .tog{cursor:pointer;border:1px solid var(--line);background:var(--panel2);color:var(--muted);padding:4px 8px;border-radius:6px;font-size:11px;transition:.15s}
+  .tog.on{background:rgba(20,174,92,.14);border-color:rgba(20,174,92,.5);color:#6ee7b7}
+  .tog.err{background:rgba(242,72,34,.15);border-color:rgba(242,72,34,.55);color:#fca5a5}
+  .main{flex:1;display:grid;grid-template-columns:214px 1fr 290px;min-height:0}
+  .col{border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+  .col:last-child{border-right:none}
+  .hd{padding:9px 12px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;background:var(--panel);font-weight:600;font-size:11px;color:#cbd5e1;letter-spacing:.2px}
+  .tree{padding:8px;overflow:auto;flex:1}
+  .url-box{margin:8px 8px 4px;padding:7px 8px;border-radius:7px;background:#11151d;border:1px solid var(--line);font-family:var(--mono);font-size:10px;color:#7dd3fc;line-height:1.45;word-break:break-all}
+  .node{display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:6px;cursor:pointer;color:#cbd5e1;margin-bottom:2px;border:1px solid transparent}
+  .node:hover{background:#1c2330}
+  .node.active{background:rgba(13,153,255,.16);border-color:rgba(13,153,255,.55);color:#fff}
+  .node .nid{margin-left:auto;font-family:var(--mono);font-size:10px;color:var(--muted)}
+  .indent1{padding-left:20px}.indent2{padding-left:34px}
+  .tag{font-size:9px;padding:1px 5px;border-radius:4px;background:#263042;color:#93c5fd;font-family:var(--mono)}
+  .center{background:radial-gradient(circle at 20% 20%,#1b2230 0%,#12161e 72%);display:flex;flex-direction:column;min-height:0}
+  .steps{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;padding:9px 12px;border-bottom:1px solid var(--line);background:var(--panel)}
+  .st{cursor:pointer;padding:6px 5px;border-radius:6px;border:1px solid var(--line);background:var(--panel2);text-align:center;font-size:10px;color:var(--muted);transition:.15s}
+  .st b{display:block;font-size:10px;color:var(--ink);margin-bottom:1px}
+  .st.done{border-color:rgba(20,174,92,.45);background:rgba(20,174,92,.1);color:#a7f3d0}
+  .st.active{border-color:var(--blue);background:rgba(13,153,255,.18);color:#fff}
+  .st.warn{border-color:rgba(242,72,34,.6);background:rgba(242,72,34,.14);color:#fecaca}
+  .stage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px 12px;gap:8px;position:relative}
+  .guard-banner{width:100%;max-width:400px;padding:6px 10px;border-radius:8px;font-size:11px;line-height:1.4;border:1px solid rgba(20,174,92,.35);background:rgba(20,174,92,.09);color:#bbf7d0;display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .guard-banner.blocked{border-color:rgba(242,72,34,.55);background:rgba(242,72,34,.14);color:#fecaca}
+  .canvas-card{width:376px;background:#ffffff;color:#0f172a;border-radius:13px;padding:13px 15px;box-shadow:0 16px 36px rgba(0,0,0,.45);position:relative;border:2px solid transparent}
+  .canvas-card.sel{border-color:var(--blue);box-shadow:0 0 0 3px rgba(13,153,255,.28),0 16px 36px rgba(0,0,0,.45)}
+  .c-row{padding:4px 7px;border-radius:7px;border:1.5px solid transparent;transition:.15s;cursor:pointer}
+  .c-row.sel{border-color:var(--blue);background:rgba(13,153,255,.08)}
+  .pill-pro{display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:999px;background:#e0f2fe;color:#0369a1;font-weight:600;font-size:11px}
+  .price{font-size:25px;font-weight:800;letter-spacing:-.8px;margin-top:2px}
+  .price span{font-size:11.5px;font-weight:500;color:#64748b}
+  .feats{list-style:none;margin:5px 0;display:grid;gap:5px;font-size:11.5px;color:#334155}
+  .feats li{display:flex;align-items:center;gap:6px}
+  .cta{width:100%;padding:8px 12px;border-radius:8px;background:#0d99ff;color:#fff;font-weight:600;border:none;font-size:12px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px}
+  .dim-chip{position:absolute;top:-11px;right:12px;background:var(--blue);color:#fff;font-family:var(--mono);font-size:10px;padding:2px 7px;border-radius:4px}
+  .foot-hint{font-size:11px;color:var(--muted);display:flex;gap:12px}
+  .tabs{display:flex;border-bottom:1px solid var(--line);background:var(--panel)}
+  .tab{flex:1;padding:9px 6px;text-align:center;cursor:pointer;font-size:11px;color:var(--muted);border-bottom:2px solid transparent;background:none;border-top:none;border-left:none;border-right:none;font-weight:600}
+  .tab.active{color:#fff;border-bottom-color:var(--blue);background:rgba(13,153,255,.08)}
+  .pane{flex:1;overflow:auto;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+  .tok{display:flex;align-items:center;justify-content:space-between;padding:7px 8px;border-radius:7px;background:var(--panel2);border:1px solid var(--line)}
+  .sw{width:14px;height:14px;border-radius:4px;border:1px solid rgba(255,255,255,.2);flex-shrink:0}
+  .code{background:#0b0e13;border:1px solid var(--line);border-radius:8px;padding:9px;font-family:var(--mono);font-size:10.5px;line-height:1.5;color:#dbeafe;white-space:pre;overflow:auto}
+  .k{color:#7dd3fc}.s{color:#86efac}.c{color:#64748b}
+  .tool-grid{display:grid;grid-template-columns:1fr;gap:5px}
+  .tool-item{padding:6px 8px;border-radius:6px;background:var(--panel2);border:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:6px}
+  .tool-item code{font-family:var(--mono);font-size:10.5px;color:#93c5fd}
+  .tool-item span{font-size:10.5px;color:var(--muted)}
+  .rule-pill{font-size:10px;padding:2px 6px;border-radius:4px;background:rgba(242,72,34,.15);color:#fca5a5;border:1px solid rgba(242,72,34,.35)}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <div class="dot-logo"><span style="background:#f24822"></span><span style="background:#ff7262"></span><span style="background:#a259ff"></span><span style="background:#1abcfe"></span></div>
+    <span>Figma MCP 节点检视与六步转码规范台</span>
+    <span class="badge honest">本地旁证示意 · 未连线远程 MCP</span>
+  </div>
+  <div class="preflight" id="preflight">
+    <button class="tog on" data-k="rmcp">RMCP 开关</button>
+    <button class="tog on" data-k="tok">无引号令牌</button>
+    <button class="tog on" data-k="reg">区域头一致</button>
+  </div>
+</header>
+<div class="main">
+  <aside class="col">
+    <div class="hd"><span>节点层级树</span><span class="tag">LINK-01</span></div>
+    <div class="url-box">figma.com/design/k9X2pQ/Pricing?node-id=412-1804</div>
+    <div class="tree" id="tree"></div>
+    <div style="padding:8px 10px;border-top:1px solid var(--line);background:var(--panel);font-size:10.5px;color:var(--muted)">
+      <div style="display:flex;justify-content:space-between;margin-bottom:3px"><strong style="color:#e2e8f0">素材红线校验</strong><span class="rule-pill">ASSET-01</span></div>
+      本地矢量端点直连，零外部图标包、零占位盒。
+    </div>
+  </aside>
+  <section class="col center">
+    <div class="steps" id="steps"></div>
+    <div class="stage">
+      <div class="guard-banner" id="banner"></div>
+      <div class="canvas-card sel" id="cardRoot" data-nid="412:1804">
+        <span class="dim-chip" id="dimChip">412:1804 · 380×296</span>
+        <div class="c-row" data-nid="412:1809">
+          <span class="pill-pro"><svg width="11" height="11" viewBox="0 0 12 12"><circle cx="6" cy="6" r="5" fill="#0d99ff"/><path d="M3.6 6.2l1.6 1.6 3.2-3.4" stroke="#fff" stroke-width="1.4" fill="none" stroke-linecap="round"/></svg>企业专业版 · 月付方案</span>
+        </div>
+        <div class="c-row" data-nid="412:1814">
+          <div class="price">¥299 <span>/ 席位 / 月</span></div>
+          <div style="font-size:11px;color:#64748b;margin-top:2px">含无限设计系统同步、变量模式与组件映射</div>
+        </div>
+        <div class="c-row" data-nid="412:1821">
+          <ul class="feats">
+            <li><svg width="13" height="13" viewBox="0 0 14 14"><rect width="14" height="14" rx="4" fill="#dcfce7"/><path d="M4 7.2l2 2 4-4.2" stroke="#15803d" stroke-width="1.5" fill="none" stroke-linecap="round"/></svg>读取设计上下文与变量定义表</li>
+            <li><svg width="13" height="13" viewBox="0 0 14 14"><rect width="14" height="14" rx="4" fill="#dcfce7"/><path d="M4 7.2l2 2 4-4.2" stroke="#15803d" stroke-width="1.5" fill="none" stroke-linecap="round"/></svg>复用仓库既有组件与语义令牌</li>
+            <li><svg width="13" height="13" viewBox="0 0 14 14"><rect width="14" height="14" rx="4" fill="#dcfce7"/><path d="M4 7.2l2 2 4-4.2" stroke="#15803d" stroke-width="1.5" fill="none" stroke-linecap="round"/></svg>本地 SVG 资源端点直连零占位</li>
+          </ul>
+        </div>
+        <div class="c-row" data-nid="412:1833">
+          <button class="cta" type="button"><svg width="13" height="13" viewBox="0 0 14 14"><path d="M3 7h8M8 4l3 3-3 3" stroke="#fff" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>立即升级团队方案</button>
+        </div>
+      </div>
+      <div class="foot-hint">
+        <span>点击图层树或卡片区块检视节点令牌</span>
+        <span>·</span>
+        <span>点击顶部开关模拟 CFG-01 排错拦截</span>
+      </div>
+    </div>
+  </section>
+  <aside class="col">
+    <div class="tabs" id="tabs">
+      <button class="tab active" data-tab="vars">变量提取</button>
+      <button class="tab" data-tab="code">项目转译</button>
+      <button class="tab" data-tab="tools">11 项工具</button>
+    </div>
+    <div class="pane" id="pane"></div>
+  </aside>
+</div>
+<script>
+const NODES = [
+  {id:"412:1804",name:"PricingCard / Pro",type:"FRAME",indent:0,dim:"380×296",vars:[["bg/surface","#FFFFFF","--surface-card"],["border/subtle","#E2E8F0","--line-card"],["radius/lg","14px","--rad-lg"],["pad/card","18px","--sp-18"]],code:`<PricingCard\n  surface="card"\n  radius="lg"\n  padding="sp-18"\n>\n  {/* 复用项目组件与令牌，非原始 Tailwind */}\n  <PlanBadge iconSrc="mcp://local/check.svg" />\n  <PriceMetric amount={299} unit="席位/月" />\n  <FeatureList items={plan.features} />\n  <PrimaryButton intent="brand" block />\n</PricingCard>`},
+  {id:"412:1809",name:"Badge / Enterprise",type:"INST",indent:1,dim:"156×24",vars:[["bg/info-soft","#E0F2FE","--tint-info"],["text/info","#0369A1","--ink-info"],["icon/src","local-svg","MCP 端点直连"]],code:`<PlanBadge\n  tone="info"\n  iconSrc="mcp://local/412-1809.svg"\n  label="企业专业版 · 月付方案"\n/>`},
+  {id:"412:1814",name:"PriceBlock",type:"AUTO",indent:1,dim:"344×56",vars:[["text/strong","#0F172A","--ink-primary"],["text/muted","#64748B","--ink-muted"],["type/display","28px/800","--text-2xl"]],code:`<PriceMetric\n  value="¥299"\n  suffix="/ 席位 / 月"\n  caption="含无限设计系统同步与变量模式"\n/>`},
+  {id:"412:1821",name:"FeatureList",type:"AUTO",indent:1,dim:"344×82",vars:[["bg/ok-soft","#DCFCE7","--tint-success"],["icon/ok","#15803D","--ink-success"],["gap/list","6px","--sp-6"]],code:`<FeatureList\n  markerSrc="mcp://local/check-sm.svg"\n  gap="sp-6"\n  items={features}\n/>`},
+  {id:"412:1833",name:"PrimaryCTA",type:"COMP",indent:1,dim:"344×38",vars:[["bg/brand","#0D99FF","--brand-500"],["text/on-brand","#FFFFFF","--ink-invert"],["radius/md","9px","--rad-md"]],code:`<Button\n  variant="primary"\n  trailingIcon="mcp://local/arrow.svg"\n  fullWidth\n>立即升级团队方案</Button>`}
+];
+const STEPS = [
+  {n:"1 链接解析",d:"提取精确节点编号 412:1804"},
+  {n:"2 上下文",d:"调用 get_design_context（超长先查元数据）"},
+  {n:"3 官方截图",d:"调用 get_screenshot 建立视觉基准"},
+  {n:"4 本地资源",d:"双基准齐备后直连本地图片与矢量端点"},
+  {n:"5 令牌转译",d:"转译为项目既有组件、令牌与路由规范"},
+  {n:"6 1:1核验",d:"对照官方截图验收间距、字色与交互行为"}
+];
+const TOOLS = [
+  ["get_design_context","拉取节点结构与样式"],["get_screenshot","获取官方视觉基准图"],
+  ["get_metadata","大节点轻量层级地图"],["get_variable_defs","读取色彩间距变量表"],
+  ["get_code_connect_map","复用组件代码映射"],["get_figjam","读取白板架构流程图"],
+  ["whoami","查询账号身份与方案"],["create_design_system_rules","生成仓库设计系统规则"]
+];
+let state = {nid:"412:1804",step:2,tab:"vars",cfg:{rmcp:true,tok:true,reg:true}};
+function render(){
+  const okCfg = state.cfg.rmcp && state.cfg.tok && state.cfg.reg;
+  document.querySelectorAll("#preflight .tog").forEach(b=>{
+    const on = state.cfg[b.dataset.k];
+    b.className = "tog " + (on ? "on" : "err");
+  });
+  document.getElementById("tree").innerHTML = NODES.map(n=>
+    `<div class="node ${n.indent?"indent1":""} ${n.id===state.nid?"active":""}" data-nid="${n.id}"><span class="tag">${n.type}</span><span>${n.name}</span><span class="nid">${n.id}</span></div>`
+  ).join("");
+  document.getElementById("steps").innerHTML = STEPS.map((s,i)=>{
+    const cls = !okCfg && i===1 ? "warn" : i<state.step ? "done" : i===state.step ? "active" : "";
+    return `<div class="st ${cls}" data-step="${i}"><b>${s.n}</b>${i<state.step?"已就绪":i===state.step?"当前":"待执行"}</div>`;
+  }).join("");
+  const cur = NODES.find(n=>n.id===state.nid);
+  document.getElementById("dimChip").textContent = `${cur.id} · ${cur.dim}`;
+  document.getElementById("cardRoot").classList.toggle("sel", state.nid==="412:1804");
+  document.querySelectorAll(".c-row").forEach(r=>r.classList.toggle("sel", r.dataset.nid===state.nid));
+  const ban = document.getElementById("banner");
+  if(!okCfg){
+    ban.className = "guard-banner blocked";
+    ban.innerHTML = `<span><strong>CFG-01 鉴权阻断：</strong>请先开启 RMCP、去除令牌引号并核对区域请求头后重启客户端。</span><span class="rule-pill">已拦截</span>`;
+  } else if(state.step < 2){
+    ban.className = "guard-banner blocked";
+    ban.innerHTML = `<span><strong>FLOW-01 顺序守卫：</strong>尚未补齐官方截图基准，禁止提前下载资源或开始编码。</span><span class="rule-pill">先截图</span>`;
+  } else {
+    ban.className = "guard-banner";
+    ban.innerHTML = `<span><strong>步骤 ${state.step+1}：</strong>${STEPS[state.step].d}</span><span>FLOW-01 通过</span>`;
+  }
+  document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("active", t.dataset.tab===state.tab));
+  const pane = document.getElementById("pane");
+  if(state.tab==="vars"){
+    pane.innerHTML = `<div style="font-size:11px;color:var(--muted)">节点 <code style="color:#93c5fd">${cur.name}</code> 变量对齐项目令牌（IMPL-01）</div>` +
+      cur.vars.map(([k,v,m])=>`<div class="tok"><div style="display:flex;align-items:center;gap:7px"><span class="sw" style="background:${v.startsWith("#")?v:"#0d99ff"}"></span><div><div style="font-family:var(--mono);font-size:11px">${k}</div><div style="font-size:10px;color:var(--muted)">${v}</div></div></div><span class="tag">${m}</span></div>`).join("");
+  } else if(state.tab==="code"){
+    pane.innerHTML = `<div style="font-size:11px;color:var(--muted)">转译为仓库组件（复用既有令牌，禁止私装图标库）</div><div class="code">${cur.code.replace(/</g,"&lt;")}</div>`;
+  } else {
+    pane.innerHTML = `<div style="font-size:11px;color:var(--muted)">远程 Figma MCP 核心工具速查（共 11 项，精选高频 8 项）</div><div class="tool-grid">` +
+      TOOLS.map(([t,d])=>`<div class="tool-item"><code>${t}</code><span>${d}</span></div>`).join("") + `</div>`;
+  }
+}
+document.addEventListener("click",e=>{
+  const t = e.target.closest("[data-nid]"); if(t){state.nid=t.dataset.nid;render();return;}
+  const s = e.target.closest("[data-step]"); if(s){state.step=+s.dataset.step;render();return;}
+  const tb = e.target.closest("[data-tab]"); if(tb){state.tab=tb.dataset.tab;render();return;}
+  const cf = e.target.closest("[data-k]"); if(cf){state.cfg[cf.dataset.k]=!state.cfg[cf.dataset.k];render();}
+});
+render();
+</script>
+</body>
+</html>
