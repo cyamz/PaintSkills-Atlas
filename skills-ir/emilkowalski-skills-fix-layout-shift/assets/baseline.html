@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>星链云计费台 · 布局偏移基线（CLS 0.34）</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI", sans-serif; background: #f4f6f9; color: #0f172a; padding: 14px; font-size: 13px; }
+  .shell { max-width: 932px; margin: 0 auto; display: grid; grid-template-columns: 1fr 252px; gap: 12px; }
+  .hud { grid-column: 1 / -1; background: #1e293b; color: #f8fafc; border-radius: 10px; padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .hud-left { display: flex; align-items: center; gap: 10px; }
+  .badge-bad { background: #dc2626; color: #fff; font-weight: 700; padding: 3px 9px; border-radius: 999px; font-size: 12px; }
+  .hud-title { font-weight: 600; font-size: 13px; }
+  .hud-sub { color: #cbd5e1; font-size: 11px; }
+  .hud-actions { display: flex; gap: 8px; }
+  .btn-hud { background: #334155; color: #f8fafc; border: 1px solid #475569; border-radius: 6px; padding: 5px 10px; font-size: 12px; cursor: pointer; font-weight: 600; }
+  .btn-hud:hover { background: #475569; }
+  .btn-hud.primary { background: #ef4444; border-color: #ef4444; }
+  .stage { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px; position: relative; min-height: 492px; overflow: hidden; }
+  .topbar { display: flex; justify-content: space-between; align-items: center; padding-bottom: 10px; border-bottom: 1px solid #e2e8f0; margin-bottom: 10px; }
+  .brand { font-weight: 700; font-size: 15px; display: flex; align-items: center; gap: 7px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: #2563eb; }
+  /* Unreserved async banner injects 0 -> 58px height */
+  .async-banner { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; border-radius: 8px; padding: 10px 12px; margin-bottom: 10px; display: none; align-items: center; justify-content: space-between; }
+  .async-banner.is-visible { display: flex; }
+  .hero-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; padding: 8px 10px; background: #f8fafc; border-radius: 8px; border: 1px solid #e2e8f0; }
+  .cta-new { background: #2563eb; color: #fff; border: none; border-radius: 7px; padding: 7px 14px; font-weight: 600; font-size: 12px; cursor: pointer; }
+  /* Unreserved media card grows from 0 -> 132px */
+  .media-slot { margin-bottom: 10px; }
+  .media-box { display: none; background: linear-gradient(135deg, #eff6ff, #dbeafe); border: 1px solid #bfdbfe; border-radius: 8px; padding: 10px 12px; height: 132px; }
+  .media-box.is-loaded { display: block; }
+  /* Webfont metric mismatch simulation */
+  .copy-block { padding: 10px; border: 1px solid #e2e8f0; border-radius: 8px; margin-bottom: 10px; transition: none; }
+  .copy-block.font-swapped { letter-spacing: 0.9px; line-height: 1.72; font-size: 13.8px; }
+  .copy-title { font-weight: 700; margin-bottom: 4px; }
+  .copy-desc { color: #475569; }
+  /* Proportional numbers & unreserved label width jitter */
+  .billing-row { display: flex; align-items: center; gap: 10px; padding: 10px; border: 1px solid #e2e8f0; border-radius: 8px; margin-bottom: 10px; }
+  .price-val { font-size: 20px; font-weight: 800; color: #0f172a; font-variant-numeric: proportional-nums; }
+  .save-btn { background: #0f172a; color: #fff; border: none; border-radius: 6px; padding: 6px 12px; font-size: 12px; cursor: pointer; }
+  .export-btn { background: #fff; color: #334155; border: 1px solid #cbd5e1; border-radius: 6px; padding: 6px 10px; font-size: 12px; cursor: pointer; }
+  /* Form error pushes submit button down */
+  .form-card { padding: 10px; border: 1px solid #e2e8f0; border-radius: 8px; }
+  .form-input { width: 100%; border: 1px solid #cbd5e1; border-radius: 6px; padding: 6px 9px; font-size: 12px; margin-top: 4px; }
+  .form-err { display: none; color: #dc2626; font-size: 11px; margin-top: 6px; padding: 5px 8px; background: #fef2f2; border-radius: 5px; }
+  .form-err.is-shown { display: block; }
+  .form-submit { margin-top: 8px; background: #334155; color: #fff; border: none; border-radius: 6px; padding: 6px 12px; font-size: 12px; cursor: pointer; }
+  /* Red flash ring highlighting shifted elements */
+  .shift-flash { outline: 2.5px solid #ef4444 !important; box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.22) !important; }
+  /* Right inspector */
+  .panel { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+  .gauge-box { background: #fef2f2; border: 1px solid #fecaca; border-radius: 8px; padding: 10px; text-align: center; }
+  .gauge-num { font-size: 30px; font-weight: 800; color: #dc2626; font-variant-numeric: tabular-nums; line-height: 1.1; }
+  .gauge-lbl { font-size: 11px; color: #991b1b; font-weight: 600; margin-top: 2px; }
+  .bar-track { height: 7px; background: #fee2e2; border-radius: 999px; overflow: hidden; margin-top: 8px; }
+  .bar-fill { height: 100%; background: #dc2626; width: 0%; transition: width 0.25s ease; }
+  .log-title { font-size: 12px; font-weight: 700; color: #334155; }
+  .log-list { list-style: none; display: flex; flex-direction: column; gap: 6px; }
+  .log-item { font-size: 11px; padding: 7px 8px; border-radius: 6px; background: #fff1f2; border-left: 3px solid #dc2626; color: #7f1d1d; }
+  .log-item strong { display: block; font-size: 11.5px; }
+  .metric-mini { font-size: 11px; color: #475569; background: #f8fafc; padding: 8px; border-radius: 6px; border: 1px solid #e2e8f0; }
+  .metric-mini b { color: #dc2626; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="hud">
+    <div class="hud-left">
+      <span class="badge-bad">未优化基线 · CLS 严重超标</span>
+      <div>
+        <div class="hud-title">星链云计费台 · 慢速 4G 无缓存实测</div>
+        <div class="hud-sub">红框标记每次未预留尺寸引发的意外位移与误触</div>
+      </div>
+    </div>
+    <div class="hud-actions">
+      <button class="btn-hud primary" id="btnReplay">模拟慢速 4G 加载</button>
+      <button class="btn-hud" id="btnJitter">触发交互抖动</button>
+    </div>
+  </header>
+
+  <main class="stage" id="stage">
+    <div class="topbar">
+      <div class="brand"><span class="dot"></span>星链云 · 项目与计费工作区</div>
+      <span style="font-size:11px;color:#64748b">弱网 390 / 1440 双宽基线</span>
+    </div>
+
+    <div class="async-banner" id="asyncBanner">
+      <span><strong>配额预警：</strong>本月计算额度已用 92%，请尽快升级扩容套餐避免中断。</span>
+      <span style="font-weight:700;font-size:11px">+58px 突发注入</span>
+    </div>
+
+    <div class="hero-row" id="heroRow">
+      <div>
+        <div style="font-weight:700">活跃计算集群（4 个节点）</div>
+        <div style="font-size:11px;color:#64748b">目标按钮在点击前被上方横幅骤然下推，极易错点</div>
+      </div>
+      <button class="cta-new" id="ctaNew">+ 新建项目</button>
+    </div>
+
+    <div class="media-slot">
+      <div class="media-box" id="mediaBox">
+        <div style="display:flex;justify-content:space-between;font-weight:700;color:#1e3a8a;margin-bottom:6px">
+          <span>近 7 日算力消耗趋势图（未声明宽高比）</span>
+          <span>0px → 132px 突增</span>
+        </div>
+        <svg viewBox="0 0 540 84" width="100%" height="84" aria-label="算力趋势图">
+          <path d="M12 68 L96 52 L180 58 L264 30 L348 38 L432 18 L528 24" fill="none" stroke="#2563eb" stroke-width="3" stroke-linecap="round"/>
+          <path d="M12 68 L96 52 L180 58 L264 30 L348 38 L432 18 L528 24 L528 80 L12 80 Z" fill="rgba(37,99,235,0.14)"/>
+        </svg>
+      </div>
+    </div>
+
+    <div class="copy-block" id="copyBlock">
+      <div class="copy-title">账单周期说明 · 网络字体度量差重排</div>
+      <div class="copy-desc">未配置回退字体度量覆盖，网络字体抵达时字符宽度与行高同时膨胀，把下方计费栏与操作按钮整体向下推挤。</div>
+    </div>
+
+    <div class="billing-row" id="billingRow">
+      <div>
+        <div style="font-size:11px;color:#64748b">实时预估月账单（比例数字）</div>
+        <div class="price-val" id="priceVal">¥ 1,111.11</div>
+      </div>
+      <button class="save-btn" id="saveBtn">保存</button>
+      <button class="export-btn" id="exportBtn">导出账单</button>
+    </div>
+
+    <div class="form-card" id="formCard">
+      <div style="font-weight:700">发票通知邮箱</div>
+      <input class="form-input" id="emailInput" value="billing@demo" aria-label="发票通知邮箱">
+      <div class="form-err" id="formErr">邮箱格式无效：缺少完整域名后缀（动态插入把提交按钮向下挤出 28px）</div>
+      <button class="form-submit" id="submitBtn">更新通知设置</button>
+    </div>
+  </main>
+
+  <aside class="panel">
+    <div class="gauge-box">
+      <div class="gauge-num" id="clsVal">0.340</div>
+      <div class="gauge-lbl">累积布局偏移 CLS（阈值 ≤ 0.10）</div>
+      <div class="bar-track"><div class="bar-fill" id="clsBar" style="width:94%"></div></div>
+    </div>
+    <div class="metric-mini">
+      主按钮坐标位移：<b id="deltaY">Δy +58px（高危错点）</b><br>
+      横向按钮抖动：<b id="deltaX">Δx +54px（相邻挤压）</b>
+    </div>
+    <div class="log-title">偏移事件取证日志</div>
+    <ul class="log-list" id="logList">
+      <li class="log-item"><strong>+0.160 · 异步横幅未定高</strong>300ms 后注入 58px，新建按钮突降</li>
+      <li class="log-item"><strong>+0.120 · 媒体缺宽高比</strong>700ms 后卡片从 0 撑开至 132px</li>
+      <li class="log-item"><strong>+0.060 · 字体度量差</strong>1050ms 字体替换触发整段重排</li>
+    </ul>
+  </aside>
+</div>
+<script>
+  const banner = document.getElementById("asyncBanner");
+  const heroRow = document.getElementById("heroRow");
+  const mediaBox = document.getElementById("mediaBox");
+  const copyBlock = document.getElementById("copyBlock");
+  const billingRow = document.getElementById("billingRow");
+  const priceVal = document.getElementById("priceVal");
+  const saveBtn = document.getElementById("saveBtn");
+  const formErr = document.getElementById("formErr");
+  const submitBtn = document.getElementById("submitBtn");
+  const clsVal = document.getElementById("clsVal");
+  const clsBar = document.getElementById("clsBar");
+  const deltaY = document.getElementById("deltaY");
+  const deltaX = document.getElementById("deltaX");
+  const logList = document.getElementById("logList");
+  let timers = [];
+  let clsScore = 0;
+
+  function flash(el) {
+    el.classList.add("shift-flash");
+    timers.push(setTimeout(() => el.classList.remove("shift-flash"), 900));
+  }
+  function pushLog(title, desc) {
+    const li = document.createElement("li");
+    li.className = "log-item";
+    li.innerHTML = "<strong>" + title + "</strong>" + desc;
+    logList.prepend(li);
+  }
+  function updateCls(add) {
+    clsScore = +(clsScore + add).toFixed(3);
+    clsVal.textContent = clsScore.toFixed(3);
+    clsBar.style.width = Math.min(100, Math.round((clsScore / 0.36) * 100)) + "%";
+  }
+  function runSlowLoad() {
+    timers.forEach(clearTimeout);
+    timers = [];
+    clsScore = 0;
+    clsVal.textContent = "0.000";
+    clsBar.style.width = "0%";
+    deltaY.textContent = "Δy 0px（等待异步资源）";
+    logList.innerHTML = "";
+    banner.classList.remove("is-visible");
+    mediaBox.classList.remove("is-loaded");
+    copyBlock.classList.remove("font-swapped");
+    formErr.classList.remove("is-shown");
+
+    timers.push(setTimeout(() => {
+      banner.classList.add("is-visible");
+      flash(heroRow);
+      updateCls(0.16);
+      deltaY.textContent = "Δy +58px（高危错点）";
+      pushLog("+0.160 · 异步横幅未定高", "300ms 注入 58px，新建按钮下跳");
+    }, 260));
+    timers.push(setTimeout(() => {
+      mediaBox.classList.add("is-loaded");
+      flash(copyBlock);
+      flash(billingRow);
+      updateCls(0.12);
+      deltaY.textContent = "Δy +190px（整页崩塌）";
+      pushLog("+0.120 · 媒体缺宽高比", "卡片由 0px 撑开至 132px 挤飞正文");
+    }, 520));
+    timers.push(setTimeout(() => {
+      copyBlock.classList.add("font-swapped");
+      flash(copyBlock);
+      updateCls(0.06);
+      pushLog("+0.060 · 网络字体度量差", "字体替换引发字宽行高膨胀重排");
+    }, 780));
+  }
+
+  let jitterStep = 0;
+  function triggerJitter() {
+    jitterStep++;
+    const prices = ["¥ 1,111.11", "¥ 8,888.88", "¥ 2,049.75", "¥ 9,998.40"];
+    priceVal.textContent = prices[jitterStep % prices.length];
+    saveBtn.textContent = jitterStep % 2 ? "正在提交计费变更…" : "保存";
+    formErr.classList.toggle("is-shown", jitterStep % 2 === 1);
+    flash(billingRow);
+    flash(submitBtn);
+    deltaX.textContent = jitterStep % 2 ? "Δx +78px（右侧按钮被挤晃）" : "Δx +18px（比例数字抖动）";
+    pushLog("交互偏移 · 文案与报错挤压", "按钮换字变宽且报错行突增推挤提交键");
+  }
+
+  document.getElementById("btnReplay").addEventListener("click", runSlowLoad);
+  document.getElementById("btnJitter").addEventListener("click", triggerJitter);
+  saveBtn.addEventListener("click", triggerJitter);
+  submitBtn.addEventListener("click", triggerJitter);
+  // Start with full broken state visible immediately for inspection
+  banner.classList.add("is-visible");
+  mediaBox.classList.add("is-loaded");
+  copyBlock.classList.add("font-swapped");
+  heroRow.classList.add("shift-flash");
+</script>
+</body>
+</html>

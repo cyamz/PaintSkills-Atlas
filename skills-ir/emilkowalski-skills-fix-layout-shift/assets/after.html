@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>星链云计费台 · 源头定宽零偏移（CLS 0.000）</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scrollbar-gutter: stable; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI", sans-serif; background: #f4f6f9; color: #0f172a; padding: 10px 12px; font-size: 12.5px; }
+  .shell { max-width: 936px; margin: 0 auto; display: grid; grid-template-columns: 1fr 248px; gap: 10px; }
+  .hud { grid-column: 1 / -1; background: #0f172a; color: #f8fafc; border-radius: 9px; padding: 8px 13px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .hud-left { display: flex; align-items: center; gap: 10px; }
+  .badge-ok { background: #059669; color: #fff; font-weight: 700; padding: 3px 9px; border-radius: 999px; font-size: 12px; }
+  .hud-title { font-weight: 600; font-size: 13px; }
+  .hud-sub { color: #94a3b8; font-size: 11px; }
+  .hud-actions { display: flex; gap: 8px; }
+  .btn-hud { background: #1e293b; color: #f8fafc; border: 1px solid #334155; border-radius: 6px; padding: 5px 10px; font-size: 12px; cursor: pointer; font-weight: 600; }
+  .btn-hud:hover { background: #334155; }
+  .btn-hud.primary { background: #2563eb; border-color: #2563eb; }
+  .stage { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 11px 12px; }
+  .topbar { display: flex; justify-content: space-between; align-items: center; padding-bottom: 7px; border-bottom: 1px solid #e2e8f0; margin-bottom: 7px; }
+  .brand { font-weight: 700; font-size: 14px; display: flex; align-items: center; gap: 7px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: #059669; }
+  .pill-ok { font-size: 11px; color: #047857; background: #ecfdf5; border: 1px solid #a7f3d0; padding: 2px 8px; border-radius: 999px; font-weight: 600; }
+  /* Fixed-height reserved banner slot: 40px before and after data arrives */
+  .banner-slot { height: 40px; margin-bottom: 7px; border-radius: 7px; overflow: hidden; }
+  .banner-skeleton { height: 40px; background: linear-gradient(90deg, #f1f5f9 25%, #e2e8f0 50%, #f1f5f9 75%); background-size: 200% 100%; animation: shimmer 1.2s infinite; display: flex; align-items: center; padding: 0 11px; color: #64748b; font-size: 11.5px; }
+  .banner-real { height: 40px; background: #eff6ff; border: 1px solid #bfdbfe; color: #1e3a8a; border-radius: 7px; padding: 0 11px; display: flex; align-items: center; justify-content: space-between; font-size: 11.5px; }
+  @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+  .hero-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 7px; padding: 7px 10px; background: #f8fafc; border-radius: 7px; border: 1px solid #e2e8f0; }
+  .cta-new { background: #2563eb; color: #fff; border: none; border-radius: 6px; padding: 6px 12px; font-weight: 600; font-size: 12px; cursor: pointer; }
+  /* Reserved intrinsic aspect-ratio media frame */
+  .media-frame { width: 100%; aspect-ratio: 620 / 98; margin-bottom: 7px; border-radius: 7px; border: 1px solid #bfdbfe; background: #f8fafc; padding: 7px 10px; display: flex; flex-direction: column; justify-content: space-between; }
+  .media-frame.is-ready { background: linear-gradient(135deg, #eff6ff, #f0fdf4); border-color: #93c5fd; }
+  .skel-bar { height: 58px; border-radius: 6px; background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%); background-size: 200% 100%; animation: shimmer 1.2s infinite; }
+  /* Metric-matched fallback font preserves exact line height & width */
+  .copy-block { padding: 7px 10px; border: 1px solid #e2e8f0; border-radius: 7px; margin-bottom: 7px; line-height: 1.45; }
+  .copy-title { font-weight: 700; margin-bottom: 2px; display: flex; justify-content: space-between; align-items: center; font-size: 12px; }
+  .copy-desc { color: #475569; font-size: 11.5px; }
+  /* Tabular numerals + CSS Grid label-stack width lock */
+  .billing-row { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border: 1px solid #e2e8f0; border-radius: 7px; margin-bottom: 7px; }
+  .price-val { font-size: 18px; font-weight: 800; color: #0f172a; font-variant-numeric: tabular-nums; min-width: 118px; }
+  .grid-lock-btn { display: inline-grid; place-items: center; background: #0f172a; color: #fff; border: none; border-radius: 6px; padding: 6px 11px; font-size: 12px; cursor: pointer; font-weight: 600; }
+  .grid-lock-btn > span { grid-area: 1 / 1; }
+  .grid-lock-btn .ghost { visibility: hidden; pointer-events: none; }
+  .export-btn { background: #fff; color: #334155; border: 1px solid #cbd5e1; border-radius: 6px; padding: 6px 10px; font-size: 12px; cursor: pointer; }
+  /* Reserved error slot prevents vertical push */
+  .form-card { padding: 7px 10px; border: 1px solid #e2e8f0; border-radius: 7px; display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; align-items: center; }
+  .form-input { width: 100%; border: 1px solid #cbd5e1; border-radius: 6px; padding: 5px 9px; font-size: 12px; }
+  .err-slot { grid-column: 1 / -1; min-height: 20px; display: flex; align-items: center; font-size: 11px; color: #b91c1c; }
+  .form-submit { background: #0f172a; color: #fff; border: none; border-radius: 6px; padding: 6px 11px; font-size: 11.5px; cursor: pointer; font-weight: 600; }
+  /* Right verification inspector */
+  .panel { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 11px; display: flex; flex-direction: column; gap: 8px; }
+  .gauge-ok { background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 8px; padding: 10px; text-align: center; }
+  .gauge-num { font-size: 32px; font-weight: 800; color: #059669; font-variant-numeric: tabular-nums; line-height: 1.1; }
+  .gauge-lbl { font-size: 11px; color: #065f46; font-weight: 600; margin-top: 2px; }
+  .bar-track { height: 7px; background: #d1fae5; border-radius: 999px; overflow: hidden; margin-top: 8px; }
+  .bar-fill { height: 100%; background: #059669; width: 4%; }
+  .coord-box { font-size: 11px; color: #334155; background: #f8fafc; padding: 8px; border-radius: 6px; border: 1px solid #e2e8f0; font-variant-numeric: tabular-nums; }
+  .coord-box b { color: #059669; }
+  .checks { list-style: none; display: flex; flex-direction: column; gap: 6px; }
+  .chk { font-size: 11px; padding: 7px 8px; border-radius: 6px; background: #f0fdf4; border-left: 3px solid #059669; color: #064e3b; }
+  .chk strong { display: block; font-size: 11.5px; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="hud">
+    <div class="hud-left">
+      <span class="badge-ok">源头定宽修复 · CLS 0.000</span>
+      <div>
+        <div class="hud-title">星链云计费台 · 慢速 4G 双宽原样复测</div>
+        <div class="hud-sub">无整页淡入遮罩，所有最终占位在内容抵达前全部锁定</div>
+      </div>
+    </div>
+    <div class="hud-actions">
+      <button class="btn-hud primary" id="btnReplay">模拟慢速 4G 加载</button>
+      <button class="btn-hud" id="btnStress">触发交互压测</button>
+    </div>
+  </header>
+
+  <main class="stage" id="stage">
+    <div class="topbar">
+      <div class="brand"><span class="dot"></span>星链云 · 项目与计费工作区</div>
+      <span class="pill-ok">390 / 1440 双宽零红框</span>
+    </div>
+
+    <div class="banner-slot" id="bannerSlot">
+      <div class="banner-real">
+        <span><strong>配额预警：</strong>本月计算额度已用 92%，建议提前扩容套餐。</span>
+        <span class="pill-ok">等高槽 48px 锁定</span>
+      </div>
+    </div>
+
+    <div class="hero-row" id="heroRow">
+      <div>
+        <div style="font-weight:700">活跃计算集群（4 个节点）</div>
+        <div style="font-size:11px;color:#475569">横幅加载前后按钮纵坐标锁定 Δy = 0px，杜绝误触</div>
+      </div>
+      <button class="cta-new" id="ctaNew">+ 新建项目</button>
+    </div>
+
+    <div class="media-frame is-ready" id="mediaFrame">
+      <div style="display:flex;justify-content:space-between;font-weight:700;color:#1e3a8a;font-size:12px">
+        <span>近 7 日算力消耗趋势图（固有宽高比 620 / 124）</span>
+        <span class="pill-ok">Δh = 0px</span>
+      </div>
+      <div id="chartBody">
+        <svg viewBox="0 0 540 60" width="100%" height="60" aria-label="算力趋势图">
+          <path d="M12 48 L96 36 L180 40 L264 20 L348 26 L432 12 L528 17" fill="none" stroke="#059669" stroke-width="2.8" stroke-linecap="round"/>
+          <path d="M12 48 L96 36 L180 40 L264 20 L348 26 L432 12 L528 17 L528 56 L12 56 Z" fill="rgba(5,150,105,0.14)"/>
+        </svg>
+      </div>
+    </div>
+
+    <div class="copy-block">
+      <div class="copy-title">
+        <span>账单周期说明 · 回退字体度量精准对齐</span>
+        <span class="pill-ok" id="fontState">度量一致</span>
+      </div>
+      <div class="copy-desc">按实测字库配置回退度量覆盖，网络字体加载完成瞬间行高与字宽零跳变，页面渐进快显无需遮罩隐藏。</div>
+    </div>
+
+    <div class="billing-row">
+      <div>
+        <div style="font-size:11px;color:#475569">实时预估月账单（等宽数字）</div>
+        <div class="price-val" id="priceVal">¥ 1,248.00</div>
+      </div>
+      <button class="grid-lock-btn" id="saveBtn" aria-live="polite">
+        <span class="ghost" aria-hidden="true">正在提交计费变更…</span>
+        <span id="saveLbl">保存变更</span>
+      </button>
+      <button class="export-btn" id="exportBtn">导出账单</button>
+    </div>
+
+    <div class="form-card">
+      <input class="form-input" id="emailInput" value="billing@starlink-cloud.cn" aria-label="发票通知邮箱">
+      <button class="form-submit" id="submitBtn">更新通知邮箱</button>
+      <div class="err-slot" id="errSlot" role="status">校验通过 · 已为错误提示预留固定槽位，报错不挤跑按钮</div>
+    </div>
+  </main>
+
+  <aside class="panel">
+    <div class="gauge-ok">
+      <div class="gauge-num" id="clsVal">0.000</div>
+      <div class="gauge-lbl">累积布局偏移 CLS（全阶段零跳动）</div>
+      <div class="bar-track"><div class="bar-fill"></div></div>
+    </div>
+    <div class="coord-box">
+      新建按钮纵移：<b id="coordY">Δy 0.0px（绝对稳定）</b><br>
+      导出按钮横移：<b id="coordX">Δx 0.0px（零挤压）</b><br>
+      红框闪烁事件：<b id="shiftCount">0 次</b>
+    </div>
+    <ul class="checks">
+      <li class="chk"><strong>CLS-01 · 源头定高不遮罩</strong>异步横幅预留 48px 骨架槽，加载态原地替换</li>
+      <li class="chk"><strong>CLS-06 · 媒体宽高比 + 度量对齐</strong>趋势图框锁定固有比例，字体切换零重排</li>
+      <li class="chk"><strong>CLS-07 · 等宽数字 + 网格锁宽</strong>数值刷新与按钮换字不挤动相邻控件</li>
+      <li class="chk"><strong>CLS-08 · 稳定滚动条槽位</strong>根元素锁定滚动条槽，交互报错预留行高</li>
+    </ul>
+  </aside>
+</div>
+<script>
+  const bannerSlot = document.getElementById("bannerSlot");
+  const mediaFrame = document.getElementById("mediaFrame");
+  const chartBody = document.getElementById("chartBody");
+  const fontState = document.getElementById("fontState");
+  const priceVal = document.getElementById("priceVal");
+  const saveLbl = document.getElementById("saveLbl");
+  const errSlot = document.getElementById("errSlot");
+  const coordY = document.getElementById("coordY");
+  const coordX = document.getElementById("coordX");
+  const ctaNew = document.getElementById("ctaNew");
+  const exportBtn = document.getElementById("exportBtn");
+  let timers = [];
+  const baseY = ctaNew.getBoundingClientRect().top;
+  const baseX = exportBtn.getBoundingClientRect().left;
+  const svgHtml = chartBody.innerHTML;
+
+  function reportCoords() {
+    const dy = Math.abs(ctaNew.getBoundingClientRect().top - baseY).toFixed(1);
+    const dx = Math.abs(exportBtn.getBoundingClientRect().left - baseX).toFixed(1);
+    coordY.textContent = "Δy " + dy + "px（绝对稳定）";
+    coordX.textContent = "Δx " + dx + "px（零挤压）";
+  }
+  function runSlowLoad() {
+    timers.forEach(clearTimeout);
+    timers = [];
+    bannerSlot.innerHTML = '<div class="banner-skeleton">慢速 4G 请求配额状态中（等高 48px 占位）…</div>';
+    mediaFrame.classList.remove("is-ready");
+    chartBody.innerHTML = '<div class="skel-bar"></div>';
+    fontState.textContent = "回退字体（同度量）";
+    reportCoords();
+
+    timers.push(setTimeout(() => {
+      bannerSlot.innerHTML = '<div class="banner-real"><span><strong>配额预警：</strong>本月计算额度已用 92%，建议提前扩容套餐。</span><span class="pill-ok">等高槽 48px 锁定</span></div>';
+      reportCoords();
+    }, 340));
+    timers.push(setTimeout(() => {
+      mediaFrame.classList.add("is-ready");
+      chartBody.innerHTML = svgHtml;
+      reportCoords();
+    }, 680));
+    timers.push(setTimeout(() => {
+      fontState.textContent = "网络字体就绪（零重排）";
+      reportCoords();
+    }, 980));
+  }
+
+  let step = 0;
+  function triggerStress() {
+    step++;
+    const prices = ["¥ 1,248.00", "¥ 8,888.88", "¥ 2,049.75", "¥ 9,998.40"];
+    priceVal.textContent = prices[step % prices.length];
+    saveLbl.textContent = step % 2 ? "正在提交计费变更…" : "保存变更";
+    errSlot.textContent = step % 2 ? "邮箱格式无效：提示填在预留槽位，下方按钮 Δy = 0px" : "校验通过 · 已为错误提示预留固定 24px 槽位";
+    reportCoords();
+  }
+
+  document.getElementById("btnReplay").addEventListener("click", runSlowLoad);
+  document.getElementById("btnStress").addEventListener("click", triggerStress);
+  document.getElementById("saveBtn").addEventListener("click", triggerStress);
+  document.getElementById("submitBtn").addEventListener("click", triggerStress);
+</script>
+</body>
+</html>

@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>屏幕阅读器实测工作台 · 无障碍树与语音播报模拟器</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI", sans-serif; background: #f3f5f8; color: #0f172a; padding: 10px 12px; font-size: 12px; }
+  .app { max-width: 936px; margin: 0 auto; display: grid; grid-template-columns: 1.08fr 0.92fr; gap: 9px; }
+  .bar { grid-column: 1 / -1; background: #0f172a; color: #f8fafc; border-radius: 9px; padding: 8px 11px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .bar-l { display: flex; align-items: center; gap: 8px; }
+  .pill-tag { background: #2563eb; color: #fff; font-weight: 700; font-size: 11px; padding: 3px 8px; border-radius: 999px; }
+  .seg { display: inline-flex; background: #1e293b; padding: 2px; border-radius: 7px; border: 1px solid #334155; }
+  .seg button { background: transparent; color: #cbd5e1; border: none; padding: 4px 8px; font-size: 11px; border-radius: 5px; cursor: pointer; font-weight: 600; }
+  .seg button.on { background: #3b82f6; color: #fff; }
+  .seg button.warn.on { background: #dc2626; }
+  .seg button.ok.on { background: #059669; }
+  .step-btn { background: #f59e0b; color: #0f172a; border: none; border-radius: 6px; padding: 5px 10px; font-size: 11.5px; font-weight: 700; cursor: pointer; }
+  .card { background: #fff; border: 1px solid #dde3ec; border-radius: 9px; padding: 10px 11px; display: flex; flex-direction: column; gap: 7px; }
+  .card-hd { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #eef2f7; padding-bottom: 5px; }
+  .card-hd h2 { font-size: 12.5px; font-weight: 700; }
+  .hint { font-size: 11px; color: #64748b; }
+  /* Simulated target UI blocks */
+  .zone { border: 1.5px solid #e2e8f0; border-radius: 8px; padding: 7px 9px; position: relative; cursor: pointer; transition: border-color .15s, background .15s; }
+  .zone:hover { border-color: #94a3b8; }
+  .zone.active { border-color: #2563eb; background: #eff6ff; box-shadow: 0 0 0 3px rgba(37,99,235,0.14); }
+  .zone.bad-ring { border-color: #fca5a5; background: #fffbfb; }
+  .zone.bad-ring.active { border-color: #dc2626; background: #fef2f2; box-shadow: 0 0 0 3px rgba(220,38,38,0.14); }
+  .mk { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 50%; font-size: 10.5px; font-weight: 800; color: #fff; background: #dc2626; margin-right: 6px; flex-shrink: 0; }
+  .fixed-mode .mk { background: #059669; }
+  .z-title { display: flex; align-items: center; justify-content: space-between; font-weight: 700; font-size: 12px; margin-bottom: 6px; }
+  .sev { font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 4px; }
+  .sev.p0 { background: #fee2e2; color: #991b1b; }
+  .sev.p1 { background: #fef3c7; color: #92400e; }
+  .fixed-mode .sev { background: #d1fae5; color: #065f46; }
+  .icon-row { display: flex; gap: 7px; align-items: center; }
+  .ic-btn { width: 32px; height: 32px; border-radius: 7px; border: 1px solid #cbd5e1; background: #f8fafc; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+  .ic-btn:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+  .tab-bar { display: flex; gap: 6px; border-bottom: 1px solid #e2e8f0; padding-bottom: 5px; margin-bottom: 5px; }
+  .tab-item { padding: 3px 9px; border-radius: 5px; font-size: 11.5px; border: 1px solid transparent; background: #f1f5f9; color: #334155; cursor: pointer; }
+  .tab-item.cur { background: #0f172a; color: #fff; font-weight: 600; }
+  .save-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .btn-sm { background: #0f172a; color: #fff; border: none; border-radius: 6px; padding: 5px 10px; font-size: 11.5px; cursor: pointer; font-weight: 600; }
+  .toast-pill { font-size: 11px; padding: 3px 8px; border-radius: 6px; background: #f1f5f9; color: #475569; border: 1px dashed #cbd5e1; }
+  .fixed-mode .toast-pill { background: #ecfdf5; color: #065f46; border-style: solid; border-color: #6ee7b7; }
+  .modal-mini { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 7px; padding: 8px 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .trap-badge { font-size: 10.5px; font-weight: 700; color: #b91c1c; background: #fee2e2; padding: 2px 7px; border-radius: 4px; }
+  .fixed-mode .trap-badge { color: #065f46; background: #d1fae5; }
+  /* Right inspector & speech log */
+  .right-col { display: flex; flex-direction: column; gap: 10px; }
+  .tree-grid { display: grid; grid-template-columns: 86px 1fr; gap: 5px 8px; font-size: 11.5px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 9px 10px; }
+  .tree-k { color: #64748b; font-weight: 600; }
+  .tree-v { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 11.5px; color: #0f172a; word-break: break-all; }
+  .v-bad { color: #dc2626; font-weight: 700; }
+  .v-ok { color: #059669; font-weight: 700; }
+  .speech-box { background: #0b1220; color: #e2e8f0; border-radius: 10px; padding: 10px 12px; flex: 1; display: flex; flex-direction: column; gap: 7px; border: 1px solid #1e293b; }
+  .speech-hd { display: flex; justify-content: space-between; align-items: center; font-size: 11.5px; color: #94a3b8; border-bottom: 1px solid #1e293b; padding-bottom: 6px; }
+  .speech-hd b { color: #f8fafc; }
+  .speech-log { list-style: none; display: flex; flex-direction: column; gap: 6px; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 11px; max-height: 224px; overflow-y: auto; }
+  .sp-row { padding: 6px 8px; border-radius: 6px; background: #131c2e; border-left: 3px solid #64748b; line-height: 1.45; }
+  .sp-row.err { border-left-color: #f43f5e; background: rgba(244,63,94,0.12); color: #fecdd3; }
+  .sp-row.ok { border-left-color: #10b981; background: rgba(16,185,129,0.12); color: #a7f3d0; }
+  .sp-meta { font-size: 10px; color: #94a3b8; display: block; margin-bottom: 2px; }
+  .matrix-bar { display: flex; gap: 6px; flex-wrap: wrap; font-size: 10.5px; color: #475569; padding-top: 2px; }
+  .chip { background: #f1f5f9; border: 1px solid #e2e8f0; padding: 2px 7px; border-radius: 999px; }
+</style>
+</head>
+<body>
+<div class="app" id="appRoot">
+  <header class="bar">
+    <div class="bar-l">
+      <span class="pill-tag">读屏兼容实测台</span>
+      <div class="seg" role="group" aria-label="屏幕阅读器平台">
+        <button class="on" data-plat="nvda">NVDA + Firefox</button>
+        <button data-plat="vo">VoiceOver 桌面</button>
+        <button data-plat="ios">iOS 触控探索</button>
+      </div>
+      <div class="seg" role="group" aria-label="审计状态">
+        <button class="warn on" data-state="defect">缺陷态（审计中）</button>
+        <button class="ok" data-state="fixed">语义修复态</button>
+      </div>
+    </div>
+    <button class="step-btn" id="btnWalk">▶ 模拟下一步读屏遍历</button>
+  </header>
+
+  <section class="card">
+    <div class="card-hd">
+      <h2>被审组件实景 · 点击任意区块查看无障碍树</h2>
+      <span class="hint" id="modeBadge">模式：浏览模式（方向键逐项读）</span>
+    </div>
+
+    <div class="zone bad-ring active" data-id="icons" tabindex="0">
+      <div class="z-title">
+        <span><span class="mk">1</span>纯图标操作栏（编辑 / 分享 / 删除）</span>
+        <span class="sev p0" id="sevIcons">P0 无障碍名称缺失</span>
+      </div>
+      <div class="icon-row">
+        <button type="button" class="ic-btn" data-id="icons" title="编辑">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#334155" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+        </button>
+        <button type="button" class="ic-btn" data-id="icons" title="分享">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#334155" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4m0-11-6.8 4"/></svg>
+        </button>
+        <button type="button" class="ic-btn" data-id="icons" title="删除">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#dc2626" stroke-width="2"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>
+        </button>
+        <span class="hint" id="txtIcons">缺少按钮名称与装饰图形隐藏属性</span>
+      </div>
+    </div>
+
+    <div class="zone bad-ring" data-id="live" tabindex="0">
+      <div class="z-title">
+        <span><span class="mk">2</span>异步保存偏好与校验告警提示区</span>
+        <span class="sev p0" id="sevLive">P0 实时区失声</span>
+      </div>
+      <div class="save-bar">
+        <button type="button" class="btn-sm" id="btnSave">保存项目配置</button>
+        <span class="toast-pill" id="toastMsg">配置已同步至生产集群（普通区块无播报）</span>
+      </div>
+    </div>
+
+    <div class="zone bad-ring" data-id="modal" tabindex="0">
+      <div class="z-title">
+        <span><span class="mk">3</span>删除确认浮层（焦点陷阱与归位核验）</span>
+        <span class="sev p0" id="sevModal">P0 焦点逃逸</span>
+      </div>
+      <div class="modal-mini">
+        <div>
+          <div style="font-weight:700">确认永久删除「核心订单服务」？</div>
+          <div class="hint" id="txtModal">非原生对话框，按 Tab 穿透到底层链接，Esc 无响应</div>
+        </div>
+        <span class="trap-badge" id="badgeModal">Tab 穿透背景</span>
+      </div>
+    </div>
+
+    <div class="zone bad-ring" data-id="tabs" tabindex="0">
+      <div class="z-title">
+        <span><span class="mk">4</span>商品详情标签页（概览 / 权限 / 审计）</span>
+        <span class="sev p1" id="sevTabs">P1 缺漫游焦点</span>
+      </div>
+      <div class="tab-bar">
+        <span class="tab-item cur">概览</span>
+        <span class="tab-item">权限策略</span>
+        <span class="tab-item">审计日志</span>
+      </div>
+      <div class="hint" id="txtTabs">用普通区块拼装，未绑定选中状态与左右方向键切换</div>
+    </div>
+
+    <div class="matrix-bar">
+      <span class="chip">必测三端：NVDA + Firefox</span>
+      <span class="chip">macOS VoiceOver + Safari</span>
+      <span class="chip">iOS 触控探索与转子</span>
+    </div>
+  </section>
+
+  <aside class="right-col">
+    <section class="card">
+      <div class="card-hd">
+        <h2>无障碍树实时快照</h2>
+        <span class="hint" id="nodeTag">节点 #1 · 图标按钮</span>
+      </div>
+      <div class="tree-grid" id="treeGrid">
+        <div class="tree-k">计算角色</div><div class="tree-v" id="tRole">button（按钮）</div>
+        <div class="tree-k">无障碍名称</div><div class="tree-v v-bad" id="tName">""（空字符串 · 读屏仅报「按钮」）</div>
+        <div class="tree-k">状态与属性</div><div class="tree-v" id="tState">focusable: true · svg 未隐藏</div>
+        <div class="tree-k">实时播报区</div><div class="tree-v" id="tLive">无（none）</div>
+        <div class="tree-k">键盘与手势</div><div class="tree-v" id="tKbd">Enter / 双击激活，但听不出用途</div>
+      </div>
+    </section>
+
+    <section class="speech-box">
+      <div class="speech-hd">
+        <b>读屏语音播报日志</b>
+        <span id="srLabel">NVDA + Firefox · 浏览模式</span>
+      </div>
+      <ul class="speech-log" id="speechLog"></ul>
+    </section>
+  </aside>
+</div>
+<script>
+  const ITEMS = {
+    icons: {
+      tag: "节点 #1 · 纯图标按钮",
+      defect: {
+        role: "button（原生按钮）", name: '""（空名称 · 严重阻断）', nameOk: false,
+        state: "focusable: true · 子级 SVG 未设 aria-hidden", live: "无",
+        kbd: "可聚焦但读屏仅报「按钮」无法区分删除/分享",
+        speech: { nvda: "[缺陷] 按钮（未命名 · 图形）", vo: "[缺陷] 按钮 · 无描述文本", ios: "[缺陷] 按钮，轻点两下以激活（用途不明）" }
+      },
+      fixed: {
+        role: "button（原生按钮）", name: '"删除核心订单服务"（aria-label 已补全）', nameOk: true,
+        state: 'focusable: true · SVG aria-hidden="true"', live: "无",
+        kbd: "Tab / 轻扫直达，名称清晰防误删",
+        speech: { nvda: "删除核心订单服务，按钮", vo: "删除核心订单服务，按钮", ios: "删除核心订单服务，按钮，轻点两下以激活" }
+      }
+    },
+    live: {
+      tag: "节点 #2 · 异步保存状态区",
+      defect: {
+        role: "generic（普通容器）", name: '""（未进入实时播报树）', nameOk: false,
+        state: "aria-live: 未声明 · 提交报错无 alert", live: "缺失（异步刷新完全失声）",
+        kbd: "点击保存后焦点不动，视障用户听不到成功或报错",
+        speech: { nvda: "[失声!] 文本已更新，NVDA 未播报任何内容", vo: "[失声!] 动态容器非实时区，VoiceOver 静默", ios: "[失声!] iOS 触控未收到状态变更提示" }
+      },
+      fixed: {
+        role: 'status（常规）/ alert（报错）', name: '"配置已同步至生产集群"', nameOk: true,
+        state: 'aria-live="polite" · aria-atomic="true"', live: "预置空容器 · 礼貌播报",
+        kbd: "不夺取当前焦点，空闲间隙自动朗读完整状态",
+        speech: { nvda: "[状态播报] 配置已同步至生产集群", vo: "[实时通知] 配置已同步至生产集群", ios: "[礼貌播报] 配置已同步至生产集群" }
+      }
+    },
+    modal: {
+      tag: "节点 #3 · 删除确认弹窗",
+      defect: {
+        role: "generic（div 伪浮层）", name: '""（未绑定弹窗标题）', nameOk: false,
+        state: "aria-modal: 缺失 · 背景页未设 inert", live: "无",
+        kbd: "Tab 穿透背景页导航，Esc 无效，关闭后焦点丢失",
+        speech: { nvda: "[焦点逃逸!] 首页链接（已穿透至背景页面）", vo: "[焦点逃逸!] 导航栏链接（未锁定弹窗边界）", ios: "[触控穿透!] 划屏探索误触背景底层卡片" }
+      },
+      fixed: {
+        role: 'dialog（原生模态对话框）', name: '"确认永久删除核心订单服务"（aria-labelledby）', nameOk: true,
+        state: 'aria-modal="true" · 背景 inert 已锁定', live: "打开聚焦标题",
+        kbd: "Tab 闭环锁焦 · Esc 关闭并归位至原触发按钮",
+        speech: { nvda: "确认永久删除核心订单服务，对话框，标题 2 级", vo: "进入对话框：确认永久删除核心订单服务", ios: "弹窗已锁定，单指轻扫仅限对话框内操作" }
+      }
+    },
+    tabs: {
+      tag: "节点 #4 · 商品详情标签组",
+      defect: {
+        role: "generic（span 文本）", name: '"概览"（未暴露标签角色与选中态）', nameOk: false,
+        state: "aria-selected: 缺失 · tabindex 全为默认", live: "无",
+        kbd: "不支持左右方向键与 Home/End，未关联面板",
+        speech: { nvda: "[缺语义] 概览（纯文本，非可切换标签）", vo: "[缺语义] 概览，无法通过焦点模式切页", ios: "[缺语义] 概览，未播报第 1 项共 3 项" }
+      },
+      fixed: {
+        role: 'tablist → tab / tabpanel', name: '"概览"（aria-controls 双向绑定）', nameOk: true,
+        state: 'aria-selected="true" · 漫游 tabindex=0/-1', live: "面板显隐同步",
+        kbd: "← / → 与 Home / End 切换，Tab 直跳入面板正文",
+        speech: { nvda: "概览，选项卡已选中，第 1 项共 3 项", vo: "概览，已选定选项卡，1 / 3", ios: "概览，已选中标签页，轻点切换面板" }
+      }
+    }
+  };
+  const ORDER = ["icons", "live", "modal", "tabs"];
+  const PLAT_LBL = { nvda: "NVDA + Firefox · 浏览/焦点双模式", vo: "VoiceOver macOS + Safari · 转子核验", ios: "iOS VoiceOver · 触控探索与轻扫" };
+  let plat = "nvda", state = "defect", curId = "icons", walkIdx = 0;
+
+  const appRoot = document.getElementById("appRoot");
+  const speechLog = document.getElementById("speechLog");
+
+  function addSpeech(itemId, isInitial) {
+    const info = ITEMS[itemId][state];
+    const li = document.createElement("li");
+    li.className = "sp-row " + (state === "defect" ? "err" : "ok");
+    const platTag = plat.toUpperCase() + (state === "defect" ? " · 缺陷拦截" : " · 语义通过");
+    li.innerHTML = '<span class="sp-meta">' + platTag + " · " + ITEMS[itemId].tag + "</span>" + info.speech[plat];
+    speechLog.prepend(li);
+    if (!isInitial && speechLog.children.length > 6) speechLog.lastElementChild.remove();
+  }
+
+  function renderInspector(id, logSpeech) {
+    curId = id;
+    document.querySelectorAll(".zone").forEach(z => z.classList.toggle("active", z.dataset.id === id));
+    const d = ITEMS[id][state];
+    document.getElementById("nodeTag").textContent = ITEMS[id].tag;
+    document.getElementById("tRole").textContent = d.role;
+    const tName = document.getElementById("tName");
+    tName.textContent = d.name;
+    tName.className = "tree-v " + (d.nameOk ? "v-ok" : "v-bad");
+    document.getElementById("tState").textContent = d.state;
+    document.getElementById("tLive").textContent = d.live;
+    document.getElementById("tKbd").textContent = d.kbd;
+    document.getElementById("srLabel").textContent = PLAT_LBL[plat];
+    if (logSpeech) addSpeech(id, false);
+  }
+
+  function syncModeUI() {
+    const isFixed = state === "fixed";
+    appRoot.classList.toggle("fixed-mode", isFixed);
+    document.querySelectorAll(".zone").forEach(z => z.classList.toggle("bad-ring", !isFixed));
+    document.getElementById("sevIcons").textContent = isFixed ? "已修复 · aria-label + 隐藏图标" : "P0 无障碍名称缺失";
+    document.getElementById("sevLive").textContent = isFixed ? "已修复 · role=status 礼貌区" : "P0 实时区失声";
+    document.getElementById("sevModal").textContent = isFixed ? "已修复 · 原生 dialog 锁焦归位" : "P0 焦点逃逸";
+    document.getElementById("sevTabs").textContent = isFixed ? "已修复 · 漫游 tabindex + 方向键" : "P1 缺漫游焦点";
+    document.getElementById("txtIcons").textContent = isFixed ? "已为 3 个图标按钮补全清晰可读名称并隐藏 SVG" : "缺少按钮名称与装饰图形隐藏属性";
+    document.getElementById("toastMsg").textContent = isFixed ? "status 实时区：配置已同步至生产集群" : "配置已同步至生产集群（普通区块无播报）";
+    document.getElementById("txtModal").textContent = isFixed ? "打开自动聚焦标题，Tab 锁在弹窗内，Esc 归位触发键" : "非原生对话框，按 Tab 穿透到底层链接，Esc 无响应";
+    document.getElementById("badgeModal").textContent = isFixed ? "锁焦与归位闭环" : "Tab 穿透背景";
+    document.getElementById("txtTabs").textContent = isFixed ? "支持左右方向键与 Home/End，选中态与面板双向关联" : "用普通区块拼装，未绑定选中状态与左右方向键切换";
+    speechLog.innerHTML = "";
+    ORDER.slice().reverse().forEach(id => addSpeech(id, true));
+    renderInspector(curId, false);
+  }
+
+  document.querySelectorAll("[data-plat]").forEach(b => b.addEventListener("click", () => {
+    plat = b.dataset.plat;
+    document.querySelectorAll("[data-plat]").forEach(x => x.classList.toggle("on", x === b));
+    syncModeUI();
+  }));
+  document.querySelectorAll("[data-state]").forEach(b => b.addEventListener("click", () => {
+    state = b.dataset.state;
+    document.querySelectorAll("[data-state]").forEach(x => x.classList.toggle("on", x === b));
+    syncModeUI();
+  }));
+  document.querySelectorAll(".zone").forEach(z => z.addEventListener("click", () => renderInspector(z.dataset.id, true)));
+  document.getElementById("btnSave").addEventListener("click", (e) => {
+    e.stopPropagation();
+    renderInspector("live", true);
+  });
+  document.getElementById("btnWalk").addEventListener("click", () => {
+    walkIdx = (walkIdx + 1) % ORDER.length;
+    renderInspector(ORDER[walkIdx], true);
+  });
+  syncModeUI();
+</script>
+</body>
+</html>

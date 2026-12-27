@@ -1,0 +1,125 @@
+{
+  "schema_version": "1.1",
+  "assets_mode": "external",
+  "direction_choice": "用带实时 60fps 与 120Hz 帧预算柱状图的动效性能靶场，直观对照布局重排与父级变量风暴掉帧及纯合成层零掉帧改造效果。",
+  "title": "网页动效掉帧根因诊断对照：主线程重排重绘 vs 纯合成层 60fps",
+  "lead": "紧扣 16.7ms（60fps）与 8ms（120Hz）帧预算红线，搭建同结构动效性能对比靶场：左侧复现驱动宽高内边距、大阴影与父容器继承变量引发的主线程重排重绘掉帧，右侧按七阶诊断顺序迁移至仅 transform 与 opacity 合成层并用静态伪元素阴影淡入，彻底跳过布局与重绘阶段。",
+  "hero_preview": {
+    "case_id": "frame-budget-compositor-perf-compare",
+    "summary": "60fps 与 120Hz 帧预算实时靶场：清除宽高阴影重排与父级 CSS 变量重算风暴，纯合成层将每帧耗时从 29.4ms 压降至 3.1ms。",
+    "metric_highlight": "帧耗时 29.4ms → 3.1ms · 跳过重排与重绘",
+    "thumb": "assets/hero-thumb.png"
+  },
+  "cases": [
+    {
+      "id": "frame-budget-compositor-perf-compare",
+      "kind": "before_after",
+      "title": "动效性能靶场：布局阴影重绘掉帧 vs 纯 GPU 合成层 60fps 稳帧",
+      "tags": [
+        "动效性能",
+        "帧预算",
+        "GPU合成层",
+        "样式重算风暴"
+      ],
+      "brief": "对照渲染管线三层成本与七阶掉帧根因树，对比用 transition: all 驱动宽高、内边距、阴影与父容器继承变量的掉帧基线，与迁移至仅 transform/opacity、伪元素静态阴影淡入和直写目标元素位移的纯合成层成品，并通过模拟帧预算柱状图实时观测管线开销。",
+      "direction_choice": "用带实时 60fps 与 120Hz 帧预算柱状图的动效性能靶场，直观对照布局重排与父级变量风暴掉帧及纯合成层零掉帧改造效果。",
+      "prompt_breakdown": [
+        {
+          "kind": "need",
+          "label": "性能痛点",
+          "text": "展开指标卡与拖动 20 项长列表抽屉时明显掉帧，列表越长越卡顿，需锁定帧预算超支根因并给出迁移前后对比。"
+        },
+        {
+          "kind": "skill",
+          "label": "诊断标准",
+          "text": "以 120Hz 8ms 与 60Hz 16.7ms 为标尺，先消除布局与阴影重绘，再阻断父级继承变量导致的子树重算风暴。"
+        },
+        {
+          "kind": "negative",
+          "label": "性能红线",
+          "text": "严禁动画化宽高边距与阴影，严禁 transition: all，严禁未查根因盲撒 will-change，严禁凭高配电脑肉眼放行。"
+        }
+      ],
+      "prompts": [
+        "按网页动效性能诊断规范排查展开卡片和 20 项拖拽抽屉的掉帧根因，对比改造前后的渲染管线阶段、帧预算柱状图与纯合成层迁移方案。"
+      ],
+      "baseline": {
+        "label": "未启用 Skill 默认输出",
+        "html_src": "assets/baseline.html",
+        "caption": "点击「展开/折叠压测」与「抽屉拖拽压测」：动画驱动 width/height/padding/box-shadow 与父级自定义变量，顶部帧预算柱冲破 16.7ms 红线，重排与重绘灯全亮。"
+      },
+      "artifact": {
+        "medium": "html",
+        "html_src": "assets/after.html",
+        "caption": "纯合成层改造版：仅过渡 transform 与伪元素阴影 opacity，抽屉位移直写目标元素不波及 20 个子节点；点击两项压测按钮，帧耗时稳居 8.0ms 高刷线以内。"
+      },
+      "findings": [
+        {
+          "id": "f1",
+          "severity": "P0",
+          "title": "展开卡片用 transition: all 驱动宽高、内边距与大阴影，触发全管线掉帧",
+          "note": "默认稿同时触发布局重排（11.4ms）与阴影逐帧重绘（15.2ms），单帧冲上 29.4ms，远超 60fps 的 16.7ms 上限。",
+          "fix": "显式声明仅过渡 transform，把目标大阴影静态预置在伪元素层上并只动画化 opacity，完整跳过布局与重绘。"
+        },
+        {
+          "id": "f2",
+          "severity": "P0",
+          "title": "拖拽抽屉每帧改写父容器可继承 CSS 变量，引发 20 节点全子树样式重算风暴",
+          "note": "表面看似只动画了位移，实则因父级变量向下继承，列表中每多一项便线性加重主线程样式重算。",
+          "fix": "废弃父级继承变量，改为在被拖拽的抽屉元素本身直接写入 transform，将变更严格隔离在单个合成层节点。"
+        },
+        {
+          "id": "f3",
+          "severity": "P1",
+          "title": "缺乏中端真机与 8ms 120Hz 预算复核标准，易误用全局 will-change",
+          "note": "在高性能桌面电脑上容易掩盖重绘瓶颈，而盲目全局添加图层提升又会耗尽移动设备显存。",
+          "fix": "先彻底迁往纯合成层，不滥用全局 will-change，仅在真机录屏确认起止 1px 移位时对单一节点精准添加。"
+        }
+      ],
+      "metrics_table": [
+        {
+          "metric": "模拟平均每帧耗时（目标 120Hz ≤ 8ms）",
+          "target": "≤ 16.7ms（60Hz）/ ≤ 8ms（120Hz）",
+          "before": "29.4ms",
+          "after": "3.1ms",
+          "better": "lower",
+          "how": "用纯合成层缩放与伪元素阴影淡入替代宽高阴影重排重绘"
+        },
+        {
+          "metric": "每帧触发的渲染管线阶段",
+          "target": "仅 Composite（跳过布局与重绘）",
+          "before": "Layout + Paint + Composite",
+          "after": "仅 Composite",
+          "better": "lower",
+          "how": "清除 transition: all，锁定仅动画 transform 与 opacity"
+        },
+        {
+          "metric": "抽屉拖拽每帧后代样式重算节点数",
+          "target": "0 子节点重算",
+          "before": "20 节点 / 帧",
+          "after": "0 节点 / 帧",
+          "better": "lower",
+          "how": "取消父级继承变量，直接写入目标元素 transform 位移"
+        },
+        {
+          "metric": "压测期间稳定帧率表现",
+          "target": "满帧 60fps 零掉帧",
+          "before": "29–31 fps（掉 14 帧）",
+          "after": "60 fps（0 掉帧）",
+          "better": "higher",
+          "how": "全链路离线合成，不阻塞主线程任务调度"
+        }
+      ],
+      "basis": [
+        "落实三层渲染管线降本红线（PRF-01）：严格禁用 transition: all、宽高内边距与阴影动画，改用 transform 与静态阴影层透明度。",
+        "落实防样式重算风暴红线（PRF-03）：点破「只用位移却越拖越卡」的父级继承变量陷阱，改为目标元素直写位移隔离子树。",
+        "严守真机录屏验证与克制图层提升原则（PRF-02 / PRF-04）：按 8ms 120Hz 预算对标，不盲撒全局 will-change，并诚实说明沙盒帧耗为模型模拟值。"
+      ],
+      "notes": "建议在左侧与右侧分别点击「展开/折叠压测」和「抽屉拖拽压测」，对比顶部黑色帧预算条：左侧柱状图瞬间飙红冲破 16.7ms 红线且底部 20 行持续闪烁样式重算，右侧则始终平稳落在绿色 8.0ms 高刷预算线之下。",
+      "limits": "顶部帧预算柱状图与毫秒数为依据渲染管线成本模型生成的教学模拟读数，并非真实中端手机硬件采样；真实业务上线前仍须连接真实中端手机在浏览器性能面板录帧确认。",
+      "source": {
+        "label": "按 emilkowalski/skills@animation-performance 渲染管线成本模型与七阶根因树离线实测"
+      }
+    }
+  ]
+}

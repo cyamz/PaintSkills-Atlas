@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>账户安全密钥吊销 · 无障碍缺陷基线</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  /* Anti-pattern: stripping focus outlines globally without replacement */
+  *:focus { outline: none !important; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI", sans-serif; background: #eef1f5; color: #334155; padding: 14px; font-size: 13px; }
+  .wrap { max-width: 932px; margin: 0 auto; position: relative; min-height: 556px; background: #fff; border: 1px solid #dde3ec; border-radius: 12px; padding: 16px; overflow: hidden; }
+  .bg-head { display: flex; justify-content: space-between; align-items: center; padding-bottom: 12px; border-bottom: 1px solid #e5e7eb; }
+  .bg-nav { display: flex; gap: 14px; }
+  .bg-nav a { color: #64748b; text-decoration: none; font-size: 12px; padding: 4px 8px; border-radius: 5px; }
+  .bg-nav a.hit { background: #fee2e2; color: #b91c1c; font-weight: 700; }
+  .bg-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; opacity: 0.55; }
+  .bg-card { border: 1px solid #e5e7eb; border-radius: 8px; padding: 12px; background: #f8fafc; }
+  .bg-link { display: inline-block; margin-top: 8px; color: #2563eb; font-size: 12px; }
+  .scrim { position: absolute; inset: 0; background: rgba(15, 23, 42, 0.34); display: flex; align-items: center; justify-content: center; padding: 16px; }
+  /* Defective pseudo-modal: plain div, low contrast, div fake buttons */
+  .fake-modal { width: 452px; background: #ffffff; border-radius: 12px; padding: 20px; box-shadow: 0 18px 40px rgba(0,0,0,0.18); position: relative; }
+  .bad-badge { display: inline-block; background: #fee2e2; color: #b91c1c; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; margin-bottom: 8px; }
+  .m-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+  .m-title { font-size: 17px; font-weight: 700; color: #64748b; }
+  /* Tiny 18x18 low-contrast div close button */
+  .fake-close { width: 18px; height: 18px; display: flex; align-items: center; justify-content: center; color: #cbd5e1; font-size: 15px; cursor: pointer; user-select: none; }
+  .m-desc { margin-top: 7px; font-size: 12.5px; line-height: 1.5; color: #a3adb8; }
+  .m-meta { margin-top: 10px; padding: 9px 11px; border-radius: 7px; background: #fafafa; border: 1px solid #f1f5f9; font-size: 11.5px; color: #a3adb8; }
+  .m-input { width: 100%; margin-top: 12px; padding: 9px 10px; border: 1px solid #e2e8f0; border-radius: 7px; font-size: 13px; color: #64748b; }
+  .m-input::placeholder { color: #cbd5e1; }
+  .m-err { margin-top: 6px; font-size: 11.5px; color: #fca5a5; min-height: 16px; }
+  .m-actions { margin-top: 14px; display: flex; justify-content: flex-end; gap: 8px; }
+  /* Div fake buttons with low contrast */
+  .fake-btn { padding: 8px 14px; border-radius: 7px; font-size: 12.5px; cursor: pointer; user-select: none; }
+  .fake-cancel { background: #f8fafc; color: #a3adb8; border: 1px solid #e2e8f0; }
+  .fake-submit { background: #f87171; color: #ffffff; opacity: 0.58; }
+  .diag { position: absolute; left: 14px; right: 14px; bottom: 12px; background: #7f1d1d; color: #fee2e2; border-radius: 8px; padding: 8px 12px; font-size: 11.5px; display: flex; justify-content: space-between; align-items: center; gap: 10px; z-index: 5; }
+  .diag b { color: #fde047; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="bg-head">
+    <strong>云盾工作区 · 账户与 API 密钥管理</strong>
+    <div class="bg-nav">
+      <a href="#sec" id="bgLink1">安全总览</a>
+      <a href="#audit" id="bgLink2">审计记录</a>
+      <a href="#team" id="bgLink3">成员权限</a>
+    </div>
+  </div>
+  <div class="bg-cards">
+    <div class="bg-card">
+      <strong>生产集群主密钥（sk_live_••••94a2）</strong>
+      <p style="margin-top:4px;font-size:12px;color:#64748b">上次调用：2 分钟前 · 支付网关</p>
+      <a href="#key" class="bg-link" id="bgLink4">查看调用配额</a>
+    </div>
+    <div class="bg-card">
+      <strong>Webhook 签名密钥（whsec_••••31f0）</strong>
+      <p style="margin-top:4px;font-size:12px;color:#64748b">上次轮换：18 天前 · 订单事件</p>
+      <a href="#hook" class="bg-link" id="bgLink5">配置回调地址</a>
+    </div>
+  </div>
+
+  <div class="scrim" id="scrim">
+    <div class="fake-modal" id="fakeModal">
+      <span class="bad-badge">缺陷基线 · div 假按钮 / 2.2:1 低对比 / 焦点逃逸</span>
+      <div class="m-top">
+        <div class="m-title">吊销生产环境 API 密钥</div>
+        <div class="fake-close" id="fakeClose">×</div>
+      </div>
+      <div class="m-desc">吊销后所有使用该密钥的线上网关请求将立即返回未授权错误，此操作无法撤销。</div>
+      <div class="m-meta">目标密钥：sk_live_prod_94a2 · 关联 3 条生产微服务通道</div>
+      <!-- Anti-pattern: placeholder-only, no label -->
+      <input class="m-input" id="fakeInput" placeholder="输入 REVOKE 确认吊销（无显式 label）">
+      <div class="m-err" id="fakeErr">提示：仅靠淡红边框与低对比灰字示意，按钮被锁死无反馈</div>
+      <div class="m-actions">
+        <div class="fake-btn fake-cancel" id="fakeCancel">取消</div>
+        <div class="fake-btn fake-submit" id="fakeSubmit">确认吊销密钥</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="diag" id="diagBar">
+    <span>键盘实测诊断：<b id="diagText">按 Tab 将直接穿透至底层导航链接；按 Escape 无法关闭；按钮为 div 不可聚焦</b></span>
+    <span>正文对比度 2.2:1 · 焦点环已清空</span>
+  </div>
+</div>
+<script>
+  const diagText = document.getElementById("diagText");
+  const bgLinks = [1,2,3,4,5].map(i => document.getElementById("bgLink" + i));
+  const fakeInput = document.getElementById("fakeInput");
+  const fakeErr = document.getElementById("fakeErr");
+  const fakeSubmit = document.getElementById("fakeSubmit");
+
+  document.addEventListener("focusin", (e) => {
+    bgLinks.forEach(a => a.classList.remove("hit"));
+    if (bgLinks.includes(e.target)) {
+      e.target.classList.add("hit");
+      diagText.textContent = "焦点逃逸！Tab 已穿透弹窗落到背景链接「" + e.target.textContent + "」，且全局无焦点框";
+    } else if (e.target === fakeInput) {
+      diagText.textContent = "焦点仅停在输入框（缺 label），再按 Tab 会跳过 div 按钮直接穿透背景！";
+    }
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      diagText.textContent = "按下了 Escape 键：普通 div 弹窗未监听退出键，毫无反应！";
+    }
+  });
+  fakeInput.addEventListener("input", () => {
+    const ok = fakeInput.value.trim() === "REVOKE";
+    fakeSubmit.style.opacity = ok ? "1" : "0.58";
+  });
+  fakeSubmit.addEventListener("click", () => {
+    if (fakeInput.value.trim() !== "REVOKE") {
+      fakeInput.style.borderColor = "#f87171";
+      fakeErr.textContent = "校验失败（对比度仅 1.9:1，未绑定 aria-invalid 与播报区）";
+    } else {
+      fakeErr.textContent = "已用 div 点击触发吊销（纯键盘用户根本按不到此按钮）";
+    }
+  });
+  document.getElementById("fakeCancel").addEventListener("click", () => {
+    diagText.textContent = "用鼠标点了 div 取消，键盘用户既切不到此项也按不了 Esc";
+  });
+  document.getElementById("fakeClose").addEventListener("click", () => {
+    diagText.textContent = "18×18px 极小关闭图标，未达 24px 最低热区且无无障碍名称";
+  });
+</script>
+</body>
+</html>

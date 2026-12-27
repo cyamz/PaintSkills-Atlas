@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>五维设计评审工作台 · 星磐数据营收看板</title>
+<style>
+  :root{--bg:#F5F3EE;--panel:#FFFFFF;--ink:#181A1F;--muted:#5E6470;--line:#E4E0D6;--p0:#C93B2B;--p0bg:#FDECE9;--p1:#B45309;--p1bg:#FEF3C7;--p2:#1D4ED8;--p2bg:#DBEAFE;--ok:#157347;--okbg:#E6F4EC;--accent:#1F3A5F}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);font-size:13px;line-height:1.45;padding:12px}
+  .shell{max-width:936px;margin:0 auto;display:grid;gap:10px}
+  .top{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  .brand{display:flex;align-items:center;gap:10px}
+  .badge{font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;background:#ECE8DF;color:#3E3A32;letter-spacing:.02em}
+  .brand h1{font-size:15px;font-weight:700;letter-spacing:-.01em}
+  .sub{font-size:11.5px;color:var(--muted)}
+  .ctrls{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+  .btn{border:1px solid var(--line);background:#FAF9F6;color:var(--ink);padding:5px 10px;border-radius:7px;font-size:12px;font-weight:500;cursor:pointer;transition:background .15s,border-color .15s}
+  .btn:hover{background:#EFECE4;border-color:#CFC8B9}
+  .btn.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .dims{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+  .dim{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:8px 10px;cursor:pointer;text-align:left;transition:border-color .15s,transform .15s}
+  .dim:hover{border-color:#B5AE9E;transform:translateY(-1px)}
+  .dim.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+  .dim-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:5px}
+  .dim-name{font-size:11.5px;font-weight:600;color:var(--ink)}
+  .dim-val{font-size:13px;font-weight:700;font-variant-numeric:tabular-nums}
+  .bar{height:5px;background:#ECE9E1;border-radius:999px;overflow:hidden}
+  .bar i{display:block;height:100%;border-radius:999px}
+  .main{display:grid;grid-template-columns:1.38fr 1fr;gap:10px;align-items:start}
+  .stage{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;position:relative}
+  .stage-bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:11.5px;color:var(--muted)}
+  .mock{border:1px solid #DCE1E8;border-radius:9px;background:#F8FAFC;padding:11px;position:relative;overflow:hidden}
+  .m-head{display:flex;justify-content:space-between;align-items:center;padding-bottom:9px;border-bottom:1px solid #E5E9F0;margin-bottom:9px}
+  .m-title{font-size:13px;font-weight:700;color:#111827}
+  .m-ctas{display:flex;gap:5px;position:relative;padding:2px;border-radius:6px}
+  .m-btn{background:#2563EB;color:#fff;border:none;border-radius:5px;padding:4px 8px;font-size:11px;font-weight:600}
+  .m-filters{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-bottom:9px;padding:4px;border-radius:6px;background:#EFF3F8;position:relative}
+  .m-sel{background:#fff;border:1px solid #D4DCE6;border-radius:4px;padding:3px 5px;font-size:10px;color:#475569;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .m-kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:9px}
+  .m-kpi{background:#fff;border:1px solid #E2E8F0;border-radius:7px;padding:8px 9px;position:relative}
+  .m-klbl{font-size:10.5px;color:#64748B}
+  .m-knum{font-size:17px;font-weight:700;margin:2px 0;font-variant-numeric:tabular-nums;color:#0F172A}
+  .m-klow{font-size:10.5px;color:#AEB6C2;display:flex;align-items:center;gap:4px}
+  .dot{width:6px;height:6px;border-radius:50%;display:inline-block}
+  .m-grid{display:grid;grid-template-columns:1.25fr 1fr;gap:8px}
+  .m-chart{background:#fff;border-radius:16px;padding:10px;box-shadow:0 8px 18px rgba(37,99,235,.12);border:1px solid #E2E8F0;position:relative}
+  .m-chtop{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+  .m-tabs{display:inline-flex;border:1px solid #CBD5E1;border-radius:4px;overflow:visible;position:relative}
+  .m-tabs span{font-size:9.5px;padding:1px 5px;color:#475569;line-height:16px;border-right:1px solid #CBD5E1}
+  .m-tabs span:last-child{border-right:none;background:#EFF6FF;color:#1D4ED8;font-weight:600}
+  .m-tbl{background:#fff;border:1px solid #CBD5E1;border-radius:3px;padding:7px;position:relative}
+  .m-tbl h4{font-size:11px;font-weight:700;margin-bottom:5px;color:#1E293B}
+  .m-row{display:grid;grid-template-columns:1.1fr .8fr .8fr .8fr;gap:3px;font-size:10px;padding:3px 0;border-bottom:1px solid #F1F5F9;font-variant-numeric:tabular-nums}
+  .m-row.h{font-weight:600;color:#64748B}
+  .cell-hi{background:#DCFCE7;color:#166534;border-radius:3px;text-align:center;font-weight:600}
+  .cell-md{background:#FEF9C3;color:#854D0E;border-radius:3px;text-align:center}
+  .zone{transition:box-shadow .18s,background .18s}
+  .zone.hl{box-shadow:0 0 0 2px var(--p0),0 0 0 5px rgba(201,59,43,.16);position:relative;z-index:2}
+  .zone.hl-ok{box-shadow:0 0 0 2px var(--ok),0 0 0 5px rgba(21,115,71,.16);position:relative;z-index:2}
+  .pin{position:absolute;width:22px;height:22px;border-radius:50%;border:2px solid #fff;color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 2px 7px rgba(0,0,0,.25);z-index:5;transition:transform .15s}
+  .pin:hover,.pin.on{transform:scale(1.18)}
+  .pin.p0{background:var(--p0)}.pin.p1{background:var(--p1)}.pin.p2{background:var(--p2)}.pin.ok{background:var(--ok)}
+  .pins-off .pin{opacity:0;pointer-events:none}
+  .side{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:11px;display:flex;flex-direction:column;gap:8px}
+  .pills{display:flex;gap:5px;flex-wrap:wrap}
+  .pill{border:1px solid var(--line);background:#FAF9F6;color:var(--muted);padding:3px 8px;border-radius:999px;font-size:11px;font-weight:600;cursor:pointer}
+  .pill.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .list{display:flex;flex-direction:column;gap:6px;max-height:296px;overflow:auto;padding-right:2px}
+  .card{border:1px solid var(--line);border-radius:8px;padding:8px 9px;cursor:pointer;background:#FCFBF9;transition:border-color .15s,background .15s}
+  .card:hover{background:#F5F2EB}
+  .card.on{border-color:var(--accent);background:#F3F6FA}
+  .c-head{display:flex;align-items:center;gap:6px;margin-bottom:3px}
+  .sev{font-size:10px;font-weight:700;padding:1px 6px;border-radius:4px;white-space:nowrap;flex-shrink:0}
+  .sev.p0{background:var(--p0bg);color:var(--p0)}.sev.p1{background:var(--p1bg);color:var(--p1)}.sev.p2{background:var(--p2bg);color:var(--p2)}.sev.ok{background:var(--okbg);color:var(--ok)}
+  .c-title{font-size:12px;font-weight:700;color:var(--ink)}
+  .c-dim{margin-left:auto;font-size:10.5px;color:var(--muted);white-space:nowrap;flex-shrink:0}
+  .c-body{font-size:11.5px;color:#374151;margin-bottom:4px}
+  .c-fix{font-size:11px;color:#1F3A5F;background:#EAF0F7;padding:4px 7px;border-radius:5px}
+  .top3{border-top:1px solid var(--line);padding-top:8px}
+  .top3 h3{font-size:11.5px;font-weight:700;color:var(--accent);margin-bottom:5px;display:flex;justify-content:space-between}
+  .top3 ol{padding-left:16px;font-size:11px;color:#374151;display:grid;gap:3px}
+  @media (max-width:780px){.dims{grid-template-columns:repeat(2,1fr)}.main{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="top">
+    <div class="brand">
+      <span class="badge">细化阶段 · 只读评审</span>
+      <div>
+        <h1>星磐数据 · 企业营收留存看板五维设计评审</h1>
+        <div class="sub">目标人群：B2B 财务与增长运营 · 依据五维框架与反馈纪律生成</div>
+      </div>
+    </div>
+    <div class="ctrls">
+      <button class="btn on" id="togglePins" type="button">批注钉：显示</button>
+      <button class="btn" id="resetView" type="button">重置筛选</button>
+    </div>
+  </header>
+
+  <section class="dims" id="dimStrip" aria-label="五维诊断得分"></section>
+
+  <section class="main">
+    <div class="stage" id="stageBox">
+      <div class="stage-bar">
+        <span>待审界面交互批注（点击圆钉联动右侧原因与替代方案）</span>
+        <strong id="stageFocus">当前聚焦：#1 顶栏三主按钮竞争</strong>
+      </div>
+      <div class="mock" id="mockCanvas">
+        <div class="m-head">
+          <div>
+            <div class="m-title">Q4 企业经常性营收总览</div>
+            <div style="font-size:10px;color:#64748B">统计周期：2026-10-01 至 2026-12-31</div>
+          </div>
+          <div class="m-ctas zone" data-zone="f1">
+            <button class="m-btn" type="button">导出报表</button>
+            <button class="m-btn" type="button">新建视图</button>
+            <button class="m-btn" type="button">升级套餐</button>
+            <button class="pin p0 on" style="top:-9px;right:-9px" data-id="f1" type="button" title="严重：三主按钮视觉竞争">1</button>
+          </div>
+        </div>
+
+        <div class="m-filters zone" data-zone="f3">
+          <div class="m-sel">时间：近 90 天 ▾</div>
+          <div class="m-sel">产品线：全部 ▾</div>
+          <div class="m-sel">客户分层：企业 ▾</div>
+          <div class="m-sel">币种：人民币 ▾</div>
+          <div class="m-sel">归因：签单日 ▾</div>
+          <button class="pin p1" style="top:-9px;left:36%" data-id="f3" type="button" title="中等：五筛选平铺无摘要">3</button>
+        </div>
+
+        <div class="m-kpis">
+          <div class="m-kpi zone" data-zone="f2">
+            <div class="m-klbl">季度净留存率 (NDR)</div>
+            <div class="m-knum">118.4%</div>
+            <div class="m-klow"><span class="dot" style="background:#22C55E"></span>较上季 3.2%（对比度 2.1:1）</div>
+            <button class="pin p0" style="bottom:-8px;right:-8px" data-id="f2" type="button" title="严重：对比度不足与纯色点">2</button>
+          </div>
+          <div class="m-kpi">
+            <div class="m-klbl">新增年度合约额</div>
+            <div class="m-knum">¥1,482万</div>
+            <div class="m-klow"><span class="dot" style="background:#EF4444"></span>较目标 4.8%</div>
+          </div>
+          <div class="m-kpi">
+            <div class="m-klbl">回款周期中位数</div>
+            <div class="m-knum">26 天</div>
+            <div class="m-klow"><span class="dot" style="background:#22C55E"></span>缩短 3 天</div>
+          </div>
+        </div>
+
+        <div class="m-grid">
+          <div class="m-chart zone" data-zone="f4">
+            <div class="m-chtop">
+              <strong style="font-size:11px;color:#1E293B">月度营收趋势（16px 圆角+投影）</strong>
+              <div class="m-tabs zone" data-zone="f5"><span>日</span><span>周</span><span>月</span><button class="pin p2" style="top:-10px;right:-10px" data-id="f5" type="button" title="轻微：时间粒度热区仅20px">5</button></div>
+            </div>
+            <button class="pin p1" style="bottom:8px;left:8px" data-id="f4" type="button" title="中等：圆角阴影不一致">4</button>
+            <svg viewBox="0 0 280 92" width="100%" height="92" aria-label="营收折线趋势图">
+              <defs><linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#2563EB" stop-opacity=".22"/><stop offset="100%" stop-color="#2563EB" stop-opacity="0"/></linearGradient></defs>
+              <g stroke="#E2E8F0" stroke-width="1"><line x1="8" y1="18" x2="272" y2="18"/><line x1="8" y1="46" x2="272" y2="46"/><line x1="8" y1="74" x2="272" y2="74"/></g>
+              <path d="M12,68 L64,58 L116,62 L168,40 L220,34 L268,20 L268,78 L12,78 Z" fill="url(#g1)"/>
+              <path d="M12,68 L64,58 L116,62 L168,40 L220,34 L268,20" fill="none" stroke="#2563EB" stroke-width="2.2"/>
+              <g fill="#2563EB"><circle cx="12" cy="68" r="3"/><circle cx="116" cy="62" r="3"/><circle cx="168" cy="40" r="3"/><circle cx="268" cy="20" r="3"/></g>
+              <g fill="#64748B" font-size="9"><text x="10" y="89">7月</text><text x="110" y="89">9月</text><text x="212" y="89">11月</text><text x="252" y="89">12月</text></g>
+            </svg>
+          </div>
+          <div class="m-tbl zone" data-zone="f6">
+            <h4>留存队列热力表（正向亮点）</h4>
+            <button class="pin ok" style="top:-9px;right:-9px" data-id="f6" type="button" title="正向亮点：留存队列清晰">✓</button>
+            <div class="m-row h"><span>队列</span><span>M+1</span><span>M+3</span><span>M+6</span></div>
+            <div class="m-row"><span>26Q1</span><span class="cell-hi">98%</span><span class="cell-hi">95%</span><span class="cell-hi">93%</span></div>
+            <div class="m-row"><span>26Q2</span><span class="cell-hi">97%</span><span class="cell-hi">94%</span><span class="cell-md">89%</span></div>
+            <div class="m-row"><span>26Q3</span><span class="cell-hi">99%</span><span class="cell-hi">96%</span><span class="cell-md">—</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <aside class="side">
+      <div class="pills" id="sevPills" role="group" aria-label="严重度筛选"></div>
+      <div class="list" id="findingList"></div>
+      <div class="top3">
+        <h3><span>前三优先改动（按收益排序）</span><span>细化阶段校准</span></h3>
+        <ol>
+          <li><strong>收敛顶栏主按钮</strong>：仅保留「导出报表」为实心主 CTA，其余降级为幽灵/次级按钮。</li>
+          <li><strong>拉升对比度并加涨跌符号</strong>：副指标改为深灰并补 +/▲ 箭头，满足 AA ≥4.5:1。</li>
+          <li><strong>统一卡片圆角并折叠次级筛选</strong>：全页收口为 8px 圆角 + 1px 描边，5 项筛选合并为条件芯片。</li>
+        </ol>
+      </div>
+    </aside>
+  </section>
+</div>
+<script>
+const DIMS=[
+  {id:"impression",name:"2秒第一印象",score:62,color:"#B45309"},
+  {id:"usability",name:"任务可用性",score:58,color:"#B45309"},
+  {id:"hierarchy",name:"视觉层级",score:52,color:"#C93B2B"},
+  {id:"consistency",name:"系统一致性",score:68,color:"#1D4ED8"},
+  {id:"a11y",name:"无障碍评估",score:49,color:"#C93B2B"}
+];
+const ITEMS=[
+  {id:"f1",no:"1",sev:"p0",sevTxt:"严重 P0",dim:"hierarchy",dimTxt:"视觉层级",title:"顶栏三个实心蓝色按钮争抢 2 秒焦点",body:"「导出报表」「新建视图」「升级套餐」采用同等饱和度蓝底，财务用户在 2 秒第一印象内无法区分主任务与营销入口。",fix:"替代方案：仅保留「导出报表」为实心主按钮，「新建视图」改描边次级按钮，「升级套餐」移出报表工具栏。"},
+  {id:"f2",no:"2",sev:"p0",sevTxt:"严重 P0",dim:"a11y",dimTxt:"无障碍",title:"KPI 环比文案对比度仅 2.1:1 且纯靠颜色表涨跌",body:"淡灰文案 #AEB6C2 置白底远低于 4.5:1 标准，且未标明正负号或方向箭头，色觉异常用户难以分辨增长与下滑。",fix:"替代方案：文字加深至 #475569（对比度 7.5:1），并补充「▲ +3.2% / ▼ -4.8%」显式语义符号。"},
+  {id:"f3",no:"3",sev:"p1",sevTxt:"中等 P1",dim:"usability",dimTxt:"可用性",title:"五个平铺筛选框缺少当前条件摘要与一键重置",body:"每次切换季度复盘都需逐一点开五个下拉框确认口径，增加认知负荷与操作步骤。",fix:"替代方案：仅外露「时间范围」与「客户分层」高频项，其余收纳至「更多筛选」并展示生效条件计数。"},
+  {id:"f4",no:"4",sev:"p1",sevTxt:"中等 P1",dim:"consistency",dimTxt:"一致性",title:"图表卡与明细表混用圆角半径与阴影风格",body:"左侧趋势图用 16px 圆角配蓝色重投影，右侧热力表用 3px 直角配纯灰描边，割裂同屏整体感。",fix:"替代方案：统一采用系统 8px 圆角、1px 细边框与 12px 网格间距，移除带色装饰阴影。"},
+  {id:"f5",no:"5",sev:"p2",sevTxt:"轻微 P2",dim:"a11y",dimTxt:"无障碍",title:"「日/周/月」粒度切换高度仅 20px 易误触",body:"紧贴排布的 20px 小按钮在触控屏或平板评审时极易点错相邻粒度。",fix:"替代方案：增高至 28px 以上（移动端 44px）并扩大左右内边距。"},
+  {id:"f6",no:"✓",sev:"ok",sevTxt:"正向亮点",dim:"impression",dimTxt:"第一印象",title:"留存队列热力表结构清晰，适合保留",body:"右侧 M+1/M+3/M+6 色阶分组一目了然，帮助运营在 3 秒内定位回落队列，应作为核心信息模块保留。",fix:"保留建议：维持色阶语义结构，仅同步统一卡片圆角与描边规范即可。"}
+];
+let activeSev="all",activeDim=null,activeId="f1",showPins=true;
+function render(){
+  document.getElementById("dimStrip").innerHTML=DIMS.map(d=>`<button class="dim ${activeDim===d.id?'on':''}" data-dim="${d.id}" type="button"><div class="dim-top"><span class="dim-name">${d.name}</span><span class="dim-val" style="color:${d.color}">${d.score}</span></div><div class="bar"><i style="width:${d.score}%;background:${d.color}"></i></div></button>`).join("");
+  const counts={all:ITEMS.length,p0:ITEMS.filter(x=>x.sev==="p0").length,p1:ITEMS.filter(x=>x.sev==="p1").length,p2:ITEMS.filter(x=>x.sev==="p2").length,ok:ITEMS.filter(x=>x.sev==="ok").length};
+  const labels={all:"全部",p0:"严重 P0",p1:"中等 P1",p2:"轻微 P2",ok:"亮点"};
+  document.getElementById("sevPills").innerHTML=Object.keys(labels).map(k=>`<button class="pill ${activeSev===k?'on':''}" data-sev="${k}" type="button">${labels[k]} ${counts[k]}</button>`).join("");
+  const filtered=ITEMS.filter(x=>(activeSev==="all"||x.sev===activeSev)&&(!activeDim||x.dim===activeDim));
+  if(filtered.length&&!filtered.some(x=>x.id===activeId)) activeId=filtered[0].id;
+  document.getElementById("findingList").innerHTML=filtered.map(x=>`<div class="card ${activeId===x.id?'on':''}" data-id="${x.id}"><div class="c-head"><span class="sev ${x.sev}">${x.sevTxt}</span><span class="c-title">#${x.no} ${x.title}</span><span class="c-dim">${x.dimTxt}</span></div><div class="c-body">${x.body}</div><div class="c-fix">${x.fix}</div></div>`).join("")||'<div class="sub">当前筛选下无条目，点击“重置筛选”查看全部。</div>';
+  document.querySelectorAll(".pin").forEach(p=>p.classList.toggle("on",p.dataset.id===activeId));
+  document.querySelectorAll(".zone").forEach(z=>{z.classList.remove("hl","hl-ok");if(z.dataset.zone===activeId)z.classList.add(activeId==="f6"?"hl-ok":"hl");});
+  const cur=ITEMS.find(x=>x.id===activeId);
+  document.getElementById("stageFocus").textContent=cur?`当前聚焦：#${cur.no} ${cur.title}`:"当前聚焦：全部";
+  document.getElementById("mockCanvas").classList.toggle("pins-off",!showPins);
+}
+document.addEventListener("click",e=>{
+  const dim=e.target.closest(".dim");if(dim){activeDim=activeDim===dim.dataset.dim?null:dim.dataset.dim;render();return;}
+  const pill=e.target.closest(".pill");if(pill){activeSev=pill.dataset.sev;render();return;}
+  const card=e.target.closest(".card");if(card){activeId=card.dataset.id;render();return;}
+  const pin=e.target.closest(".pin");if(pin){activeSev="all";activeDim=null;activeId=pin.dataset.id;render();return;}
+  if(e.target.id==="togglePins"){showPins=!showPins;e.target.textContent=`批注钉：${showPins?"显示":"隐藏"}`;e.target.classList.toggle("on",showPins);render();return;}
+  if(e.target.id==="resetView"){activeSev="all";activeDim=null;activeId="f1";render();}
+});
+render();
+</script>
+</body>
+</html>

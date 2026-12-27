@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PR #482 变更界面评审记分卡与删行回归工作台</title>
+<style>
+  :root{--bg:#F5F6F8;--panel:#FFFFFF;--ink:#14181F;--muted:#555E6D;--line:#DFE3EA;--reg:#C82333;--regbg:#FDECEF;--int:#B45309;--intbg:#FEF3C7;--pre:#4B5563;--prebg:#EEF0F4;--ok:#157347;--okbg:#E8F5EE;--brand:#1D3557}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);font-size:13px;line-height:1.45;padding:12px}
+  .shell{max-width:936px;margin:0 auto;display:grid;gap:9px}
+  .scope{background:#14181F;color:#F8FAFC;border-radius:10px;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+  .scope-l h1{font-size:14.5px;font-weight:700;display:flex;align-items:center;gap:7px}
+  .mono{font-family:"SFMono-Regular",Consolas,Menlo,monospace;font-size:11px;color:#94A3B8;margin-top:2px}
+  .chip-ok{background:rgba(21,115,71,.25);color:#86EFAC;border:1px solid rgba(134,239,172,.35);padding:2px 8px;border-radius:999px;font-size:11px;font-weight:600}
+  .chip-blk{background:rgba(200,35,51,.28);color:#FCA5A5;border:1px solid rgba(252,165,165,.4);padding:3px 9px;border-radius:999px;font-size:11.5px;font-weight:700}
+  .cards4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .sc{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:8px 10px;cursor:pointer;text-align:left;transition:border-color .15s}
+  .sc:hover{border-color:#9AA5B8}.sc.on{border-color:var(--brand);box-shadow:0 0 0 1px var(--brand)}
+  .sc-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px}
+  .sc-name{font-size:12px;font-weight:700}
+  .sc-num{font-size:14px;font-weight:800;font-variant-numeric:tabular-nums}
+  .sc-sub{font-size:10.5px;color:var(--muted)}
+  .bar{height:4px;background:#EAECEF;border-radius:999px;margin:5px 0 3px;overflow:hidden}
+  .bar i{display:block;height:100%;border-radius:999px}
+  .main{display:grid;grid-template-columns:1.34fr 1fr;gap:10px;align-items:start}
+  .pane{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:11px}
+  .tabs{display:flex;justify-content:space-between;align-items:center;margin-bottom:9px;gap:6px;flex-wrap:wrap}
+  .seg{display:inline-flex;background:#EEF1F6;padding:3px;border-radius:7px;gap:2px}
+  .seg button{border:none;background:transparent;padding:4px 9px;border-radius:5px;font-size:11.5px;font-weight:600;color:var(--muted);cursor:pointer;white-space:nowrap}
+  .seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+  .canvas{border:1px solid #D8DEE8;border-radius:8px;background:#F8FAFC;padding:11px;position:relative}
+  .chk-grid{display:grid;grid-template-columns:1.05fr 1fr;gap:9px}
+  .dialog{background:#fff;border:1px solid #CBD5E1;border-radius:9px;padding:10px;box-shadow:0 6px 16px rgba(15,23,42,.08);position:relative}
+  .d-head{display:flex;justify-content:space-between;align-items:center;padding-bottom:7px;border-bottom:1px solid #EDF0F5;margin-bottom:8px}
+  .d-x{width:22px;height:22px;border:1px solid #CBD5E1;border-radius:5px;background:#F8FAFC;color:#64748B;display:flex;align-items:center;justify-content:center;font-size:13px}
+  .v-opts{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:8px}
+  .v-opt{border:1px solid #CBD5E1;border-radius:6px;padding:6px 7px;font-size:11px;background:#fff}
+  .v-opt.new{border-color:#2563EB;background:#EFF6FF}
+  .v-err{font-size:10.5px;color:#B45309;background:#FEF9C3;padding:4px 6px;border-radius:4px;margin-bottom:7px}
+  .sum-card{background:#fff;border:1px solid #E2E8F0;border-radius:8px;padding:10px}
+  .sum-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:7px}
+  .badge-old{background:#F1F5F9;border:1px solid #CBD5E1;border-radius:999px;padding:2px 7px;font-size:10.5px;color:#334155}
+  .low-tok{color:#9AA3B2;font-size:11px;padding:6px;border:1px dashed #CBD5E1;border-radius:6px;margin-bottom:7px;background:#FCFDFF}
+  .line-row{display:flex;justify-content:space-between;font-size:11.5px;padding:3px 0;border-bottom:1px solid #F1F5F9}
+  .zone{transition:box-shadow .16s}
+  .zone.hl{box-shadow:0 0 0 2px var(--reg),0 0 0 5px rgba(200,35,51,.15)}
+  .zone.hl-int{box-shadow:0 0 0 2px var(--int),0 0 0 5px rgba(180,83,9,.16)}
+  .zone.hl-pre{box-shadow:0 0 0 2px var(--pre),0 0 0 5px rgba(75,85,99,.15)}
+  .pin{position:absolute;width:21px;height:21px;border-radius:50%;border:2px solid #fff;color:#fff;font-size:10.5px;font-weight:700;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.25);z-index:4}
+  .pin.reg{background:var(--reg)}.pin.int{background:var(--int)}.pin.pre{background:var(--pre)}
+  .pin.on{transform:scale(1.18)}
+  .diff-view{display:none;gap:8px;flex-direction:column}
+  .diff-view.show{display:flex}
+  .diff-box{border:1px solid var(--line);border-radius:7px;overflow:hidden;font-family:"SFMono-Regular",Consolas,Menlo,monospace;font-size:11px}
+  .diff-h{background:#EEF1F6;padding:4px 8px;font-family:inherit;font-size:11px;font-weight:700;display:flex;justify-content:space-between}
+  .d-del{background:#FDECEF;color:#991B1B;padding:3px 8px}
+  .d-add{background:#E8F5EE;color:#14532D;padding:3px 8px}
+  .d-note{background:#FAFBFD;color:var(--muted);padding:4px 8px;font-family:sans-serif;font-size:11px;border-top:1px solid var(--line)}
+  .hop{display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:#F8FAFC;border:1px solid var(--line);border-radius:7px;padding:7px 9px;font-size:11px}
+  .hop span{background:#fff;border:1px solid #CBD5E1;padding:2px 7px;border-radius:5px;font-weight:600}
+  .pills{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:7px}
+  .pill{border:1px solid var(--line);background:#FAFBFD;color:var(--muted);padding:3px 8px;border-radius:999px;font-size:11px;font-weight:600;cursor:pointer}
+  .pill.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .flist{display:grid;gap:6px;max-height:336px;overflow:auto}
+  .fcard{border:1px solid var(--line);border-radius:8px;padding:8px 9px;cursor:pointer;background:#FCFDFE}
+  .fcard.on{border-color:var(--brand);background:#F2F6FB}
+  .fh{display:flex;align-items:center;gap:5px;margin-bottom:3px;flex-wrap:wrap}
+  .tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:4px}
+  .tag.reg{background:var(--regbg);color:var(--reg)}.tag.int{background:var(--intbg);color:var(--int)}.tag.pre{background:var(--prebg);color:var(--pre)}
+  .ftitle{font-size:12px;font-weight:700}
+  .fbody{font-size:11.5px;color:#374151;margin-bottom:4px}
+  .ffix{font-size:11px;color:#1D3557;background:#EAF1F8;padding:4px 7px;border-radius:5px}
+  @media (max-width:780px){.cards4{grid-template-columns:repeat(2,1fr)}.main,.chk-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="scope">
+    <div class="scope-l">
+      <h1>PR #482 界面变更与回归审查记分卡 <span class="chip-ok">工作区零改动 · 只读远程引用</span></h1>
+      <div class="mono">基线 9a3f1c → 头引用 4e8b2d · 排除锁文件/快照 3 项 · 令牌 2 跳扩展 3 消费页（另有 4 处未展开）</div>
+    </div>
+    <span class="chip-blk">裁决：阻断合并 · 1 回归 / 2 引入</span>
+  </header>
+
+  <section class="cards4" id="scorecards" aria-label="四维变更记分卡"></section>
+
+  <section class="main">
+    <div class="pane">
+      <div class="tabs">
+        <div class="seg" role="tablist">
+          <button class="on" id="tabUi" type="button">受影响界面批注</button>
+          <button id="tabDiff" type="button">删行信号与 2 跳因果链</button>
+        </div>
+        <span style="font-size:11px;color:var(--muted)" id="focusHint">当前聚焦：#1 弹窗关闭钮删行回归</span>
+      </div>
+
+      <div id="uiView" class="canvas">
+        <div class="chk-grid">
+          <div class="dialog">
+            <div class="d-head">
+              <strong style="font-size:12px">选择付款方式（PR 改动弹窗）</strong>
+              <div class="d-x zone" data-z="f1" title="无名称关闭块">×</div>
+            </div>
+            <div class="v-opts zone" data-z="f3">
+              <div class="v-opt"><strong>在线扫码支付</strong><div style="color:#64748B;font-size:10px">即时到账</div></div>
+              <div class="v-opt new"><strong>对公银行转账（新增）</strong><div style="color:#1D4ED8;font-size:10px">缺窄屏折行与错态</div></div>
+            </div>
+            <div class="v-err">提示：新增“对公转账”变体未补齐 320px 换行、空回单态与国际文案词条</div>
+            <div style="display:flex;justify-content:flex-end;gap:6px">
+              <span style="border:1px solid #CBD5E1;padding:4px 9px;border-radius:5px;font-size:11px">取消</span>
+              <span style="background:#1D3557;color:#fff;padding:4px 10px;border-radius:5px;font-size:11px;font-weight:600">确认方式</span>
+            </div>
+          </div>
+
+          <div class="sum-card">
+            <div class="sum-top">
+              <strong style="font-size:12px">结账主路由（未改文件）</strong>
+              <span class="badge-old zone" data-z="f4">待付 ¥1,288.11</span>
+            </div>
+            <div class="low-tok zone" data-z="f2">
+              <div style="font-weight:600;margin-bottom:2px">账单说明（引用共享弱化文字令牌）</div>
+              PR 调浅公共中性灰令牌后，本页对比度跌至 2.7:1，按因果归类为「引入」而非既有。
+            </div>
+            <div class="line-row"><span>专业版年付 12 席</span><span>¥2,880.00</span></div>
+            <div class="line-row"><span>预存余额抵扣</span><span>−¥1,591.89</span></div>
+            <div class="line-row" style="border:none;font-weight:700"><span>应付合计</span><span>¥1,288.11</span></div>
+          </div>
+        </div>
+        <button class="pin reg on" style="top:14px;left:46%" data-id="f1" type="button">1</button>
+        <button class="pin int" style="top:64px;right:14px" data-id="f2" type="button">2</button>
+        <button class="pin int" style="top:106px;left:45%" data-id="f3" type="button">3</button>
+        <button class="pin pre" style="top:14px;right:14px" data-id="f4" type="button">4</button>
+      </div>
+
+      <div id="diffView" class="diff-view">
+        <div class="diff-box">
+          <div class="diff-h"><span>弹窗关闭控件差异 · 删行信号命中</span><span style="color:var(--reg)">确认回归 (IR-Q02)</span></div>
+          <div class="d-del">- &lt;button aria-label="关闭付款方式弹窗" class="close-ring"&gt;×&lt;/button&gt;</div>
+          <div class="d-add">+ &lt;button class="icon-x"&gt;×&lt;/button&gt;  /* 删掉了可访问名称与可见焦态 */</div>
+          <div class="d-note">排查结果：无可见文案等效替代，直接路由无障碍专项确认「高危回归」。</div>
+        </div>
+        <div class="diff-box">
+          <div class="diff-h"><span>底部确认控件差异 · 等效替换已过滤</span><span style="color:var(--ok)">非回归 · 已剔除</span></div>
+          <div class="d-del">- &lt;div role="button" tabindex="0"&gt;确认方式&lt;/div&gt;</div>
+          <div class="d-add">+ &lt;button type="submit"&gt;确认方式&lt;/button&gt;</div>
+          <div class="d-note">删行过滤：移除手写角色属性但换用原生按钮，属原生等效替换，不误报回归。</div>
+        </div>
+        <div class="hop">
+          <strong>2 跳因果扩展链 (IR-R04)：</strong>
+          <span>共享色彩令牌 (PR 改动)</span> → <span>账单提示卡组件 (1跳)</span> → <span style="border-color:var(--int);color:var(--int)">结账主路由 (2跳 · 归类引入)</span>
+        </div>
+      </div>
+    </div>
+
+    <aside class="pane">
+      <div class="pills" id="causePills"></div>
+      <div class="flist" id="flist"></div>
+    </aside>
+  </section>
+</div>
+<script>
+const SCORES=[
+  {id:"hierarchy",name:"视觉层级",score:74,color:"#B45309",sub:"共享令牌调浅波及结账页"},
+  {id:"spacing",name:"间距与布局",score:68,color:"#B45309",sub:"新增变体 320px 窄屏挤压"},
+  {id:"states",name:"交互与边界态",score:52,color:"#C82333",sub:"删行丢焦态 + 漏报错空态"},
+  {id:"copy",name:"文案清晰度",score:81,color:"#157347",sub:"主体清晰 · 缺新增翻译词条"}
+];
+const FINDINGS=[
+  {id:"f1",no:"1",cause:"reg",causeTxt:"回归 · P0",dim:"states",rule:"IR-Q02",title:"弹窗关闭按钮删行丢失可访问名称与焦态",body:"差异删除侧移除了图标按钮的可访问标签与焦点轮廓，且无可见文字等效替代，经无障碍复核确认为本 PR 导致的阻断回归。",fix:"恢复可读可访问名称与 2px 焦点外环，装饰叉号从辅助树隐藏。"},
+  {id:"f2",no:"2",cause:"int",causeTxt:"引入 · P1",dim:"hierarchy",rule:"IR-R04",title:"共享中性灰令牌调浅导致未改动结账页对比度 2.7:1",body:"结账主路由文件本身未出现在差异列表，但失真成因是本次共享色彩令牌上调亮度，按因果而非位置定性为「引入」。",fix:"将共享弱化文字令牌亮度回退至对比度 ≥4.6:1，复查 3 个展开消费页。"},
+  {id:"f3",no:"3",cause:"int",causeTxt:"引入 · P1",dim:"spacing",rule:"IR-Q03",title:"新增「对公转账」变体缺少 320px 堆叠、报错态与词条",body:"对照 PR 意图说明核查完整度：新变体在小屏并排挤压且未覆盖回单为空/校验报错态与多语言键值。",fix:"在窄屏断点改为单列堆叠，补齐回单校验报错提示与翻译条目。"},
+  {id:"f4",no:"4",cause:"pre",causeTxt:"既有·不阻断 · P2",dim:"copy",rule:"IR-R04",title:"顶栏待付徽章金额未启用等宽数字（旧账单列）",body:"经基线区间溯源确认早于本次基线提交且未被本次改动恶化，单列在既有问题区供知悉，不触发合并阻断。",fix:"无需阻塞当前 PR，可留待后续排版迭代补充等宽数字样式。"}
+];
+let cause="all",dim=null,active="f1",tab="ui";
+function render(){
+  document.getElementById("scorecards").innerHTML=SCORES.map(s=>`<button class="sc ${dim===s.id?'on':''}" data-dim="${s.id}" type="button"><div class="sc-top"><span class="sc-name">${s.name}</span><span class="sc-num" style="color:${s.color}">${s.score}</span></div><div class="bar"><i style="width:${s.score}%;background:${s.color}"></i></div><div class="sc-sub">${s.sub}</div></button>`).join("");
+  const cMap={all:"全部",reg:"回归",int:"引入",pre:"既有(不阻断)"};
+  document.getElementById("causePills").innerHTML=Object.keys(cMap).map(k=>{
+    const n=k==="all"?FINDINGS.length:FINDINGS.filter(x=>x.cause===k).length;
+    return `<button class="pill ${cause===k?'on':''}" data-c="${k}" type="button">${cMap[k]} ${n}</button>`;
+  }).join("");
+  const rows=FINDINGS.filter(x=>(cause==="all"||x.cause===cause)&&(!dim||x.dim===dim));
+  if(rows.length&&!rows.some(x=>x.id===active)) active=rows[0].id;
+  document.getElementById("flist").innerHTML=rows.map(x=>`<div class="fcard ${active===x.id?'on':''}" data-id="${x.id}"><div class="fh"><span class="tag ${x.cause}">${x.causeTxt}</span><span class="ftitle">#${x.no} ${x.title}</span><span style="margin-left:auto;font-size:10px;color:var(--muted)">${x.rule}</span></div><div class="fbody">${x.body}</div><div class="ffix">最小修正：${x.fix}</div></div>`).join("")||'<div class="sc-sub">当前条件下无问题，点击维度卡取消筛选。</div>';
+  document.querySelectorAll(".pin").forEach(p=>p.classList.toggle("on",p.dataset.id===active));
+  document.querySelectorAll(".zone").forEach(z=>{
+    z.classList.remove("hl","hl-int","hl-pre");
+    if(z.dataset.z===active){const f=FINDINGS.find(x=>x.id===active);z.classList.add(f.cause==="reg"?"hl":f.cause==="int"?"hl-int":"hl-pre");}
+  });
+  const cur=FINDINGS.find(x=>x.id===active);
+  document.getElementById("focusHint").textContent=cur?`当前聚焦：#${cur.no} ${cur.title}`:"当前聚焦：全部";
+  document.getElementById("uiView").style.display=tab==="ui"?"block":"none";
+  document.getElementById("diffView").classList.toggle("show",tab==="diff");
+  document.getElementById("tabUi").classList.toggle("on",tab==="ui");
+  document.getElementById("tabDiff").classList.toggle("on",tab==="diff");
+}
+document.addEventListener("click",e=>{
+  const s=e.target.closest(".sc");if(s){dim=dim===s.dataset.dim?null:s.dataset.dim;render();return;}
+  const p=e.target.closest(".pill");if(p){cause=p.dataset.c;render();return;}
+  const c=e.target.closest(".fcard");if(c){active=c.dataset.id;render();return;}
+  const pin=e.target.closest(".pin");if(pin){cause="all";dim=null;active=pin.dataset.id;tab="ui";render();return;}
+  if(e.target.id==="tabUi"){tab="ui";render();}
+  if(e.target.id==="tabDiff"){tab="diff";render();}
+});
+render();
+</script>
+</body>
+</html>
