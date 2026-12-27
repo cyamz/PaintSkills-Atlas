@@ -1,0 +1,729 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>云栈控制台 · 基线合规工程界面</title>
+<style>
+  :root {
+    --bg: #fafafa;
+    --surface: #ffffff;
+    --surface-muted: #f4f4f5;
+    --ink: #18181b;
+    --ink-muted: #52525b;
+    --border: #e4e4e7;
+    /* VIS-01: Single disciplined accent color (no purple, no gradients, no neon glow) */
+    --accent: #2563eb;
+    --accent-hover: #1d4ed8;
+    --accent-soft: #eff6ff;
+    --danger: #dc2626;
+    --danger-soft: #fef2f2;
+    --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+    --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.08), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
+    /* STK-01: Fixed z-index scale */
+    --z-base: 1;
+    --z-sticky: 10;
+    --z-dialog: 50;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    /* INT-01: 100dvh instead of 100vh + safe-area-inset support */
+    min-height: 100dvh;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+    padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* COMP-01: Clear visible keyboard focus ring on every interactive control */
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .app {
+    max-width: 960px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+
+  /* Header */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: var(--z-sticky);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 8px 14px;
+    box-shadow: var(--shadow-sm);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .title-block h1 {
+    font-size: 16px;
+    font-weight: 600;
+    /* TYPE-01: Balanced headings, default natural letter-spacing */
+    text-wrap: balance;
+    line-height: 1.3;
+  }
+  .title-block p {
+    font-size: 12px;
+    color: var(--ink-muted);
+    text-wrap: pretty;
+    margin-top: 2px;
+  }
+
+  .cycle-seg {
+    display: inline-flex;
+    background: var(--surface-muted);
+    padding: 3px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    gap: 2px;
+  }
+  .seg-btn {
+    min-height: 32px;
+    padding: 0 12px;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--ink-muted);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    /* MOT-01: <= 200ms subtle opacity/color only */
+    transition: background-color 150ms ease, color 150ms ease;
+  }
+  .seg-btn[aria-pressed="true"] {
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: var(--shadow-sm);
+  }
+
+  /* Main 2-column grid */
+  .grid {
+    display: grid;
+    grid-template-columns: 1.06fr 0.94fr;
+    gap: 12px;
+    align-items: stretch;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 14px;
+    box-shadow: var(--shadow-sm);
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+  .card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .card-head h2 {
+    font-size: 13.5px;
+    font-weight: 600;
+    text-wrap: balance;
+  }
+  .muted-chip {
+    font-size: 11px;
+    color: var(--ink-muted);
+    background: var(--surface-muted);
+    border: 1px solid var(--border);
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Billing table with strict tabular-nums */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+  }
+  th {
+    text-align: left;
+    font-size: 11.5px;
+    font-weight: 500;
+    color: var(--ink-muted);
+    padding: 6px 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  td {
+    padding: 6px 8px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+  }
+  tr:last-child td { border-bottom: none; }
+  .num {
+    text-align: right;
+    /* TYPE-01: Tabular lining figures prevent column jitter */
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum";
+  }
+  .status-dot {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11.5px;
+    color: var(--ink-muted);
+  }
+  .status-dot::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+  .total-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    padding-top: 8px;
+    border-top: 1px solid var(--border);
+    font-size: 12.5px;
+  }
+  .total-val {
+    font-size: 18px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Paste-friendly input + inline validation (INT-01) */
+  .field-wrap {
+    padding-top: 8px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .field-label-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .field-label-row label {
+    font-size: 12px;
+    font-weight: 500;
+  }
+  .link-btn {
+    border: none;
+    background: transparent;
+    color: var(--accent);
+    font-family: inherit;
+    font-size: 11.5px;
+    font-weight: 500;
+    cursor: pointer;
+    padding: 2px 4px;
+    border-radius: 4px;
+  }
+  .input-group {
+    display: flex;
+    gap: 8px;
+  }
+  .text-in {
+    flex: 1;
+    min-height: 38px;
+    padding: 0 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+    color: var(--ink);
+    background: var(--surface);
+  }
+  .text-in[aria-invalid="true"] {
+    border-color: var(--danger);
+  }
+  .btn-primary {
+    min-height: 38px;
+    padding: 0 14px;
+    border-radius: 8px;
+    border: 1px solid transparent;
+    background: var(--accent);
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 150ms ease, transform 120ms ease;
+    white-space: nowrap;
+  }
+  .btn-primary:hover { background: var(--accent-hover); }
+  .btn-primary:active { transform: scale(0.98); }
+
+  .btn-secondary {
+    min-height: 38px;
+    padding: 0 13px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 150ms ease;
+  }
+  .btn-secondary:hover { background: var(--surface-muted); }
+
+  .btn-danger {
+    min-height: 38px;
+    padding: 0 14px;
+    border-radius: 8px;
+    border: 1px solid transparent;
+    background: var(--danger);
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .field-feedback {
+    font-size: 11.5px;
+    min-height: 16px;
+    color: var(--ink-muted);
+    text-wrap: pretty;
+  }
+  .field-feedback.is-err { color: var(--danger); }
+  .field-feedback.is-ok { color: #15803d; }
+
+  /* Right column: API Keys with accessible icon buttons + AlertDialog trigger */
+  .key-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .key-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 9px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+  }
+  .key-info {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .key-name {
+    font-size: 12.5px;
+    font-weight: 500;
+  }
+  .key-val {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11px;
+    color: var(--ink-muted);
+    /* TYPE-01: truncate long dense token strings */
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 210px;
+  }
+  .key-actions {
+    display: flex;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  /* COMP-01: Native button, 36x36 comfortable hit target, mandatory aria-label */
+  .ico-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--ink);
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+  }
+  .ico-btn:hover { background: var(--surface-muted); }
+  .ico-btn.is-danger { color: var(--danger); }
+  .ico-btn.is-danger:hover {
+    background: var(--danger-soft);
+    border-color: #fecaca;
+  }
+
+  /* VIS-01: Empty state with ONE clear primary next action */
+  .empty-state {
+    flex: 1;
+    border: 1px dashed var(--border);
+    border-radius: 10px;
+    background: var(--bg);
+    padding: 16px 14px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 8px;
+  }
+  .empty-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 9px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    display: grid;
+    place-items: center;
+  }
+  .empty-state h3 {
+    font-size: 13px;
+    font-weight: 600;
+    text-wrap: balance;
+  }
+  .empty-state p {
+    font-size: 12px;
+    color: var(--ink-muted);
+    text-wrap: pretty;
+    max-width: 280px;
+    line-height: 1.45;
+  }
+
+  /* Bottom baseline compliance strip */
+  .guard-strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    font-size: 11.5px;
+    color: var(--ink-muted);
+  }
+  .guard-items {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .guard-ok {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--ink);
+    font-weight: 500;
+  }
+  .dot-ok {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #16a34a;
+  }
+
+  /* Accessible AlertDialog primitive (COMP-01 / INT-01) */
+  dialog.alert-dlg {
+    margin: auto;
+    padding: 20px;
+    width: min(380px, calc(100vw - 32px));
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: var(--shadow-md);
+    z-index: var(--z-dialog);
+  }
+  dialog.alert-dlg::backdrop {
+    background: rgba(24, 24, 27, 0.42);
+  }
+  .dlg-title {
+    font-size: 15px;
+    font-weight: 600;
+    text-wrap: balance;
+    margin-bottom: 6px;
+  }
+  .dlg-desc {
+    font-size: 12.5px;
+    color: var(--ink-muted);
+    line-height: 1.55;
+    text-wrap: pretty;
+    margin-bottom: 16px;
+  }
+  .dlg-foot {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition-duration: 0.01ms !important; }
+  }
+  @media (max-width: 720px) {
+    .grid { grid-template-columns: 1fr; }
+    .topbar { flex-wrap: wrap; }
+  }
+</style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="title-block">
+        <h1>云栈工作区 · 计费与密钥管理</h1>
+        <p>单一主题强调色、原生可聚焦控件、等宽数字对齐与破坏性操作确认框。</p>
+      </div>
+      <div class="cycle-seg" role="group" aria-label="计费周期切换">
+        <button class="seg-btn" id="btnMonth" type="button" aria-pressed="true">按月计费</button>
+        <button class="seg-btn" id="btnYear" type="button" aria-pressed="false">按年计费</button>
+      </div>
+    </header>
+
+    <main class="grid">
+      <!-- Left: Billing Table + Paste-friendly Token Verification -->
+      <section class="card" aria-labelledby="billHeading">
+        <div class="card-head">
+          <h2 id="billHeading">周期用量与应付汇总</h2>
+          <span class="muted-chip" id="cycleLabel">2026 年 12 月账单</span>
+        </div>
+
+        <table>
+          <thead>
+            <tr>
+              <th>服务项目</th>
+              <th>状态</th>
+              <th class="num">调用次数</th>
+              <th class="num">应付金额</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>模型推理接口</td>
+              <td><span class="status-dot">正常</span></td>
+              <td class="num" id="u1">1,111,284</td>
+              <td class="num" id="p1">¥1,118.40</td>
+            </tr>
+            <tr>
+              <td>向量语义检索</td>
+              <td><span class="status-dot">正常</span></td>
+              <td class="num" id="u2">884,920</td>
+              <td class="num" id="p2">¥492.80</td>
+            </tr>
+            <tr>
+              <td>对象冷热存储</td>
+              <td><span class="status-dot">正常</span></td>
+              <td class="num" id="u3">128,405</td>
+              <td class="num" id="p3">¥128.00</td>
+            </tr>
+            <tr>
+              <td>边缘计算函数</td>
+              <td><span class="status-dot">额度内</span></td>
+              <td class="num" id="u4">49,100</td>
+              <td class="num" id="p4">¥0.00</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="total-row">
+          <span style="color:var(--ink-muted)">当前周期应付总额（等宽数字防抖动）</span>
+          <span class="total-val" id="totalVal">¥1,739.20</span>
+        </div>
+
+        <div class="field-wrap">
+          <div class="field-label-row">
+            <label for="tokenInput">校验生产密钥（允许自由粘贴）</label>
+            <button class="link-btn" id="simPasteBtn" type="button">模拟粘贴有效密钥</button>
+          </div>
+          <div class="input-group">
+            <input class="text-in" id="tokenInput" type="text" placeholder="粘贴 sk_live_ 开头的密钥..." aria-describedby="tokenHint" />
+            <button class="btn-primary" id="verifyBtn" type="button">立即校验</button>
+          </div>
+          <p class="field-feedback" id="tokenHint" role="status" aria-live="polite">
+            支持从密码管理器直接粘贴，错误信息将在输入框正下方就近提示。
+          </p>
+        </div>
+      </section>
+
+      <!-- Right: Accessible Keys List + Single-Action Empty State -->
+      <section class="card" aria-labelledby="keyHeading">
+        <div class="card-head">
+          <h2 id="keyHeading">已签发密钥与回调端点</h2>
+          <span class="muted-chip" id="keyCount">2 个有效密钥</span>
+        </div>
+
+        <div class="key-list" id="keyList">
+          <div class="key-item" data-key-id="prod-main">
+            <div class="key-info">
+              <span class="key-name">生产主密钥 · 华东节点</span>
+              <span class="key-val">sk_live_98a4f2c7b19e8401e910</span>
+            </div>
+            <div class="key-actions">
+              <button class="ico-btn" type="button" aria-label="复制生产主密钥" data-copy="sk_live_98a4f2c7b19e8401e910">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                </svg>
+              </button>
+              <button class="ico-btn is-danger" type="button" aria-label="吊销生产主密钥" data-revoke="prod-main" data-label="生产主密钥 · 华东节点">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="key-item" data-key-id="staging-key">
+            <div class="key-info">
+              <span class="key-name">预发联调密钥 · 沙箱</span>
+              <span class="key-val">sk_test_44c10bd891fa7720a721</span>
+            </div>
+            <div class="key-actions">
+              <button class="ico-btn" type="button" aria-label="复制预发联调密钥" data-copy="sk_test_44c10bd891fa7720a721">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                </svg>
+              </button>
+              <button class="ico-btn is-danger" type="button" aria-label="吊销预发联调密钥" data-revoke="staging-key" data-label="预发联调密钥 · 沙箱">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="empty-state" id="webhookBox">
+          <div class="empty-icon" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+            </svg>
+          </div>
+          <h3>尚未配置事件回调端点</h3>
+          <p>配置回调后，账单出账与密钥吊销将实时推送至你的业务服务。</p>
+          <button class="btn-primary" id="createWebhookBtn" type="button">创建首个回调端点</button>
+        </div>
+      </section>
+    </main>
+
+    <footer class="guard-strip" aria-label="界面基线核查摘要">
+      <div class="guard-items">
+        <span class="guard-ok"><span class="dot-ok"></span>单一强调色 · 零紫渐变</span>
+        <span class="guard-ok"><span class="dot-ok"></span>原生 AlertDialog 确认</span>
+        <span class="guard-ok"><span class="dot-ok"></span>全按钮可聚焦 + 无障碍标签</span>
+        <span class="guard-ok"><span class="dot-ok"></span>100dvh + 150ms 克制反馈</span>
+      </div>
+      <span id="liveStatus" role="status" aria-live="polite">按 Tab 键可顺序遍历全部焦点</span>
+    </footer>
+  </div>
+
+  <!-- Native accessible AlertDialog for destructive revoke action -->
+  <dialog class="alert-dlg" id="revokeDialog" role="alertdialog" aria-labelledby="dlgTitle" aria-describedby="dlgDesc">
+    <h3 class="dlg-title" id="dlgTitle">确认永久吊销该密钥？</h3>
+    <p class="dlg-desc" id="dlgDesc">吊销后所有使用该密钥的生产请求将立即返回未授权错误，此操作不可撤销。</p>
+    <div class="dlg-foot">
+      <button class="btn-secondary" id="dlgCancel" type="button">保留密钥</button>
+      <button class="btn-danger" id="dlgConfirm" type="button">确认吊销</button>
+    </div>
+  </dialog>
+
+  <script>
+    (function () {
+      var btnMonth = document.getElementById("btnMonth");
+      var btnYear = document.getElementById("btnYear");
+      var cycleLabel = document.getElementById("cycleLabel");
+      var liveStatus = document.getElementById("liveStatus");
+
+      function setCycle(yearly) {
+        btnMonth.setAttribute("aria-pressed", String(!yearly));
+        btnYear.setAttribute("aria-pressed", String(yearly));
+        cycleLabel.textContent = yearly ? "2026 全年汇总账单" : "2026 年 12 月账单";
+        document.getElementById("u1").textContent = yearly ? "13,335,408" : "1,111,284";
+        document.getElementById("p1").textContent = yearly ? "¥11,888.80" : "¥1,118.40";
+        document.getElementById("u2").textContent = yearly ? "10,619,040" : "884,920";
+        document.getElementById("p2").textContent = yearly ? "¥5,214.00" : "¥492.80";
+        document.getElementById("u3").textContent = yearly ? "1,540,860" : "128,405";
+        document.getElementById("p3").textContent = yearly ? "¥1,380.00" : "¥128.00";
+        document.getElementById("totalVal").textContent = yearly ? "¥18,482.80" : "¥1,739.20";
+      }
+      btnMonth.addEventListener("click", function () { setCycle(false); });
+      btnYear.addEventListener("click", function () { setCycle(true); });
+
+      /* Paste-friendly validation with inline feedback */
+      var tokenInput = document.getElementById("tokenInput");
+      var tokenHint = document.getElementById("tokenHint");
+      function validateToken() {
+        var v = tokenInput.value.trim();
+        if (!v) {
+          tokenInput.setAttribute("aria-invalid", "true");
+          tokenHint.className = "field-feedback is-err";
+          tokenHint.textContent = "请输入或粘贴需要校验的密钥。";
+        } else if (!/^sk_(live|test)_[a-zA-Z0-9]{8,}$/.test(v)) {
+          tokenInput.setAttribute("aria-invalid", "true");
+          tokenHint.className = "field-feedback is-err";
+          tokenHint.textContent = "格式无效：密钥须以 sk_live_ 或 sk_test_ 开头并包含 8 位以上字符。";
+        } else {
+          tokenInput.removeAttribute("aria-invalid");
+          tokenHint.className = "field-feedback is-ok";
+          tokenHint.textContent = "校验通过：密钥签名有效，未拦截原生粘贴。";
+        }
+      }
+      document.getElementById("verifyBtn").addEventListener("click", validateToken);
+      document.getElementById("simPasteBtn").addEventListener("click", function () {
+        tokenInput.value = "sk_live_98a4f2c7b19e8401e910";
+        validateToken();
+      });
+
+      /* Accessible AlertDialog for destructive actions */
+      var dlg = document.getElementById("revokeDialog");
+      var dlgDesc = document.getElementById("dlgDesc");
+      var pendingId = null;
+      var lastTrigger = null;
+
+      document.getElementById("keyList").addEventListener("click", function (e) {
+        var copyBtn = e.target.closest("[data-copy]");
+        if (copyBtn) {
+          liveStatus.textContent = "已复制密钥前缀：" + copyBtn.getAttribute("data-copy").slice(0, 14) + "...";
+          return;
+        }
+        var revBtn = e.target.closest("[data-revoke]");
+        if (revBtn) {
+          pendingId = revBtn.getAttribute("data-revoke");
+          lastTrigger = revBtn;
+          dlgDesc.textContent = "即将永久吊销「" + revBtn.getAttribute("data-label") + "」。吊销后关联服务将立即鉴权失败，此操作不可撤销。";
+          if (typeof dlg.showModal === "function") dlg.showModal();
+        }
+      });
+
+      function closeDlg() {
+        if (dlg.open) dlg.close();
+        if (lastTrigger && lastTrigger.isConnected) lastTrigger.focus();
+      }
+      document.getElementById("dlgCancel").addEventListener("click", closeDlg);
+      document.getElementById("dlgConfirm").addEventListener("click", function () {
+        if (pendingId) {
+          var node = document.querySelector('[data-key-id="' + pendingId + '"]');
+          if (node) node.remove();
+          var left = document.querySelectorAll(".key-item").length;
+          document.getElementById("keyCount").textContent = left + " 个有效密钥";
+          liveStatus.textContent = "已通过确认框安全吊销指定密钥";
+        }
+        if (dlg.open) dlg.close();
+      });
+
+      /* Single-action empty state activation */
+      document.getElementById("createWebhookBtn").addEventListener("click", function () {
+        var box = document.getElementById("webhookBox");
+        box.innerHTML = '<div style="width:100%;display:flex;justify-content:space-between;align-items:center;text-align:left"><div><div style="font-size:12.5px;font-weight:600">账单事件回调已启用</div><div style="font-size:11px;color:var(--ink-muted);margin-top:2px;font-family:monospace">endpoint://billing-events/v1</div></div><span class="muted-chip">已就绪</span></div>';
+        liveStatus.textContent = "已从空状态主行动按钮创建回调端点";
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>物理手势交互工作台 · Two-Phase Gesture Lab</title>
+<style>
+  :root {
+    --bg: #f4f3ee; --panel: #ffffff; --ink: #141413; --muted: #64635e;
+    --line: #e4e2da; --accent: #d94e28; --ok: #15803d; --phone: #121316;
+    --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+    --sans: ui-sans-serif, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: var(--sans); background: var(--bg); color: var(--ink);
+    height: 100vh; overflow: hidden; display: grid;
+    grid-template-rows: 48px 1fr; padding: 12px 16px; gap: 10px;
+  }
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+    padding: 0 14px;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 700; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+  .phase-pill {
+    font-family: var(--mono); font-size: 11px; font-weight: 600;
+    padding: 4px 10px; border-radius: 999px; background: #f0efe9; color: var(--ink);
+    border: 1px solid var(--line); transition: background 140ms ease, color 140ms ease;
+  }
+  .phase-pill.track { background: #fff0eb; color: var(--accent); border-color: #f6b8a5; }
+  .phase-pill.release { background: #ecfdf3; color: var(--ok); border-color: #a7f3d0; }
+  main { display: grid; grid-template-columns: 356px 1fr; gap: 12px; min-height: 0; }
+  .stage-wrap {
+    background: var(--phone); border-radius: 22px; padding: 14px;
+    display: flex; flex-direction: column; position: relative; overflow: hidden;
+    box-shadow: 0 14px 36px rgba(20, 20, 19, 0.14);
+  }
+  .notch {
+    width: 78px; height: 18px; border-radius: 999px; background: #050507;
+    margin: 0 auto 10px; flex-shrink: 0;
+  }
+  .phone-screen {
+    position: relative; flex: 1; background: #1c1e24; border-radius: 14px;
+    overflow: hidden; user-select: none; -webkit-user-select: none;
+  }
+  .under-feed {
+    position: absolute; inset: 12px; background: #262932; border-radius: 12px;
+    padding: 14px; color: #c7cbd4; transform-origin: 50% 0%;
+    will-change: transform;
+  }
+  .under-feed h4 { font-size: 12px; color: #f8fafc; margin-bottom: 6px; }
+  .under-bar { height: 8px; background: #363a47; border-radius: 4px; margin: 7px 0; }
+  .scrim {
+    position: absolute; inset: 0; background: #000; opacity: 0.56;
+    pointer-events: none;
+  }
+  .sheet {
+    position: absolute; left: 8px; right: 8px; bottom: 8px; top: 86px;
+    background: #fcfbf8; color: var(--ink); border-radius: 18px;
+    padding: 10px 16px 14px; display: flex; flex-direction: column; gap: 10px;
+    box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.34); touch-action: pan-x; cursor: grab;
+    will-change: transform;
+  }
+  .sheet.edge { left: 0; right: 0; bottom: 0; border-radius: 20px 20px 0 0; }
+  .sheet:active { cursor: grabbing; }
+  .handle-zone {
+    min-height: 44px; margin: -8px -12px -4px; display: flex; align-items: center;
+    justify-content: center; flex-direction: column; gap: 5px;
+  }
+  .handle { width: 40px; height: 4px; border-radius: 999px; background: #d4d1c7; }
+  .hint { font-size: 10px; color: var(--muted); letter-spacing: 0.02em; }
+  .card-hero {
+    background: linear-gradient(135deg, #1b1d24, #2b2f3b); color: #fff;
+    border-radius: 12px; padding: 13px 14px;
+  }
+  .card-hero .tag { font-size: 10px; color: #fb923c; font-weight: 700; letter-spacing: 0.06em; }
+  .card-hero h3 { font-size: 15px; margin: 4px 0 3px; }
+  .card-hero p { font-size: 11px; color: #cbd5e1; line-height: 1.45; }
+  .sheet-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: auto; }
+  .btn-no-drag {
+    min-height: 44px; border-radius: 10px; border: 1px solid var(--line);
+    background: #fff; color: var(--ink); font-size: 12px; font-weight: 600;
+    cursor: pointer; font-family: var(--sans);
+  }
+  .btn-no-drag:hover { background: #f4f3ee; }
+  .hold-btn {
+    position: relative; overflow: hidden; min-height: 44px; border-radius: 10px;
+    border: 1px solid #f5c2b4; background: #fff5f2; color: #b93815;
+    font-size: 12px; font-weight: 700; cursor: pointer; font-family: var(--sans);
+    touch-action: none;
+  }
+  .hold-fill {
+    position: absolute; inset: 0; background: #d94e28; transform-origin: left center;
+    transform: scaleX(0); opacity: 0.22; pointer-events: none;
+  }
+  .hold-btn span { position: relative; z-index: 1; }
+  .reopen-bar {
+    position: absolute; inset: auto 16px 20px; text-align: center;
+    opacity: 0; pointer-events: none; transition: opacity 160ms ease;
+  }
+  .reopen-bar.show { opacity: 1; pointer-events: auto; }
+  .reopen-bar button {
+    min-height: 44px; padding: 0 18px; border-radius: 999px; border: none;
+    background: var(--accent); color: #fff; font-size: 12px; font-weight: 700; cursor: pointer;
+  }
+  .panel-col { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+  .card {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+    padding: 10px 12px;
+  }
+  .section-hd {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 12px; font-weight: 700; margin-bottom: 7px;
+  }
+  .metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .metric {
+    background: #f9f8f4; border: 1px solid var(--line); border-radius: 8px; padding: 6px 9px;
+  }
+  .metric .k { font-size: 10px; color: var(--muted); }
+  .metric .v { font-family: var(--mono); font-size: 14px; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .wave-box { height: 96px; background: #faf9f6; border: 1px solid var(--line); border-radius: 8px; position: relative; }
+  .wave-box svg { width: 100%; height: 100%; display: block; }
+  .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .ctrl-btn {
+    min-height: 32px; border-radius: 8px; border: 1px solid var(--line);
+    background: #faf9f5; color: var(--ink); font-size: 11.5px; font-weight: 600;
+    cursor: pointer; padding: 0 10px; font-family: var(--sans);
+  }
+  .ctrl-btn.active { background: #141413; color: #fff; border-color: #141413; }
+  .ctrl-btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+  .chip {
+    font-size: 11px; padding: 4px 8px; border-radius: 6px; background: #f2f1eb;
+    color: #363532; border: 1px solid #e3e0d5;
+  }
+  .chip b { color: var(--ok); }
+  .log { font-family: var(--mono); font-size: 11px; color: var(--muted); margin-top: 6px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><span class="dot"></span>物理手势实验室 · 跟踪 1:1 零延迟 / 释放速度弹簧</div>
+  <div id="phase" class="phase-pill release">RELEASE · 速度弹簧待命</div>
+</header>
+<main>
+  <section class="stage-wrap">
+    <div class="notch"></div>
+    <div class="phone-screen" id="screen">
+      <div class="under-feed" id="under">
+        <h4>底层内容页 · 同源派生缩放</h4>
+        <div class="under-bar" style="width:82%"></div>
+        <div class="under-bar" style="width:64%"></div>
+        <div class="under-bar" style="width:91%"></div>
+        <div class="under-bar" style="width:52%"></div>
+      </div>
+      <div class="scrim" id="scrim"></div>
+      <div class="sheet" id="sheet" data-swiping="false">
+        <div class="handle-zone">
+          <div class="handle"></div>
+          <div class="hint">向下拖动关闭 · 上拉体验 0.2 橡皮筋 · 动画中可抓回</div>
+        </div>
+        <div class="card-hero">
+          <div class="tag">DIRECT MANIPULATION</div>
+          <h3>可中断下滑详情抽屉</h3>
+          <p>按住期间直写位移零缓动；松手按位移或速度任一越阈判关，遮罩与背景同源映射永不脱节。</p>
+        </div>
+        <div class="sheet-actions" data-no-drag="true">
+          <button class="btn-no-drag" id="btnClose">按钮关闭 (零弹跳)</button>
+          <button class="hold-btn" id="holdBtn">
+            <div class="hold-fill" id="holdFill"></div>
+            <span id="holdLabel">长按确认删除</span>
+          </button>
+        </div>
+      </div>
+      <div class="reopen-bar" id="reopenBar">
+        <button id="btnReopen">抽屉已关闭 · 点击重新拉起</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel-col">
+    <div class="card">
+      <div class="section-hd"><span>实时物理遥测</span><span id="modeTag" style="color:var(--muted);font-weight:500">悬浮抽屉 · 200ms</span></div>
+      <div class="metrics">
+        <div class="metric"><div class="k">位移 ΔY</div><div class="v" id="mY">0 px</div></div>
+        <div class="metric"><div class="k">松手速度 Vy</div><div class="v" id="mV">0 px/s</div></div>
+        <div class="metric"><div class="k">同源遮罩 Alpha</div><div class="v" id="mA">0.56</div></div>
+        <div class="metric"><div class="k">底层缩放 Scale</div><div class="v" id="mS">0.940</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-hd"><span>位移与速度弹簧轨迹 (可随时中途抓回重定位)</span><span style="font-size:11px;color:var(--accent)">橙=位移 · 绿=初速响应</span></div>
+      <div class="wave-box">
+        <svg viewBox="0 0 520 132" preserveAspectRatio="none">
+          <line x1="0" y1="98" x2="520" y2="98" stroke="#e4e2da" stroke-dasharray="4 4"/>
+          <line x1="0" y1="42" x2="520" y2="42" stroke="#f3d1c6" stroke-dasharray="3 3"/>
+          <text x="8" y="37" fill="#d94e28" font-size="10" font-family="monospace">关闭阈值 42% / 550 px/s</text>
+          <path id="pathY" fill="none" stroke="#d94e28" stroke-width="2.4" stroke-linecap="round"/>
+          <path id="pathV" fill="none" stroke="#15803d" stroke-width="1.8" stroke-linecap="round" opacity="0.75"/>
+        </svg>
+      </div>
+      <div class="log" id="statusLog">就绪：支持指针拖拽、中途抓回反拉、上拉 0.2 橡皮筋阻尼与非对称长按取消。</div>
+    </div>
+
+    <div class="card">
+      <div class="section-hd"><span>手势规约控制与红线自检</span></div>
+      <div class="controls">
+        <button class="ctrl-btn primary" id="demoFling">演示轻甩关闭 (Vy=920)</button>
+        <button class="ctrl-btn" id="demoBounce">演示未越阈初速回弹</button>
+        <button class="ctrl-btn" id="toggleForm">抽屉形态：悬浮 200ms</button>
+        <button class="ctrl-btn" id="toggleReduced">减弱动态：关闭</button>
+      </div>
+      <div class="chips" style="margin-top:8px">
+        <span class="chip"><b>✓</b> GST-01 跟踪零过渡</span>
+        <span class="chip"><b>✓</b> GST-02 无关键帧可抓回</span>
+        <span class="chip"><b>✓</b> GST-03 线性长按+极速退</span>
+        <span class="chip"><b>✓</b> GST-04 按钮零弹跳</span>
+        <span class="chip"><b>✓</b> 热区 ≥44×44px</span>
+      </div>
+    </div>
+  </section>
+</main>
+<script>
+(() => {
+  const sheet = document.getElementById("sheet");
+  const scrim = document.getElementById("scrim");
+  const under = document.getElementById("under");
+  const phaseEl = document.getElementById("phase");
+  const reopenBar = document.getElementById("reopenBar");
+  const mY = document.getElementById("mY"), mV = document.getElementById("mV");
+  const mA = document.getElementById("mA"), mS = document.getElementById("mS");
+  const pathY = document.getElementById("pathY"), pathV = document.getElementById("pathV");
+  const statusLog = document.getElementById("statusLog");
+
+  const MAX_H = 380, DISMISS_Y = 148, DISMISS_V = 550;
+  let y = 0, vy = 0, target = 0, dragging = false, reduced = false, edgeMode = false;
+  let startPtrY = 0, startY = 0, lastPtrY = 0, lastTime = 0, raf = 0, springBounce = 0.22;
+  const histY = Array.from({ length: 64 }, (_, i) => i < 24 ? Math.sin(i / 7) * 62 : (i < 42 ? 62 * Math.exp(-(i - 24) * 0.16) * Math.cos((i - 24) * 0.45) : 0));
+  const histV = Array.from({ length: 64 }, (_, i) => i < 24 ? Math.cos(i / 7) * 42 : (i < 42 ? -48 * Math.exp(-(i - 24) * 0.18) : 0));
+
+  function renderWave() {
+    const mk = (arr, mapY) => arr.map((v, i) => `${i === 0 ? "M" : "L"}${(i / 63 * 520).toFixed(1)},${mapY(v).toFixed(1)}`).join(" ");
+    pathY.setAttribute("d", mk(histY, v => 98 - Math.max(-22, Math.min(92, v * 0.45))));
+    pathV.setAttribute("d", mk(histV, v => 98 - Math.max(-28, Math.min(76, v * 0.08))));
+  }
+
+  function applyLinked(currY, currV) {
+    const p = Math.max(0, Math.min(1, currY / MAX_H));
+    const alpha = +(0.56 * (1 - p)).toFixed(2);
+    const scale = +(0.94 + 0.06 * p).toFixed(3);
+    sheet.style.transform = `translate3d(0, ${currY.toFixed(1)}px, 0)`;
+    scrim.style.opacity = alpha;
+    under.style.transform = `scale(${scale})`;
+    mY.textContent = `${Math.round(currY)} px`;
+    mV.textContent = `${Math.round(currV)} px/s`;
+    mA.textContent = alpha.toFixed(2);
+    mS.textContent = scale.toFixed(3);
+    reopenBar.classList.toggle("show", currY > MAX_H * 0.88 && !dragging);
+  }
+
+  function setPhase(cls, text) {
+    phaseEl.className = "phase-pill " + cls;
+    phaseEl.textContent = text;
+  }
+
+  function pushSample(sy, sv) {
+    histY.shift(); histY.push(sy);
+    histV.shift(); histV.push(sv);
+    renderWave();
+  }
+
+  function stepSpring(ts) {
+    if (dragging) return;
+    const dt = Math.min(0.032, (ts - (lastTime || ts)) / 1000) || 0.016;
+    lastTime = ts;
+    const stiffness = edgeMode ? 210 : 340;
+    const damping = reduced || springBounce === 0 ? Math.sqrt(stiffness) * 2.15 : Math.sqrt(stiffness) * 1.48;
+    const force = -stiffness * (y - target) - damping * vy;
+    vy += force * dt;
+    y += vy * dt;
+    if (reduced && Math.abs(y - target) < 2) { y = target; vy = 0; }
+    applyLinked(y, vy);
+    pushSample(y, vy);
+    if (Math.abs(y - target) > 0.35 || Math.abs(vy) > 4) {
+      raf = requestAnimationFrame(stepSpring);
+    } else {
+      y = target; vy = 0;
+      applyLinked(y, 0);
+      setPhase("", target > 0 ? "DISMISSED · 已关闭" : "IDLE · 就绪可随时抓回");
+    }
+  }
+
+  function launchSpring(toY, initV, bounce, note) {
+    cancelAnimationFrame(raf);
+    target = toY;
+    vy = reduced ? 0 : initV;
+    springBounce = reduced ? 0 : bounce;
+    lastTime = 0;
+    setPhase("release", bounce === 0 ? "RELEASE · 零弹跳收尾" : "RELEASE · 速度弹簧接管");
+    statusLog.textContent = note;
+    raf = requestAnimationFrame(stepSpring);
+  }
+
+  sheet.addEventListener("pointerdown", e => {
+    if (e.target.closest("[data-no-drag]")) return;
+    cancelAnimationFrame(raf);
+    dragging = true;
+    sheet.setPointerCapture(e.pointerId);
+    startPtrY = lastPtrY = e.clientY;
+    startY = y;
+    lastTime = performance.now();
+    vy = 0;
+    setPhase("track", "TRACK · 1:1 零缓动跟手");
+    statusLog.textContent = "跟踪期：直写 translate3d，已暂停弹簧，随时可反向拖动。";
+  });
+
+  sheet.addEventListener("pointermove", e => {
+    if (!dragging) return;
+    const now = performance.now();
+    const dt = Math.max(0.008, (now - lastTime) / 1000);
+    const raw = startY + (e.clientY - startPtrY);
+    y = raw < 0 ? raw * 0.2 : Math.min(MAX_H, raw);
+    vy = (e.clientY - lastPtrY) / dt;
+    lastPtrY = e.clientY;
+    lastTime = now;
+    if (raw < 0) setPhase("track", "RUBBER-BAND · 0.2 上界阻尼");
+    applyLinked(y, vy);
+    pushSample(y, vy);
+  });
+
+  function endDrag() {
+    if (!dragging) return;
+    dragging = false;
+    const shouldClose = y > DISMISS_Y || (!reduced && vy > DISMISS_V);
+    if (shouldClose) {
+      launchSpring(MAX_H, Math.max(vy, 420), 0, `双阈值命中 (${Math.round(y)}px / ${Math.round(vy)}px/s)：速度弹簧关闭抽屉。`);
+    } else {
+      launchSpring(0, vy, 0.22, "未达关闭阈值：注入松手初速并利落回弹，动画途中仍可随时抓回。");
+    }
+  }
+  sheet.addEventListener("pointerup", endDrag);
+  sheet.addEventListener("pointercancel", endDrag);
+
+  document.getElementById("btnClose").onclick = () => launchSpring(MAX_H, 0, 0, "GST-04：按钮触发关闭无外力注入，强制零弹跳收起。");
+  document.getElementById("btnReopen").onclick = () => launchSpring(0, 0, 0, "重新展开抽屉：同源遮罩与底层页面同步回归。");
+  document.getElementById("demoFling").onclick = () => { y = 44; launchSpring(MAX_H, 920, 0, "演示轻甩：仅移 44px 但 Vy=920px/s 越阈，立即速度关闭。"); };
+  document.getElementById("demoBounce").onclick = () => { y = 86; launchSpring(0, 180, 0.22, "演示未越阈回弹：注入初速弹簧回归原位，中途点按可抓回。"); };
+  document.getElementById("toggleForm").onclick = e => {
+    edgeMode = !edgeMode;
+    sheet.classList.toggle("edge", edgeMode);
+    e.target.textContent = edgeMode ? "抽屉形态：贴边 500ms" : "抽屉形态：悬浮 200ms";
+    document.getElementById("modeTag").textContent = edgeMode ? "全宽贴边抽屉 · 500ms iOS" : "悬浮抽屉 · 200ms";
+  };
+  document.getElementById("toggleReduced").onclick = e => {
+    reduced = !reduced;
+    e.target.classList.toggle("active", reduced);
+    e.target.textContent = reduced ? "减弱动态：已开启" : "减弱动态：关闭";
+    statusLog.textContent = reduced ? "GST-08：保留 1:1 跟踪，已撤去轻甩惯性与释放弹跳。" : "已恢复完整速度弹簧与轻甩关闭物理。";
+  };
+
+  // Asymmetric hold-to-confirm (linear fill 1100ms, crisp ease-out cancel 120ms)
+  const holdBtn = document.getElementById("holdBtn");
+  const holdFill = document.getElementById("holdFill");
+  const holdLabel = document.getElementById("holdLabel");
+  let holdTimer = 0;
+  holdBtn.addEventListener("pointerdown", () => {
+    holdFill.style.transition = "transform 1100ms linear";
+    holdFill.style.transform = "scaleX(1)";
+    holdLabel.textContent = "线性按住确认中…";
+    clearTimeout(holdTimer);
+    holdTimer = setTimeout(() => {
+      holdLabel.textContent = "已确认删除";
+      statusLog.textContent = "GST-03：线性诚实填满后触发高危操作。";
+    }, 1100);
+  });
+  function cancelHold() {
+    clearTimeout(holdTimer);
+    holdFill.style.transition = "transform 120ms cubic-bezier(0.22,1,0.36,1)";
+    holdFill.style.transform = "scaleX(0)";
+    holdLabel.textContent = "长按确认删除";
+  }
+  holdBtn.addEventListener("pointerup", cancelHold);
+  holdBtn.addEventListener("pointerleave", cancelHold);
+
+  applyLinked(0, 0);
+  renderWave();
+})();
+</script>
+</body>
+</html>

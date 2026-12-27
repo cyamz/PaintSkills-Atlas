@@ -1,0 +1,1125 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Terracotta &amp; Clay · 极简大地色设计系统与零依赖令牌预览页</title>
+<style>
+  :root {
+    --font-display: Georgia, "Noto Serif SC", "Songti SC", "Times New Roman", serif;
+    --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
+    --font-mono: "JetBrains Mono", "SFMono-Regular", Consolas, Menlo, monospace;
+
+    /* Primitive Earth Ramps */
+    --terra-50: #fdf4ee;
+    --terra-100: #fae4d4;
+    --terra-200: #f3c4a4;
+    --terra-300: #e79d6c;
+    --terra-400: #d9783e;
+    --terra-500: #c2592b;
+    --terra-600: #a5431c;
+    --terra-700: #863417;
+    --terra-800: #6b2a15;
+    --terra-900: #4c1e10;
+
+    --stone-50: #faf8f5;
+    --stone-100: #f2ede6;
+    --stone-200: #e5ddd2;
+    --stone-300: #d2c6b6;
+    --stone-400: #a89c8d;
+    --stone-500: #7c7267;
+    --stone-600: #575049;
+    --stone-700: #3d3732;
+    --stone-800: #24201d;
+    --stone-900: #161412;
+
+    --sage-600: #2b664f;
+    --sage-100: #e4f2ec;
+    --ochre-600: #a16207;
+    --ochre-100: #fef3c7;
+    --brick-600: #b91c1c;
+    --brick-100: #fee2e2;
+
+    /* Semantic Tokens — Light Mode */
+    --bg-canvas: var(--stone-50);
+    --bg-surface: #ffffff;
+    --bg-subtle: var(--stone-100);
+    --ink-primary: var(--stone-900);
+    --ink-secondary: var(--stone-600);
+    --ink-muted: var(--stone-500);
+    --border-subtle: var(--stone-200);
+    --border-strong: var(--stone-300);
+    --action-primary: var(--terra-600);
+    --action-primary-hover: var(--terra-700);
+    --action-primary-active: var(--terra-800);
+    --action-primary-ink: #ffffff;
+    --action-soft: var(--terra-50);
+    --focus-ring: var(--terra-500);
+    --status-ok-bg: var(--sage-100);
+    --status-ok-ink: var(--sage-600);
+    --status-warn-bg: var(--ochre-100);
+    --status-warn-ink: var(--ochre-600);
+    --status-err-bg: var(--brick-100);
+    --status-err-ink: var(--brick-600);
+
+    /* Spacing / Radii / Elevation */
+    --radius-none: 0px;
+    --radius-sm: 4px;
+    --radius-md: 8px;
+    --radius-lg: 12px;
+    --shadow-sm: 0 1px 2px rgba(22, 20, 18, 0.06);
+    --shadow-md: 0 6px 16px -4px rgba(22, 20, 18, 0.09);
+    --shadow-lg: 0 14px 28px -8px rgba(22, 20, 18, 0.14);
+  }
+
+  html[data-theme="dark"] {
+    --bg-canvas: #161412;
+    --bg-surface: #201d1a;
+    --bg-subtle: #2a2622;
+    --ink-primary: #f5f1ea;
+    --ink-secondary: #cbc3b8;
+    --ink-muted: #9b9286;
+    --border-subtle: #342f2a;
+    --border-strong: #4a433c;
+    --action-primary: #e07b47;
+    --action-primary-hover: #ea8e5e;
+    --action-primary-active: #c86432;
+    --action-primary-ink: #161412;
+    --action-soft: rgba(224, 123, 71, 0.14);
+    --focus-ring: #f2a174;
+    --status-ok-bg: rgba(74, 168, 130, 0.16);
+    --status-ok-ink: #6ee7b7;
+    --status-warn-bg: rgba(217, 155, 38, 0.18);
+    --status-warn-ink: #fcd34d;
+    --status-err-bg: rgba(220, 76, 76, 0.18);
+    --status-err-ink: #fca5a5;
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.32);
+    --shadow-md: 0 8px 20px -4px rgba(0, 0, 0, 0.45);
+    --shadow-lg: 0 18px 34px -8px rgba(0, 0, 0, 0.6);
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg-canvas);
+    color: var(--ink-primary);
+    font-family: var(--font-sans);
+    font-size: 13.5px;
+    line-height: 1.55;
+    transition: background-color 0.2s ease, color 0.2s ease;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 14px 20px 36px;
+  }
+
+  /* Header */
+  .hdr {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border-strong);
+  }
+  .brand-lockup {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+  }
+  .brand-mark {
+    width: 34px;
+    height: 34px;
+    border-radius: var(--radius-md);
+    background: var(--action-primary);
+    color: var(--action-primary-ink);
+    display: grid;
+    place-items: center;
+    font-family: var(--font-display);
+    font-size: 18px;
+    font-weight: 700;
+    flex: none;
+  }
+  .brand-title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 19px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    line-height: 1.2;
+  }
+  .brand-sub {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--ink-muted);
+    margin-top: 2px;
+  }
+
+  .hdr-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .seg {
+    display: inline-flex;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    padding: 3px;
+    gap: 2px;
+  }
+  .seg button {
+    font-family: var(--font-sans);
+    font-size: 12px;
+    font-weight: 500;
+    padding: 5px 10px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--ink-secondary);
+    cursor: pointer;
+    transition: all 0.14s ease;
+  }
+  .seg button.active {
+    background: var(--bg-surface);
+    color: var(--ink-primary);
+    box-shadow: var(--shadow-sm);
+    font-weight: 600;
+  }
+
+  .audit-badge {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 5px 10px;
+    border-radius: var(--radius-md);
+    background: var(--status-ok-bg);
+    color: var(--status-ok-ink);
+    border: 1px solid transparent;
+  }
+
+  /* Main Above-the-fold Two-Column System Workbench */
+  .main-grid {
+    display: grid;
+    grid-template-columns: 1.08fr 0.92fr;
+    gap: 14px;
+    margin-top: 14px;
+    align-items: start;
+  }
+
+  .card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
+    overflow: hidden;
+  }
+  .card-hd {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 14px;
+    background: var(--bg-subtle);
+    border-bottom: 1px solid var(--border-subtle);
+    flex-wrap: wrap;
+  }
+  .card-hd h2 {
+    margin: 0;
+    font-size: 12.5px;
+    font-family: var(--font-mono);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--ink-primary);
+  }
+  .card-hd .meta {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--ink-muted);
+  }
+  .card-bd {
+    padding: 14px;
+  }
+
+  /* Color Ramps */
+  .ramp-group { margin-bottom: 12px; }
+  .ramp-group:last-of-type { margin-bottom: 10px; }
+  .ramp-label {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-size: 12px;
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+  .ramp-label span {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: var(--ink-muted);
+    font-weight: 400;
+  }
+  .ramp-strip {
+    display: grid;
+    grid-template-columns: repeat(10, 1fr);
+    gap: 4px;
+  }
+  .swatch {
+    border: 1px solid rgba(128, 128, 128, 0.22);
+    border-radius: 6px;
+    padding: 0;
+    height: 44px;
+    cursor: pointer;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: center;
+    padding-bottom: 4px;
+    transition: transform 0.12s ease, box-shadow 0.12s ease;
+  }
+  .swatch:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+  .swatch.selected {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+  .swatch span {
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    font-weight: 700;
+    opacity: 0.92;
+  }
+
+  /* Semantic Roles Row */
+  .sem-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 7px;
+    margin-bottom: 11px;
+  }
+  .sem-chip {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 8px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border-subtle);
+    background: var(--bg-canvas);
+    cursor: pointer;
+    text-align: left;
+  }
+  .sem-chip:hover { border-color: var(--border-strong); }
+  .sem-dot {
+    width: 18px;
+    height: 18px;
+    border-radius: 4px;
+    border: 1px solid rgba(128, 128, 128, 0.25);
+    flex: none;
+  }
+  .sem-chip b { display: block; font-size: 11px; line-height: 1.2; color: var(--ink-primary); }
+  .sem-chip small { font-family: var(--font-mono); font-size: 9.5px; color: var(--ink-muted); }
+
+  /* Contrast Inspector Bar */
+  .inspector {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 9px 11px;
+    border-radius: var(--radius-md);
+    background: var(--bg-subtle);
+    border: 1px solid var(--border-subtle);
+    flex-wrap: wrap;
+  }
+  .insp-left {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+  }
+  .insp-preview {
+    width: 30px;
+    height: 30px;
+    border-radius: 6px;
+    border: 1px solid rgba(128, 128, 128, 0.3);
+    display: grid;
+    place-items: center;
+    font-weight: 700;
+    font-size: 12px;
+  }
+  .insp-meta b {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    display: block;
+  }
+  .insp-meta span {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: var(--ink-muted);
+  }
+  .insp-badges {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+  .wcag-pill {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 4px;
+    background: var(--status-ok-bg);
+    color: var(--status-ok-ink);
+  }
+  .wcag-pill.warn {
+    background: var(--status-warn-bg);
+    color: var(--status-warn-ink);
+  }
+  .copy-btn {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    padding: 4px 8px;
+    border-radius: 5px;
+    border: 1px solid var(--border-strong);
+    background: var(--bg-surface);
+    color: var(--ink-primary);
+    cursor: pointer;
+  }
+  .copy-btn:hover { border-color: var(--action-primary); color: var(--action-primary); }
+
+  /* Component State Matrix */
+  .state-bar {
+    display: flex;
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+  .state-btn {
+    font-size: 11px;
+    padding: 3px 8px;
+    border-radius: 5px;
+    border: 1px solid var(--border-strong);
+    background: var(--bg-surface);
+    color: var(--ink-secondary);
+    cursor: pointer;
+  }
+  .state-btn.active {
+    background: var(--ink-primary);
+    color: var(--bg-canvas);
+    border-color: var(--ink-primary);
+  }
+
+  .matrix-section {
+    margin-bottom: 12px;
+  }
+  .matrix-section:last-child { margin-bottom: 0; }
+  .m-sub {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: var(--ink-muted);
+    margin: 0 0 7px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .btn-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+  .ds-btn {
+    font-family: var(--font-sans);
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 7px 13px;
+    border-radius: var(--radius-md);
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: background-color 0.14s ease, border-color 0.14s ease, transform 0.1s ease, box-shadow 0.14s ease;
+  }
+  .ds-btn.primary {
+    background: var(--action-primary);
+    color: var(--action-primary-ink);
+  }
+  .ds-btn.primary:hover, .force-hover .ds-btn.primary { background: var(--action-primary-hover); }
+  .ds-btn.primary:active, .force-active .ds-btn.primary { background: var(--action-primary-active); transform: translateY(1px); }
+
+  .ds-btn.secondary {
+    background: var(--bg-subtle);
+    color: var(--ink-primary);
+    border-color: var(--border-strong);
+  }
+  .ds-btn.secondary:hover, .force-hover .ds-btn.secondary { background: var(--border-subtle); }
+
+  .ds-btn.ghost {
+    background: transparent;
+    color: var(--ink-primary);
+    border-color: transparent;
+  }
+  .ds-btn.ghost:hover, .force-hover .ds-btn.ghost { background: var(--bg-subtle); }
+
+  .ds-btn.danger {
+    background: var(--status-err-bg);
+    color: var(--status-err-ink);
+    border-color: rgba(185, 28, 28, 0.25);
+  }
+  .ds-btn.danger:hover, .force-hover .ds-btn.danger { filter: brightness(0.95); }
+
+  .ds-btn:focus-visible, .force-focus .ds-btn {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+  .ds-btn:disabled, .force-disabled .ds-btn {
+    opacity: 0.42;
+    cursor: not-allowed;
+    pointer-events: none;
+  }
+
+  /* Inputs & Controls */
+  .inputs-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 9px;
+  }
+  .field label {
+    display: block;
+    font-size: 11.5px;
+    font-weight: 600;
+    margin-bottom: 4px;
+    color: var(--ink-secondary);
+  }
+  .ds-input {
+    width: 100%;
+    font-family: var(--font-sans);
+    font-size: 12.5px;
+    padding: 7px 10px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border-strong);
+    background: var(--bg-canvas);
+    color: var(--ink-primary);
+    transition: border-color 0.14s ease, box-shadow 0.14s ease;
+  }
+  .ds-input:focus, .force-focus .ds-input {
+    outline: none;
+    border-color: var(--focus-ring);
+    box-shadow: 0 0 0 3px var(--action-soft);
+  }
+  .ds-input.err {
+    border-color: var(--status-err-ink);
+  }
+  .force-disabled .ds-input {
+    opacity: 0.45;
+    background: var(--bg-subtle);
+  }
+  .field-hint {
+    font-size: 11px;
+    margin-top: 3px;
+    color: var(--ink-muted);
+  }
+  .field-hint.err { color: var(--status-err-ink); font-weight: 500; }
+
+  .ctrl-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding-top: 4px;
+  }
+  .pill-group { display: flex; gap: 6px; flex-wrap: wrap; }
+  .pill {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 8px;
+    border-radius: var(--radius-sm);
+  }
+  .pill.ok { background: var(--status-ok-bg); color: var(--status-ok-ink); }
+  .pill.warn { background: var(--status-warn-bg); color: var(--status-warn-ink); }
+  .pill.err { background: var(--status-err-bg); color: var(--status-err-ink); }
+
+  .toggle-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12px;
+    cursor: pointer;
+    color: var(--ink-secondary);
+  }
+  .toggle-track {
+    width: 36px;
+    height: 20px;
+    border-radius: 999px;
+    background: var(--border-strong);
+    position: relative;
+    transition: background-color 0.16s ease;
+  }
+  .toggle-track::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #fff;
+    transition: transform 0.16s ease;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+  }
+  .toggle-wrap input { display: none; }
+  .toggle-wrap input:checked + .toggle-track { background: var(--action-primary); }
+  .toggle-wrap input:checked + .toggle-track::after { transform: translateX(16px); }
+
+  /* Lower Section: Spacing Scale + Typography + 10-Dim Audit */
+  .lower-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-top: 14px;
+  }
+
+  .space-list {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .space-row {
+    display: grid;
+    grid-template-columns: 74px 52px 1fr;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+  }
+  .space-bar-wrap {
+    height: 14px;
+    background: var(--bg-subtle);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .space-bar {
+    height: 100%;
+    background: var(--action-primary);
+    border-radius: 3px;
+  }
+
+  .rad-elev-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px dashed var(--border-subtle);
+  }
+  .re-box {
+    background: var(--bg-canvas);
+    border: 1px solid var(--border-strong);
+    padding: 8px;
+    text-align: center;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: var(--ink-secondary);
+  }
+
+  /* Typography Specimen */
+  .type-list { display: flex; flex-direction: column; gap: 8px; }
+  .type-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 6px;
+    border-bottom: 1px dashed var(--border-subtle);
+  }
+  .type-row:last-child { border-bottom: 0; padding-bottom: 0; }
+  .type-spec {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: var(--ink-muted);
+    white-space: nowrap;
+  }
+
+  /* 10-Dimension Audit Scorecard */
+  .audit-card {
+    margin-top: 14px;
+  }
+  .audit-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .dim-tile {
+    background: var(--bg-canvas);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    padding: 8px 10px;
+  }
+  .dim-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 4px;
+  }
+  .dim-top span { font-size: 11.5px; font-weight: 600; }
+  .dim-top b { font-family: var(--font-mono); font-size: 12px; color: var(--status-ok-ink); }
+  .dim-bar {
+    height: 5px;
+    border-radius: 999px;
+    background: var(--bg-subtle);
+    overflow: hidden;
+  }
+  .dim-fill { height: 100%; background: var(--status-ok-ink); border-radius: 999px; }
+
+  .slop-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    padding-top: 8px;
+    border-top: 1px solid var(--border-subtle);
+  }
+  .slop-chip {
+    font-size: 11.5px;
+    padding: 4px 9px;
+    border-radius: var(--radius-sm);
+    background: var(--bg-subtle);
+    border: 1px solid var(--border-subtle);
+    color: var(--ink-secondary);
+  }
+  .slop-chip b { color: var(--status-ok-ink); }
+
+  .toast {
+    position: fixed;
+    right: 18px;
+    bottom: 18px;
+    background: var(--ink-primary);
+    color: var(--bg-canvas);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    padding: 8px 14px;
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-lg);
+    opacity: 0;
+    transform: translateY(8px);
+    pointer-events: none;
+    transition: opacity 0.18s ease, transform 0.18s ease;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  @media (max-width: 860px) {
+    .main-grid, .lower-grid { grid-template-columns: 1fr; }
+    .audit-grid { grid-template-columns: repeat(2, 1fr); }
+    .sem-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 520px) {
+    .ramp-strip { grid-template-columns: repeat(5, 1fr); }
+    .inputs-grid, .rad-elev-row { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hdr">
+    <div class="brand-lockup">
+      <div class="brand-mark" aria-hidden="true">T</div>
+      <div>
+        <h1 class="brand-title">Terracotta &amp; Clay · 大地色设计系统</h1>
+        <div class="brand-sub">ZERO-DEP TOKEN PREVIEW · 6 维令牌提取 · 反模板感审计</div>
+      </div>
+    </div>
+
+    <div class="hdr-controls">
+      <span class="audit-badge" id="audit-pill">十维体检 9.5 / 10 · 0 AI 模板感</span>
+      <div class="seg" role="group" aria-label="明暗主题切换">
+        <button type="button" class="active" data-theme-set="light">浅色纸底 Light</button>
+        <button type="button" data-theme-set="dark">深色玄武 Dark</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Fold: Left Color Ramps & Contrast Inspector | Right Interactive Component State Matrix -->
+  <main class="main-grid">
+    <section class="card" aria-label="色阶与语义色彩令牌">
+      <div class="card-hd">
+        <h2>01 · Color Ramps &amp; Semantic Roles</h2>
+        <span class="meta">点击任意色块检视 WCAG 对比度并复制变量</span>
+      </div>
+      <div class="card-bd">
+        <div class="ramp-group">
+          <div class="ramp-label">陶土主色阶 Terracotta <span>--terra-50 → 900</span></div>
+          <div class="ramp-strip" id="ramp-terra"></div>
+        </div>
+
+        <div class="ramp-group">
+          <div class="ramp-label">暖石中性灰 Warm Stone <span>--stone-50 → 900</span></div>
+          <div class="ramp-strip" id="ramp-stone"></div>
+        </div>
+
+        <div class="sem-grid" id="sem-grid"></div>
+
+        <div class="inspector" aria-live="polite">
+          <div class="insp-left">
+            <div class="insp-preview" id="insp-swatch">Aa</div>
+            <div class="insp-meta">
+              <b id="insp-var">--terra-600</b>
+              <span id="insp-hex">#A5431C · 主交互按钮与链接</span>
+            </div>
+          </div>
+          <div class="insp-badges">
+            <span class="wcag-pill" id="insp-contrast">对比度 5.91:1 · AA</span>
+            <button type="button" class="copy-btn" id="btn-copy-var">复制 var()</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" aria-label="组件四态交互矩阵">
+      <div class="card-hd">
+        <h2>02 · Component State Matrix</h2>
+        <div class="state-bar" role="group" aria-label="强制组件状态检视">
+          <button type="button" class="state-btn active" data-force="auto">实时交互</button>
+          <button type="button" class="state-btn" data-force="hover">悬停</button>
+          <button type="button" class="state-btn" data-force="focus">聚焦环</button>
+          <button type="button" class="state-btn" data-force="disabled">禁用态</button>
+        </div>
+      </div>
+      <div class="card-bd" id="matrix-host">
+        <div class="matrix-section">
+          <div class="m-sub">Buttons · 4 语义变体 × 焦点轮廓 ≥ 3:1</div>
+          <div class="btn-row">
+            <button type="button" class="ds-btn primary">发布规范</button>
+            <button type="button" class="ds-btn secondary">导出令牌</button>
+            <button type="button" class="ds-btn ghost">仅看改动</button>
+            <button type="button" class="ds-btn danger">移除废弃值</button>
+          </div>
+        </div>
+
+        <div class="matrix-section">
+          <div class="m-sub">Form Fields · 清晰边框对比 + 语义错误提示</div>
+          <div class="inputs-grid">
+            <div class="field">
+              <label for="inp-token">令牌前缀命名</label>
+              <input id="inp-token" class="ds-input" type="text" value="terra-surface-card">
+              <div class="field-hint">遵循短横线命名，禁止裸色值</div>
+            </div>
+            <div class="field">
+              <label for="inp-err">校验失败示例</label>
+              <input id="inp-err" class="ds-input err" type="text" value="#7c3aed (未纳管紫)">
+              <div class="field-hint err">违反 SLP-01：请改用语义令牌</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="matrix-section">
+          <div class="m-sub">Status Pills &amp; Accessible Switch</div>
+          <div class="ctrl-row">
+            <div class="pill-group">
+              <span class="pill ok">✓ 令牌合规 100%</span>
+              <span class="pill warn">! 断点 768px 复核</span>
+              <span class="pill err">× 拦截散落色码</span>
+            </div>
+            <label class="toggle-wrap">
+              <input type="checkbox" checked id="chk-strict">
+              <span class="toggle-track" aria-hidden="true"></span>
+              <span id="lbl-strict">严格语义校验开启</span>
+            </label>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Lower Section: Spacing / Radii / Shadows + Typography / Breakpoints -->
+  <section class="lower-grid">
+    <article class="card">
+      <div class="card-hd">
+        <h2>03 · Spacing Scale (4px Base) &amp; Radii</h2>
+        <span class="meta">克制圆角 0 / 4 / 8 / 12px · 拒绝过度圆角</span>
+      </div>
+      <div class="card-bd">
+        <div class="space-list" id="space-list"></div>
+        <div class="rad-elev-row">
+          <div class="re-box" style="border-radius: 0px;">radius-none<br>0px</div>
+          <div class="re-box" style="border-radius: 4px; box-shadow: var(--shadow-sm);">radius-sm<br>4px · sm</div>
+          <div class="re-box" style="border-radius: 8px; box-shadow: var(--shadow-md);">radius-md<br>8px · md</div>
+          <div class="re-box" style="border-radius: 12px; box-shadow: var(--shadow-lg);">radius-lg<br>12px · lg</div>
+        </div>
+      </div>
+    </article>
+
+    <article class="card">
+      <div class="card-hd">
+        <h2>04 · Typography Scale &amp; Breakpoints</h2>
+        <span class="meta">衬线展示标题 + 无衬线正文 + 等宽令牌</span>
+      </div>
+      <div class="card-bd">
+        <div class="type-list">
+          <div class="type-row">
+            <span style="font-family: var(--font-display); font-size: 24px; font-weight: 700; line-height: 1.2;">陶土大地色系统</span>
+            <span class="type-spec">Display · 24px / 1.2 · Serif</span>
+          </div>
+          <div class="type-row">
+            <span style="font-family: var(--font-display); font-size: 18px; font-weight: 700; line-height: 1.3;">设计令牌单一真源</span>
+            <span class="type-spec">Heading · 18px / 1.3 · 700</span>
+          </div>
+          <div class="type-row">
+            <span style="font-size: 14px; font-weight: 400; color: var(--ink-secondary);">正文强调清晰阅读节奏与 4.5:1 以上稳定对比度。</span>
+            <span class="type-spec">Body · 14px / 1.6 · 400</span>
+          </div>
+          <div class="type-row">
+            <span style="font-family: var(--font-mono); font-size: 12px; color: var(--action-primary);">--action-primary: var(--terra-600);</span>
+            <span class="type-spec">Mono · 12px / 1.4 · Token</span>
+          </div>
+        </div>
+        <div class="slop-strip" style="margin-top: 10px;">
+          <span class="slop-chip"><b>sm</b> 640px</span>
+          <span class="slop-chip"><b>md</b> 768px</span>
+          <span class="slop-chip"><b>lg</b> 1024px</span>
+          <span class="slop-chip"><b>xl</b> 1280px</span>
+        </div>
+      </div>
+    </article>
+  </section>
+
+  <!-- 10-Dimension Visual Audit & Anti-AI-Slop Checklist -->
+  <section class="card audit-card" aria-label="十维视觉体检与模板感排雷">
+    <div class="card-hd">
+      <h2>05 · Ten-Dimension Visual Audit &amp; Anti-Slop Redlines</h2>
+      <span class="meta">AUD-01 量化体检 · SLP-01 / SLP-02 零违规</span>
+    </div>
+    <div class="card-bd">
+      <div class="audit-grid" id="audit-grid"></div>
+      <div class="slop-strip">
+        <span class="slop-chip"><b>✓ 零紫蓝渐变：</b>全站采用陶土与暖石自然色阶</span>
+        <span class="slop-chip"><b>✓ 零无用途毛玻璃：</b>实体暖纸层级清晰区分</span>
+        <span class="slop-chip"><b>✓ 零套路居中渐变首屏：</b>直接呈现高密度交互令牌工作台</span>
+        <span class="slop-chip"><b>✓ 零过量滚动动效：</b>动效仅服务于状态与主题反馈</span>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  const TERRA = [
+    { step: "50", hex: "#fdf4ee", ink: "#4c1e10", role: "微暖交互浅底" },
+    { step: "100", hex: "#fae4d4", ink: "#4c1e10", role: "标签柔和底" },
+    { step: "200", hex: "#f3c4a4", ink: "#4c1e10", role: "强调细描边" },
+    { step: "300", hex: "#e79d6c", ink: "#4c1e10", role: "暗色辅助高亮" },
+    { step: "400", hex: "#d9783e", ink: "#161412", role: "暗色主操作色" },
+    { step: "500", hex: "#c2592b", ink: "#ffffff", role: "焦点外框色" },
+    { step: "600", hex: "#a5431c", ink: "#ffffff", role: "浅色主按钮与链接" },
+    { step: "700", hex: "#863417", ink: "#ffffff", role: "主按钮悬停态" },
+    { step: "800", hex: "#6b2a15", ink: "#ffffff", role: "主按钮按下态" },
+    { step: "900", hex: "#4c1e10", ink: "#ffffff", role: "高对比深焙色" }
+  ];
+
+  const STONE = [
+    { step: "50", hex: "#faf8f5", ink: "#161412", role: "浅色画布纸底" },
+    { step: "100", hex: "#f2ede6", ink: "#161412", role: "次级区块底" },
+    { step: "200", hex: "#e5ddd2", ink: "#161412", role: "细分隔线" },
+    { step: "300", hex: "#d2c6b6", ink: "#161412", role: "输入框边框" },
+    { step: "400", hex: "#a89c8d", ink: "#161412", role: "占位符与弱图标" },
+    { step: "500", hex: "#7c7267", ink: "#ffffff", role: "辅助说明文字" },
+    { step: "600", hex: "#575049", ink: "#ffffff", role: "次级正文墨色" },
+    { step: "700", hex: "#3d3732", ink: "#ffffff", role: "暗色强边框" },
+    { step: "800", hex: "#24201d", ink: "#f5f1ea", role: "暗色卡片表面" },
+    { step: "900", hex: "#161412", ink: "#f5f1ea", role: "浅色主墨 / 暗色底" }
+  ];
+
+  const SEMANTICS = [
+    { varName: "--action-primary", label: "主交互", lightHex: "#a5431c", darkHex: "#e07b47", role: "主要按钮与关键动作" },
+    { varName: "--status-ok-ink", label: "合规成功", lightHex: "#2b664f", darkHex: "#6ee7b7", role: "通过状态与正向反馈" },
+    { varName: "--status-warn-ink", label: "警示提醒", lightHex: "#a16207", darkHex: "#fcd34d", role: "待复核与风险提醒" },
+    { varName: "--status-err-ink", label: "违规阻断", lightHex: "#b91c1c", darkHex: "#fca5a5", role: "表单报错与红线拦截" }
+  ];
+
+  const SPACING = [
+    { name: "space-1", px: 4 },
+    { name: "space-2", px: 8 },
+    { name: "space-3", px: 12 },
+    { name: "space-4", px: 16 },
+    { name: "space-6", px: 24 },
+    { name: "space-8", px: 32 },
+    { name: "space-12", px: 48 }
+  ];
+
+  const AUDIT_DIMS = [
+    { name: "色彩一致", score: 10 },
+    { name: "排版层级", score: 9.5 },
+    { name: "间距节奏", score: 9.5 },
+    { name: "组件统一", score: 9.5 },
+    { name: "响应式", score: 9.2 },
+    { name: "深色模式", score: 9.8 },
+    { name: "克制动效", score: 9.5 },
+    { name: "无障碍", score: 9.6 },
+    { name: "信息密度", score: 9.4 },
+    { name: "细节打磨", score: 9.2 }
+  ];
+
+  let selectedToken = { varName: "--terra-600", hex: "#a5431c", role: "浅色主按钮与链接" };
+  let currentTheme = "light";
+
+  function hexToRgb(hex) {
+    const clean = hex.replace("#", "");
+    return [
+      parseInt(clean.slice(0, 2), 16),
+      parseInt(clean.slice(2, 4), 16),
+      parseInt(clean.slice(4, 6), 16)
+    ];
+  }
+  function relLum([r, g, b]) {
+    const toLin = (c) => {
+      const s = c / 255;
+      return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+    };
+    return 0.2126 * toLin(r) + 0.7152 * toLin(g) + 0.0722 * toLin(b);
+  }
+  function contrastRatio(hexA, hexB) {
+    const l1 = relLum(hexToRgb(hexA));
+    const l2 = relLum(hexToRgb(hexB));
+    const hi = Math.max(l1, l2);
+    const lo = Math.min(l1, l2);
+    return (hi + 0.05) / (lo + 0.05);
+  }
+
+  let toastTimer = null;
+  function showToast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove("show"), 1800);
+  }
+
+  function renderInspector() {
+    const bgRef = currentTheme === "light" ? "#faf8f5" : "#161412";
+    const ratio = contrastRatio(selectedToken.hex, bgRef);
+    const ratioOnWhite = contrastRatio(selectedToken.hex, "#ffffff");
+    const bestRatio = Math.max(ratio, ratioOnWhite);
+    const isLightTextBest = contrastRatio(selectedToken.hex, "#ffffff") >= contrastRatio(selectedToken.hex, "#161412");
+    const sw = document.getElementById("insp-swatch");
+    sw.style.background = selectedToken.hex;
+    sw.style.color = isLightTextBest ? "#ffffff" : "#161412";
+    document.getElementById("insp-var").textContent = selectedToken.varName;
+    document.getElementById("insp-hex").textContent = `${selectedToken.hex.toUpperCase()} · ${selectedToken.role}`;
+
+    const pill = document.getElementById("insp-contrast");
+    const grade = ratio >= 7 ? "AAA" : ratio >= 4.5 ? "AA" : ratio >= 3 ? "大字 AA" : "仅装饰/底色";
+    pill.textContent = `对画布 ${ratio.toFixed(2)}:1 · ${grade}`;
+    pill.className = "wcag-pill" + (ratio < 4.5 ? " warn" : "");
+    void bestRatio;
+  }
+
+  function renderRamp(hostId, prefix, items) {
+    const host = document.getElementById(hostId);
+    host.innerHTML = items.map((item) => {
+      const varName = `--${prefix}-${item.step}`;
+      const sel = selectedToken.varName === varName ? " selected" : "";
+      return `<button type="button" class="swatch${sel}" data-var="${varName}" data-hex="${item.hex}" data-role="${item.role}" style="background:${item.hex};color:${item.ink}" title="${varName}: ${item.hex}"><span>${item.step}</span></button>`;
+    }).join("");
+    host.querySelectorAll(".swatch").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        selectedToken = { varName: btn.dataset.var, hex: btn.dataset.hex, role: btn.dataset.role };
+        renderAllSwatches();
+        renderInspector();
+        showToast(`已选中 var(${selectedToken.varName}) · ${selectedToken.hex.toUpperCase()}`);
+      });
+    });
+  }
+
+  function renderSemantics() {
+    const host = document.getElementById("sem-grid");
+    host.innerHTML = SEMANTICS.map((s) => {
+      const hex = currentTheme === "light" ? s.lightHex : s.darkHex;
+      return `<button type="button" class="sem-chip" data-var="${s.varName}" data-hex="${hex}" data-role="${s.role}">
+        <span class="sem-dot" style="background:${hex}"></span>
+        <span><b>${s.label}</b><small>${hex.toUpperCase()}</small></span>
+      </button>`;
+    }).join("");
+    host.querySelectorAll(".sem-chip").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        selectedToken = { varName: btn.dataset.var, hex: btn.dataset.hex, role: btn.dataset.role };
+        renderAllSwatches();
+        renderInspector();
+        showToast(`已切换检视 ${selectedToken.varName}`);
+      });
+    });
+  }
+
+  function renderAllSwatches() {
+    renderRamp("ramp-terra", "terra", TERRA);
+    renderRamp("ramp-stone", "stone", STONE);
+    renderSemantics();
+  }
+
+  function renderSpacing() {
+    document.getElementById("space-list").innerHTML = SPACING.map((s) =>
+      `<div class="space-row">
+        <span>--${s.name}</span>
+        <span style="color:var(--ink-muted)">${s.px}px</span>
+        <div class="space-bar-wrap"><div class="space-bar" style="width:${Math.round((s.px / 48) * 100)}%"></div></div>
+      </div>`
+    ).join("");
+  }
+
+  function renderAudit() {
+    document.getElementById("audit-grid").innerHTML = AUDIT_DIMS.map((d) =>
+      `<div class="dim-tile">
+        <div class="dim-top"><span>${d.name}</span><b>${d.score.toFixed(1)}</b></div>
+        <div class="dim-bar"><div class="dim-fill" style="width:${d.score * 10}%"></div></div>
+      </div>`
+    ).join("");
+  }
+
+  // Theme switch
+  document.querySelectorAll("[data-theme-set]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      currentTheme = btn.dataset.themeSet;
+      document.documentElement.setAttribute("data-theme", currentTheme);
+      document.querySelectorAll("[data-theme-set]").forEach((b) => b.classList.toggle("active", b === btn));
+      renderSemantics();
+      renderInspector();
+      showToast(currentTheme === "dark" ? "已切换至深色玄武主题（自动重算对比度）" : "已切换至浅色纸底主题");
+    });
+  });
+
+  // Force state simulator
+  document.querySelectorAll("[data-force]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const mode = btn.dataset.force;
+      document.querySelectorAll("[data-force]").forEach((b) => b.classList.toggle("active", b === btn));
+      const host = document.getElementById("matrix-host");
+      host.classList.remove("force-hover", "force-focus", "force-disabled");
+      if (mode !== "auto") host.classList.add("force-" + mode);
+    });
+  });
+
+  // Copy button
+  document.getElementById("btn-copy-var").addEventListener("click", () => {
+    const val = `var(${selectedToken.varName})`;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(val).catch(() => {});
+    }
+    showToast(`已复制 ${val}`);
+  });
+
+  // Strict toggle
+  document.getElementById("chk-strict").addEventListener("change", (e) => {
+    document.getElementById("lbl-strict").textContent = e.target.checked ? "严格语义校验开启" : "宽松预览模式";
+  });
+
+  renderAllSwatches();
+  renderInspector();
+  renderSpacing();
+  renderAudit();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1385 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-recipe="linear" data-variant="overview" data-density="standard">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Meridian Telemetry — 实时 AI 推理链路观测与成本分析平台</title>
+  <style>
+    :root {
+      --wde-bg: #08090A;
+      --wde-surface: #111216;
+      --wde-surface-2: #16171C;
+      --wde-surface-hover: #1C1E26;
+      --wde-border: rgba(255, 255, 255, 0.08);
+      --wde-border-strong: rgba(255, 255, 255, 0.15);
+      --wde-ink: #F7F8F8;
+      --wde-muted: #9CA3AF;
+      --wde-subtle: #6B7280;
+      --wde-accent: #5E6AD2;
+      --wde-accent-soft: rgba(94, 106, 210, 0.14);
+      --wde-ok: #34D399;
+      --wde-warn: #F59E0B;
+      --wde-err: #F87171;
+      --wde-radius: 10px;
+      --wde-radius-sm: 6px;
+      --wde-font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      --wde-font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
+      --wde-pad: 14px;
+      --wde-gap: 12px;
+    }
+
+    html[data-recipe="stripe-press"] {
+      --wde-bg: #F1ECDE;
+      --wde-surface: #FAF7F0;
+      --wde-surface-2: #E6DCC4;
+      --wde-surface-hover: #DFD3B6;
+      --wde-border: rgba(26, 26, 24, 0.14);
+      --wde-border-strong: rgba(26, 26, 24, 0.28);
+      --wde-ink: #1A1A18;
+      --wde-muted: #5F5948;
+      --wde-subtle: #7A7460;
+      --wde-accent: #1B4B5A;
+      --wde-accent-soft: rgba(27, 75, 90, 0.11);
+      --wde-ok: #1E6F50;
+      --wde-warn: #A16207;
+      --wde-err: #B91C1C;
+      --wde-radius: 4px;
+      --wde-radius-sm: 3px;
+    }
+
+    html[data-recipe="pentagram"] {
+      --wde-bg: #F4F1E7;
+      --wde-surface: #FFFFFF;
+      --wde-surface-2: #ECE8DB;
+      --wde-surface-hover: #E2DDD0;
+      --wde-border: rgba(0, 0, 0, 0.18);
+      --wde-border-strong: #000000;
+      --wde-ink: #000000;
+      --wde-muted: #404040;
+      --wde-subtle: #666666;
+      --wde-accent: #1E3FFF;
+      --wde-accent-soft: rgba(30, 63, 255, 0.10);
+      --wde-ok: #047857;
+      --wde-warn: #B45309;
+      --wde-err: #DC2626;
+      --wde-radius: 0px;
+      --wde-radius-sm: 0px;
+    }
+
+    html[data-density="compact"] {
+      --wde-pad: 10px;
+      --wde-gap: 8px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--wde-bg);
+      color: var(--wde-ink);
+      font-family: var(--wde-font-sans);
+      font-size: 13px;
+      line-height: 1.45;
+      min-height: 100dvh;
+      -webkit-font-smoothing: antialiased;
+      font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    }
+
+    .wde-num { font-variant-numeric: tabular-nums; font-family: var(--wde-font-mono); }
+
+    /* Top Precision Bar */
+    .wde-topbar {
+      height: 44px;
+      border-bottom: 1px solid var(--wde-border);
+      background: var(--wde-surface);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .wde-brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+
+    .wde-logo {
+      width: 22px;
+      height: 22px;
+      flex-shrink: 0;
+    }
+
+    .wde-brand-name {
+      font-weight: 600;
+      font-size: 13.5px;
+      letter-spacing: -0.015em;
+      white-space: nowrap;
+    }
+
+    .wde-sep {
+      color: var(--wde-subtle);
+      font-size: 12px;
+    }
+
+    .wde-env-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 2px 8px;
+      border: 1px solid var(--wde-border);
+      border-radius: var(--wde-radius-sm);
+      background: var(--wde-surface-2);
+      color: var(--wde-muted);
+      font-size: 11.5px;
+      font-family: var(--wde-font-mono);
+    }
+
+    .wde-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--wde-ok);
+      flex-shrink: 0;
+    }
+
+    .wde-top-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .wde-search-trigger {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      height: 28px;
+      padding: 0 9px;
+      background: var(--wde-bg);
+      border: 1px solid var(--wde-border);
+      border-radius: var(--wde-radius-sm);
+      color: var(--wde-muted);
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .wde-search-trigger input {
+      background: transparent;
+      border: 0;
+      outline: 0;
+      color: var(--wde-ink);
+      font-size: 12px;
+      width: 130px;
+      font-family: var(--wde-font-sans);
+    }
+
+    .wde-search-trigger input::placeholder { color: var(--wde-subtle); }
+
+    .wde-kbd {
+      font-family: var(--wde-font-mono);
+      font-size: 10px;
+      color: var(--wde-muted);
+      border: 1px solid var(--wde-border-strong);
+      border-radius: 4px;
+      padding: 1px 5px;
+      line-height: 1.3;
+    }
+
+    .wde-seg {
+      display: inline-flex;
+      background: var(--wde-bg);
+      border: 1px solid var(--wde-border);
+      border-radius: var(--wde-radius-sm);
+      padding: 2px;
+    }
+
+    .wde-seg button {
+      border: 0;
+      background: transparent;
+      color: var(--wde-muted);
+      font-size: 11.5px;
+      font-family: var(--wde-font-mono);
+      padding: 3px 8px;
+      border-radius: calc(var(--wde-radius-sm) - 2px);
+      cursor: pointer;
+      transition: background 120ms ease, color 120ms ease;
+    }
+
+    .wde-seg button.is-active {
+      background: var(--wde-surface-2);
+      color: var(--wde-ink);
+      box-shadow: inset 0 0 0 1px var(--wde-border-strong);
+    }
+
+    /* Main Container */
+    .wde-main {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 10px 16px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* Alert Banner (simulated state) */
+    .wde-alert-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 8px 12px;
+      border: 1px solid rgba(248, 113, 113, 0.35);
+      background: rgba(248, 113, 113, 0.08);
+      border-radius: var(--wde-radius-sm);
+      font-size: 12px;
+      color: var(--wde-ink);
+    }
+
+    .wde-alert-bar.is-visible { display: flex; }
+
+    /* KPI Strip */
+    .wde-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--wde-gap);
+    }
+
+    .wde-kpi {
+      background: var(--wde-surface);
+      border: 1px solid var(--wde-border);
+      border-radius: var(--wde-radius);
+      padding: 9px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .wde-kpi-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: var(--wde-muted);
+      font-size: 11.5px;
+    }
+
+    .wde-kpi-val {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .wde-kpi-big {
+      font-size: 20px;
+      font-weight: 600;
+      letter-spacing: -0.025em;
+    }
+
+    .wde-delta {
+      font-size: 11px;
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-family: var(--wde-font-mono);
+    }
+
+    .wde-delta.good { color: var(--wde-ok); background: rgba(52, 211, 153, 0.11); }
+    .wde-delta.warn { color: var(--wde-warn); background: rgba(245, 158, 11, 0.12); }
+
+    .wde-kpi-sub {
+      font-size: 11px;
+      color: var(--wde-subtle);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    /* Workspace Grid */
+    .wde-workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1.58fr) minmax(0, 1fr);
+      gap: var(--wde-gap);
+      align-items: stretch;
+    }
+
+    html[data-variant="cost"] .wde-workspace {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+    }
+
+    html[data-variant="oncall"] .wde-workspace {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .wde-col-left {
+      display: flex;
+      flex-direction: column;
+      gap: var(--wde-gap);
+      min-width: 0;
+    }
+
+    .wde-panel {
+      background: var(--wde-surface);
+      border: 1px solid var(--wde-border);
+      border-radius: var(--wde-radius);
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .wde-panel-hd {
+      padding: 9px 13px;
+      border-bottom: 1px solid var(--wde-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .wde-panel-title {
+      font-size: 12.5px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .wde-badge {
+      font-size: 10.5px;
+      font-family: var(--wde-font-mono);
+      color: var(--wde-accent);
+      background: var(--wde-accent-soft);
+      padding: 1px 6px;
+      border-radius: 4px;
+    }
+
+    .wde-legend {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 11px;
+      color: var(--wde-muted);
+    }
+
+    .wde-legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .wde-swatch {
+      width: 8px;
+      height: 2px;
+      border-radius: 1px;
+      display: inline-block;
+    }
+
+    /* Telemetry Chart Area */
+    .wde-chart-wrap {
+      padding: 10px 13px 8px;
+      position: relative;
+    }
+
+    .wde-chart-svg {
+      width: 100%;
+      height: 116px;
+      display: block;
+      cursor: crosshair;
+    }
+
+    .wde-chart-readout {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--wde-muted);
+      padding-top: 6px;
+      border-top: 1px solid var(--wde-border);
+      margin-top: 4px;
+    }
+
+    /* Filter Chips */
+    .wde-chips {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .wde-chip {
+      border: 1px solid var(--wde-border);
+      background: transparent;
+      color: var(--wde-muted);
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: var(--wde-radius-sm);
+      cursor: pointer;
+    }
+
+    .wde-chip.is-active {
+      border-color: var(--wde-accent);
+      color: var(--wde-ink);
+      background: var(--wde-accent-soft);
+    }
+
+    /* Trace Table */
+    .wde-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    .wde-table th {
+      text-align: left;
+      font-weight: 500;
+      font-size: 11px;
+      color: var(--wde-subtle);
+      padding: 7px 12px;
+      border-bottom: 1px solid var(--wde-border);
+      background: var(--wde-surface-2);
+    }
+
+    .wde-table td {
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--wde-border);
+      font-size: 12px;
+      vertical-align: middle;
+    }
+
+    .wde-table tbody tr {
+      cursor: pointer;
+      transition: background 100ms ease;
+    }
+
+    .wde-table tbody tr:hover { background: var(--wde-surface-hover); }
+    .wde-table tbody tr.is-selected {
+      background: var(--wde-accent-soft);
+      box-shadow: inset 2px 0 0 var(--wde-accent);
+    }
+    .wde-table tbody tr:last-child td { border-bottom: 0; }
+
+    .wde-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      font-family: var(--wde-font-mono);
+    }
+
+    .wde-status i {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .wde-mini-bar {
+      width: 68px;
+      height: 5px;
+      background: var(--wde-surface-2);
+      border-radius: 3px;
+      overflow: hidden;
+      display: inline-flex;
+      vertical-align: middle;
+      margin-right: 6px;
+    }
+
+    .wde-mini-bar span { display: block; height: 100%; }
+
+    /* Inspector Panel */
+    .wde-inspector-body {
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex: 1;
+    }
+
+    .wde-trace-meta {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .wde-meta-box {
+      background: var(--wde-surface-2);
+      border: 1px solid var(--wde-border);
+      border-radius: var(--wde-radius-sm);
+      padding: 7px 9px;
+    }
+
+    .wde-meta-box small {
+      display: block;
+      font-size: 10.5px;
+      color: var(--wde-subtle);
+      margin-bottom: 2px;
+    }
+
+    .wde-meta-box strong {
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    /* Span Waterfall */
+    .wde-spans {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .wde-span-row {
+      display: grid;
+      grid-template-columns: 102px minmax(0, 1fr) 48px;
+      align-items: center;
+      gap: 8px;
+      font-size: 11.5px;
+    }
+
+    .wde-span-name {
+      color: var(--wde-muted);
+      font-family: var(--wde-font-mono);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .wde-span-track {
+      height: 14px;
+      background: var(--wde-surface-2);
+      border-radius: 3px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .wde-span-fill {
+      position: absolute;
+      top: 2px;
+      bottom: 2px;
+      border-radius: 2px;
+    }
+
+    .wde-span-ms {
+      text-align: right;
+      color: var(--wde-ink);
+      font-size: 11px;
+    }
+
+    /* Cost Breakdown Strip */
+    .wde-cost-card {
+      background: var(--wde-surface-2);
+      border: 1px solid var(--wde-border);
+      border-radius: var(--wde-radius-sm);
+      padding: 10px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .wde-stack-bar {
+      height: 7px;
+      border-radius: 4px;
+      overflow: hidden;
+      display: flex;
+      gap: 2px;
+    }
+
+    .wde-cost-rows {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--wde-muted);
+    }
+
+    .wde-route-chain {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-size: 11px;
+      font-family: var(--wde-font-mono);
+      color: var(--wde-muted);
+    }
+
+    .wde-route-node {
+      padding: 2px 7px;
+      border: 1px solid var(--wde-border);
+      border-radius: 4px;
+      background: var(--wde-bg);
+      color: var(--wde-ink);
+    }
+
+    .wde-empty-state {
+      padding: 36px 16px;
+      text-align: center;
+      color: var(--wde-muted);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .wde-empty-state.is-visible { display: flex; }
+
+    /* Bottom-Right Live Tuner (WDE signature feature: collapsed by default) */
+    .wde-tuner-wrap {
+      position: fixed;
+      right: 12px;
+      bottom: 8px;
+      z-index: 40;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+    }
+
+    .wde-tuner-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 30px;
+      padding: 0 11px;
+      background: var(--wde-surface-2);
+      color: var(--wde-ink);
+      border: 1px solid var(--wde-border-strong);
+      border-radius: 999px;
+      font-size: 11.5px;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
+    }
+
+    .wde-tuner-panel {
+      width: 268px;
+      background: var(--wde-surface);
+      border: 1px solid var(--wde-border-strong);
+      border-radius: var(--wde-radius);
+      padding: 12px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.42);
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .wde-tuner-panel.is-open { display: flex; }
+
+    .wde-tuner-hd {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .wde-tuner-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .wde-tuner-group label {
+      font-size: 11px;
+      color: var(--wde-muted);
+    }
+
+    .wde-tuner-opts {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 4px;
+    }
+
+    .wde-tuner-opts button {
+      border: 1px solid var(--wde-border);
+      background: var(--wde-surface-2);
+      color: var(--wde-muted);
+      font-size: 11px;
+      padding: 4px 6px;
+      border-radius: var(--wde-radius-sm);
+      cursor: pointer;
+    }
+
+    .wde-tuner-opts button.is-active {
+      border-color: var(--wde-accent);
+      color: var(--wde-ink);
+      background: var(--wde-accent-soft);
+    }
+
+    .wde-calibration-bar {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 4px;
+      padding-top: 6px;
+      border-top: 1px solid var(--wde-border);
+    }
+
+    .wde-cal-item {
+      text-align: center;
+      font-size: 10px;
+      color: var(--wde-subtle);
+    }
+
+    .wde-cal-item strong {
+      display: block;
+      font-family: var(--wde-font-mono);
+      font-size: 11.5px;
+      color: var(--wde-ink);
+    }
+
+    @media (max-width: 820px) {
+      .wde-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .wde-workspace { grid-template-columns: minmax(0, 1fr); }
+      .wde-search-trigger { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header class="wde-topbar">
+    <div class="wde-brand">
+      <svg class="wde-logo" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <rect x="2" y="2" width="20" height="20" rx="5" stroke="currentColor" stroke-width="1.5" opacity="0.26"/>
+        <path d="M5.5 16.5L9.5 8.5L13 13.5L16.5 7.5L19 16.5" stroke="#5E6AD2" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="16.5" cy="7.5" r="2" fill="#34D399"/>
+      </svg>
+      <span class="wde-brand-name">Meridian Telemetry</span>
+      <span class="wde-sep">/</span>
+      <span class="wde-env-pill"><span class="wde-dot"></span>prod-us-east</span>
+    </div>
+
+    <div class="wde-top-controls">
+      <label class="wde-search-trigger" aria-label="按模型或链路筛选">
+        <input id="wdeSearch" type="text" placeholder="筛选模型 / Trace..." />
+        <span class="wde-kbd">⌘K</span>
+      </label>
+      <div class="wde-seg" role="group" aria-label="时间窗口">
+        <button type="button" data-range="15m">15m</button>
+        <button type="button" data-range="1h" class="is-active">1h</button>
+        <button type="button" data-range="24h">24h</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wde-main">
+    <div id="wdeAlertBar" class="wde-alert-bar" role="status">
+      <span>限流告警：模型路由 <strong>claude-3.7-sonnet</strong> 触发上游 429 速率保护，已自动切流至备份池 <strong>deepseek-r1-distill</strong>（零请求失败）。</span>
+      <button type="button" class="wde-chip" id="wdeDismissAlert">确认处置</button>
+    </div>
+
+    <section class="wde-kpi-grid" aria-label="核心观测指标">
+      <article class="wde-kpi">
+        <div class="wde-kpi-head">
+          <span>P95 首字延迟 (TTFT)</span>
+          <span class="wde-delta good" id="kpiTtftDelta">-14.2%</span>
+        </div>
+        <div class="wde-kpi-val">
+          <strong class="wde-kpi-big wde-num" id="kpiTtft">184 ms</strong>
+        </div>
+        <div class="wde-kpi-sub">
+          <span>P50 76 ms</span>
+          <span class="wde-num">SLO ≤ 250 ms</span>
+        </div>
+      </article>
+
+      <article class="wde-kpi">
+        <div class="wde-kpi-head">
+          <span>综合推理单价</span>
+          <span class="wde-delta good" id="kpiCostDelta">-22.8%</span>
+        </div>
+        <div class="wde-kpi-val">
+          <strong class="wde-kpi-big wde-num" id="kpiCost">$2.41 / 1M</strong>
+        </div>
+        <div class="wde-kpi-sub">
+          <span>Prompt 缓存命中 41%</span>
+          <span class="wde-num">今日 $382.6</span>
+        </div>
+      </article>
+
+      <article class="wde-kpi">
+        <div class="wde-kpi-head">
+          <span>链路成功率</span>
+          <span class="wde-delta good">+0.08%</span>
+        </div>
+        <div class="wde-kpi-val">
+          <strong class="wde-kpi-big wde-num" id="kpiRate">99.94%</strong>
+        </div>
+        <div class="wde-kpi-sub">
+          <span>142,810 次推理</span>
+          <span class="wde-num">降级 18 次</span>
+        </div>
+      </article>
+
+      <article class="wde-kpi">
+        <div class="wde-kpi-head">
+          <span>Token 吞吐与异常</span>
+          <span class="wde-delta warn" id="kpiSpike">2 慢链</span>
+        </div>
+        <div class="wde-kpi-val">
+          <strong class="wde-kpi-big wde-num" id="kpiTps">48.6k /s</strong>
+        </div>
+        <div class="wde-kpi-sub">
+          <span>4 个活跃模型网关</span>
+          <span class="wde-num">采集开销 0.6ms</span>
+        </div>
+      </article>
+    </section>
+
+    <section class="wde-workspace">
+      <div class="wde-col-left">
+        <article class="wde-panel">
+          <div class="wde-panel-hd">
+            <div class="wde-panel-title">
+              <span>推理延迟与单位成本双轨时序</span>
+              <span class="wde-badge" id="chartWindowTag">1H · 1m 粒度</span>
+            </div>
+            <div class="wde-legend">
+              <span class="wde-legend-item"><i class="wde-swatch" style="background:#5E6AD2"></i>P95 延迟 (ms)</span>
+              <span class="wde-legend-item"><i class="wde-swatch" style="background:#34D399"></i>每千次成本 ($)</span>
+            </div>
+          </div>
+          <div class="wde-chart-wrap">
+            <svg id="wdeChart" class="wde-chart-svg" viewBox="0 0 600 116" preserveAspectRatio="none" role="img" aria-label="推理延迟与单位成本时序曲线"></svg>
+            <div class="wde-chart-readout">
+              <span id="wdeReadoutTime" class="wde-num">时间点 14:42 · 悬停曲线检查精确采样</span>
+              <span id="wdeReadoutMetrics" class="wde-num">P95: 184 ms · 成本: $0.42/k · 缓存命中: 41.2%</span>
+            </div>
+          </div>
+        </article>
+
+        <article class="wde-panel">
+          <div class="wde-panel-hd">
+            <div class="wde-panel-title">
+              <span>实时调用链路瀑布流</span>
+              <span class="wde-badge" id="traceCountTag">5 条链路</span>
+            </div>
+            <div class="wde-chips" role="group" aria-label="链路状态筛选">
+              <button type="button" class="wde-chip is-active" data-filter="all">全部</button>
+              <button type="button" class="wde-chip" data-filter="slow">慢查询</button>
+              <button type="button" class="wde-chip" data-filter="cached">高缓存</button>
+            </div>
+          </div>
+
+          <div id="wdeTableWrap">
+            <table class="wde-table">
+              <thead>
+                <tr>
+                  <th>链路标识与任务</th>
+                  <th>主模型路由</th>
+                  <th>延迟分布</th>
+                  <th>Tokens</th>
+                  <th>成本</th>
+                </tr>
+              </thead>
+              <tbody id="wdeTraceBody"></tbody>
+            </table>
+          </div>
+          <div id="wdeEmpty" class="wde-empty-state">
+            <strong>当前筛选条件下无匹配推理链路</strong>
+            <span>尝试放宽搜索关键词，或在右下角调参器中恢复正常数据态。</span>
+            <button type="button" class="wde-chip is-active" id="wdeResetFilter">清空筛选条件</button>
+          </div>
+        </article>
+      </div>
+
+      <aside class="wde-panel" aria-label="Span 链路剖析面板">
+        <div class="wde-panel-hd">
+          <div class="wde-panel-title">
+            <span>Span 链路剖析</span>
+            <span class="wde-badge wde-num" id="inspTraceId">tr_9f41c</span>
+          </div>
+          <span class="wde-status" id="inspStatus"><i style="background:#34D399"></i>200 OK</span>
+        </div>
+
+        <div class="wde-inspector-body" id="wdeInspectorBody">
+          <div class="wde-trace-meta">
+            <div class="wde-meta-box">
+              <small>端到端耗时</small>
+              <strong class="wde-num" id="inspLatency">184 ms</strong>
+            </div>
+            <div class="wde-meta-box">
+              <small>单次成本</small>
+              <strong class="wde-num" id="inspCost">$0.0038</strong>
+            </div>
+            <div class="wde-meta-box">
+              <small>缓存节省</small>
+              <strong class="wde-num" id="inspCache" style="color:var(--wde-ok)">46%</strong>
+            </div>
+          </div>
+
+          <div>
+            <div style="font-size:11px;color:var(--wde-muted);margin-bottom:7px;display:flex;justify-content:space-between;">
+              <span>执行阶段瀑布流</span>
+              <span class="wde-num" id="inspSpanCount">4 Spans</span>
+            </div>
+            <div class="wde-spans" id="wdeSpansList"></div>
+          </div>
+
+          <div class="wde-cost-card">
+            <div style="display:flex;justify-content:space-between;font-size:11.5px;">
+              <strong>Token 成本归因</strong>
+              <span class="wde-num" id="inspTokenTotal">4,820 tok</span>
+            </div>
+            <div class="wde-stack-bar" id="inspCostBar"></div>
+            <div class="wde-cost-rows" id="inspCostLegend"></div>
+          </div>
+
+          <div>
+            <div style="font-size:11px;color:var(--wde-muted);margin-bottom:6px;">模型路由决策链</div>
+            <div class="wde-route-chain" id="inspRouteChain"></div>
+          </div>
+        </div>
+      </aside>
+    </section>
+  </main>
+
+  <!-- Signature Bottom-Right Collapsible Live Tuner (web-design-engineer) -->
+  <div class="wde-tuner-wrap">
+    <div id="wdeTunerPanel" class="wde-tuner-panel" aria-label="实时调参面板">
+      <div class="wde-tuner-hd">
+        <span>实时调参器 · 配方与变体</span>
+        <button type="button" class="wde-chip" id="wdeCloseTuner">收起</button>
+      </div>
+
+      <div class="wde-tuner-group">
+        <label>名家风格配方（单配方切换）</label>
+        <div class="wde-tuner-opts" data-tuner="recipe">
+          <button type="button" data-val="linear" class="is-active">Linear</button>
+          <button type="button" data-val="stripe-press">Stripe</button>
+          <button type="button" data-val="pentagram">Pentagram</button>
+        </div>
+      </div>
+
+      <div class="wde-tuner-group">
+        <label>结构变体</label>
+        <div class="wde-tuner-opts" data-tuner="variant">
+          <button type="button" data-val="overview" class="is-active">链路总览</button>
+          <button type="button" data-val="cost">成本归因</button>
+          <button type="button" data-val="oncall">值班单栏</button>
+        </div>
+      </div>
+
+      <div class="wde-tuner-group">
+        <label>交互状态模拟</label>
+        <div class="wde-tuner-opts" data-tuner="state">
+          <button type="button" data-val="normal" class="is-active">正常态</button>
+          <button type="button" data-val="alert">限流告警</button>
+          <button type="button" data-val="empty">空数据态</button>
+        </div>
+      </div>
+
+      <div class="wde-calibration-bar" title="五维刻度校准：视觉差异/动效/密度/资产依赖/品牌保真">
+        <div class="wde-cal-item"><span>差异</span><strong>7</strong></div>
+        <div class="wde-cal-item"><span>动效</span><strong>3</strong></div>
+        <div class="wde-cal-item"><span>密度</span><strong>8</strong></div>
+        <div class="wde-cal-item"><span>资产</span><strong>2</strong></div>
+        <div class="wde-cal-item"><span>保真</span><strong>9</strong></div>
+      </div>
+    </div>
+
+    <button type="button" id="wdeTunerBtn" class="wde-tuner-toggle" aria-expanded="false">
+      <span>调参 · 3 配方</span>
+      <span class="wde-kbd">⌘.</span>
+    </button>
+  </div>
+
+  <script>
+    (function WDE_MeridianTelemetry() {
+      const TRACES = [
+        {
+          id: "tr_9f41c",
+          task: "rag.synthesize · 财务研报问答",
+          model: "claude-3.7-sonnet",
+          status: "200 OK",
+          ok: true,
+          slow: false,
+          cached: true,
+          latency: 184,
+          tokens: 4820,
+          cost: "$0.0038",
+          cachePct: 46,
+          inPct: 58,
+          outPct: 26,
+          cacheBar: 16,
+          route: ["gateway-us", "cache-hit 46%", "claude-3.7-sonnet"],
+          spans: [
+            { name: "edge.auth", start: 0, width: 6, ms: 9, color: "#9CA3AF" },
+            { name: "embed.v3", start: 6, width: 16, ms: 26, color: "#60A5FA" },
+            { name: "qdrant.search", start: 22, width: 14, ms: 24, color: "#34D399" },
+            { name: "llm.stream", start: 36, width: 64, ms: 125, color: "#5E6AD2" }
+          ]
+        },
+        {
+          id: "tr_8b20e",
+          task: "agent.sql · 指标异常归因",
+          model: "gpt-4o-mini → o3-mini",
+          status: "200 OK",
+          ok: true,
+          slow: true,
+          cached: false,
+          latency: 412,
+          tokens: 9140,
+          cost: "$0.0089",
+          cachePct: 12,
+          inPct: 44,
+          outPct: 48,
+          cacheBar: 8,
+          route: ["router-cost", "gpt-4o-mini", "escalate → o3-mini"],
+          spans: [
+            { name: "edge.auth", start: 0, width: 3, ms: 8, color: "#9CA3AF" },
+            { name: "schema.ctx", start: 3, width: 15, ms: 58, color: "#60A5FA" },
+            { name: "tool.pg_ro", start: 18, width: 22, ms: 92, color: "#F59E0B" },
+            { name: "llm.reason", start: 40, width: 60, ms: 254, color: "#5E6AD2" }
+          ]
+        },
+        {
+          id: "tr_7a13d",
+          task: "code.patch · 单测自动补全",
+          model: "deepseek-r1-distill",
+          status: "200 OK",
+          ok: true,
+          slow: false,
+          cached: true,
+          latency: 146,
+          tokens: 3180,
+          cost: "$0.0014",
+          cachePct: 62,
+          inPct: 38,
+          outPct: 31,
+          cacheBar: 31,
+          route: ["gateway-us", "prefix-cache", "deepseek-r1-distill"],
+          spans: [
+            { name: "edge.auth", start: 0, width: 5, ms: 7, color: "#9CA3AF" },
+            { name: "ast.slice", start: 5, width: 19, ms: 28, color: "#34D399" },
+            { name: "llm.decode", start: 24, width: 76, ms: 111, color: "#5E6AD2" }
+          ]
+        },
+        {
+          id: "tr_6c08a",
+          task: "doc.rerank · 合同条款核对",
+          model: "claude-3.7-sonnet",
+          status: "429 → 200",
+          ok: false,
+          slow: true,
+          cached: false,
+          latency: 368,
+          tokens: 7450,
+          cost: "$0.0064",
+          cachePct: 18,
+          inPct: 61,
+          outPct: 28,
+          cacheBar: 11,
+          route: ["gateway-us", "429 fallback", "eu-west-sonnet"],
+          spans: [
+            { name: "edge.auth", start: 0, width: 4, ms: 10, color: "#9CA3AF" },
+            { name: "retry.backoff", start: 4, width: 26, ms: 96, color: "#F87171" },
+            { name: "rerank.v3", start: 30, width: 18, ms: 66, color: "#34D399" },
+            { name: "llm.stream", start: 48, width: 52, ms: 196, color: "#5E6AD2" }
+          ]
+        },
+        {
+          id: "tr_5e92b",
+          task: "support.triage · 工单意图路由",
+          model: "gpt-4o-mini",
+          status: "200 OK",
+          ok: true,
+          slow: false,
+          cached: true,
+          latency: 92,
+          tokens: 1240,
+          cost: "$0.0004",
+          cachePct: 74,
+          inPct: 30,
+          outPct: 24,
+          cacheBar: 46,
+          route: ["gateway-us", "prompt-cache", "gpt-4o-mini"],
+          spans: [
+            { name: "edge.auth", start: 0, width: 8, ms: 7, color: "#9CA3AF" },
+            { name: "policy.guard", start: 8, width: 16, ms: 15, color: "#34D399" },
+            { name: "llm.classify", start: 24, width: 76, ms: 70, color: "#5E6AD2" }
+          ]
+        }
+      ];
+
+      const SERIES = {
+        "15m": {
+          tag: "15M · 15s 粒度",
+          ttft: "172 ms", ttftDelta: "-16.4%", cost: "$2.34 / 1M", costDelta: "-24.1%", rate: "99.96%", tps: "51.2k /s",
+          p95: [198, 192, 185, 189, 176, 180, 174, 168, 175, 171, 169, 172],
+          usd: [0.46, 0.45, 0.44, 0.44, 0.42, 0.43, 0.41, 0.40, 0.41, 0.40, 0.39, 0.40],
+          labels: ["14:28","14:30","14:31","14:33","14:34","14:36","14:37","14:38","14:40","14:41","14:42","14:43"]
+        },
+        "1h": {
+          tag: "1H · 1m 粒度",
+          ttft: "184 ms", ttftDelta: "-14.2%", cost: "$2.41 / 1M", costDelta: "-22.8%", rate: "99.94%", tps: "48.6k /s",
+          p95: [228, 219, 212, 236, 205, 198, 194, 210, 189, 186, 181, 184],
+          usd: [0.54, 0.52, 0.50, 0.53, 0.48, 0.46, 0.45, 0.47, 0.44, 0.43, 0.42, 0.42],
+          labels: ["13:45","13:50","13:55","14:00","14:05","14:10","14:15","14:20","14:25","14:30","14:36","14:42"]
+        },
+        "24h": {
+          tag: "24H · 30m 粒度",
+          ttft: "196 ms", ttftDelta: "-11.0%", cost: "$2.58 / 1M", costDelta: "-19.5%", rate: "99.91%", tps: "44.1k /s",
+          p95: [248, 240, 224, 210, 192, 188, 204, 232, 218, 202, 194, 196],
+          usd: [0.61, 0.58, 0.55, 0.51, 0.48, 0.47, 0.49, 0.54, 0.51, 0.48, 0.46, 0.46],
+          labels: ["00:00","02:00","04:00","06:00","08:00","10:00","12:00","14:00","16:00","18:00","20:00","22:00"]
+        }
+      };
+
+      let currentRange = "1h";
+      let currentFilter = "all";
+      let currentSearch = "";
+      let selectedId = TRACES[0].id;
+      let forceEmpty = false;
+
+      function renderChart() {
+        const svg = document.getElementById("wdeChart");
+        const data = SERIES[currentRange];
+        document.getElementById("chartWindowTag").textContent = data.tag;
+        document.getElementById("kpiTtft").textContent = data.ttft;
+        document.getElementById("kpiTtftDelta").textContent = data.ttftDelta;
+        document.getElementById("kpiCost").textContent = data.cost;
+        document.getElementById("kpiCostDelta").textContent = data.costDelta;
+        document.getElementById("kpiRate").textContent = data.rate;
+        document.getElementById("kpiTps").textContent = data.tps;
+
+        const W = 600, H = 116, padL = 24, padR = 24, padT = 10, padB = 20;
+        const innerW = W - padL - padR;
+        const innerH = H - padT - padB;
+        const n = data.p95.length;
+
+        const mapX = (i) => padL + (i / (n - 1)) * innerW;
+        const mapY1 = (v) => padT + innerH - ((v - 140) / 130) * innerH;
+        const mapY2 = (v) => padT + innerH - ((v - 0.34) / 0.32) * innerH;
+
+        const p95Pts = data.p95.map((v, i) => `${mapX(i).toFixed(1)},${mapY1(v).toFixed(1)}`).join(" ");
+        const usdPts = data.usd.map((v, i) => `${mapX(i).toFixed(1)},${mapY2(v).toFixed(1)}`).join(" ");
+        const areaPts = `${padL},${padT + innerH} ${p95Pts} ${padL + innerW},${padT + innerH}`;
+
+        let gridLines = "";
+        [0, 0.33, 0.66, 1].forEach((r) => {
+          const y = (padT + innerH * r).toFixed(1);
+          gridLines += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="currentColor" stroke-opacity="0.08" stroke-dasharray="2 3" />`;
+        });
+
+        let xLabels = "";
+        [0, 3, 6, 9, 11].forEach((idx) => {
+          xLabels += `<text x="${mapX(idx).toFixed(1)}" y="${H - 5}" text-anchor="middle" fill="currentColor" fill-opacity="0.45" font-size="10" font-family="ui-monospace, monospace">${data.labels[idx]}</text>`;
+        });
+
+        const lastX = mapX(n - 1).toFixed(1);
+        const lastY1 = mapY1(data.p95[n - 1]).toFixed(1);
+        const lastY2 = mapY2(data.usd[n - 1]).toFixed(1);
+
+        svg.innerHTML = `
+          <defs>
+            <linearGradient id="wdeArea" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#5E6AD2" stop-opacity="0.22"/>
+              <stop offset="100%" stop-color="#5E6AD2" stop-opacity="0.01"/>
+            </linearGradient>
+          </defs>
+          ${gridLines}
+          <polygon points="${areaPts}" fill="url(#wdeArea)"/>
+          <polyline points="${p95Pts}" fill="none" stroke="#5E6AD2" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+          <polyline points="${usdPts}" fill="none" stroke="#34D399" stroke-width="1.6" stroke-dasharray="4 3" stroke-linejoin="round"/>
+          <line id="wdeHoverLine" x1="${lastX}" y1="${padT}" x2="${lastX}" y2="${padT + innerH}" stroke="currentColor" stroke-opacity="0.28" stroke-width="1"/>
+          <circle id="wdeDot1" cx="${lastX}" cy="${lastY1}" r="3.5" fill="#5E6AD2" stroke="#08090A" stroke-width="1.5"/>
+          <circle id="wdeDot2" cx="${lastX}" cy="${lastY2}" r="3" fill="#34D399" stroke="#08090A" stroke-width="1.5"/>
+          ${xLabels}
+        `;
+
+        svg.onmousemove = (ev) => {
+          const rect = svg.getBoundingClientRect();
+          const ratio = Math.max(0, Math.min(1, (ev.clientX - rect.left) / rect.width));
+          const idx = Math.round(ratio * (n - 1));
+          const x = mapX(idx).toFixed(1);
+          const y1 = mapY1(data.p95[idx]).toFixed(1);
+          const y2 = mapY2(data.usd[idx]).toFixed(1);
+          const line = document.getElementById("wdeHoverLine");
+          const d1 = document.getElementById("wdeDot1");
+          const d2 = document.getElementById("wdeDot2");
+          if (line) { line.setAttribute("x1", x); line.setAttribute("x2", x); }
+          if (d1) { d1.setAttribute("cx", x); d1.setAttribute("cy", y1); }
+          if (d2) { d2.setAttribute("cx", x); d2.setAttribute("cy", y2); }
+          document.getElementById("wdeReadoutTime").textContent = `采样时刻 ${data.labels[idx]} · 区间 ${currentRange}`;
+          document.getElementById("wdeReadoutMetrics").textContent = `P95: ${data.p95[idx]} ms · 成本: $${data.usd[idx].toFixed(2)}/k · 路由健康 4/4`;
+        };
+      }
+
+      function renderInspector(trace) {
+        if (!trace) return;
+        document.getElementById("inspTraceId").textContent = trace.id;
+        const st = document.getElementById("inspStatus");
+        st.innerHTML = `<i style="background:${trace.ok ? 'var(--wde-ok)' : 'var(--wde-warn)'}"></i>${trace.status}`;
+        document.getElementById("inspLatency").textContent = `${trace.latency} ms`;
+        document.getElementById("inspCost").textContent = trace.cost;
+        document.getElementById("inspCache").textContent = `${trace.cachePct}%`;
+        document.getElementById("inspSpanCount").textContent = `${trace.spans.length} Spans`;
+        document.getElementById("inspTokenTotal").textContent = `${trace.tokens.toLocaleString()} tok`;
+
+        document.getElementById("wdeSpansList").innerHTML = trace.spans.map((sp) => `
+          <div class="wde-span-row">
+            <span class="wde-span-name">${sp.name}</span>
+            <div class="wde-span-track">
+              <div class="wde-span-fill" style="left:${sp.start}%;width:${sp.width}%;background:${sp.color}"></div>
+            </div>
+            <span class="wde-span-ms wde-num">${sp.ms}ms</span>
+          </div>
+        `).join("");
+
+        document.getElementById("inspCostBar").innerHTML = `
+          <span style="width:${trace.inPct}%;background:#5E6AD2"></span>
+          <span style="width:${trace.outPct}%;background:#60A5FA"></span>
+          <span style="width:${trace.cacheBar}%;background:#34D399"></span>
+        `;
+
+        document.getElementById("inspCostLegend").innerHTML = `
+          <span>输入 ${trace.inPct}%</span>
+          <span>输出 ${trace.outPct}%</span>
+          <span>缓存命中 ${trace.cacheBar}%</span>
+        `;
+
+        document.getElementById("inspRouteChain").innerHTML = trace.route.map((node, i) =>
+          `<span class="wde-route-node">${node}</span>${i < trace.route.length - 1 ? "<span>→</span>" : ""}`
+        ).join("");
+      }
+
+      function renderTable() {
+        const tbody = document.getElementById("wdeTraceBody");
+        const empty = document.getElementById("wdeEmpty");
+        const wrap = document.getElementById("wdeTableWrap");
+
+        const filtered = forceEmpty ? [] : TRACES.filter((t) => {
+          if (currentFilter === "slow" && !t.slow) return false;
+          if (currentFilter === "cached" && !t.cached) return false;
+          if (currentSearch) {
+            const q = currentSearch.toLowerCase();
+            if (!t.id.toLowerCase().includes(q) && !t.task.toLowerCase().includes(q) && !t.model.toLowerCase().includes(q)) return false;
+          }
+          return true;
+        });
+
+        document.getElementById("traceCountTag").textContent = `${filtered.length} 条链路`;
+
+        if (!filtered.length) {
+          wrap.style.display = "none";
+          empty.classList.add("is-visible");
+          return;
+        }
+        wrap.style.display = "block";
+        empty.classList.remove("is-visible");
+
+        if (!filtered.some((t) => t.id === selectedId)) selectedId = filtered[0].id;
+
+        tbody.innerHTML = filtered.map((t) => {
+          const w1 = Math.min(100, Math.round((t.latency / 450) * 100));
+          const barColor = t.slow ? "var(--wde-warn)" : "var(--wde-accent)";
+          return `
+            <tr data-id="${t.id}" class="${t.id === selectedId ? "is-selected" : ""}">
+              <td>
+                <div style="font-weight:500;">${t.task}</div>
+                <div class="wde-num" style="font-size:11px;color:var(--wde-subtle)">${t.id}</div>
+              </td>
+              <td class="wde-num" style="font-size:11.5px;color:var(--wde-muted)">${t.model}</td>
+              <td class="wde-num">
+                <span class="wde-mini-bar"><span style="width:${w1}%;background:${barColor}"></span></span>
+                ${t.latency}ms
+              </td>
+              <td class="wde-num">${t.tokens.toLocaleString()}</td>
+              <td class="wde-num">${t.cost}</td>
+            </tr>
+          `;
+        }).join("");
+
+        tbody.querySelectorAll("tr").forEach((tr) => {
+          tr.addEventListener("click", () => {
+            selectedId = tr.dataset.id;
+            renderTable();
+          });
+        });
+
+        renderInspector(filtered.find((t) => t.id === selectedId));
+      }
+
+      // Range switch
+      document.querySelectorAll(".wde-seg button").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".wde-seg button").forEach((b) => b.classList.remove("is-active"));
+          btn.classList.add("is-active");
+          currentRange = btn.dataset.range;
+          renderChart();
+        });
+      });
+
+      // Filter chips
+      document.querySelectorAll(".wde-chips .wde-chip").forEach((chip) => {
+        chip.addEventListener("click", () => {
+          document.querySelectorAll(".wde-chips .wde-chip").forEach((c) => c.classList.remove("is-active"));
+          chip.classList.add("is-active");
+          currentFilter = chip.dataset.filter;
+          forceEmpty = false;
+          renderTable();
+        });
+      });
+
+      // Search input + Cmd/Ctrl+K
+      const searchInput = document.getElementById("wdeSearch");
+      searchInput.addEventListener("input", (e) => {
+        currentSearch = e.target.value.trim();
+        renderTable();
+      });
+
+      document.getElementById("wdeResetFilter").addEventListener("click", () => {
+        currentSearch = "";
+        currentFilter = "all";
+        forceEmpty = false;
+        searchInput.value = "";
+        document.querySelectorAll(".wde-chips .wde-chip").forEach((c) => c.classList.toggle("is-active", c.dataset.filter === "all"));
+        renderTable();
+      });
+
+      document.getElementById("wdeDismissAlert").addEventListener("click", () => {
+        document.getElementById("wdeAlertBar").classList.remove("is-visible");
+      });
+
+      // Live Tuner toggle & controls
+      const tunerPanel = document.getElementById("wdeTunerPanel");
+      const tunerBtn = document.getElementById("wdeTunerBtn");
+      function toggleTuner(open) {
+        const next = typeof open === "boolean" ? open : !tunerPanel.classList.contains("is-open");
+        tunerPanel.classList.toggle("is-open", next);
+        tunerBtn.setAttribute("aria-expanded", String(next));
+      }
+      tunerBtn.addEventListener("click", () => toggleTuner());
+      document.getElementById("wdeCloseTuner").addEventListener("click", () => toggleTuner(false));
+
+      document.querySelectorAll(".wde-tuner-opts").forEach((group) => {
+        const kind = group.dataset.tuner;
+        group.querySelectorAll("button").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            group.querySelectorAll("button").forEach((b) => b.classList.remove("is-active"));
+            btn.classList.add("is-active");
+            const val = btn.dataset.val;
+            if (kind === "recipe") document.documentElement.dataset.recipe = val;
+            if (kind === "variant") document.documentElement.dataset.variant = val;
+            if (kind === "state") {
+              document.getElementById("wdeAlertBar").classList.toggle("is-visible", val === "alert");
+              forceEmpty = val === "empty";
+              renderTable();
+            }
+          });
+        });
+      });
+
+      window.addEventListener("keydown", (e) => {
+        if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+          e.preventDefault();
+          searchInput.focus();
+        }
+        if ((e.metaKey || e.ctrlKey) && e.key === ".") {
+          e.preventDefault();
+          toggleTuner();
+        }
+      });
+
+      renderChart();
+      renderTable();
+    })();
+  </script>
+</body>
+</html>

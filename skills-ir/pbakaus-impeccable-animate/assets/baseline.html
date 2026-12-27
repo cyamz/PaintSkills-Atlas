@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>云端版本发布确认台（未启用动效规范默认版）</title>
+<style>
+  :root{
+    --bg:#F4F5F7; --card:#FFFFFF; --ink:#1E293B; --muted:#64748B; --line:#D9DFE7;
+    --accent:#4F46E5; --bad:#DC2626; --bad-bg:#FEF2F2;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    --mono:"SFMono-Regular",Consolas,monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--ink);font:13px/1.5 var(--sans);padding:14px 20px;min-height:100vh}
+  .wrap{max-width:910px;margin:0 auto;display:grid;gap:12px}
+  .warnbar{background:var(--bad-bg);border:1px solid #FECACA;border-radius:8px;padding:9px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+  .warnbar b{color:var(--bad);font-size:12.5px}
+  .warn-tags{display:flex;gap:6px;flex-wrap:wrap;font:11px var(--mono);color:#991B1B}
+  .warn-tags span{background:#FEE2E2;padding:2px 7px;border-radius:4px}
+  .btn-row{display:flex;gap:8px}
+  .btn-ghost{border:1px solid var(--line);background:#fff;color:var(--ink);font:500 12px var(--sans);padding:5px 11px;border-radius:6px;cursor:pointer}
+  .grid{display:grid;grid-template-columns:1.1fr 1fr;gap:14px;align-items:start}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px 18px;transition:margin-top .9s linear,opacity .9s linear}
+  .card.entering{margin-top:26px;opacity:0}
+  h2{font:600 16px var(--sans);margin-bottom:4px}
+  .sub{font-size:12px;color:var(--muted);margin-bottom:12px}
+  .tabs{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--line);border-radius:6px;overflow:hidden;margin-bottom:12px}
+  .tab{border:none;background:#F8FAFC;color:var(--muted);padding:8px 6px;font:500 12px var(--sans);cursor:pointer;border-right:1px solid var(--line)}
+  .tab:last-child{border-right:none}
+  .tab.active{background:var(--accent);color:#fff}
+  label{display:block;font-size:12px;font-weight:600;margin-bottom:4px}
+  input{width:100%;border:1px solid var(--line);border-radius:6px;padding:8px 10px;font:13px var(--mono);margin-bottom:6px;outline:none}
+  .err{display:none;color:var(--bad);font-size:12px;margin-bottom:8px;background:var(--bad-bg);padding:5px 8px;border-radius:4px}
+  .err.show{display:block}
+  .detail-box{border:1px solid var(--line);background:#F8FAFC;border-radius:6px;padding:10px 12px;margin-bottom:12px;overflow:hidden;height:68px;transition:height .85s linear}
+  .detail-box.open{height:122px}
+  .detail-box p{font-size:12px;color:var(--muted);margin-top:4px}
+  .submit{width:100%;border:none;border-radius:6px;background:var(--accent);color:#fff;font:600 13px var(--sans);padding:10px;cursor:pointer;transition:background .85s linear,opacity .85s linear}
+  .submit.busy{background:#818CF8;opacity:.6}
+  .submit.done{background:#16A34A}
+  .preview-list{display:grid;gap:8px}
+  .metric-row{border:1px solid var(--line);border-radius:6px;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;font-size:12px}
+  .metric-row code{font:11.5px var(--mono);color:var(--bad);background:var(--bad-bg);padding:2px 6px;border-radius:4px}
+  .notice{display:none;margin-top:10px;border:1px solid #BBF7D0;background:#F0FDF4;color:#166534;padding:10px 12px;border-radius:6px;font-size:12px}
+  .notice.show{display:block}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="warnbar">
+    <div>
+      <b>未优化默认基线 · 生硬跳变与线性拖沓</b>
+      <div class="warn-tags" style="margin-top:4px">
+        <span>linear 900ms</span><span>动画化 height / margin-top</span><span>点击零按压回馈</span><span>忽略减弱动态</span>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn-ghost" id="replayBtn">重播僵硬入场</button>
+      <button class="btn-ghost" id="errBtn">触发报错</button>
+    </div>
+  </div>
+
+  <div class="grid">
+    <section class="card" id="mainCard">
+      <h2>发布生产版本 v2.8.4</h2>
+      <p class="sub">切换标签直接生硬跳变；展开配置直接动画化高度导致逐帧布局重排。</p>
+      <div class="tabs">
+        <button class="tab active" data-env="灰度 10%">灰度 10%</button>
+        <button class="tab" data-env="预发全量">预发全量</button>
+        <button class="tab" data-env="生产集群">生产集群</button>
+      </div>
+      <label for="verInput">构建标签</label>
+      <input id="verInput" value="v2.8.4-rc1">
+      <div class="err" id="errBox">校验失败：标签格式非法（直接生硬显隐，无微交互引导）</div>
+      <div class="detail-box" id="detailBox">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <b style="font-size:12px" id="envLabel">当前环境：灰度 10%</b>
+          <button class="btn-ghost" id="expandBtn" style="padding:2px 8px;font-size:11px">展开/收起详情</button>
+        </div>
+        <p>采用线性高度过渡：展开时下方按钮会被逐帧推挤抖动，缺乏自然减速质感。</p>
+        <p style="margin-top:6px">节点数：18 台 · 预计耗时：42 秒 · 未配置合成层优化与无障碍减弱动态兜底。</p>
+      </div>
+      <button class="submit" id="submitBtn" type="button">确认发布版本（850ms 线性迟滞）</button>
+      <div class="notice" id="noticeBox">发布指令已提交（弹窗直接生硬闪现，无空间过渡）。</div>
+    </section>
+
+    <aside class="card" id="diagCard">
+      <h2>动效体检暴露缺陷</h2>
+      <p class="sub">对照四层动效与性能红线，当前基线命中 4 项硬伤：</p>
+      <div class="preview-list">
+        <div class="metric-row"><span>入场与展开缓动曲线</span><code>linear 900ms（机械僵硬）</code></div>
+        <div class="metric-row"><span>动画化 CSS 属性</span><code>height + margin-top（重排）</code></div>
+        <div class="metric-row"><span>按钮按压与状态反馈</span><code>850ms 迟滞 / 无触感</code></div>
+        <div class="metric-row"><span>标签切换与弹窗显隐</span><code>display 瞬间硬切</code></div>
+        <div class="metric-row"><span>减弱动态无障碍兜底</span><code>完全缺失</code></div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script>
+const cards = [document.getElementById("mainCard"), document.getElementById("diagCard")];
+document.getElementById("replayBtn").onclick = () => {
+  cards.forEach(c => { c.style.transition = "none"; c.classList.add("entering"); void c.offsetHeight; c.style.transition = ""; c.classList.remove("entering"); });
+};
+document.querySelectorAll(".tab").forEach(t => t.onclick = () => {
+  document.querySelectorAll(".tab").forEach(x => x.classList.remove("active"));
+  t.classList.add("active");
+  document.getElementById("envLabel").textContent = "当前环境：" + t.dataset.env;
+});
+document.getElementById("expandBtn").onclick = () => document.getElementById("detailBox").classList.toggle("open");
+document.getElementById("errBtn").onclick = () => {
+  document.getElementById("verInput").value = "invalid tag!";
+  document.getElementById("errBox").classList.add("show");
+};
+document.getElementById("verInput").oninput = () => document.getElementById("errBox").classList.remove("show");
+document.getElementById("submitBtn").onclick = () => {
+  const b = document.getElementById("submitBtn");
+  const n = document.getElementById("noticeBox");
+  n.classList.remove("show");
+  b.className = "submit busy"; b.textContent = "提交中…（迟滞等待）";
+  setTimeout(() => { b.className = "submit done"; b.textContent = "已提交发布"; n.classList.add("show"); }, 850);
+};
+</script>
+</body>
+</html>

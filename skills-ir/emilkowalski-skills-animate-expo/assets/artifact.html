@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Expo 120fps UI 线程手势与转场实测台</title>
+<style>
+  :root {
+    --bg: #0b0e14; --panel: #131823; --panel2: #1a2130; --line: #273044;
+    --ink: #f1f5f9; --muted: #94a3b8; --cyan: #22d3ee; --green: #34d399;
+    --amber: #f59e0b; --red: #f43f5e;
+    --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+    --sans: ui-sans-serif, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: var(--sans); background: var(--bg); color: var(--ink);
+    height: 100vh; overflow: hidden; display: grid; grid-template-rows: 46px 1fr;
+    padding: 12px 16px; gap: 10px;
+  }
+  header {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+    padding: 0 14px; display: flex; align-items: center; justify-content: space-between;
+  }
+  .title { font-size: 13px; font-weight: 700; display: flex; align-items: center; gap: 9px; }
+  .badge-live {
+    font-family: var(--mono); font-size: 11px; padding: 3px 9px; border-radius: 999px;
+    background: rgba(52, 211, 153, 0.14); color: var(--green); border: 1px solid rgba(52, 211, 153, 0.35);
+  }
+  .badge-live.warn { background: rgba(244, 63, 94, 0.16); color: var(--red); border-color: rgba(244, 63, 94, 0.4); }
+  main { display: grid; grid-template-columns: 316px 1fr; gap: 12px; min-height: 0; }
+  .phone {
+    background: #06080c; border: 2px solid #2b3448; border-radius: 30px; padding: 10px;
+    display: flex; flex-direction: column; position: relative; overflow: hidden;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+  }
+  .island { width: 82px; height: 18px; border-radius: 999px; background: #000; margin: 0 auto 8px; }
+  .viewport {
+    flex: 1; background: #101521; border-radius: 20px; position: relative;
+    overflow: hidden; display: flex; flex-direction: column;
+  }
+  .app-bar {
+    padding: 10px 12px 8px; display: flex; justify-content: space-between; align-items: center;
+    border-bottom: 1px solid #1e2638; font-size: 12px; font-weight: 700;
+  }
+  .haptic-ring {
+    width: 10px; height: 10px; border-radius: 50%; background: var(--amber);
+    opacity: 0.25; transform: scale(0.8); transition: transform 140ms ease-out, opacity 140ms ease-out;
+  }
+  .haptic-ring.fire { opacity: 1; transform: scale(1.65); box-shadow: 0 0 12px var(--amber); }
+  .feed { flex: 1; padding: 10px; display: flex; flex-direction: column; gap: 8px; overflow: hidden; }
+  .press-card {
+    background: #182032; border: 1px solid #27324b; border-radius: 12px; padding: 11px 12px;
+    cursor: pointer; user-select: none; min-height: 60px;
+    transition: transform 120ms cubic-bezier(0.22, 1, 0.36, 1), border-color 120ms ease;
+  }
+  .press-card:active { transform: scale(0.97); border-color: var(--cyan); }
+  .press-card .k { font-size: 10px; color: var(--cyan); font-family: var(--mono); }
+  .press-card .t { font-size: 13px; font-weight: 700; margin-top: 2px; }
+  .press-card .d { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .detail-overlay {
+    position: absolute; inset: 40px 10px 56px; background: #1b2438; border: 1px solid #38bdf8;
+    border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 8px;
+    opacity: 0; pointer-events: none; transform: translateY(18px) scale(0.95);
+    transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease;
+    z-index: 6;
+  }
+  .detail-overlay.open { opacity: 1; pointer-events: auto; transform: translateY(0) scale(1); }
+  .scrim { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.52); opacity: 0; pointer-events: none; z-index: 7; }
+  .sheet {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 224px;
+    background: #171e2f; border-top: 1px solid #33415c; border-radius: 18px 18px 0 0;
+    padding: 8px 14px 12px; z-index: 8; touch-action: pan-x; cursor: grab;
+    display: flex; flex-direction: column; gap: 8px; will-change: transform;
+  }
+  .grab { width: 38px; height: 4px; border-radius: 999px; background: #475569; margin: 2px auto 4px; }
+  .tabs {
+    height: 48px; background: #0c1019; border-top: 1px solid #1f283b;
+    display: grid; grid-template-columns: repeat(3, 1fr); z-index: 4;
+  }
+  .tab {
+    background: none; border: none; color: var(--muted); font-size: 11px; font-weight: 600;
+    cursor: pointer; font-family: var(--sans); display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 2px;
+  }
+  .tab.active { color: var(--cyan); }
+  .col { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 9px 12px; }
+  .hd { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 700; margin-bottom: 6px; }
+  .gauge-grid { display: grid; grid-template-columns: 128px 1fr; gap: 12px; align-items: center; }
+  .gauge-wrap { position: relative; width: 124px; height: 96px; margin: 0 auto; }
+  .gauge-wrap svg { width: 124px; height: 96px; display: block; }
+  .gauge-val {
+    position: absolute; inset: 24px 0 0; text-align: center; font-family: var(--mono);
+  }
+  .gauge-val b { font-size: 24px; color: var(--green); display: block; line-height: 1.05; }
+  .gauge-val span { font-size: 10px; color: var(--muted); }
+  .bars { display: flex; flex-direction: column; gap: 6px; }
+  .bar-row { display: flex; flex-direction: column; gap: 3px; }
+  .bar-top { display: flex; justify-content: space-between; font-size: 11px; font-family: var(--mono); }
+  .track { height: 8px; background: #0c1019; border-radius: 999px; overflow: hidden; border: 1px solid #222b3e; }
+  .fill { height: 100%; border-radius: 999px; transition: width 140ms ease; }
+  .btn-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+  .btn {
+    min-height: 31px; border-radius: 8px; border: 1px solid var(--line);
+    background: var(--panel2); color: var(--ink); font-size: 11.5px; font-weight: 600;
+    cursor: pointer; padding: 0 10px; font-family: var(--sans);
+  }
+  .btn.active { background: #164e63; border-color: var(--cyan); color: #ecfeff; }
+  .btn.danger { background: rgba(244, 63, 94, 0.14); border-color: rgba(244, 63, 94, 0.45); color: #fda4af; }
+  .log-list {
+    font-family: var(--mono); font-size: 10.5px; color: var(--muted);
+    background: #0c1019; border: 1px solid #1f283b; border-radius: 8px;
+    padding: 7px 10px; display: flex; flex-direction: column; gap: 4px; flex: 1; min-height: 62px; overflow: hidden;
+  }
+  .log-list div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+  .chip { font-size: 10.5px; padding: 3px 7px; border-radius: 6px; background: #182133; border: 1px solid #2a3650; color: #cbd5e1; }
+  .chip b { color: var(--green); }
+</style>
+</head>
+<body>
+<header>
+  <div class="title"><span>Expo / Reanimated 120fps UI 线程手势实测台</span></div>
+  <div id="threadBadge" class="badge-live">UI 线程 WORKLET · 120 FPS (8.3ms)</div>
+</header>
+<main>
+  <section class="phone">
+    <div class="island"></div>
+    <div class="viewport">
+      <div class="app-bar">
+        <span id="tabTitle">探索 · 原生触控页</span>
+        <div style="display:flex;align-items:center;gap:6px;font-size:10px;color:var(--amber)">
+          <span>触觉同帧</span><div id="hapticRing" class="haptic-ring"></div>
+        </div>
+      </div>
+      <div class="feed" id="feed">
+        <div class="press-card" id="openDetail">
+          <div class="k">SCALE(0.97) · 120ms</div>
+          <div class="t">共享转场卡片 · 点击展开</div>
+          <div class="d">按下即刻微缩 0.97 替代悬停，仅驱动合成属性。</div>
+        </div>
+        <div class="press-card" id="openSheet">
+          <div class="k">GESTURE.PAN + SHAREDVALUE</div>
+          <div class="t">页内可拖关底部抽屉</div>
+          <div class="d">点此拉起，或直接拖动底部把手测试速度投影与阻尼。</div>
+        </div>
+        <div class="press-card" style="opacity:0.78">
+          <div class="k">NATIVE FORM SHEET · ZERO JS</div>
+          <div class="t">底部标签切换零滑动 (EXP-03)</div>
+          <div class="d">切换下方三个标签：严格 animation: none 瞬切。</div>
+        </div>
+      </div>
+      <div class="detail-overlay" id="detailCard">
+        <div style="font-family:var(--mono);font-size:10px;color:var(--cyan)">SHARED TRANSITION · TRANSFORM ONLY</div>
+        <div style="font-size:14px;font-weight:700">共享元素详情展开态</div>
+        <p style="font-size:11px;color:var(--muted);line-height:1.5">严禁对 height 或 Android elevation 做动画；仅操作 translateY、scale 与 opacity，保证低端安卓发布版零掉帧。</p>
+        <button class="btn" id="closeDetail" style="margin-top:auto">收起详情卡片</button>
+      </div>
+      <div class="scrim" id="scrim"></div>
+      <div class="sheet" id="sheet">
+        <div class="grab"></div>
+        <div style="font-size:12px;font-weight:700">页内手势底部抽屉 · UI 线程接管</div>
+        <div style="font-size:11px;color:var(--muted);line-height:1.45">向下拖动超过 90px 或快速轻甩即关闭（开启 overshootClamping 防底缝）；上拉触发指数橡皮筋阻尼。</div>
+        <div style="font-family:var(--mono);font-size:11px;color:var(--cyan)" id="sheetPos">translateY.get() = 0.0 px</div>
+        <button class="btn" id="closeSheet" style="margin-top:auto">收起抽屉 (scheduleOnRN)</button>
+      </div>
+      <nav class="tabs" id="tabs">
+        <button class="tab active" data-t="探索 · 原生触控页"><span>探索</span></button>
+        <button class="tab" data-t="日程 · 零滑动瞬切"><span>日程</span></button>
+        <button class="tab" data-t="配置 · 120fps 清单"><span>配置</span></button>
+      </nav>
+    </div>
+  </section>
+
+  <section class="col">
+    <div class="panel">
+      <div class="hd"><span>双运行时线程帧率仪 (UI 线程 vs JS 线程)</span><span id="budgetLbl" style="font-family:var(--mono);color:var(--cyan)">帧预算 8.33ms</span></div>
+      <div class="gauge-grid">
+        <div class="gauge-wrap">
+          <svg viewBox="0 0 144 118" width="144" height="118">
+            <path d="M 18 100 A 56 56 0 1 1 126 100" fill="none" stroke="#1e293b" stroke-width="11" stroke-linecap="round"/>
+            <path id="gaugeArc" d="M 18 100 A 56 56 0 1 1 126 100" fill="none" stroke="#34d399" stroke-width="11" stroke-linecap="round" stroke-dasharray="235" stroke-dashoffset="0"/>
+          </svg>
+          <div class="gauge-val"><b id="fpsNum">120</b><span>UI FPS</span></div>
+        </div>
+        <div class="bars">
+          <div class="bar-row">
+            <div class="bar-top"><span>UI 线程 (Worklet 合成层)</span><span id="uiMs" style="color:var(--green)">3.2 ms</span></div>
+            <div class="track"><div id="uiBar" class="fill" style="width:38%;background:var(--green)"></div></div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-top"><span>JS 线程 (React 渲染负载)</span><span id="jsMs" style="color:var(--cyan)">0.4 ms · 0 setState</span></div>
+            <div class="track"><div id="jsBar" class="fill" style="width:8%;background:var(--cyan)"></div></div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-top"><span>共享值跨桥次数 (scheduleOnRN)</span><span id="bridgeCnt" style="color:var(--amber)">仅阈值触发 1 次</span></div>
+            <div class="track"><div id="bridgeBar" class="fill" style="width:12%;background:var(--amber)"></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="hd"><span>线程架构对照与压力测试</span></div>
+      <div class="btn-row">
+        <button class="btn active" id="modeUi">合规：UI 线程 Worklet</button>
+        <button class="btn" id="modeJs">违例对比：JS 逐帧 setState</button>
+        <button class="btn danger" id="btnStall">模拟 JS 线程卡顿 300ms</button>
+        <button class="btn" id="btnReduced">减弱动态 (useReducedMotion)：关</button>
+      </div>
+      <div class="chips">
+        <span class="chip"><b>✓</b> EXP-01 零逐帧 setState</span>
+        <span class="chip"><b>✓</b> EXP-02 .get()/.set()</span>
+        <span class="chip"><b>✓</b> EXP-03 底部标签零滑动</span>
+        <span class="chip"><b>✓</b> EXP-06 速度投影+防底缝</span>
+        <span class="chip"><b>✓</b> EXP-07 0.97按压+同帧触觉</span>
+      </div>
+    </div>
+
+    <div class="panel" style="flex:1;display:flex;flex-direction:column">
+      <div class="hd"><span>实时工作线程与触觉事件日志</span><span style="font-family:var(--mono);font-size:10px;color:var(--muted)">发布版真机核查基准</span></div>
+      <div class="log-list" id="logList">
+        <div>[UI·0.0ms] GestureHandlerRootView 已挂载，共享值初始化完成</div>
+        <div>[UI·3.1ms] 底部抽屉处于展开态，translateY.get() = 0.0px (120fps)</div>
+        <div>[HAPTIC] 等待阈值跨越触发单次轻触觉反馈 (ImpactLight)</div>
+      </div>
+    </div>
+  </section>
+</main>
+<script>
+(() => {
+  const sheet = document.getElementById("sheet"), scrim = document.getElementById("scrim");
+  const sheetPos = document.getElementById("sheetPos"), hapticRing = document.getElementById("hapticRing");
+  const fpsNum = document.getElementById("fpsNum"), gaugeArc = document.getElementById("gaugeArc");
+  const uiMs = document.getElementById("uiMs"), uiBar = document.getElementById("uiBar");
+  const jsMs = document.getElementById("jsMs"), jsBar = document.getElementById("jsBar");
+  const bridgeCnt = document.getElementById("bridgeCnt"), bridgeBar = document.getElementById("bridgeBar");
+  const threadBadge = document.getElementById("threadBadge"), logList = document.getElementById("logList");
+
+  const CLOSED_Y = 236;
+  let y = 0, vy = 0, target = 0, dragging = false, startY = 0, startPtr = 0, lastPtr = 0, lastT = 0;
+  let jsMode = false, reduced = false, crossed = false, raf = 0, bridgeCalls = 1;
+
+  function addLog(tag, msg) {
+    const d = document.createElement("div");
+    d.textContent = `[${tag}] ${msg}`;
+    logList.prepend(d);
+    while (logList.children.length > 4) logList.lastChild.remove();
+  }
+
+  function pulseHaptic(reason) {
+    hapticRing.classList.remove("fire");
+    void hapticRing.offsetWidth;
+    hapticRing.classList.add("fire");
+    setTimeout(() => hapticRing.classList.remove("fire"), 190);
+    bridgeCalls++;
+    bridgeCnt.textContent = jsMode ? `逐帧跨桥 ${bridgeCalls} 次 (严重违规)` : `仅阈值触发 ${bridgeCalls} 次`;
+    bridgeBar.style.width = jsMode ? "92%" : `${Math.min(40, 8 + bridgeCalls * 4)}%`;
+    addLog("HAPTIC", `同帧触发单次触觉 · ${reason}`);
+  }
+
+  function updateGauge(fps, uiLoad, jsLoad, note) {
+    fpsNum.textContent = fps;
+    const ratio = Math.max(0, Math.min(1, fps / 120));
+    gaugeArc.style.strokeDashoffset = (235 * (1 - ratio)).toFixed(1);
+    const col = fps >= 100 ? "#34d399" : fps >= 55 ? "#f59e0b" : "#f43f5e";
+    gaugeArc.style.stroke = col;
+    fpsNum.style.color = col;
+    uiMs.textContent = `${uiLoad.toFixed(1)} ms`;
+    uiBar.style.width = `${Math.min(100, uiLoad * 8)}%`;
+    uiBar.style.background = col;
+    jsMs.textContent = note;
+    jsBar.style.width = `${Math.min(100, jsLoad)}%`;
+    jsBar.style.background = jsLoad > 60 ? "#f43f5e" : "#22d3ee";
+  }
+
+  function renderSheet(val) {
+    sheet.style.transform = `translate3d(0, ${val.toFixed(1)}px, 0)`;
+    const p = Math.max(0, Math.min(1, 1 - val / CLOSED_Y));
+    scrim.style.opacity = (p * 0.56).toFixed(2);
+    sheetPos.textContent = `translateY.get() = ${val.toFixed(1)} px`;
+  }
+
+  function animate(ts) {
+    if (dragging) return;
+    const dt = Math.min(0.032, (ts - (lastT || ts)) / 1000) || 0.016;
+    lastT = ts;
+    const k = 320, c = Math.sqrt(k) * 2.05; // overshootClamping feel
+    vy += (-k * (y - target) - c * vy) * dt;
+    y += vy * dt;
+    if (target === CLOSED_Y && y > CLOSED_Y) { y = CLOSED_Y; vy = 0; }
+    if (reduced) { y = target; vy = 0; }
+    renderSheet(y);
+    if (Math.abs(y - target) > 0.4 || Math.abs(vy) > 5) {
+      raf = requestAnimationFrame(animate);
+    } else {
+      y = target; vy = 0; renderSheet(y);
+      updateGauge(jsMode ? 48 : 120, jsMode ? 11.4 : 3.1, jsMode ? 78 : 8, jsMode ? "18.2 ms · 逐帧重排" : "0.4 ms · 0 setState");
+    }
+  }
+
+  function snapTo(toY, initV, label) {
+    cancelAnimationFrame(raf);
+    target = toY; vy = reduced ? 0 : initV; lastT = 0;
+    pulseHaptic(label);
+    raf = requestAnimationFrame(animate);
+  }
+
+  sheet.addEventListener("pointerdown", e => {
+    if (e.target.tagName === "BUTTON") return;
+    cancelAnimationFrame(raf);
+    dragging = true; crossed = false;
+    sheet.setPointerCapture(e.pointerId);
+    startPtr = lastPtr = e.clientY; startY = y; lastT = performance.now();
+  });
+
+  sheet.addEventListener("pointermove", e => {
+    if (!dragging) return;
+    const now = performance.now();
+    const dt = Math.max(0.008, (now - lastT) / 1000);
+    const raw = startY + (e.clientY - startPtr);
+    y = raw < 0 ? raw * 0.22 : Math.min(CLOSED_Y, raw);
+    vy = (e.clientY - lastPtr) / dt;
+    lastPtr = e.clientY; lastT = now;
+    renderSheet(y);
+    if (jsMode) {
+      bridgeCalls++;
+      updateGauge(32, 14.8, 94, `28.4 ms · setState×${bridgeCalls}`);
+    } else {
+      updateGauge(120, 3.6, 8, "0.4 ms · 0 setState");
+    }
+    if (!crossed && y > 90) { crossed = true; pulseHaptic("跨越 90px 关闭阈值"); }
+  });
+
+  function finishDrag() {
+    if (!dragging) return;
+    dragging = false;
+    const projected = y + vy * 0.14;
+    if (projected > 96) snapTo(CLOSED_Y, Math.max(vy, 380), "速度投影命中 · 关闭抽屉");
+    else snapTo(0, vy, "未越阈 · 吸顶落位");
+  }
+  sheet.addEventListener("pointerup", finishDrag);
+  sheet.addEventListener("pointercancel", finishDrag);
+
+  document.getElementById("openSheet").onclick = () => snapTo(0, 0, "拉起页内底部抽屉");
+  document.getElementById("closeSheet").onclick = () => snapTo(CLOSED_Y, 0, "收起抽屉");
+  const detail = document.getElementById("detailCard");
+  document.getElementById("openDetail").onclick = () => { detail.classList.add("open"); pulseHaptic("共享转场展开"); };
+  document.getElementById("closeDetail").onclick = () => { detail.classList.remove("open"); addLog("UI", "详情卡片退场完成，零布局重算"); };
+
+  document.querySelectorAll(".tab").forEach(btn => btn.onclick = () => {
+    document.querySelectorAll(".tab").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    document.getElementById("tabTitle").textContent = btn.dataset.t;
+    addLog("TAB", `EXP-03 瞬切至「${btn.textContent}」，animation: none (0ms)`);
+  });
+
+  document.getElementById("modeUi").onclick = () => {
+    jsMode = false;
+    document.getElementById("modeUi").classList.add("active");
+    document.getElementById("modeJs").classList.remove("active");
+    threadBadge.className = "badge-live";
+    threadBadge.textContent = "UI 线程 WORKLET · 120 FPS (8.3ms)";
+    updateGauge(120, 3.2, 8, "0.4 ms · 0 setState");
+    addLog("MODE", "切回合规 UI 线程 worklet，零重渲染满帧运行");
+  };
+  document.getElementById("modeJs").onclick = () => {
+    jsMode = true;
+    document.getElementById("modeJs").classList.add("active");
+    document.getElementById("modeUi").classList.remove("active");
+    threadBadge.className = "badge-live warn";
+    threadBadge.textContent = "违例模拟 · JS 线程掉至 32 FPS";
+    updateGauge(32, 15.2, 92, "27.6 ms · 逐帧 setState");
+    addLog("WARN", "违例模式：手势回调触发 setState 与布局重算，严重掉帧");
+  };
+  document.getElementById("btnStall").onclick = () => {
+    addLog("STRESS", "注入 300ms JS 业务阻塞…");
+    updateGauge(jsMode ? 18 : 120, jsMode ? 18.6 : 3.4, 98, "JS 阻塞 300ms");
+    setTimeout(() => {
+      updateGauge(jsMode ? 36 : 120, jsMode ? 14.0 : 3.2, jsMode ? 82 : 8, jsMode ? "恢复缓慢 · 掉帧" : "UI 线程零受影响 · 120 FPS");
+      addLog("STRESS", jsMode ? "JS 阻塞导致手势完全卡死" : "UI 线程 Worklet 全程稳定 120 FPS 无卡顿");
+    }, 340);
+  };
+  document.getElementById("btnReduced").onclick = e => {
+    reduced = !reduced;
+    e.target.classList.toggle("active", reduced);
+    e.target.textContent = reduced ? "减弱动态 (useReducedMotion)：开" : "减弱动态 (useReducedMotion)：关";
+    detail.style.transition = reduced ? "opacity 120ms ease" : "";
+    addLog("A11Y", reduced ? "开启减弱动态：撤去位移与弹跳，保留即时淡变" : "关闭减弱动态：恢复完整物理弹簧");
+  };
+
+  renderSheet(0);
+})();
+</script>
+</body>
+</html>

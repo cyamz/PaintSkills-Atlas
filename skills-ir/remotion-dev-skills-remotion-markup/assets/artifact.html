@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Remotion 多轨声明式帧合成工作台</title>
+<style>
+  :root{--bg:#0b0d13;--panel:#131722;--card:#191f2e;--line:#263046;--ink:#eef2fb;--muted:#8d9ab5;--blue:#3b82f6;--violet:#8b5cf6;--emerald:#10b981;--amber:#f59e0b}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--ink);font:12px/1.38 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;height:100vh;padding:10px 12px;display:flex;flex-direction:column;gap:7px;overflow:hidden}
+  .bar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:6px 11px;background:var(--panel);border:1px solid var(--line);border-radius:9px}
+  .bar-l{display:flex;align-items:center;gap:9px}
+  .badge{padding:4px 8px;border-radius:6px;background:#1a2744;border:1px solid #2b4780;color:#93c5fd;font:700 11px/1 ui-monospace,Consolas,monospace}
+  .bar h1{font-size:13.5px;font-weight:700}
+  .bar-r{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .chip{padding:4px 8px;border-radius:999px;background:#16241d;border:1px solid #1f513b;color:#6ee7b7;font:600 11px/1 ui-monospace,Consolas,monospace}
+  button{cursor:pointer;border:1px solid var(--line);background:#1b2234;color:var(--ink);border-radius:7px;padding:5px 9px;font:600 11.5px/1 inherit}
+  button:hover{border-color:#445a85;background:#232d45}
+  button.on{background:#1e3a6e;border-color:var(--blue);color:#dbeafe}
+  .mid{display:grid;grid-template-columns:minmax(0,1fr) 248px;gap:8px;flex:1;min-height:0;overflow:hidden}
+  .preview-wrap{background:#07090e;border:1px solid var(--line);border-radius:10px;overflow:hidden;position:relative;min-height:0}
+  canvas#comp{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:contain}
+  .ov-tl{position:absolute;top:10px;left:10px;display:flex;gap:6px;pointer-events:none}
+  .ov-tl span{background:rgba(11,13,19,.82);border:1px solid rgba(255,255,255,.14);padding:3px 8px;border-radius:6px;font:600 11px/1.2 ui-monospace,Consolas,monospace;color:#cbd5e1}
+  .side{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:7px 9px;display:flex;flex-direction:column;gap:5px;min-height:0;overflow:hidden}
+  .sec h2{font-size:10px;font-weight:700;letter-spacing:.5px;color:var(--muted);text-transform:uppercase;margin-bottom:3px}
+  .prop-box{background:var(--card);border:1px solid var(--line);border-radius:7px;padding:5px 7px;font:10.5px/1.36 ui-monospace,Consolas,monospace;color:#cbd5e1}
+  .prop-box b{color:#93c5fd;font-weight:600}
+  .prop-box i{color:#6ee7b7;font-style:normal}
+  .kv{display:grid;grid-template-columns:1fr auto;gap:2px 8px;font-size:11px}
+  .kv span{color:var(--muted)}
+  .kv strong{font:600 11.5px/1.3 ui-monospace,Consolas,monospace;color:#e2e8f0}
+  .toggles{display:flex;gap:6px}
+  .toggles button{flex:1;padding:6px 6px}
+  .timeline{flex-shrink:0;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:7px 11px;display:flex;flex-direction:column;gap:5px}
+  .tl-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  .tl-btns{display:flex;align-items:center;gap:6px}
+  .tc{font:700 12px/1 ui-monospace,Consolas,monospace;color:#93c5fd}
+  .tracks{position:relative;display:flex;flex-direction:column;gap:5px;padding-top:16px;cursor:pointer;user-select:none}
+  .ruler{position:absolute;top:0;left:118px;right:0;height:14px;display:flex;justify-content:space-between;font:600 10px/1 ui-monospace,Consolas,monospace;color:var(--muted)}
+  .trk{display:grid;grid-template-columns:112px 1fr;gap:6px;align-items:center}
+  .trk-lbl{font-size:11px;color:#aebad1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .lane{position:relative;height:21px;background:#0e121b;border:1px solid #1e2638;border-radius:5px;overflow:hidden}
+  .clip{position:absolute;top:2px;bottom:2px;border-radius:4px;padding:0 7px;display:flex;align-items:center;font:600 10.5px/1 inherit;color:#fff;white-space:nowrap;overflow:hidden}
+  .c-title{background:linear-gradient(90deg,#6d28d9,#8b5cf6)}
+  .c-shotA{background:linear-gradient(90deg,#1d4ed8,#3b82f6)}
+  .c-shotB{background:linear-gradient(90deg,#0f766e,#14b8a6)}
+  .c-fx{background:linear-gradient(90deg,#92400e,#d97706)}
+  .c-cc{background:linear-gradient(90deg,#166534,#10b981)}
+  .playhead{position:absolute;top:12px;bottom:0;width:2px;background:#f43f5e;pointer-events:none;z-index:5}
+  .playhead::before{content:"";position:absolute;top:-5px;left:-4px;width:10px;height:10px;border-radius:2px;background:#f43f5e}
+  @media (max-width:760px){.mid{grid-template-columns:1fr}.trk{grid-template-columns:82px 1fr}.ruler{left:88px}}
+</style>
+</head>
+<body>
+  <header class="bar">
+    <div class="bar-l">
+      <span class="badge">COMPOSITION</span>
+      <h1>Remotion 多轨声明式帧合成工作台</h1>
+    </div>
+    <div class="bar-r">
+      <span class="chip">零 CSS 过渡 · 100% 帧插值</span>
+      <button class="on" data-fps="30">30 fps</button>
+      <button data-fps="60">60 fps</button>
+    </div>
+  </header>
+
+  <section class="mid">
+    <div class="preview-wrap">
+      <canvas id="comp" width="960" height="540"></canvas>
+      <div class="ov-tl">
+        <span id="shotTag">Shot A · 访谈主讲</span>
+        <span id="fxTag">FX: 原生暗角 开</span>
+      </div>
+    </div>
+
+    <aside class="side">
+      <div class="sec">
+        <h2>内联默认参数与帧率表达式</h2>
+        <div class="prop-box" id="codeBox">
+          <div><b>duration</b>={<i>5 * fps</i>} · <b>from</b>={<i>0.5 * fps</i>}</div>
+          <div><b>scale</b>={<i>perceptual(frame)</i>}</div>
+          <div><b>defaultProps</b>={{ title: "访谈" }}</div>
+        </div>
+      </div>
+
+      <div class="sec">
+        <h2>实时内联插值计算（最小子组件）</h2>
+        <div class="kv">
+          <span>独立平移 translateY</span><strong id="vY">0.0 px</strong>
+          <span>感知缩放 scale</span><strong id="vS">1.000×</strong>
+          <span>透明度 opacity</span><strong id="vO">1.00</strong>
+          <span>共享时钟源帧号</span><strong id="vClk">F 048</strong>
+        </div>
+      </div>
+
+      <div class="sec">
+        <h2>特效与容器选项</h2>
+        <div class="toggles">
+          <button class="on" id="btnVig">原生暗角：开</button>
+          <button class="on" id="btnCc">同步字幕：开</button>
+        </div>
+      </div>
+    </aside>
+  </section>
+
+  <section class="timeline">
+    <div class="tl-top">
+      <div class="tl-btns">
+        <button id="btnPlay">▶ 播放帧序列</button>
+        <button id="btnPrev">-1f</button>
+        <button id="btnNext">+1f</button>
+        <button data-sec="0.4">0.4s 进场</button>
+        <button data-sec="1.6">1.6s 主讲</button>
+        <button data-sec="3.2">3.2s 特写</button>
+      </div>
+      <span class="tc" id="tc">F 048 / 150 · 1.60s @ 30fps</span>
+    </div>
+
+    <div class="tracks" id="tracks">
+      <div class="ruler"><span>0.0s</span><span>1.0s</span><span>2.0s</span><span>3.0s</span><span>4.0s</span><span>5.0s</span></div>
+      <div class="trk"><span class="trk-lbl">V1 标题弹簧层</span><div class="lane"><div class="clip c-title" style="left:6%;width:38%">TitleSpring (narrow hook)</div></div></div>
+      <div class="trk"><span class="trk-lbl">V2 转场序列</span><div class="lane"><div class="clip c-shotA" style="left:0%;width:50%">Shot A · 访谈主讲 (0→2.5s)</div><div class="clip c-shotB" style="left:50%;width:50%">Shot B · 指标特写 (2.5→5.0s)</div></div></div>
+      <div class="trk"><span class="trk-lbl">FX 原生暗角</span><div class="lane"><div class="clip c-fx" style="left:0%;width:100%">Vignette · Canvas Wrapper 扩展边距 24px</div></div></div>
+      <div class="trk"><span class="trk-lbl">CC 共享时钟源</span><div class="lane"><div class="clip c-cc" style="left:4%;width:92%">SharedClockCaptions · 跨镜头零复制同步</div></div></div>
+      <div class="playhead" id="playhead" style="left:118px"></div>
+    </div>
+  </section>
+
+<script>
+(() => {
+  const cv = document.getElementById("comp");
+  const ctx = cv.getContext("2d");
+  const tracks = document.getElementById("tracks");
+  const playhead = document.getElementById("playhead");
+  const DUR_SEC = 5;
+  let fps = 30, frame = 48, vignetteOn = true, captionsOn = true, playing = false, timer = null;
+
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const interp = (f, a, b, outA, outB) => {
+    const t = clamp((f - a) / (b - a), 0, 1);
+    const e = 1 - Math.pow(1 - t, 3);
+    return outA + (outB - outA) * e;
+  };
+  const springVal = (f, startF) => {
+    const t = Math.max(0, (f - startF) / fps);
+    if (t <= 0) return 0;
+    return clamp(1 - Math.exp(-8.5 * t) * Math.cos(14 * t), 0, 1.06);
+  };
+  const CAPTIONS = [
+    [0.15, 1.55, "所有动效均由当前帧与内联插值计算，拒绝浏览器时钟漂移"],
+    [1.55, 2.50, "帧监听收窄到独立标题子组件，背景与视频轨道零无效重绘"],
+    [2.50, 3.85, "转场序列自动顺移后段时长，切镜头时字幕共享同一条时钟"],
+    [3.85, 4.95, "修改默认参数与秒转帧表达式后，可视化工具可直接写回源码"]
+  ];
+
+  function render(){
+    const total = DUR_SEC * fps;
+    frame = clamp(Math.round(frame), 0, total);
+    const sec = frame / fps;
+    const w = cv.width, h = cv.height;
+    const isShotB = sec >= 2.5;
+    const cutFade = clamp(Math.abs(sec - 2.5) / 0.14, 0, 1);
+
+    // Deterministic backdrop per shot
+    const bg = ctx.createLinearGradient(0, 0, w, h);
+    if (!isShotB) {
+      bg.addColorStop(0, "#101a30"); bg.addColorStop(1, "#0a0f1d");
+    } else {
+      bg.addColorStop(0, "#0b2226"); bg.addColorStop(1, "#09131c");
+    }
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
+
+    // Subtle studio grid
+    ctx.strokeStyle = "rgba(148,163,184,0.08)"; ctx.lineWidth = 1;
+    for (let x = 60; x < w; x += 60) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+    for (let y = 60; y < h; y += 60) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+
+    // Active transform values computed purely from frame
+    const sp = springVal(frame, Math.round(0.3 * fps));
+    const titleScale = 0.84 + 0.16 * sp;
+    const titleY = (1 - sp) * 26;
+    const titleOp = interp(frame, 0.3 * fps, 0.75 * fps, 0, 1);
+
+    if (!isShotB) {
+      // Shot A: studio speaker + deterministic waveform + narrow-hook spring title
+      const cx = w * 0.68, cy = h * 0.48;
+      const halo = ctx.createRadialGradient(cx, cy, 18, cx, cy, 210);
+      halo.addColorStop(0, "rgba(59,130,246,0.34)"); halo.addColorStop(1, "rgba(59,130,246,0)");
+      ctx.fillStyle = halo; ctx.fillRect(cx - 220, cy - 220, 440, 440);
+
+      // Stylized studio card frame
+      ctx.fillStyle = "rgba(19,27,46,0.92)";
+      ctx.strokeStyle = "rgba(96,165,250,0.45)";
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.roundRect(w * 0.51, 86, 390, 290, 16); ctx.fill(); ctx.stroke();
+
+      // Deterministic voice waveform bars
+      for (let i = 0; i < 28; i++) {
+        const amp = 14 + Math.abs(Math.sin(sec * 7.2 + i * 0.62) * Math.cos(sec * 3.1 - i * 0.35)) * 54;
+        ctx.fillStyle = i % 3 === 0 ? "#60a5fa" : "#818cf8";
+        ctx.beginPath();
+        ctx.roundRect(w * 0.55 + i * 11.4, 240 - amp * 0.5, 6.5, amp, 3);
+        ctx.fill();
+      }
+      ctx.fillStyle = "#93c5fd"; ctx.font = "600 14px ui-monospace,Consolas,monospace";
+      ctx.fillText("SHARED SOURCE CLIP · 00:0" + sec.toFixed(2), w * 0.55, 128);
+      ctx.fillStyle = "#e2e8f0"; ctx.font = "700 22px 'PingFang SC','Microsoft YaHei',sans-serif";
+      ctx.fillText("演播室口播主轨 · 源时钟锁定", w * 0.55, 162);
+      ctx.fillStyle = "#94a3b8"; ctx.font = "500 13px 'PingFang SC','Microsoft YaHei',sans-serif";
+      ctx.fillText("trimBefore = 0.2 * fps · playbackRate = 1.0×", w * 0.55, 344);
+
+      // Narrow-hook TitleSpring subcomponent on left
+      ctx.save();
+      ctx.globalAlpha = titleOp;
+      ctx.translate(76, 175 + titleY);
+      ctx.scale(titleScale, titleScale);
+      ctx.fillStyle = "#8b5cf6";
+      ctx.beginPath(); ctx.roundRect(0, -34, 138, 26, 13); ctx.fill();
+      ctx.fillStyle = "#fff"; ctx.font = "700 12px ui-monospace,Consolas,monospace";
+      ctx.fillText("SPRING TITLE", 20, -17);
+      ctx.fillStyle = "#f8fafc"; ctx.font = "800 42px 'PingFang SC','Microsoft YaHei',sans-serif";
+      ctx.fillText("双镜头访谈", 0, 38);
+      ctx.fillText("帧驱动合成", 0, 92);
+      ctx.fillStyle = "#94a3b8"; ctx.font = "500 15px 'PingFang SC','Microsoft YaHei',sans-serif";
+      ctx.fillText("独立平移与感知缩放 · 可视化回写", 0, 130);
+      ctx.restore();
+    } else {
+      // Shot B: product benchmark card driven by independent frame interpolations
+      const bProg = springVal(frame, Math.round(2.55 * fps));
+      const cardY = (1 - bProg) * 32;
+      ctx.save();
+      ctx.globalAlpha = clamp(cutFade, 0.25, 1);
+      ctx.translate(w * 0.5, h * 0.45 + cardY);
+      ctx.scale(0.9 + 0.1 * bProg, 0.9 + 0.1 * bProg);
+      ctx.fillStyle = "rgba(15,28,36,0.95)";
+      ctx.strokeStyle = "rgba(20,184,166,0.55)";
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.roundRect(-340, -150, 680, 290, 18); ctx.fill(); ctx.stroke();
+
+      ctx.fillStyle = "#5eead4"; ctx.font = "700 13px ui-monospace,Consolas,monospace";
+      ctx.fillText("SHOT B · TRANSITION SERIES · AUTO-SHIFT", -306, -108);
+      ctx.fillStyle = "#f8fafc"; ctx.font = "800 30px 'PingFang SC','Microsoft YaHei',sans-serif";
+      ctx.fillText("内联插值与五步时序性能对照", -306, -68);
+
+      const bars = [
+        ["并发帧一致性", 1.0, "#14b8a6"],
+        ["源码双向写回", 0.94, "#38bdf8"],
+        ["无重绘隔离率", 0.88, "#a78bfa"]
+      ];
+      bars.forEach(([lbl, val, col], idx) => {
+        const bp = interp(frame, (2.65 + idx * 0.2) * fps, (3.45 + idx * 0.2) * fps, 0, val);
+        const y = -18 + idx * 52;
+        ctx.fillStyle = "#cbd5e1"; ctx.font = "600 14px 'PingFang SC','Microsoft YaHei',sans-serif";
+        ctx.fillText(lbl, -306, y + 18);
+        ctx.fillStyle = "#162432"; ctx.beginPath(); ctx.roundRect(-165, y, 420, 24, 6); ctx.fill();
+        ctx.fillStyle = col; ctx.beginPath(); ctx.roundRect(-165, y, Math.max(8, 420 * bp), 24, 6); ctx.fill();
+        ctx.fillStyle = "#f8fafc"; ctx.font = "700 13px ui-monospace,Consolas,monospace";
+        ctx.fillText(Math.round(bp * 100) + "%", 268, y + 17);
+      });
+      ctx.restore();
+    }
+
+    // Native Vignette effect overlay
+    if (vignetteOn) {
+      const vg = ctx.createRadialGradient(w * .5, h * .5, w * .26, w * .5, h * .5, w * .68);
+      vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, "rgba(0,0,0,0.62)");
+      ctx.fillStyle = vg; ctx.fillRect(0, 0, w, h);
+    }
+
+    // Shared-clock captions
+    if (captionsOn) {
+      const hit = CAPTIONS.find(([a, b]) => sec >= a && sec <= b);
+      if (hit) {
+        ctx.fillStyle = "rgba(7,10,16,0.82)";
+        ctx.beginPath(); ctx.roundRect(w * 0.14, h - 76, w * 0.72, 46, 10); ctx.fill();
+        ctx.strokeStyle = "rgba(16,185,129,0.5)"; ctx.lineWidth = 1.2; ctx.stroke();
+        ctx.fillStyle = "#f8fafc"; ctx.font = "600 17px 'PingFang SC','Microsoft YaHei',sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(hit[2], w * 0.5, h - 47);
+        ctx.textAlign = "left";
+      }
+    }
+
+    // Sync UI & playhead
+    document.getElementById("tc").textContent = `F ${String(frame).padStart(3,"0")} / ${total} · ${sec.toFixed(2)}s @ ${fps}fps`;
+    document.getElementById("shotTag").textContent = isShotB ? "Shot B · 指标特写" : "Shot A · 访谈主讲";
+    document.getElementById("fxTag").textContent = vignetteOn ? "FX: 原生暗角 开" : "FX: 原生暗角 关";
+    document.getElementById("vY").textContent = `${titleY.toFixed(1)} px`;
+    document.getElementById("vS").textContent = `${titleScale.toFixed(3)}×`;
+    document.getElementById("vO").textContent = titleOp.toFixed(2);
+    document.getElementById("vClk").textContent = `F ${String(frame).padStart(3,"0")}`;
+    const laneLeft = window.innerWidth <= 760 ? 88 : 118;
+    const laneW = Math.max(10, tracks.clientWidth - laneLeft);
+    playhead.style.left = `${laneLeft + (sec / DUR_SEC) * laneW}px`;
+  }
+
+  function scrubAtClientX(clientX){
+    const rect = tracks.getBoundingClientRect();
+    const laneLeft = window.innerWidth <= 760 ? 88 : 118;
+    const ratio = clamp((clientX - rect.left - laneLeft) / Math.max(10, rect.width - laneLeft), 0, 1);
+    frame = Math.round(ratio * DUR_SEC * fps);
+    render();
+  }
+  let dragging = false;
+  tracks.addEventListener("pointerdown", e => { dragging = true; stopPlay(); scrubAtClientX(e.clientX); });
+  window.addEventListener("pointermove", e => { if (dragging) scrubAtClientX(e.clientX); });
+  window.addEventListener("pointerup", () => { dragging = false; });
+
+  function stopPlay(){ playing = false; clearInterval(timer); document.getElementById("btnPlay").textContent = "▶ 播放帧序列"; }
+  document.getElementById("btnPlay").addEventListener("click", () => {
+    if (playing) { stopPlay(); return; }
+    playing = true; document.getElementById("btnPlay").textContent = "❚❚ 暂停";
+    timer = setInterval(() => { frame = frame >= DUR_SEC * fps ? 0 : frame + 1; render(); }, Math.round(1000 / fps));
+  });
+  document.getElementById("btnPrev").addEventListener("click", () => { stopPlay(); frame--; render(); });
+  document.getElementById("btnNext").addEventListener("click", () => { stopPlay(); frame++; render(); });
+  document.querySelectorAll("[data-sec]").forEach(b => b.addEventListener("click", () => { stopPlay(); frame = Math.round(Number(b.dataset.sec) * fps); render(); }));
+  document.querySelectorAll("[data-fps]").forEach(b => b.addEventListener("click", () => {
+    const sec = frame / fps;
+    fps = Number(b.dataset.fps);
+    frame = Math.round(sec * fps);
+    document.querySelectorAll("[data-fps]").forEach(x => x.classList.toggle("on", x === b));
+    if (playing) { stopPlay(); }
+    render();
+  }));
+  document.getElementById("btnVig").addEventListener("click", e => { vignetteOn = !vignetteOn; e.target.classList.toggle("on", vignetteOn); e.target.textContent = vignetteOn ? "原生暗角：开" : "原生暗角：关"; render(); });
+  document.getElementById("btnCc").addEventListener("click", e => { captionsOn = !captionsOn; e.target.classList.toggle("on", captionsOn); e.target.textContent = captionsOn ? "同步字幕：开" : "同步字幕：关"; render(); });
+  window.addEventListener("resize", render);
+
+  render();
+})();
+</script>
+</body>
+</html>

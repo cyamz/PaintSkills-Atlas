@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tailwind CSS v4 @theme · OKLCH 语义令牌与 CVA 变体工作台</title>
+<style>
+  :root {
+    --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
+    --font-mono: "JetBrains Mono", "SFMono-Regular", Consolas, Menlo, monospace;
+
+    /* Active Brand Hue (OKLCH) */
+    --brand-h: 172;
+    --brand-c: 0.145;
+
+    /* Tailwind v4 @theme semantic tokens — Light (:root) */
+    --color-background: oklch(0.985 0.004 260);
+    --color-foreground: oklch(0.165 0.012 260);
+    --color-card: oklch(1 0 0);
+    --color-card-foreground: oklch(0.165 0.012 260);
+    --color-primary: oklch(0.49 var(--brand-c) var(--brand-h));
+    --color-primary-foreground: oklch(0.99 0.003 var(--brand-h));
+    --color-secondary: oklch(0.945 0.008 260);
+    --color-secondary-foreground: oklch(0.22 0.014 260);
+    --color-muted: oklch(0.955 0.006 260);
+    --color-muted-foreground: oklch(0.47 0.014 260);
+    --color-accent: oklch(0.93 0.032 var(--brand-h));
+    --color-accent-foreground: oklch(0.32 0.08 var(--brand-h));
+    --color-destructive: oklch(0.55 0.21 25);
+    --color-destructive-foreground: oklch(0.99 0.005 25);
+    --color-border: oklch(0.885 0.008 260);
+    --color-ring: oklch(0.56 var(--brand-c) var(--brand-h));
+
+    --radius-sm: 4px;
+    --radius-md: 8px;
+    --radius-lg: 12px;
+    --code-bg: oklch(0.16 0.012 260);
+    --code-ink: oklch(0.92 0.008 260);
+  }
+
+  /* @custom-variant dark (&:where(.dark, .dark *)) */
+  html.dark {
+    --color-background: oklch(0.145 0.01 260);
+    --color-foreground: oklch(0.955 0.006 260);
+    --color-card: oklch(0.185 0.011 260);
+    --color-card-foreground: oklch(0.955 0.006 260);
+    --color-primary: oklch(0.71 var(--brand-c) var(--brand-h));
+    --color-primary-foreground: oklch(0.15 0.025 var(--brand-h));
+    --color-secondary: oklch(0.245 0.012 260);
+    --color-secondary-foreground: oklch(0.92 0.008 260);
+    --color-muted: oklch(0.22 0.01 260);
+    --color-muted-foreground: oklch(0.70 0.012 260);
+    --color-accent: oklch(0.27 0.045 var(--brand-h));
+    --color-accent-foreground: oklch(0.86 0.085 var(--brand-h));
+    --color-destructive: oklch(0.62 0.20 25);
+    --color-destructive-foreground: oklch(0.98 0.005 25);
+    --color-border: oklch(0.29 0.012 260);
+    --color-ring: oklch(0.74 var(--brand-c) var(--brand-h));
+    --code-bg: oklch(0.12 0.009 260);
+    --code-ink: oklch(0.91 0.008 260);
+  }
+
+  * { box-sizing: border-box; border-color: var(--color-border); }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+
+  .studio {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 13px 18px 34px;
+  }
+
+  /* Header */
+  .hdr {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding-bottom: 11px;
+    border-bottom: 1px solid var(--color-border);
+  }
+  .hdr-l {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .v4-mark {
+    width: 34px;
+    height: 34px;
+    border-radius: var(--radius-md);
+    background: var(--color-primary);
+    color: var(--color-primary-foreground);
+    display: grid;
+    place-items: center;
+    font-family: var(--font-mono);
+    font-weight: 800;
+    font-size: 13px;
+    flex: none;
+  }
+  .hdr h1 {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  .hdr-sub {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: var(--color-muted-foreground);
+  }
+
+  .hdr-r {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .hue-group, .mode-group {
+    display: inline-flex;
+    background: var(--color-muted);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    padding: 2px;
+    gap: 2px;
+  }
+  .hue-btn, .mode-btn {
+    border: 0;
+    background: transparent;
+    color: var(--color-muted-foreground);
+    font-family: var(--font-sans);
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 4px 9px;
+    border-radius: 6px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: all 0.14s ease;
+  }
+  .hue-btn.active, .mode-btn.active {
+    background: var(--color-card);
+    color: var(--color-foreground);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.22);
+  }
+  .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+
+  /* Two-Column Workbench */
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1.04fr 0.96fr;
+    gap: 13px;
+    margin-top: 13px;
+    align-items: start;
+  }
+  .panel {
+    background: var(--color-card);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    min-width: 0;
+  }
+  .panel-hd {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 13px;
+    background: var(--color-muted);
+    border-bottom: 1px solid var(--color-border);
+    flex-wrap: wrap;
+  }
+  .panel-hd h2 {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .tag-pill {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 4px;
+    background: var(--color-accent);
+    color: var(--color-accent-foreground);
+  }
+  .panel-bd { padding: 12px 13px; }
+
+  /* OKLCH Swatches */
+  .oklch-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .ok-tile {
+    background: var(--color-background);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    padding: 6px 7px;
+    min-width: 0;
+  }
+  .ok-sw {
+    height: 22px;
+    border-radius: 4px;
+    border: 1px solid rgba(128, 128, 128, 0.25);
+    margin-bottom: 4px;
+  }
+  .ok-tile b {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .ok-tile span {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 9px;
+    color: var(--color-muted-foreground);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Live @theme CSS Block */
+  pre.code-box {
+    margin: 0;
+    background: var(--code-bg);
+    color: var(--code-ink);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    padding: 10px 12px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 1.5;
+    overflow-x: auto;
+    white-space: pre;
+  }
+  .tk-at { color: #f472b6; font-weight: 600; }
+  .tk-prop { color: #7dd3fc; }
+  .tk-val { color: #86efac; }
+  .tk-cm { color: #7e869c; font-style: italic; }
+
+  /* CVA Playground */
+  .cva-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .ctrl-row {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex-wrap: wrap;
+  }
+  .ctrl-lbl {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: var(--color-muted-foreground);
+    width: 56px;
+    flex: none;
+  }
+  .pill-btn {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    padding: 3px 8px;
+    border-radius: 5px;
+    border: 1px solid var(--color-border);
+    background: var(--color-background);
+    color: var(--color-muted-foreground);
+    cursor: pointer;
+    transition: all 0.12s ease;
+  }
+  .pill-btn:hover { color: var(--color-foreground); border-color: var(--color-ring); }
+  .pill-btn.active {
+    background: var(--color-primary);
+    color: var(--color-primary-foreground);
+    border-color: var(--color-primary);
+    font-weight: 700;
+  }
+
+  .stage-box {
+    background: var(--color-background);
+    border: 1px dashed var(--color-border);
+    border-radius: var(--radius-md);
+    padding: 14px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+  .stage-preview {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  /* CVA Button Styles (Exact 5-layer architecture) */
+  .cva-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    font-family: var(--font-sans);
+    font-weight: 600;
+    border-radius: var(--radius-md);
+    border: 1px solid transparent;
+    cursor: pointer;
+    text-decoration: none;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+  }
+  .cva-btn:focus-visible {
+    outline: 2px solid var(--color-ring);
+    outline-offset: 2px;
+  }
+  .cva-btn:active:not(:disabled) { transform: translateY(1px); }
+  .cva-btn:disabled, .cva-btn[aria-disabled="true"] {
+    opacity: 0.45;
+    pointer-events: none;
+  }
+  .cva-btn.v-default { background: var(--color-primary); color: var(--color-primary-foreground); }
+  .cva-btn.v-default:hover { filter: brightness(1.08); }
+  .cva-btn.v-secondary { background: var(--color-secondary); color: var(--color-secondary-foreground); }
+  .cva-btn.v-secondary:hover { filter: brightness(1.06); }
+  .cva-btn.v-outline { background: transparent; color: var(--color-foreground); border-color: var(--color-border); }
+  .cva-btn.v-outline:hover { background: var(--color-accent); color: var(--color-accent-foreground); }
+  .cva-btn.v-ghost { background: transparent; color: var(--color-foreground); }
+  .cva-btn.v-ghost:hover { background: var(--color-accent); color: var(--color-accent-foreground); }
+  .cva-btn.v-destructive { background: var(--color-destructive); color: var(--color-destructive-foreground); }
+  .cva-btn.v-link { background: transparent; color: var(--color-primary); text-decoration: underline; text-underline-offset: 4px; padding-left: 4px; padding-right: 4px; }
+
+  .cva-btn.s-sm { height: 30px; padding: 0 11px; font-size: 12px; }
+  .cva-btn.s-default { height: 36px; padding: 0 15px; font-size: 13px; }
+  .cva-btn.s-lg { height: 42px; padding: 0 20px; font-size: 14px; }
+  .cva-btn.s-icon { height: 36px; width: 36px; padding: 0; font-size: 15px; }
+
+  .chk-mini {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--color-muted-foreground);
+    cursor: pointer;
+  }
+  .chk-mini input { accent-color: var(--color-primary); }
+
+  /* React 19 Compound Card Showcase */
+  .r19-card {
+    background: var(--color-background);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    padding: 13px;
+    margin-bottom: 10px;
+  }
+  .r19-card-hd { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 5px; }
+  .r19-card-hd h3 { margin: 0; font-size: 14.5px; font-weight: 700; }
+  .r19-card p { margin: 0 0 10px; font-size: 12.5px; color: var(--color-muted-foreground); }
+  .r19-card-ft { display: flex; justify-content: flex-end; gap: 7px; }
+
+  /* Migration Diff Table */
+  .mig-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: var(--font-mono);
+    font-size: 11px;
+  }
+  .mig-table th, .mig-table td {
+    text-align: left;
+    padding: 6px 8px;
+    border-bottom: 1px solid var(--color-border);
+  }
+  .mig-table th {
+    color: var(--color-muted-foreground);
+    background: var(--color-background);
+    font-weight: 600;
+  }
+  .old-v3 { color: oklch(0.68 0.16 25); text-decoration: line-through; opacity: 0.85; }
+  .new-v4 { color: var(--color-primary); font-weight: 600; }
+
+  /* Native @starting-style Dialog (P3 — zero JS animation library) */
+  dialog.v4-dialog {
+    background: var(--color-card);
+    color: var(--color-foreground);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    padding: 18px 20px;
+    max-width: 420px;
+    width: calc(100% - 32px);
+    box-shadow: 0 22px 48px rgba(0, 0, 0, 0.45);
+    opacity: 0;
+    transform: translateY(10px) scale(0.96);
+    transition: opacity 0.22s ease, transform 0.22s ease, overlay 0.22s allow-discrete, display 0.22s allow-discrete;
+  }
+  dialog.v4-dialog[open] {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  @starting-style {
+    dialog.v4-dialog[open] {
+      opacity: 0;
+      transform: translateY(12px) scale(0.95);
+    }
+  }
+  dialog.v4-dialog::backdrop {
+    background: rgba(0, 0, 0, 0.52);
+    transition: opacity 0.22s ease, overlay 0.22s allow-discrete, display 0.22s allow-discrete;
+  }
+  dialog.v4-dialog h3 { margin: 0 0 6px; font-size: 16px; }
+  dialog.v4-dialog p { margin: 0 0 12px; font-size: 13px; color: var(--color-muted-foreground); }
+
+  @media (max-width: 860px) {
+    .grid-2 { grid-template-columns: 1fr; }
+    .oklch-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+</style>
+</head>
+<body>
+<div class="studio">
+  <header class="hdr">
+    <div class="hdr-l">
+      <div class="v4-mark" aria-hidden="true">v4</div>
+      <div>
+        <h1>Tailwind CSS v4 <code>@theme</code> 与 CVA 变体工作台</h1>
+        <div class="hdr-sub">CSS-FIRST OKLCH TOKENS · @CUSTOM-VARIANT DARK · REACT 19 + CVA · @STARTING-STYLE</div>
+      </div>
+    </div>
+
+    <div class="hdr-r">
+      <div class="hue-group" role="group" aria-label="OKLCH 品牌色相切换">
+        <button type="button" class="hue-btn active" data-hue="172" data-c="0.145"><span class="dot" style="background:oklch(0.68 0.145 172)"></span>172° 翡翠青</button>
+        <button type="button" class="hue-btn" data-hue="28" data-c="0.165"><span class="dot" style="background:oklch(0.66 0.165 28)"></span>28° 陶红</button>
+        <button type="button" class="hue-btn" data-hue="238" data-c="0.155"><span class="dot" style="background:oklch(0.66 0.155 238)"></span>238° 钴蓝</button>
+        <button type="button" class="hue-btn" data-hue="142" data-c="0.15"><span class="dot" style="background:oklch(0.68 0.15 142)"></span>142° 松绿</button>
+      </div>
+      <div class="mode-group" role="group" aria-label="深浅主题类名切换">
+        <button type="button" class="mode-btn active" data-dark="1">.dark 暗色</button>
+        <button type="button" class="mode-btn" data-dark="0">:root 浅色</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- TOP FOLD: Live @theme OKLCH Tokens | Interactive CVA 5-Layer Variant Switcher -->
+  <main class="grid-2">
+    <section class="panel" aria-label="Tailwind v4 @theme OKLCH 令牌检视">
+      <div class="panel-hd">
+        <h2>01 · CSS-First @theme &amp; OKLCH Tokens (V1 / V2)</h2>
+        <span class="tag-pill" id="mode-pill">ACTIVE: .dark</span>
+      </div>
+      <div class="panel-bd">
+        <div class="oklch-grid" id="oklch-grid"></div>
+        <pre class="code-box" id="theme-css"></pre>
+      </div>
+    </section>
+
+    <section class="panel" aria-label="CVA 五层变体与原生弹窗演示">
+      <div class="panel-hd">
+        <h2>02 · CVA 5-Layer Variant Switcher (P1 / P3)</h2>
+        <span class="tag-pill">6 变体 × 4 尺寸 × Slot</span>
+      </div>
+      <div class="panel-bd">
+        <div class="cva-controls">
+          <div class="ctrl-row" id="var-row">
+            <span class="ctrl-lbl">variant</span>
+            <button type="button" class="pill-btn active" data-v="default">default</button>
+            <button type="button" class="pill-btn" data-v="secondary">secondary</button>
+            <button type="button" class="pill-btn" data-v="outline">outline</button>
+            <button type="button" class="pill-btn" data-v="ghost">ghost</button>
+            <button type="button" class="pill-btn" data-v="destructive">destructive</button>
+            <button type="button" class="pill-btn" data-v="link">link</button>
+          </div>
+          <div class="ctrl-row" id="size-row">
+            <span class="ctrl-lbl">size</span>
+            <button type="button" class="pill-btn" data-s="sm">sm</button>
+            <button type="button" class="pill-btn active" data-s="default">default</button>
+            <button type="button" class="pill-btn" data-s="lg">lg</button>
+            <button type="button" class="pill-btn" data-s="icon">icon</button>
+            <label class="chk-mini"><input type="checkbox" id="chk-dis"> disabled</label>
+            <label class="chk-mini"><input type="checkbox" id="chk-slot"> asChild</label>
+          </div>
+        </div>
+
+        <div class="stage-box">
+          <div class="stage-preview" id="cva-stage"></div>
+          <button type="button" class="cva-btn v-outline s-sm" id="btn-open-dlg">打开 @starting-style 弹窗</button>
+        </div>
+
+        <pre class="code-box" id="cva-code"></pre>
+      </div>
+    </section>
+  </main>
+
+  <!-- LOWER SECTION: React 19 Compound Card + v3→v4 Migration Diff -->
+  <section class="grid-2">
+    <article class="panel" aria-label="React 19 复合卡片组件">
+      <div class="panel-hd">
+        <h2>03 · React 19 Compound Card (P2 · Zero forwardRef)</h2>
+        <span class="tag-pill">ref 直传 · cn() 类名安全合并</span>
+      </div>
+      <div class="panel-bd">
+        <div class="r19-card">
+          <div class="r19-card-hd">
+            <h3>OKLCH 语义令牌部署就绪</h3>
+            <span class="tag-pill">React 19</span>
+          </div>
+          <p>Card、CardHeader、CardTitle 与 CardFooter 直接接收 ref 属性，彻底省去 forwardRef 样板代码，并通过语义工具类自动同步暗色模式。</p>
+          <div class="r19-card-ft">
+            <button type="button" class="cva-btn v-ghost s-sm">取消</button>
+            <button type="button" class="cva-btn v-default s-sm" id="btn-card-action">同步主题令牌</button>
+          </div>
+        </div>
+        <pre class="code-box"><span class="tk-at">function</span> <span class="tk-prop">Card</span>({ className, ref, ...props }: CardProps) {
+  <span class="tk-at">return</span> &lt;div ref={ref} className={<span class="tk-val">cn("rounded-lg border bg-card", className)</span>} {...props} /&gt;;
+}</pre>
+      </div>
+    </article>
+
+    <article class="panel" aria-label="Tailwind v3 到 v4 五项迁移对照">
+      <div class="panel-hd">
+        <h2>04 · Tailwind v3 → v4 CSS-First Migration (V1)</h2>
+        <span class="tag-pill">5 项核心架构切换</span>
+      </div>
+      <div class="panel-bd">
+        <table class="mig-table" aria-label="v3 到 v4 迁移对照表">
+          <thead>
+            <tr><th>能力项</th><th>旧版 v3 写法（已废止）</th><th>新版 v4 CSS-first</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>入口指令</td><td class="old-v3">@tailwind base/utilities</td><td class="new-v4">@import "tailwindcss";</td></tr>
+            <tr><td>主题配置</td><td class="old-v3">tailwind.config.js</td><td class="new-v4">@theme { --color-*: oklch() }</td></tr>
+            <tr><td>类名暗色</td><td class="old-v3">darkMode: "class"</td><td class="new-v4">@custom-variant dark</td></tr>
+            <tr><td>关键帧</td><td class="old-v3">theme.extend.keyframes</td><td class="new-v4">@theme 内按需输出 @keyframes</td></tr>
+            <tr><td>入场动画</td><td class="old-v3">tailwindcss-animate</td><td class="new-v4">原生 @starting-style + allow-discrete</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </article>
+  </section>
+</div>
+
+<dialog class="v4-dialog" id="v4-dialog" aria-labelledby="dlg-title">
+  <h3 id="dlg-title">原生 @starting-style 离散入场弹窗</h3>
+  <p>此对话框不依赖任何第三方动画插件，仅用现代 CSS <code>@starting-style</code> 与 <code>transition-behavior: allow-discrete</code> 实现平滑淡入缩放，且色彩直接消费当前 OKLCH 语义令牌。</p>
+  <div style="display:flex;justify-content:flex-end;gap:8px;">
+    <button type="button" class="cva-btn v-secondary s-sm" id="btn-close-dlg">关闭弹窗</button>
+  </div>
+</dialog>
+
+<script>
+(function () {
+  "use strict";
+
+  let state = {
+    dark: true,
+    hue: 172,
+    chroma: 0.145,
+    variant: "default",
+    size: "default",
+    disabled: false,
+    asChild: false
+  };
+
+  const CVA_CLASSES = {
+    default: "bg-primary text-primary-foreground hover:bg-primary/90",
+    secondary: "bg-secondary text-secondary-foreground hover:bg-secondary/80",
+    outline: "border border-border bg-transparent hover:bg-accent hover:text-accent-foreground",
+    ghost: "hover:bg-accent hover:text-accent-foreground",
+    destructive: "bg-destructive text-destructive-foreground hover:bg-destructive/90",
+    link: "text-primary underline-offset-4 hover:underline"
+  };
+  const SIZE_CLASSES = {
+    sm: "h-8 px-3 text-xs",
+    default: "h-9 px-4 text-sm",
+    lg: "h-11 px-6 text-base",
+    icon: "size-9 p-0"
+  };
+
+  function renderTokens() {
+    const h = state.hue;
+    const c = state.chroma;
+    const root = document.documentElement;
+    root.style.setProperty("--brand-h", String(h));
+    root.style.setProperty("--brand-c", String(c));
+    root.classList.toggle("dark", state.dark);
+
+    document.getElementById("mode-pill").textContent = state.dark ? "ACTIVE: .dark" : "ACTIVE: :root";
+
+    const swatches = [
+      { name: "background", val: state.dark ? "oklch(0.145 0.01 260)" : "oklch(0.985 0.004 260)", css: "var(--color-background)" },
+      { name: "foreground", val: state.dark ? "oklch(0.955 0.006 260)" : "oklch(0.165 0.012 260)", css: "var(--color-foreground)" },
+      { name: "primary", val: `oklch(${state.dark ? "0.71" : "0.49"} ${c} ${h})`, css: "var(--color-primary)" },
+      { name: "accent", val: `oklch(${state.dark ? "0.27 0.045" : "0.93 0.032"} ${h})`, css: "var(--color-accent)" },
+      { name: "card", val: state.dark ? "oklch(0.185 0.011 260)" : "oklch(1 0 0)", css: "var(--color-card)" },
+      { name: "secondary", val: state.dark ? "oklch(0.245 0.012 260)" : "oklch(0.945 0.008 260)", css: "var(--color-secondary)" },
+      { name: "destructive", val: state.dark ? "oklch(0.62 0.20 25)" : "oklch(0.55 0.21 25)", css: "var(--color-destructive)" },
+      { name: "border", val: state.dark ? "oklch(0.29 0.012 260)" : "oklch(0.885 0.008 260)", css: "var(--color-border)" }
+    ];
+
+    document.getElementById("oklch-grid").innerHTML = swatches.map((s) =>
+      `<div class="ok-tile">
+        <div class="ok-sw" style="background:${s.css}"></div>
+        <b>--color-${s.name}</b>
+        <span>${s.val}</span>
+      </div>`
+    ).join("");
+
+    document.getElementById("theme-css").innerHTML =
+`<span class="tk-at">@import</span> <span class="tk-val">"tailwindcss"</span>;
+<span class="tk-at">@custom-variant</span> dark (&amp;:where(.dark, .dark *));
+
+<span class="tk-at">@theme</span> {
+  <span class="tk-prop">--color-background</span>: <span class="tk-val">oklch(0.985 0.004 260)</span>;
+  <span class="tk-prop">--color-primary</span>:    <span class="tk-val">oklch(0.49 ${c} ${h})</span>;
+  <span class="tk-prop">--color-ring</span>:       <span class="tk-val">oklch(0.56 ${c} ${h})</span>;
+  <span class="tk-prop">--radius-md</span>:        <span class="tk-val">0.5rem</span>;
+}
+<span class="tk-at">.dark</span> {
+  <span class="tk-prop">--color-background</span>: <span class="tk-val">oklch(0.145 0.01 260)</span>;
+  <span class="tk-prop">--color-primary</span>:    <span class="tk-val">oklch(0.71 ${c} ${h})</span>; <span class="tk-cm">/* 暗色自动提亮 */</span>
+}`;
+  }
+
+  function renderCva() {
+    const stage = document.getElementById("cva-stage");
+    const cls = `cva-btn v-${state.variant} s-${state.size}`;
+    const label = state.size === "icon" ? "✦" : (state.asChild ? "链接多态 Slot →" : "部署设计令牌");
+    if (state.asChild) {
+      stage.innerHTML = `<a href="#preview" class="${cls}"${state.disabled ? ' aria-disabled="true" tabindex="-1"' : ""}>${label}</a>`;
+    } else {
+      stage.innerHTML = `<button type="button" class="${cls}"${state.disabled ? " disabled" : ""}>${label}</button>`;
+    }
+
+    const slotProp = state.asChild ? " asChild" : "";
+    const disProp = state.disabled ? " disabled" : "";
+    const childJsx = state.asChild ? `&lt;a href="#deploy"&gt;${label}&lt;/a&gt;` : label;
+    document.getElementById("cva-code").innerHTML =
+`<span class="tk-cm">// 1. React 19 调用（支持 Radix Slot asChild）</span>
+&lt;<span class="tk-prop">Button</span> variant=<span class="tk-val">"${state.variant}"</span> size=<span class="tk-val">"${state.size}"</span>${slotProp}${disProp}&gt;
+  ${childJsx}
+&lt;/<span class="tk-prop">Button</span>&gt;
+
+<span class="tk-cm">// 2. CVA 合并后的 Tailwind v4 语义工具类</span>
+<span class="tk-val">"inline-flex items-center rounded-md focus-visible:ring-2
+ ${CVA_CLASSES[state.variant]}
+ ${SIZE_CLASSES[state.size]}${state.disabled ? " disabled:opacity-50" : ""}"</span>`;
+  }
+
+  // Events
+  document.querySelectorAll(".hue-btn").forEach((b) => {
+    b.addEventListener("click", () => {
+      state.hue = Number(b.dataset.hue);
+      state.chroma = Number(b.dataset.c);
+      document.querySelectorAll(".hue-btn").forEach((x) => x.classList.toggle("active", x === b));
+      renderTokens();
+    });
+  });
+
+  document.querySelectorAll(".mode-btn").forEach((b) => {
+    b.addEventListener("click", () => {
+      state.dark = b.dataset.dark === "1";
+      document.querySelectorAll(".mode-btn").forEach((x) => x.classList.toggle("active", x === b));
+      renderTokens();
+    });
+  });
+
+  document.querySelectorAll("#var-row .pill-btn").forEach((b) => {
+    b.addEventListener("click", () => {
+      state.variant = b.dataset.v;
+      document.querySelectorAll("#var-row .pill-btn").forEach((x) => x.classList.toggle("active", x === b));
+      renderCva();
+    });
+  });
+
+  document.querySelectorAll("#size-row .pill-btn").forEach((b) => {
+    b.addEventListener("click", () => {
+      state.size = b.dataset.s;
+      document.querySelectorAll("#size-row .pill-btn").forEach((x) => x.classList.toggle("active", x === b));
+      renderCva();
+    });
+  });
+
+  document.getElementById("chk-dis").addEventListener("change", (e) => {
+    state.disabled = e.target.checked;
+    renderCva();
+  });
+  document.getElementById("chk-slot").addEventListener("change", (e) => {
+    state.asChild = e.target.checked;
+    renderCva();
+  });
+
+  const dlg = document.getElementById("v4-dialog");
+  document.getElementById("btn-open-dlg").addEventListener("click", () => {
+    if (dlg && typeof dlg.showModal === "function" && !dlg.open) dlg.showModal();
+  });
+  document.getElementById("btn-close-dlg").addEventListener("click", () => {
+    if (dlg && dlg.open) dlg.close();
+  });
+  document.getElementById("btn-card-action").addEventListener("click", () => {
+    if (dlg && typeof dlg.showModal === "function" && !dlg.open) dlg.showModal();
+  });
+
+  renderTokens();
+  renderCva();
+})();
+</script>
+</body>
+</html>

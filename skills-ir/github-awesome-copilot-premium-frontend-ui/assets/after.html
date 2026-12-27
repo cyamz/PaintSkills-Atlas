@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Meridian Telemetry — 电影感暗调奢华首屏与克制定价</title>
+<style>
+  :root {
+    --obsidian: #07080c;
+    --obsidian-2: #0d1018;
+    --glass: rgba(18, 22, 32, 0.68);
+    --glass-hi: rgba(26, 31, 45, 0.78);
+    --hairline: rgba(244, 239, 230, 0.11);
+    --hairline-hi: rgba(228, 168, 91, 0.42);
+    --ivory: #f4efe6;
+    --ivory-muted: #a19e98;
+    --ivory-soft: #757472;
+    --copper: #e4a85b;
+    --copper-soft: rgba(228, 168, 91, 0.14);
+    --ice: #7dd3fc;
+    --serif: Georgia, "Songti SC", "STSong", "Noto Serif SC", serif;
+    --sans: "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+    --mono: "Cascadia Code", "SFMono-Regular", Consolas, monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    min-height: 100dvh;
+    background: var(--obsidian);
+    color: var(--ivory);
+    font-family: var(--sans);
+    font-size: 14px;
+    line-height: 1.55;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+  :focus-visible { outline: 2px solid var(--copper); outline-offset: 3px; }
+
+  /* Atmospheric depth glow + ultra-subtle inline SVG film grain (PF-04) */
+  .atmosphere {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    background:
+      radial-gradient(64% 48% at 74% 18%, rgba(228, 168, 91, 0.11), transparent 68%),
+      radial-gradient(50% 42% at 22% 12%, rgba(125, 211, 252, 0.08), transparent 64%);
+  }
+  .grain {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 1;
+    opacity: 0.038;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  .page {
+    position: relative;
+    z-index: 2;
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 14px 24px 36px;
+  }
+
+  /* Scroll-aware Frosted Glass Navigation (PF-02) */
+  .nav {
+    position: sticky;
+    top: 10px;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 9px 14px;
+    border-radius: 12px;
+    background: rgba(11, 13, 20, 0.78);
+    border: 1px solid var(--hairline);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease;
+  }
+  .nav.hide { transform: translateY(-120%); opacity: 0; }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    font-size: 12.5px;
+    text-transform: uppercase;
+  }
+  .brand-mark {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    border: 1px solid var(--hairline-hi);
+    background: var(--copper-soft);
+    display: grid;
+    place-items: center;
+  }
+  .nav-links {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    font-size: 12px;
+    color: var(--ivory-muted);
+  }
+  .nav-links a {
+    color: inherit;
+    text-decoration: none;
+    transition: opacity 0.16s ease;
+  }
+  .nav-links a:hover { color: var(--ivory); }
+  .nav-right { display: flex; align-items: center; gap: 8px; }
+  .motion-pill {
+    border: 1px solid var(--hairline);
+    background: transparent;
+    color: var(--ivory-muted);
+    font-family: var(--mono);
+    font-size: 10.5px;
+    padding: 4px 9px;
+    border-radius: 99px;
+    cursor: pointer;
+    transition: opacity 0.16s ease, transform 0.16s ease;
+  }
+  .motion-pill[aria-pressed="true"] {
+    border-color: var(--hairline-hi);
+    color: var(--copper);
+    background: var(--copper-soft);
+  }
+  .btn-nav {
+    border: 1px solid var(--hairline);
+    background: rgba(244, 239, 230, 0.06);
+    color: var(--ivory);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 5px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+
+  /* Cinematic Architectural Hero (PF-02 & PF-04) */
+  .hero {
+    display: grid;
+    grid-template-columns: 1.12fr 0.88fr;
+    gap: 24px;
+    align-items: center;
+    padding: 26px 0 22px;
+  }
+  .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-family: var(--mono);
+    font-size: 10.5px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--copper);
+    margin-bottom: 12px;
+  }
+  .eyebrow i {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--copper);
+    display: inline-block;
+  }
+  .hero h1 {
+    font-family: var(--serif);
+    font-size: clamp(28px, 4.1vw, 44px);
+    font-weight: 700;
+    line-height: 1.14;
+    letter-spacing: -0.02em;
+    margin-bottom: 12px;
+  }
+  .word-reveal {
+    display: inline-block;
+    opacity: 0;
+    transform: translateY(14px);
+    animation: wordUp 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    animation-delay: var(--d, 0ms);
+  }
+  @keyframes wordUp {
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .hero-lead {
+    font-size: 14px;
+    color: var(--ivory-muted);
+    max-width: 46ch;
+    margin-bottom: 18px;
+  }
+  .hero-cta-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  /* Magnetic Primary CTA — transform-only composited motion (PF-03 & PF-05) */
+  .btn-magnetic {
+    border: 1px solid var(--copper);
+    background: linear-gradient(180deg, #ecc07e 0%, #d99743 100%);
+    color: #14100a;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 10px 20px;
+    border-radius: 9px;
+    cursor: pointer;
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease;
+  }
+  .btn-magnetic:hover { opacity: 0.94; }
+  .btn-ghost {
+    border: 1px solid var(--hairline);
+    background: transparent;
+    color: var(--ivory);
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 500;
+    padding: 10px 16px;
+    border-radius: 9px;
+    cursor: pointer;
+    text-decoration: none;
+    transition: opacity 0.16s ease, transform 0.16s ease;
+  }
+  .btn-ghost:hover { opacity: 0.85; transform: translateY(-1px); }
+
+  .hero-proof {
+    display: flex;
+    gap: 20px;
+    margin-top: 18px;
+    padding-top: 14px;
+    border-top: 1px solid var(--hairline);
+  }
+  .proof-item small { display: block; font-size: 10.5px; color: var(--ivory-soft); }
+  .proof-item strong { font-family: var(--mono); font-size: 15px; color: var(--ivory); font-variant-numeric: tabular-nums; }
+
+  /* Sculpted Telemetry Glass Canvas */
+  .glass-stage {
+    background: var(--glass);
+    border: 1px solid var(--hairline);
+    border-radius: 16px;
+    padding: 15px 16px;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+  }
+  .stage-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: var(--mono);
+    font-size: 10.5px;
+    color: var(--ivory-muted);
+  }
+  .live-chip {
+    color: var(--copper);
+    background: var(--copper-soft);
+    border: 1px solid var(--hairline-hi);
+    padding: 2px 7px;
+    border-radius: 99px;
+    font-size: 10px;
+  }
+  .horizon-svg { width: 100%; height: 118px; display: block; }
+  .trace-mini {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .tm-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 7px 9px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    font-family: var(--mono);
+    font-size: 11px;
+  }
+  .tm-route { color: var(--ivory); }
+  .tm-meta { color: var(--ivory-muted); display: flex; gap: 10px; }
+  .tm-meta b { color: var(--ice); font-weight: 600; }
+
+  /* Restrained Architectural Pricing Section */
+  .pricing-sec {
+    padding-top: 18px;
+    border-top: 1px solid var(--hairline);
+  }
+  .pricing-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 14px;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+  }
+  .pricing-head h2 {
+    font-family: var(--serif);
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  .pricing-head p { font-size: 12.5px; color: var(--ivory-muted); margin-top: 2px; }
+
+  .billing-seg {
+    display: inline-flex;
+    background: var(--obsidian-2);
+    border: 1px solid var(--hairline);
+    border-radius: 99px;
+    padding: 3px;
+  }
+  .billing-seg button {
+    border: 0;
+    background: transparent;
+    color: var(--ivory-muted);
+    font-family: inherit;
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 5px 12px;
+    border-radius: 99px;
+    cursor: pointer;
+    transition: opacity 0.16s ease, transform 0.16s ease;
+  }
+  .billing-seg button[aria-pressed="true"] {
+    background: var(--ivory);
+    color: var(--obsidian);
+  }
+
+  .tier-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+  }
+  .tier {
+    background: var(--glass);
+    border: 1px solid var(--hairline);
+    border-radius: 14px;
+    padding: 16px 17px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease;
+  }
+  .tier.featured {
+    background: linear-gradient(180deg, rgba(228, 168, 91, 0.1) 0%, rgba(18, 22, 32, 0.84) 48%);
+    border-color: var(--hairline-hi);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .tier:hover { transform: translateY(-4px); }
+  }
+  .tier-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .tier-name { font-size: 14px; font-weight: 700; }
+  .tier-tag {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--copper);
+    border: 1px solid var(--hairline-hi);
+    padding: 1px 7px;
+    border-radius: 99px;
+  }
+  .tier-price {
+    font-family: var(--mono);
+    font-size: 27px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+    transition: opacity 0.18s ease, transform 0.18s ease;
+  }
+  .tier-price.flip { opacity: 0.35; transform: translateY(4px); }
+  .tier-price span { font-size: 12px; color: var(--ivory-muted); font-weight: 400; margin-left: 3px; }
+  .tier-desc { font-size: 12px; color: var(--ivory-muted); }
+  .tier-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    font-size: 12px;
+    color: #d6d3cd;
+    padding-top: 8px;
+    border-top: 1px solid var(--hairline);
+  }
+  .tier-list li::before { content: "— "; color: var(--copper); }
+  .tier-cta {
+    margin-top: auto;
+    width: 100%;
+    padding: 8px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--hairline);
+    background: rgba(244, 239, 230, 0.05);
+    color: var(--ivory);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.16s ease, opacity 0.16s ease;
+  }
+  .tier.featured .tier-cta {
+    background: var(--copper);
+    border-color: var(--copper);
+    color: #14100a;
+  }
+  .tier-cta:hover { opacity: 0.9; }
+
+  .craft-foot {
+    margin-top: 16px;
+    padding-top: 12px;
+    border-top: 1px solid var(--hairline);
+    display: flex;
+    justify-content: space-between;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--ivory-soft);
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  #status-note { color: var(--copper); }
+
+  /* Reduced-motion guardrail: both OS media query AND manual reviewer toggle (PF-06 REDLINE) */
+  @media (prefers-reduced-motion: reduce) {
+    .word-reveal { animation: none; opacity: 1; transform: none; }
+    *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+  }
+  body.reduced-motion .word-reveal { animation: none; opacity: 1; transform: none; }
+  body.reduced-motion *, body.reduced-motion *::before, body.reduced-motion *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+
+  @media (max-width: 780px) {
+    .hero, .tier-grid { grid-template-columns: 1fr; }
+    .nav-links { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="atmosphere" aria-hidden="true"></div>
+<div class="grain" aria-hidden="true"></div>
+
+<div class="page">
+  <header class="nav" id="glass-nav">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="13" height="13" viewBox="0 0 16 16" fill="none">
+          <path d="M2 12L5.5 4.5L9.5 10L12.5 5.5L14 12" stroke="#e4a85b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <span>MERIDIAN TELEMETRY</span>
+    </div>
+    <nav class="nav-links" aria-label="主导航">
+      <a href="#hero-sec">实时链路</a>
+      <a href="#pricing-sec">克制定价</a>
+    </nav>
+    <div class="nav-right">
+      <button type="button" class="motion-pill" id="btn-reduce-motion" aria-pressed="false">减弱动效</button>
+      <button type="button" class="btn-nav" id="btn-nav-sdk">文档接入</button>
+    </div>
+  </header>
+
+  <section class="hero" id="hero-sec">
+    <div>
+      <div class="eyebrow"><i></i>CINEMATIC OBSERVABILITY · 合成层 60FPS</div>
+      <h1>
+        <span class="word-reveal" style="--d:0ms">看见每一次推理的</span>
+        <span class="word-reveal" style="--d:110ms;color:var(--copper)">真实延迟与代价</span>
+      </h1>
+      <p class="hero-lead">
+        面向生产级多模型架构的极简链路观测台。以毫秒级首字追踪与前缀缓存归因，帮工程团队在高频调用中守住性能与预算底线。
+      </p>
+      <div class="hero-cta-row">
+        <button type="button" class="btn-magnetic" id="btn-magnetic">接入实时观测 SDK</button>
+        <a class="btn-ghost" href="#pricing-sec">查看透明配额定价 ↓</a>
+      </div>
+      <div class="hero-proof">
+        <div class="proof-item"><small>P95 首字延迟</small><strong>342 ms</strong></div>
+        <div class="proof-item"><small>百万词元综合均价</small><strong>$1.84</strong></div>
+        <div class="proof-item"><small>采集探针额外开销</small><strong>&lt; 0.8 ms</strong></div>
+      </div>
+    </div>
+
+    <aside class="glass-stage" aria-label="实时推理视界预览">
+      <div class="stage-head">
+        <span>CN-EAST-2 // LIVE HORIZON</span>
+        <span class="live-chip">CACHE HIT 62%</span>
+      </div>
+      <svg class="horizon-svg" viewBox="0 0 380 118" role="img" aria-label="暗调玻璃质感 P95 延迟曲线">
+        <defs>
+          <linearGradient id="horizonFill" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#e4a85b" stop-opacity="0.28"/>
+            <stop offset="100%" stop-color="#e4a85b" stop-opacity="0"/>
+          </linearGradient>
+        </defs>
+        <line x1="0" y1="30" x2="380" y2="30" stroke="rgba(244,239,230,0.08)" stroke-dasharray="3 4"/>
+        <line x1="0" y1="74" x2="380" y2="74" stroke="rgba(244,239,230,0.08)" stroke-dasharray="3 4"/>
+        <polygon points="8,108 8,72 62,64 116,70 170,46 224,24 278,52 332,48 372,44 372,108" fill="url(#horizonFill)"/>
+        <polyline fill="none" stroke="#e4a85b" stroke-width="2" points="8,72 62,64 116,70 170,46 224,24 278,52 332,48 372,44"/>
+        <polyline fill="none" stroke="#7dd3fc" stroke-width="1.3" stroke-dasharray="4 3" points="8,88 62,84 116,86 170,76 224,68 278,80 332,78 372,76"/>
+        <circle cx="224" cy="24" r="4" fill="#07080c" stroke="#e4a85b" stroke-width="2"/>
+        <text x="234" y="27" font-size="9.5" fill="#e4a85b" font-family="monospace">P95 560ms</text>
+        <text x="8" y="16" font-size="9" fill="#a19e98" font-family="monospace">TTFT DISTRIBUTION · 15M</text>
+      </svg>
+      <div class="trace-mini">
+        <div class="tm-row">
+          <span class="tm-route">/v1/agent/sql-copilot</span>
+          <span class="tm-meta"><span>Claude-3.7</span><b>312ms</b><span>$0.019</span></span>
+        </div>
+        <div class="tm-row">
+          <span class="tm-route">/v1/code/pr-review</span>
+          <span class="tm-meta"><span>GPT-4.1</span><b>294ms</b><span>$0.013</span></span>
+        </div>
+      </div>
+    </aside>
+  </section>
+
+  <section class="pricing-sec" id="pricing-sec" aria-labelledby="pricing-heading">
+    <div class="pricing-head">
+      <div>
+        <h2 id="pricing-heading">克制、透明的按量配额方案</h2>
+        <p>无隐藏席位费，所有档位均标配毫秒级链路追踪与前缀缓存归因。</p>
+      </div>
+      <div class="billing-seg" role="group" aria-label="计费周期切换">
+        <button type="button" data-bill="monthly" aria-pressed="true">按月结算</button>
+        <button type="button" data-bill="yearly" aria-pressed="false">按年结算（省 20%）</button>
+      </div>
+    </div>
+
+    <div class="tier-grid">
+      <article class="tier">
+        <div class="tier-top"><span class="tier-name">开发者版</span><span class="tier-tag">个人与原型</span></div>
+        <div class="tier-price" data-m="$0" data-y="$0">$0<span>/ 月</span></div>
+        <p class="tier-desc">零门槛接入单模型链路追踪与首字延迟基线。</p>
+        <ul class="tier-list">
+          <li>每月 10 万条推理 Span 采集</li>
+          <li>7 天完整瀑布流与词元账本</li>
+          <li>3 行探针即插即用</li>
+        </ul>
+        <button type="button" class="tier-cta" data-tier="开发者版">开始免费使用</button>
+      </article>
+
+      <article class="tier featured">
+        <div class="tier-top"><span class="tier-name">团队增长版</span><span class="tier-tag">生产主力</span></div>
+        <div class="tier-price" data-m="$149" data-y="$119">$149<span>/ 月</span></div>
+        <p class="tier-desc">面向多模型线上业务的延迟降级路由与预算告警。</p>
+        <ul class="tier-list">
+          <li>每月 500 万条 Span + 90 天留存</li>
+          <li>前缀缓存命中归因与月费预测</li>
+          <li>P95 超阈自动分流与值班告警</li>
+        </ul>
+        <button type="button" class="tier-cta" data-tier="团队增长版">开通 14 天试用</button>
+      </article>
+
+      <article class="tier">
+        <div class="tier-top"><span class="tier-name">企业独享版</span><span class="tier-tag">专有合规</span></div>
+        <div class="tier-price" data-m="$480" data-y="$384">$480<span>/ 月</span></div>
+        <p class="tier-desc">支持私有云本地化采集、细粒度审计与定制保留期。</p>
+        <ul class="tier-list">
+          <li>独立集群部署与零外传合规脱敏</li>
+          <li>365 天冷热分层查询与 SLA 保障</li>
+          <li>专属性能架构师接入支持</li>
+        </ul>
+        <button type="button" class="tier-cta" data-tier="企业独享版">预约架构沟通</button>
+      </article>
+    </div>
+
+    <footer class="craft-foot">
+      <span>仅对 transform 与 opacity 做合成层动画 · 触屏自动禁用磁性悬停</span>
+      <span id="status-note">就绪：悬停主按钮体验精细指针磁性反馈，或切换年付计费</span>
+    </footer>
+  </section>
+</div>
+
+<script>
+(function () {
+  const statusEl = document.getElementById("status-note");
+
+  // Fine-pointer gated magnetic CTA (PF-03 & PF-06: never run hover math on touch devices)
+  const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)");
+  const reducedMotionMQ = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const magBtn = document.getElementById("btn-magnetic");
+
+  function motionAllowed() {
+    return finePointer.matches && !reducedMotionMQ.matches && !document.body.classList.contains("reduced-motion");
+  }
+
+  magBtn.addEventListener("pointermove", (e) => {
+    if (!motionAllowed()) return;
+    const r = magBtn.getBoundingClientRect();
+    const dx = ((e.clientX - (r.left + r.width / 2)) / (r.width / 2)) * 5;
+    const dy = ((e.clientY - (r.top + r.height / 2)) / (r.height / 2)) * 3.5;
+    magBtn.style.willChange = "transform";
+    magBtn.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0)`;
+  });
+  magBtn.addEventListener("pointerleave", () => {
+    magBtn.style.transform = "translate3d(0, 0, 0)";
+    magBtn.style.willChange = "auto";
+  });
+  magBtn.addEventListener("click", () => {
+    statusEl.textContent = "已复制初始化片段：Meridian.init({ region: 'cn-east-2' })";
+  });
+
+  // Scroll-direction aware floating frosted nav (PF-02)
+  const nav = document.getElementById("glass-nav");
+  let lastY = window.scrollY;
+  window.addEventListener("scroll", () => {
+    const curY = window.scrollY;
+    if (curY > 120 && curY > lastY) nav.classList.add("hide");
+    else nav.classList.remove("hide");
+    lastY = curY;
+  }, { passive: true });
+
+  // Composited billing cycle price flip
+  document.querySelectorAll(".billing-seg button").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const yearly = btn.dataset.bill === "yearly";
+      document.querySelectorAll(".billing-seg button").forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+      document.querySelectorAll(".tier-price").forEach((el) => {
+        el.classList.add("flip");
+        setTimeout(() => {
+          el.innerHTML = `${yearly ? el.dataset.y : el.dataset.m}<span>/ 月</span>`;
+          el.classList.remove("flip");
+        }, 120);
+      });
+      statusEl.textContent = yearly ? "已切换至按年结算（享 20% 折扣）" : "已切换至按月灵活结算";
+    });
+  });
+
+  // Reviewer reduced-motion toggle (PF-06)
+  const rmBtn = document.getElementById("btn-reduce-motion");
+  rmBtn.addEventListener("click", () => {
+    const on = !document.body.classList.contains("reduced-motion");
+    document.body.classList.toggle("reduced-motion", on);
+    rmBtn.setAttribute("aria-pressed", String(on));
+    magBtn.style.transform = "translate3d(0, 0, 0)";
+    statusEl.textContent = on ? "已启用减弱动效模式：收敛全部位移与磁性跟随动画" : "已恢复合成层微交互动效";
+  });
+
+  document.querySelectorAll(".tier-cta").forEach((b) => {
+    b.addEventListener("click", () => {
+      statusEl.textContent = `已选择「${b.dataset.tier}」方案，准备进入配额配置`;
+    });
+  });
+  document.getElementById("btn-nav-sdk").addEventListener("click", () => {
+    statusEl.textContent = "探针文档：支持 OpenTelemetry OTLP 零侵入接入";
+  });
+})();
+</script>
+</body>
+</html>

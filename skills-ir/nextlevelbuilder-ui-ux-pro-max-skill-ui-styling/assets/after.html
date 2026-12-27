@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Meridian Telemetry — 语义令牌与无障碍组件体系</title>
+<style>
+  /* Semantic design tokens — complete paired light & dark themes (RSP-01) */
+  :root,
+  [data-theme="light"] {
+    --bg: #fafafa;
+    --surface: #ffffff;
+    --surface-muted: #f4f4f5;
+    --border: #e4e4e7;
+    --border-strong: #d4d4d8;
+    --fg: #09090b;
+    --fg-muted: #52525b;
+    --fg-subtle: #63636e;
+    --primary: #18181b;
+    --primary-fg: #fafafa;
+    --accent: #0f766e;
+    --accent-bg: #f0fdfa;
+    --accent-border: #99f6e4;
+    --accent-fg: #115e59;
+    --warn-bg: #fffbeb;
+    --warn-border: #fde68a;
+    --warn-fg: #92400e;
+    --err-bg: #fef2f2;
+    --err-border: #fecaca;
+    --err-fg: #991b1b;
+    --ring: #0f766e;
+    --bar-1: #0f766e;
+    --bar-2: #0284c7;
+    --bar-3: #d97706;
+    --shadow-sm: 0 1px 2px rgba(9, 9, 11, 0.05);
+    --shadow-md: 0 12px 32px rgba(9, 9, 11, 0.14);
+  }
+
+  [data-theme="dark"] {
+    --bg: #09090b;
+    --surface: #111114;
+    --surface-muted: #18181b;
+    --border: #27272a;
+    --border-strong: #3f3f46;
+    --fg: #fafafa;
+    --fg-muted: #a1a1aa;
+    --fg-subtle: #9494a0;
+    --primary: #fafafa;
+    --primary-fg: #09090b;
+    --accent: #2dd4bf;
+    --accent-bg: rgba(20, 184, 166, 0.14);
+    --accent-border: rgba(45, 212, 191, 0.35);
+    --accent-fg: #5eead4;
+    --warn-bg: rgba(245, 158, 11, 0.14);
+    --warn-border: rgba(251, 191, 36, 0.35);
+    --warn-fg: #fcd34d;
+    --err-bg: rgba(239, 68, 68, 0.16);
+    --err-border: rgba(248, 113, 113, 0.35);
+    --err-fg: #fca5a5;
+    --ring: #2dd4bf;
+    --bar-1: #2dd4bf;
+    --bar-2: #38bdf8;
+    --bar-3: #fbbf24;
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+    --shadow-md: 0 16px 40px rgba(0, 0, 0, 0.55);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    font-family: "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+    font-size: 13px;
+    line-height: 1.5;
+    transition: background-color 0.18s ease, color 0.18s ease;
+  }
+
+  /* Accessible visible focus ring (A11Y-01) */
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  .skip-link {
+    position: absolute;
+    left: 12px;
+    top: -48px;
+    background: var(--primary);
+    color: var(--primary-fg);
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    text-decoration: none;
+    z-index: 100;
+  }
+  .skip-link:focus { top: 10px; }
+
+  .shell {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 12px 18px 14px;
+  }
+
+  /* Top header */
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+  }
+  .brand-wrap { display: flex; align-items: center; gap: 10px; }
+  .logo-box {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    background: var(--primary);
+    color: var(--primary-fg);
+    display: grid;
+    place-items: center;
+  }
+  .title-block h1 {
+    font-size: 15.5px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.25;
+  }
+  .title-block p {
+    font-size: 11.5px;
+    color: var(--fg-muted);
+  }
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  /* Composable button primitives */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 6px 12px;
+    min-height: 34px;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--fg);
+    cursor: pointer;
+    box-shadow: var(--shadow-sm);
+    transition: background-color 0.14s ease, border-color 0.14s ease;
+  }
+  .btn:hover { background: var(--surface-muted); border-color: var(--border-strong); }
+  .btn-primary {
+    background: var(--primary);
+    color: var(--primary-fg);
+    border-color: var(--primary);
+  }
+  .btn-primary:hover { opacity: 0.9; background: var(--primary); }
+
+  /* Mobile-first responsive grid (RSP-01: 1 -> 2 -> 4 cols) */
+  .metrics-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  @media (min-width: 560px) { .metrics-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (min-width: 820px) { .metrics-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    box-shadow: var(--shadow-sm);
+  }
+  .metric-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--fg-muted);
+    margin-bottom: 6px;
+  }
+  .metric-val {
+    font-family: "Cascadia Code", Consolas, monospace;
+    font-size: 21px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+    margin-bottom: 2px;
+  }
+  .metric-sub { font-size: 11.5px; color: var(--fg-subtle); }
+
+  /* Static token-mapped status badges (CSS-01: no dynamic class concat) */
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 999px;
+    border: 1px solid transparent;
+    white-space: nowrap;
+  }
+  .badge-ok { background: var(--accent-bg); border-color: var(--accent-border); color: var(--accent-fg); }
+  .badge-warn { background: var(--warn-bg); border-color: var(--warn-border); color: var(--warn-fg); }
+  .badge-err { background: var(--err-bg); border-color: var(--err-border); color: var(--err-fg); }
+
+  /* Main split layout: mobile-first 1 col -> desktop 1.45fr / 1fr */
+  .work-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  @media (min-width: 780px) { .work-grid { grid-template-columns: 1.48fr 1fr; } }
+
+  .section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+    flex-wrap: wrap;
+  }
+  .section-head h2 {
+    font-size: 13.5px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  .filter-pills {
+    display: inline-flex;
+    background: var(--surface-muted);
+    padding: 3px;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+  }
+  .filter-pills button {
+    border: 0;
+    background: transparent;
+    color: var(--fg-muted);
+    font-family: inherit;
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 3px 9px;
+    border-radius: 5px;
+    cursor: pointer;
+  }
+  .filter-pills button[aria-pressed="true"] {
+    background: var(--surface);
+    color: var(--fg);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .table-wrap { overflow-x: auto; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+  }
+  th {
+    text-align: left;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--fg-muted);
+    padding: 7px 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  td {
+    padding: 8px 8px;
+    border-bottom: 1px solid var(--border);
+    font-variant-numeric: tabular-nums;
+  }
+  tbody tr:last-child td { border-bottom: 0; }
+  .mono { font-family: "Cascadia Code", Consolas, monospace; font-size: 11.5px; }
+
+  /* Token-synchronized SVG chart & token inspector */
+  .dist-svg { width: 100%; height: 138px; display: block; margin-bottom: 10px; }
+  .token-strip {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 7px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+  }
+  .tok-pill {
+    background: var(--surface-muted);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 6px 8px;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .tok-dot {
+    width: 14px;
+    height: 14px;
+    border-radius: 4px;
+    border: 1px solid var(--border-strong);
+    flex-shrink: 0;
+  }
+  .tok-name { font-family: "Cascadia Code", Consolas, monospace; font-size: 10.5px; color: var(--fg-muted); }
+  .tok-hex { font-family: "Cascadia Code", Consolas, monospace; font-size: 11px; font-weight: 700; }
+
+  .policy-summary {
+    margin-top: 8px;
+    padding: 7px 10px;
+    border-radius: 8px;
+    background: var(--surface-muted);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    font-size: 11.5px;
+    white-space: nowrap;
+  }
+
+  /* Accessible Modal Dialog with Focus Trap (A11Y-01) */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(9, 9, 11, 0.56);
+    display: grid;
+    place-items: center;
+    padding: 16px;
+    z-index: 60;
+  }
+  .modal-backdrop[hidden] { display: none; }
+  .modal {
+    width: 100%;
+    max-width: 420px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px;
+    box-shadow: var(--shadow-md);
+  }
+  .modal-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .modal-head h3 { font-size: 15px; font-weight: 700; }
+  .modal-head p { font-size: 12px; color: var(--fg-muted); margin-top: 2px; }
+  .field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 12px; }
+  .field label { font-size: 12px; font-weight: 600; color: var(--fg); }
+  .field input {
+    border: 1px solid var(--border-strong);
+    background: var(--bg);
+    color: var(--fg);
+    border-radius: 7px;
+    padding: 8px 10px;
+    font-family: inherit;
+    font-size: 13px;
+  }
+  .field input[aria-invalid="true"] { border-color: var(--err-fg); }
+  .field-err { font-size: 11.5px; color: var(--err-fg); min-height: 16px; }
+  .modal-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
+
+  .sr-live {
+    margin-top: 10px;
+    font-size: 12px;
+    color: var(--accent-fg);
+    min-height: 18px;
+  }
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main-content">跳至主内容区</a>
+
+<div class="shell">
+  <header class="header">
+    <div class="brand-wrap">
+      <div class="logo-box" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+          <path d="M2 11.5L5.5 5L9 9.5L12 4.5L14 11.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="title-block">
+        <h1>Meridian Telemetry 推理观测台</h1>
+        <p>语义主题令牌 · 双色无障碍配对 · 静态状态类名映射</p>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <button type="button" class="btn" id="btn-theme" aria-pressed="false">
+        <span id="theme-icon" aria-hidden="true">☾</span>
+        <span id="theme-label">切换深色模式</span>
+      </button>
+      <button type="button" class="btn btn-primary" id="btn-open-dialog">配置告警阈值</button>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <section class="metrics-grid" aria-label="核心推理指标">
+      <article class="card">
+        <div class="metric-top"><span>P95 首字延迟</span><span class="badge badge-ok">达标</span></div>
+        <div class="metric-val">342 ms</div>
+        <div class="metric-sub">较昨日下降 11.4% · 目标 ≤ 500ms</div>
+      </article>
+      <article class="card">
+        <div class="metric-top"><span>推理吞吐速率</span><span class="badge badge-ok">+8.2%</span></div>
+        <div class="metric-val">14.8k tok/s</div>
+        <div class="metric-sub">4 个生产模型池并行调度</div>
+      </article>
+      <article class="card">
+        <div class="metric-top"><span>每百万词元均价</span><span class="badge badge-ok">缓存 62%</span></div>
+        <div class="metric-val">$1.84</div>
+        <div class="metric-sub">日预算已消耗 71%（可控区间）</div>
+      </article>
+      <article class="card">
+        <div class="metric-top"><span>慢链路预警</span><span class="badge badge-warn">2 条待查</span></div>
+        <div class="metric-val">0.82%</div>
+        <div class="metric-sub">触发阈值 <strong class="mono" id="active-threshold">850 ms</strong></div>
+      </article>
+    </section>
+
+    <div class="work-grid">
+      <section class="card" aria-labelledby="traces-heading">
+        <div class="section-head">
+          <h2 id="traces-heading">实时推理链路明细</h2>
+          <div class="filter-pills" role="group" aria-label="按健康状态筛选">
+            <button type="button" data-status="all" aria-pressed="true">全部</button>
+            <button type="button" data-status="ok" aria-pressed="false">正常</button>
+            <button type="button" data-status="warn" aria-pressed="false">偏慢</button>
+            <button type="button" data-status="err" aria-pressed="false">降级</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>链路 ID</th>
+                <th>推理路由</th>
+                <th>模型</th>
+                <th>TTFT / 总耗时</th>
+                <th>状态</th>
+              </tr>
+            </thead>
+            <tbody id="trace-rows"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="dist-heading">
+        <div class="section-head">
+          <h2 id="dist-heading">各模型 P95 延迟与色阶令牌</h2>
+          <span class="badge badge-ok" id="theme-mode-badge">浅色模式 · AA ≥ 7:1</span>
+        </div>
+
+        <svg class="dist-svg" viewBox="0 0 340 138" role="img" aria-label="四个模型的 P95 推理延迟对比柱状图">
+          <line x1="88" y1="14" x2="88" y2="122" stroke="var(--border-strong)" stroke-width="1"/>
+          <line x1="168" y1="14" x2="168" y2="122" stroke="var(--border)" stroke-dasharray="3 3"/>
+          <line x1="248" y1="14" x2="248" y2="122" stroke="var(--border)" stroke-dasharray="3 3"/>
+          <g font-family="inherit" font-size="11" fill="var(--fg-muted)">
+            <text x="80" y="31" text-anchor="end">Gemini-2.5</text>
+            <text x="80" y="59" text-anchor="end">GPT-4.1</text>
+            <text x="80" y="87" text-anchor="end">Claude-3.7</text>
+            <text x="80" y="115" text-anchor="end">DeepSeek-R1</text>
+          </g>
+          <rect x="88" y="19" width="76" height="16" rx="4" fill="var(--bar-1)"/>
+          <text x="170" y="31" font-family="monospace" font-size="11" fill="var(--fg)">185ms</text>
+
+          <rect x="88" y="47" width="118" height="16" rx="4" fill="var(--bar-2)"/>
+          <text x="212" y="59" font-family="monospace" font-size="11" fill="var(--fg)">294ms</text>
+
+          <rect x="88" y="75" width="136" height="16" rx="4" fill="var(--bar-1)"/>
+          <text x="230" y="87" font-family="monospace" font-size="11" fill="var(--fg)">342ms</text>
+
+          <rect x="88" y="103" width="204" height="16" rx="4" fill="var(--bar-3)"/>
+          <text x="298" y="115" font-family="monospace" font-size="11" fill="var(--fg)">684ms</text>
+        </svg>
+
+        <div class="token-strip" aria-label="当前生效主题令牌">
+          <div class="tok-pill">
+            <span class="tok-dot" style="background:var(--bg)"></span>
+            <div><div class="tok-name">--bg</div><div class="tok-hex" id="hex-bg">#FAFAFA</div></div>
+          </div>
+          <div class="tok-pill">
+            <span class="tok-dot" style="background:var(--surface)"></span>
+            <div><div class="tok-name">--surface</div><div class="tok-hex" id="hex-surface">#FFFFFF</div></div>
+          </div>
+          <div class="tok-pill">
+            <span class="tok-dot" style="background:var(--accent)"></span>
+            <div><div class="tok-name">--accent</div><div class="tok-hex" id="hex-accent">#0F766E</div></div>
+          </div>
+        </div>
+
+        <div class="policy-summary">
+          <span>告警通道：<strong class="mono" id="active-channel">oncall@meridian.io</strong></span>
+          <span class="badge badge-ok">键盘焦点闭环</span>
+        </div>
+        <div class="sr-live" id="status-live" role="status" aria-live="polite"></div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<!-- Accessible Dialog with Focus Trap + Esc Close + Return Focus -->
+<div class="modal-backdrop" id="modal-backdrop" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="dlg-title" aria-describedby="dlg-desc">
+    <div class="modal-head">
+      <div>
+        <h3 id="dlg-title">配置 P95 延迟告警阈值</h3>
+        <p id="dlg-desc">支持 Tab 焦点锁定与 Esc 关闭，提交时执行实时语义校验。</p>
+      </div>
+      <button type="button" class="btn" id="btn-close-x" aria-label="关闭弹窗" style="min-height:28px;padding:2px 8px;">×</button>
+    </div>
+    <form id="policy-form" novalidate>
+      <div class="field">
+        <label for="input-threshold">P95 告警阈值（毫秒，范围 200–3000）</label>
+        <input id="input-threshold" type="number" value="850" aria-describedby="err-threshold" />
+        <span class="field-err" id="err-threshold" role="alert"></span>
+      </div>
+      <div class="field">
+        <label for="input-channel">告警通知邮箱</label>
+        <input id="input-channel" type="email" value="oncall@meridian.io" aria-describedby="err-channel" />
+        <span class="field-err" id="err-channel" role="alert"></span>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn" id="btn-cancel">取消</button>
+        <button type="submit" class="btn btn-primary">保存配置</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+(function () {
+  // Static complete class map (CSS-01: never concatenate utility classes dynamically)
+  const STATUS_CLASS_MAP = {
+    ok: { cls: "badge badge-ok", text: "正常" },
+    warn: { cls: "badge badge-warn", text: "偏慢" },
+    err: { cls: "badge badge-err", text: "降级" }
+  };
+
+  const TRACES = [
+    { id: "tr_901a", route: "/v1/agent/sql-copilot", model: "Claude-3.7", ttft: "312 / 1180 ms", status: "ok" },
+    { id: "tr_901b", route: "/v1/rag/contract-diff", model: "DeepSeek-R1", ttft: "684 / 2140 ms", status: "warn" },
+    { id: "tr_901c", route: "/v1/agent/tool-call", model: "Claude-3.7", ttft: "940 / 2480 ms", status: "err" },
+    { id: "tr_901d", route: "/v1/chat/triage", model: "Gemini-2.5", ttft: "185 / 610 ms", status: "ok" },
+    { id: "tr_901e", route: "/v1/code/pr-review", model: "GPT-4.1", ttft: "294 / 960 ms", status: "ok" }
+  ];
+
+  let filterStatus = "all";
+  function renderRows() {
+    const rows = filterStatus === "all" ? TRACES : TRACES.filter((t) => t.status === filterStatus);
+    document.getElementById("trace-rows").innerHTML = rows.map((t) => {
+      const st = STATUS_CLASS_MAP[t.status];
+      return `<tr>
+        <td class="mono">${t.id}</td>
+        <td>${t.route}</td>
+        <td class="mono">${t.model}</td>
+        <td class="mono">${t.ttft}</td>
+        <td><span class="${st.cls}">${st.text}</span></td>
+      </tr>`;
+    }).join("");
+  }
+
+  document.querySelectorAll(".filter-pills button").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      filterStatus = btn.dataset.status;
+      document.querySelectorAll(".filter-pills button").forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+      renderRows();
+    });
+  });
+
+  // Paired Light / Dark theme toggle
+  const htmlEl = document.documentElement;
+  const themeBtn = document.getElementById("btn-theme");
+  themeBtn.addEventListener("click", () => {
+    const dark = htmlEl.getAttribute("data-theme") !== "dark";
+    htmlEl.setAttribute("data-theme", dark ? "dark" : "light");
+    themeBtn.setAttribute("aria-pressed", String(dark));
+    document.getElementById("theme-icon").textContent = dark ? "☀" : "☾";
+    document.getElementById("theme-label").textContent = dark ? "切换浅色模式" : "切换深色模式";
+    document.getElementById("theme-mode-badge").textContent = dark ? "深色模式 · AA ≥ 7:1" : "浅色模式 · AA ≥ 7:1";
+    document.getElementById("hex-bg").textContent = dark ? "#09090B" : "#FAFAFA";
+    document.getElementById("hex-surface").textContent = dark ? "#111114" : "#FFFFFF";
+    document.getElementById("hex-accent").textContent = dark ? "#2DD4BF" : "#0F766E";
+    document.getElementById("status-live").textContent = dark ? "已切换至完整深色主题令牌" : "已切换至完整浅色主题令牌";
+  });
+
+  // Accessible Dialog with Focus Trap & Escape close
+  const backdrop = document.getElementById("modal-backdrop");
+  const openBtn = document.getElementById("btn-open-dialog");
+  const closeBtns = [document.getElementById("btn-close-x"), document.getElementById("btn-cancel")];
+  const thresholdIn = document.getElementById("input-threshold");
+  const channelIn = document.getElementById("input-channel");
+
+  function closeModal() {
+    backdrop.hidden = true;
+    openBtn.focus();
+  }
+  openBtn.addEventListener("click", () => {
+    backdrop.hidden = false;
+    thresholdIn.focus();
+  });
+  closeBtns.forEach((b) => b.addEventListener("click", closeModal));
+  backdrop.addEventListener("click", (e) => { if (e.target === backdrop) closeModal(); });
+
+  document.addEventListener("keydown", (e) => {
+    if (backdrop.hidden) return;
+    if (e.key === "Escape") { e.preventDefault(); closeModal(); return; }
+    if (e.key === "Tab") {
+      const focusables = [...backdrop.querySelectorAll("button, input")].filter((el) => !el.disabled);
+      const first = focusables[0], last = focusables[focusables.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    }
+  });
+
+  document.getElementById("policy-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const val = Number(thresholdIn.value);
+    const mail = channelIn.value.trim();
+    let ok = true;
+    if (!Number.isFinite(val) || val < 200 || val > 3000) {
+      thresholdIn.setAttribute("aria-invalid", "true");
+      document.getElementById("err-threshold").textContent = "请输入 200 至 3000 之间的合法毫秒数。";
+      ok = false;
+    } else {
+      thresholdIn.removeAttribute("aria-invalid");
+      document.getElementById("err-threshold").textContent = "";
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) {
+      channelIn.setAttribute("aria-invalid", "true");
+      document.getElementById("err-channel").textContent = "请输入有效的告警通知邮箱地址。";
+      ok = false;
+    } else {
+      channelIn.removeAttribute("aria-invalid");
+      document.getElementById("err-channel").textContent = "";
+    }
+    if (!ok) return;
+    document.getElementById("active-threshold").textContent = `${val} ms`;
+    document.getElementById("active-channel").textContent = mail;
+    document.getElementById("status-live").textContent = `已保存告警阈值 ${val} ms 并推送至 ${mail}`;
+    closeModal();
+  });
+
+  renderRows();
+})();
+</script>
+</body>
+</html>

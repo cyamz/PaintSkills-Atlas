@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>React ViewTransition 共享元素与常驻栏隔离演示台</title>
+<style>
+  :root {
+    --bg: #fafafa; --surface: #ffffff; --ink: #0a0a0a; --muted: #666666;
+    --line: #e5e5e5; --accent: #0070f3; --ok: #059669; --dur: 320ms;
+    --sans: ui-sans-serif, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  }
+  body.slow { --dur: 1200ms; }
+  body.reduced { --dur: 0ms; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: var(--sans); background: var(--bg); color: var(--ink);
+    height: 100vh; overflow: hidden; display: grid; grid-template-rows: 52px 1fr 48px;
+  }
+  .topnav {
+    position: sticky; top: 0; z-index: 20; display: flex; align-items: center;
+    justify-content: space-between; padding: 0 18px;
+    background: rgba(255, 255, 255, 0.82); backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--line);
+    view-transition-name: top-nav;
+  }
+  .logo { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; }
+  .tri { width: 0; height: 0; border-left: 7px solid transparent; border-right: 7px solid transparent; border-bottom: 12px solid var(--ink); }
+  .iso-badge {
+    font-family: var(--mono); font-size: 10px; padding: 3px 8px; border-radius: 999px;
+    background: #eff6ff; color: var(--accent); border: 1px solid #bfdbfe;
+  }
+  .controls { display: flex; align-items: center; gap: 6px; }
+  .pill {
+    border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+    border-radius: 999px; padding: 5px 10px; font-size: 11px; font-weight: 600;
+    cursor: pointer; font-family: var(--sans);
+  }
+  .pill.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .stage { display: grid; grid-template-columns: 1fr 278px; gap: 12px; padding: 10px 16px; min-height: 0; }
+  .canvas {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
+    padding: 11px 13px; display: flex; flex-direction: column; gap: 9px;
+    position: relative; overflow: hidden;
+  }
+  .bar-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .filters { display: flex; gap: 6px; }
+  .fbtn {
+    border: 1px solid var(--line); background: #f5f5f5; color: var(--muted);
+    border-radius: 8px; padding: 4px 10px; font-size: 11px; font-weight: 600;
+    cursor: pointer; font-family: var(--sans);
+  }
+  .fbtn.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .grid {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 9px; flex: 1; min-height: 0;
+  }
+  .card {
+    border: 1px solid var(--line); border-radius: 10px; padding: 8px; background: #fff;
+    display: flex; flex-direction: column; gap: 5px; cursor: pointer;
+    transition: border-color 140ms ease, box-shadow 140ms ease;
+  }
+  .card:hover { border-color: #a3a3a3; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.05); }
+  .art {
+    width: 100%; height: 92px; border-radius: 7px; overflow: hidden; position: relative;
+  }
+  .art svg { width: 100%; height: 100%; display: block; }
+  .meta-line { display: flex; justify-content: space-between; align-items: baseline; }
+  .card h3 { font-size: 13px; font-weight: 700; }
+  .card .cat { font-size: 10px; font-family: var(--mono); color: var(--muted); }
+  .card p { font-size: 11px; color: var(--muted); line-height: 1.4; }
+  .detail {
+    display: none; flex-direction: column; gap: 12px; flex: 1; min-height: 0;
+  }
+  .detail.open { display: flex; }
+  .detail-top { display: grid; grid-template-columns: 270px 1fr; gap: 16px; align-items: stretch; flex: 1; }
+  .detail-art { border-radius: 12px; overflow: hidden; height: 228px; border: 1px solid var(--line); }
+  .detail-art svg { width: 100%; height: 100%; display: block; }
+  .detail-info { display: flex; flex-direction: column; gap: 8px; }
+  .detail-info h2 { font-size: 20px; letter-spacing: -0.02em; }
+  .detail-info p { font-size: 12px; color: #404040; line-height: 1.6; }
+  .skel {
+    height: 54px; border-radius: 8px; background: linear-gradient(90deg, #f3f4f6 25%, #e5e7eb 50%, #f3f4f6 75%);
+    background-size: 200% 100%; animation: shimmer 1.2s linear infinite;
+  }
+  @keyframes shimmer { to { background-position: -200% 0; } }
+  .spec-box {
+    background: #f8fafc; border: 1px solid var(--line); border-radius: 9px; padding: 10px 12px;
+    font-size: 11px; color: #334155; display: flex; flex-direction: column; gap: 4px;
+  }
+  .side {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
+    padding: 10px 11px; display: flex; flex-direction: column; gap: 7px; overflow: hidden;
+  }
+  .side h4 { font-size: 12px; font-weight: 700; display: flex; justify-content: space-between; }
+  .slot {
+    border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px;
+    background: #fcfcfc; display: flex; flex-direction: column; gap: 2px;
+  }
+  .slot .k { font-family: var(--mono); font-size: 10px; color: var(--accent); font-weight: 700; }
+  .slot .v { font-size: 10.5px; color: #262626; line-height: 1.32; }
+  .slot.lit { border-color: var(--accent); background: #f0f7ff; }
+  .footer {
+    border-top: 1px solid var(--line); background: var(--surface); padding: 0 18px;
+    display: flex; align-items: center; justify-content: space-between; font-size: 11px; color: var(--muted);
+  }
+  .ok-dot { color: var(--ok); font-weight: 700; }
+  ::view-transition-group(*) { animation-duration: var(--dur); animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
+  ::view-transition-old(top-nav) { display: none; }
+  ::view-transition-new(top-nav) { animation: none; }
+  @media (prefers-reduced-motion: reduce) {
+    ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation-duration: 0s !important; }
+  }
+</style>
+</head>
+<body>
+<header class="topnav">
+  <div class="logo"><span class="tri"></span><span>React ViewTransition 共享元素展厅</span><span class="iso-badge">view-transition-name: top-nav · 已隔离</span></div>
+  <div class="controls">
+    <button class="pill" id="btnSuspense">演练 Suspense 渐现</button>
+    <button class="pill" id="btnSlow">慢放剖析 0.25×</button>
+    <button class="pill" id="btnReduced">减弱动态：关</button>
+  </div>
+</header>
+
+<main class="stage">
+  <section class="canvas">
+    <div class="bar-row" id="galleryBar">
+      <div class="filters" id="filters">
+        <button class="fbtn active" data-cat="all">全部展品 (4)</button>
+        <button class="fbtn" data-cat="arch">光影架构</button>
+        <button class="fbtn" data-cat="craft">工业器物</button>
+        <button class="fbtn" data-cat="type">空间排版</button>
+      </div>
+      <span style="font-family:var(--mono);font-size:11px;color:var(--muted)" id="routeHint">路由：/gallery · 点击卡片变形进详情</span>
+    </div>
+
+    <div class="grid" id="grid"></div>
+
+    <div class="detail" id="detail">
+      <div class="bar-row">
+        <button class="fbtn" id="btnBack">← 返回展品列表 (slide-back)</button>
+        <span style="font-family:var(--mono);font-size:11px;color:var(--accent)" id="detailName">name="exhibit-01"</span>
+      </div>
+      <div class="detail-top">
+        <div class="detail-art" id="detailArt"></div>
+        <div class="detail-info">
+          <span style="font-family:var(--mono);font-size:10px;color:var(--muted)" id="detailCat"></span>
+          <h2 id="detailTitle"></h2>
+          <p id="detailDesc"></p>
+          <div id="suspenseSlot"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <aside class="side">
+    <h4><span>五级转场编排监视器</span><span style="font-family:var(--mono);color:var(--ok)" id="durBadge">320ms</span></h4>
+    <div class="slot lit" id="slotShare">
+      <div class="k">1 · 共享元素变形 (share)</div>
+      <div class="v">全局唯一命名 exhibit-{id}，同屏仅挂 1 实例，预取目标数据防配对落空。</div>
+    </div>
+    <div class="slot" id="slotSusp">
+      <div class="k">2 · Suspense 异步渐现</div>
+      <div class="v">纯字符串渐现配合 default="none" 防止相邻模块误触发交叉淡变。</div>
+    </div>
+    <div class="slot" id="slotList">
+      <div class="k">3 · 双层嵌套列表重排</div>
+      <div class="v">外层按键控追踪筛选位移，内层独立承载共享图片变形互不冲突。</div>
+    </div>
+    <div class="slot" id="slotNav">
+      <div class="k">4 · 常驻磨砂栏独立隔离</div>
+      <div class="v">顶部导航配专属转场名并隐藏旧快照，切换路由零背景模糊闪烁。</div>
+    </div>
+    <div class="slot" id="slotA11y">
+      <div class="k">5 · 减弱动态全局归零</div>
+      <div class="v">遵循 VT-08 全局样式规则，减弱偏好开启后所有转场时长瞬时归零。</div>
+    </div>
+  </aside>
+</main>
+
+<footer class="footer">
+  <span id="statusLine"><span class="ok-dot">●</span> 就绪：已由 React 过渡调度接管，禁止在根布局套壳子页面（VT-02）</span>
+  <span style="font-family:var(--mono)">default="none" · Prefetch Ready</span>
+</footer>
+
+<script>
+(() => {
+  const ITEMS = [
+    { id: "e1", cat: "arch", catLabel: "光影架构", title: "棱镜折光中庭", desc: "通过 18 度斜切采光井把自然日光分解为三阶灰度漫反射，页面切换时封面与标题共享唯一视图转场标识平滑缩放。", meta: "Next.js 全路由预取命中 · 0ms 骨架阻塞", bg: "#0f172a", svg: `<svg viewBox="0 0 320 180"><defs><linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#1e293b"/><stop offset="100%" stop-color="#0284c7"/></linearGradient></defs><rect width="320" height="180" fill="url(#g1)"/><polygon points="56,154 162,24 268,154" fill="none" stroke="#e0f2fe" stroke-width="2.5"/><polygon points="104,154 162,64 220,154" fill="rgba(56,189,248,0.28)"/><line x1="20" y1="154" x2="300" y2="154" stroke="#7dd3fc" stroke-opacity="0.5"/></svg>` },
+    { id: "e2", cat: "craft", catLabel: "工业器物", title: "阳极氧化声学旋钮", desc: "CNC 精加工微滚花阻尼环，配合双层嵌套视图转场包装，在筛选重排与进入详情之间保持流畅几何连续性。", meta: "双层嵌套：外层 layout + 内层 share", bg: "#18181b", svg: `<svg viewBox="0 0 320 180"><rect width="320" height="180" fill="#18181b"/><circle cx="160" cy="90" r="56" fill="#27272a" stroke="#f59e0b" stroke-width="2.5"/><circle cx="160" cy="90" r="36" fill="#09090b" stroke="#52525b" stroke-width="1.5"/><line x1="160" y1="42" x2="160" y2="64" stroke="#fbbf24" stroke-width="3" stroke-linecap="round"/><circle cx="160" cy="90" r="68" fill="none" stroke="#3f3f46" stroke-dasharray="3 5"/></svg>` },
+    { id: "e3", cat: "type", catLabel: "空间排版", title: "瑞士网格动态导视", desc: "以 8px 基线与高反差等宽标尺构建的机场导视系统，验证文字专用转场配方避免跨尺寸缩放产生模糊重影。", meta: "文字专用配方 · 零缩放重影", bg: "#14532d", svg: `<svg viewBox="0 0 320 180"><rect width="320" height="180" fill="#052e16"/><g stroke="#166534" stroke-width="1"><line x1="80" y1="0" x2="80" y2="180"/><line x1="160" y1="0" x2="160" y2="180"/><line x1="240" y1="0" x2="240" y2="180"/><line x1="0" y1="60" x2="320" y2="60"/><line x1="0" y1="120" x2="320" y2="120"/></g><rect x="80" y="60" width="80" height="60" fill="#22c55e"/><text x="95" y="100" fill="#052e16" font-family="monospace" font-size="26" font-weight="700">G08</text><circle cx="240" cy="60" r="14" fill="#86efac"/></svg>` },
+    { id: "e4", cat: "arch", catLabel: "光影架构", title: "双曲混凝土声腔", desc: "参数化壳体声学实验室，展示平级筛选使用列表重排、深入详情才使用方向转场的克制导航映射策略。", meta: "层级方向转场 · 平级零滑动", bg: "#312e81", svg: `<svg viewBox="0 0 320 180"><rect width="320" height="180" fill="#1e1b4b"/><path d="M 24 146 Q 160 12 296 146" fill="none" stroke="#a5b4fc" stroke-width="3"/><path d="M 52 146 Q 160 44 268 146" fill="none" stroke="#818cf8" stroke-width="2"/><path d="M 88 146 Q 160 80 232 146" fill="rgba(129,140,248,0.28)" stroke="#c7d2fe" stroke-width="1.5"/></svg>` }
+  ];
+
+  const grid = document.getElementById("grid"), detail = document.getElementById("detail");
+  const galleryBar = document.getElementById("galleryBar"), statusLine = document.getElementById("statusLine");
+  const routeHint = document.getElementById("routeHint"), suspenseSlot = document.getElementById("suspenseSlot");
+  let activeCat = "all", currentItem = null, reduced = false, slow = false;
+
+  function litSlot(id) {
+    document.querySelectorAll(".slot").forEach(s => s.classList.remove("lit"));
+    document.getElementById(id).classList.add("lit");
+  }
+
+  function runTransition(updateFn, slotId, msg) {
+    litSlot(slotId);
+    statusLine.innerHTML = `<span class="ok-dot">●</span> ${msg}`;
+    if (!reduced && typeof document.startViewTransition === "function") {
+      document.startViewTransition(() => updateFn());
+    } else {
+      updateFn();
+    }
+  }
+
+  function renderGrid() {
+    grid.innerHTML = "";
+    const visible = activeCat === "all" ? ITEMS : ITEMS.filter(it => it.cat === activeCat);
+    visible.forEach(it => {
+      const card = document.createElement("article");
+      card.className = "card";
+      card.style.viewTransitionName = `card-${it.id}`;
+      card.innerHTML = `
+        <div class="art" style="view-transition-name: exhibit-${it.id}">${it.svg}</div>
+        <div class="meta-line"><h3>${it.title}</h3><span class="cat">${it.catLabel}</span></div>
+        <p>${it.desc.slice(0, 34)}…</p>`;
+      card.onclick = () => openDetail(it);
+      grid.appendChild(card);
+    });
+  }
+
+  function fillSuspenseContent(it, delayed) {
+    if (delayed) {
+      suspenseSlot.innerHTML = `<div class="skel"></div>`;
+      setTimeout(() => {
+        runTransition(() => {
+          suspenseSlot.innerHTML = `<div class="spec-box"><b>Suspense 异步规格已渐现</b><span>${it.meta}</span><span>边界配置：enter="fade-in" default="none"</span></div>`;
+        }, "slotSusp", "Suspense 边界就绪：纯字符串渐现完成，零串场闪烁");
+      }, reduced ? 80 : 460);
+    } else {
+      suspenseSlot.innerHTML = `<div class="spec-box"><b>已通过全路由预取瞬时就绪</b><span>${it.meta}</span><span>共享元素名称：exhibit-${it.id}（同屏唯一）</span></div>`;
+    }
+  }
+
+  function openDetail(it, delayed = false) {
+    currentItem = it;
+    runTransition(() => {
+      grid.style.display = "none";
+      galleryBar.style.display = "none";
+      detail.classList.add("open");
+      const artBox = document.getElementById("detailArt");
+      artBox.style.viewTransitionName = `exhibit-${it.id}`;
+      artBox.innerHTML = it.svg;
+      document.getElementById("detailName").textContent = `name="exhibit-${it.id}" · 同屏唯一`;
+      document.getElementById("detailCat").textContent = `${it.catLabel} · /gallery/${it.id}`;
+      document.getElementById("detailTitle").textContent = it.title;
+      document.getElementById("detailDesc").textContent = it.desc;
+      fillSuspenseContent(it, delayed);
+    }, "slotShare", `共享元素 exhibit-${it.id} 变形进详情，常驻顶栏保持静止`);
+  }
+
+  function closeDetail() {
+    if (!currentItem) return;
+    currentItem = null;
+    runTransition(() => {
+      detail.classList.remove("open");
+      document.getElementById("detailArt").style.viewTransitionName = "none";
+      galleryBar.style.display = "flex";
+      grid.style.display = "grid";
+      renderGrid();
+    }, "slotShare", "返回展品列表：共享封面逆向还原，顶部磨砂栏零闪烁");
+  }
+
+  document.getElementById("btnBack").onclick = closeDetail;
+  document.querySelectorAll(".fbtn[data-cat]").forEach(btn => btn.onclick = () => {
+    activeCat = btn.dataset.cat;
+    document.querySelectorAll(".fbtn[data-cat]").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    runTransition(() => renderGrid(), "slotList", `筛选重排（${btn.textContent}）：外层键控驱动网格流畅补位`);
+  });
+
+  document.getElementById("btnSuspense").onclick = () => {
+    if (!currentItem) openDetail(ITEMS[0], true);
+    else fillSuspenseContent(currentItem, true);
+  };
+  document.getElementById("btnSlow").onclick = e => {
+    slow = !slow;
+    document.body.classList.toggle("slow", slow);
+    e.target.classList.toggle("active", slow);
+    document.getElementById("durBadge").textContent = reduced ? "0ms" : (slow ? "1200ms" : "320ms");
+  };
+  document.getElementById("btnReduced").onclick = e => {
+    reduced = !reduced;
+    document.body.classList.toggle("reduced", reduced);
+    e.target.classList.toggle("active", reduced);
+    e.target.textContent = reduced ? "减弱动态：已开启 (0ms)" : "减弱动态：关";
+    document.getElementById("durBadge").textContent = reduced ? "0ms" : (slow ? "1200ms" : "320ms");
+    litSlot("slotA11y");
+    statusLine.innerHTML = `<span class="ok-dot">●</span> ${reduced ? "VT-08 生效：减弱动态已将全部转场时长归零" : "已恢复 320ms 原生视图转场"}`;
+  };
+
+  renderGrid();
+})();
+</script>
+</body>
+</html>

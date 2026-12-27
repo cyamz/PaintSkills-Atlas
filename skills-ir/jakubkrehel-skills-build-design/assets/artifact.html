@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Design-to-Code 忠实还原与令牌检视工作台</title>
+<style>
+  :root{
+    --bg:#F6F7F9; --surface:#FFFFFF; --surface-2:#EFF2F6; --ink:#111827; --muted:#64748B;
+    --line:#DCE1E8; --brand:#2563EB; --brand-soft:#EFF6FF; --ok:#059669; --ok-bg:#ECFDF5;
+    --warn:#D97706; --warn-bg:#FFFBEB; --err:#DC2626; --err-bg:#FEF2F2;
+    --radius-sm:6px; --radius-md:12px; --space-3:12px; --space-4:16px; --space-5:20px;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    --mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--ink);font:12.5px/1.45 var(--sans);padding:10px 18px;min-height:100vh}
+  .app{max-width:924px;margin:0 auto;display:grid;gap:9px}
+  .topbar{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-md);padding:8px 13px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  .title-wrap{display:flex;align-items:center;gap:10px}
+  .badge{font:600 11px var(--mono);background:var(--brand-soft);color:var(--brand);padding:3px 8px;border-radius:4px}
+  .title-wrap h1{font:600 14.5px var(--sans);letter-spacing:-0.01em}
+  .seg-group{display:flex;gap:4px;background:var(--surface-2);padding:3px;border-radius:8px}
+  .seg{border:none;background:transparent;color:var(--muted);font:500 12px var(--sans);padding:5px 10px;border-radius:6px;cursor:pointer;transition:all .15s}
+  .seg.active{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(15,23,42,.08)}
+  .workspace{display:grid;grid-template-columns:1.12fr 1fr;gap:12px;align-items:stretch}
+  .stage-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-md);display:flex;flex-direction:column;overflow:hidden}
+  .stage-head{padding:9px 14px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--muted)}
+  .state-pills{display:flex;gap:5px}
+  .st-btn{border:1px solid var(--line);background:var(--surface);color:var(--muted);font:500 11.5px var(--sans);padding:3px 8px;border-radius:5px;cursor:pointer}
+  .st-btn.active{border-color:var(--brand);background:var(--brand-soft);color:var(--brand)}
+  .canvas{flex:1;background:radial-gradient(#D5DBE4 1px,transparent 1px) 0 0/14px 14px #F9FAFB;display:flex;align-items:center;justify-content:center;padding:22px 16px;position:relative}
+  .vp-tag{position:absolute;top:10px;left:12px;font:11px var(--mono);color:var(--muted);background:rgba(255,255,255,.9);border:1px solid var(--line);padding:2px 7px;border-radius:4px}
+  .pricing{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-md);padding:var(--space-5);width:100%;max-width:348px;transition:max-width .24s ease,box-shadow .18s,border-color .18s;position:relative}
+  .pricing.vp-tablet{max-width:316px}
+  .pricing.vp-mobile{max-width:264px;padding:var(--space-4)}
+  .inspectable{position:relative;cursor:pointer;border-radius:6px;outline:1.5px dashed transparent;outline-offset:3px;transition:outline-color .15s,background .15s}
+  .inspectable:hover{outline-color:rgba(37,99,235,.45)}
+  .inspectable.picked{outline:2px solid var(--brand);background:rgba(37,99,235,.04)}
+  .p-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+  .p-name{font:600 15px/1.3 var(--sans);color:var(--ink)}
+  .p-pill{font:600 11px var(--mono);background:var(--brand-soft);color:var(--brand);padding:3px 8px;border-radius:99px}
+  .p-price-row{display:flex;align-items:baseline;gap:6px;margin-bottom:8px}
+  .p-price{font:700 30px/1.1 var(--sans);letter-spacing:-0.03em}
+  .p-unit{font-size:12px;color:var(--muted)}
+  .p-desc{font-size:12.5px;color:#6B7280;margin-bottom:16px}
+  .p-list{list-style:none;display:grid;gap:7px;margin-bottom:18px;font-size:12.5px;color:#334155}
+  .p-list li{display:flex;align-items:center;gap:7px}
+  .dot{width:6px;height:6px;border-radius:50%;background:var(--brand);flex:none}
+  .p-cta{width:100%;border:none;border-radius:var(--radius-sm);background:var(--brand);color:#fff;font:600 13px/1 var(--sans);padding:11px 14px;cursor:pointer;transition:transform .12s,background .15s,box-shadow .15s}
+  .pricing.st-hover .p-cta{background:#1D4ED8;box-shadow:0 4px 10px rgba(37,99,235,.25)}
+  .pricing.st-focus .p-cta{outline:2.5px solid #1E40AF;outline-offset:2px}
+  .pricing.st-missing .p-cta{background:#94A3B8;cursor:not-allowed}
+  .missing-banner{display:none;margin-top:10px;padding:7px 9px;background:var(--warn-bg);border:1px solid #FCD34D;border-radius:6px;font-size:11.5px;color:#92400E}
+  .pricing.st-missing .missing-banner{display:block}
+  .inspector{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-md);display:flex;flex-direction:column;overflow:hidden}
+  .tabs{display:flex;border-bottom:1px solid var(--line);padding:0 10px;gap:4px}
+  .tab{border:none;background:transparent;padding:10px 10px 8px;font:600 12px var(--sans);color:var(--muted);cursor:pointer;border-bottom:2px solid transparent}
+  .tab.active{color:var(--brand);border-bottom-color:var(--brand)}
+  .panel{padding:9px 12px;flex:1;display:flex;flex-direction:column;gap:8px}
+  .picked-box{background:var(--surface-2);border-radius:8px;padding:8px 10px}
+  .picked-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+  .picked-head strong{font-size:12.5px}
+  .chip{font:600 10px var(--mono);padding:2px 6px;border-radius:4px}
+  .chip.ok{background:var(--ok-bg);color:var(--ok)}
+  .chip.round{background:var(--warn-bg);color:var(--warn)}
+  .chip.ask{background:var(--err-bg);color:var(--err)}
+  .kv{display:grid;grid-template-columns:74px 1fr;gap:3px 6px;font-size:11.5px}
+  .kv span{color:var(--muted)}
+  .kv code{font:11px var(--mono);color:var(--ink)}
+  table{width:100%;border-collapse:collapse;font-size:11.5px}
+  th{text-align:left;color:var(--muted);font-weight:600;padding:4px 4px;border-bottom:1px solid var(--line)}
+  td{padding:5px 4px;border-bottom:1px solid #EEF1F5;vertical-align:middle}
+  tr.row-hl{background:var(--brand-soft)}
+  .note-list{display:grid;gap:8px}
+  .note-card{border:1px solid var(--line);border-radius:8px;padding:9px 11px;font-size:12px}
+  .note-card b{display:block;margin-bottom:2px;font-size:12px}
+  .note-card p{color:var(--muted);font-size:11.5px}
+  .foot-strip{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-md);padding:8px 14px;display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted)}
+  .foot-strip b{color:var(--ink)}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="title-wrap">
+      <span class="badge">BUILD-DESIGN</span>
+      <h1>设计到代码忠实还原工作台 · 定价卡片</h1>
+    </div>
+    <div class="seg-group" role="group" aria-label="画板宽度切换">
+      <button class="seg active" data-vp="desktop">桌面 1280px</button>
+      <button class="seg" data-vp="tablet">平板 768px</button>
+      <button class="seg" data-vp="mobile">移动 375px</button>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <section class="stage-card">
+      <div class="stage-head">
+        <span>点击卡片任一元素检视令牌映射</span>
+        <div class="state-pills" role="group" aria-label="组件状态">
+          <button class="st-btn active" data-st="default">默认</button>
+          <button class="st-btn" data-st="hover">悬停</button>
+          <button class="st-btn" data-st="focus">聚焦</button>
+          <button class="st-btn" data-st="missing">未画加载态</button>
+        </div>
+      </div>
+      <div class="canvas">
+        <span class="vp-tag" id="vpTag">1280px 画板 · 偏差 0px</span>
+        <div class="pricing" id="card">
+          <div class="p-top">
+            <div class="p-name inspectable picked" data-el="title">专业协作版</div>
+            <span class="p-pill inspectable" data-el="badge">推荐方案</span>
+          </div>
+          <div class="p-price-row inspectable" data-el="price">
+            <span class="p-price">¥198</span>
+            <span class="p-unit">/ 席位 · 月付（属性注入）</span>
+          </div>
+          <p class="p-desc inspectable" data-el="desc">严格映射既有设计令牌与组件实例，零裸色值与零魔法像素。</p>
+          <ul class="p-list inspectable" data-el="padding">
+            <li><span class="dot"></span>复用项目主按钮与语义色板</li>
+            <li><span class="dot"></span>按三档画板宽度截屏逐项核对</li>
+            <li><span class="dot"></span>未接线计费接口通过属性传入</li>
+          </ul>
+          <button class="p-cta inspectable" data-el="cta" type="button">立即升级团队版</button>
+          <div class="missing-banner">设计稿未绘制加载态：遵循忠实边界保留组件默认禁用态，已在交付清单标注「缺失状态」。</div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="inspector">
+      <div class="tabs" role="tablist">
+        <button class="tab active" data-tab="tokens">令牌映射表</button>
+        <button class="tab" data-tab="handoff">未接线与冲突</button>
+      </div>
+      <div class="panel" id="panelBody"></div>
+    </aside>
+  </div>
+
+  <footer class="foot-strip">
+    <span>任意裸数值：<b>0 处</b> · 私增令牌：<b>0 项</b> · 周边改动：<b>0 文件</b></span>
+    <span>视觉比对状态：<b>三档宽度实测收敛</b></span>
+  </footer>
+</div>
+
+<script>
+const MAP = {
+  title:   { name:"卡片主标题", figma:"15px / 600 / #111827", token:"--font-md (14px) · --ink", comp:"原生标题语义", status:"round", label:"圆整 ≤1px", note:"设计稿 15px 圆整至最接近的 14px 既有字号令牌（未超 2px 阈值，无需新增令牌）。" },
+  badge:   { name:"推荐徽章", figma:"11px / 胶囊 / #EFF6FF", token:"--brand-soft · --brand", comp:"内联标签（待确认）", status:"ask", label:"询问新组件", note:"项目库尚无胶囊徽章组件，暂以轻量内联标记实现并在交付表询问是否沉淀。" },
+  price:   { name:"月付价格区", figma:"30px / 700 / 间距 6px", token:"--text-display · --space-2", comp:"props.price 注入", status:"ok", label:"精确一致", note:"无后端计费接口，价格数值通过属性传入并在未接线清单显式标明。" },
+  desc:    { name:"说明文案", figma:"12.5px / #6B7280", token:"--muted（对比度冲突）", comp:"正文段落", status:"ask", label:"上报冲突", note:"浅灰文案在白底对比度偏低：先忠实按设计落地，并在领域冲突清单上报无障碍团队裁决。" },
+  padding: { name:"卡片内边距与列表", figma:"20px 内边距 / 7px 行距", token:"--space-5 (20px) · --space-2", comp:"原生无序列表", status:"ok", label:"精确一致", note:"自动布局间距直接命中既有 20px 间距令牌，未写死任意像素类。" },
+  cta:     { name:"主操作按钮", figma:"主色填充 / 圆角 6px", token:"--brand · --radius-sm", comp:"Button(variant='primary')", status:"ok", label:"代码映射命中", note:"通过组件映射直接复用仓库主按钮，保留默认悬停与聚焦环，未私补未画加载态。" }
+};
+
+let picked = "title", tab = "tokens", vp = "desktop", st = "default";
+const card = document.getElementById("card");
+const panel = document.getElementById("panelBody");
+const vpText = { desktop:"1280px 画板 · 偏差 0px", tablet:"768px 画板 · 偏差 0px", mobile:"375px 画板 · 移动内边距 16px" };
+
+function renderPanel(){
+  if(tab === "tokens"){
+    const m = MAP[picked];
+    const rows = Object.entries(MAP).map(([k,v]) => `
+      <tr class="${k===picked ? "row-hl" : ""}" data-pick="${k}" style="cursor:pointer">
+        <td><b>${v.name}</b></td>
+        <td><code>${v.token.split(" · ")[0]}</code></td>
+        <td><span class="chip ${v.status}">${v.label}</span></td>
+      </tr>`).join("");
+    panel.innerHTML = `
+      <div class="picked-box">
+        <div class="picked-head"><strong>${m.name}</strong><span class="chip ${m.status}">${m.label}</span></div>
+        <div class="kv">
+          <span>设计源值</span><code>${m.figma}</code>
+          <span>项目令牌</span><code>${m.token}</code>
+          <span>组件映射</span><code>${m.comp}</code>
+        </div>
+        <p style="margin-top:6px;font-size:11.5px;color:var(--muted)">${m.note}</p>
+      </div>
+      <table><thead><tr><th>元素</th><th>映射令牌</th><th>核对结论</th></tr></thead><tbody>${rows}</tbody></table>`;
+    panel.querySelectorAll("tr[data-pick]").forEach(r => r.onclick = () => selectEl(r.dataset.pick));
+  } else {
+    panel.innerHTML = `
+      <div class="note-list">
+        <div class="note-card"><b>1. 未接线数据清单（属性传入）</b><p>月付价格、席位单位与升级点击回调均以组件属性注入，等待后端计费接口就绪后对接。</p></div>
+        <div class="note-card"><b>2. 设计稿缺失状态（保留默认）</b><p>设计稿仅绘制默认、悬停与聚焦态；提交加载态与接口报错态未在稿中给出，保留主按钮默认表现。</p></div>
+        <div class="note-card"><b>3. 领域规范冲突（先照做并上报）</b><p>说明文案灰度偏浅存在对比度风险，遵循「设计拍板、不私改」原则原样落地并交由用户确认。</p></div>
+        <div class="note-card"><b>4. 逐宽度比对收口</b><p>已在 1280px、768px 与 375px 三档画板宽度核对间距与圆角，零魔法值、零周边文件污染。</p></div>
+      </div>`;
+  }
+}
+
+function selectEl(k){
+  picked = k;
+  document.querySelectorAll(".inspectable").forEach(el => el.classList.toggle("picked", el.dataset.el === k));
+  renderPanel();
+}
+
+document.querySelectorAll(".inspectable").forEach(el => el.onclick = e => { e.stopPropagation(); selectEl(el.dataset.el); });
+document.querySelectorAll(".seg").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".seg").forEach(x => x.classList.remove("active"));
+  b.classList.add("active"); vp = b.dataset.vp;
+  card.className = `pricing vp-${vp} st-${st}`;
+  document.getElementById("vpTag").textContent = vpText[vp];
+});
+document.querySelectorAll(".st-btn").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".st-btn").forEach(x => x.classList.remove("active"));
+  b.classList.add("active"); st = b.dataset.st;
+  card.className = `pricing vp-${vp} st-${st}`;
+});
+document.querySelectorAll(".tab").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".tab").forEach(x => x.classList.remove("active"));
+  b.classList.add("active"); tab = b.dataset.tab; renderPanel();
+});
+renderPanel();
+</script>
+</body>
+</html>

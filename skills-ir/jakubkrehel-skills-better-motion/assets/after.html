@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>better-motion 精控动效台 · 亚 250ms 零回弹与 10% 慢放验收</title>
+<style>
+  :root {
+    --bg: #f6f5f1; --card: #ffffff; --ink: #111318; --muted: #626670;
+    --line: #e4e2da; --accent: #1d4ed8; --ok: #15803d; --scale-t: 1;
+    --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
+    --sans: ui-sans-serif, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  }
+  body.dark { --bg: #0f1117; --card: #161922; --ink: #f3f4f6; --muted: #9ca3af; --line: #262b38; --accent: #3b82f6; }
+  body.slowmo { --scale-t: 10; }
+  body.no-theme-tr *, body.no-theme-tr *::before, body.no-theme-tr *::after { transition: none !important; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: var(--sans); background: var(--bg); color: var(--ink);
+    height: 100vh; overflow: hidden; display: grid; grid-template-rows: 48px 1fr;
+    padding: 14px 18px; gap: 12px;
+  }
+  .topbar {
+    background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+    padding: 0 14px; display: flex; align-items: center; justify-content: space-between;
+  }
+  .brand { font-size: 13px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  .ok-pill {
+    font-family: var(--mono); font-size: 10px; padding: 3px 8px; border-radius: 999px;
+    background: rgba(21, 128, 61, 0.12); color: var(--ok); border: 1px solid rgba(21, 128, 61, 0.3);
+  }
+  .tools { display: flex; gap: 6px; }
+  .tool-btn {
+    border: 1px solid var(--line); background: transparent; color: var(--ink);
+    border-radius: 8px; padding: 5px 10px; font-size: 11px; font-weight: 600;
+    cursor: pointer; font-family: var(--sans);
+    transition: background-color calc(120ms * var(--scale-t)) ease-out, border-color calc(120ms * var(--scale-t)) ease-out;
+  }
+  .tool-btn.active { background: var(--ink); color: var(--card); border-color: var(--ink); }
+  main { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 14px; min-height: 0; }
+  .panel {
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    padding: 16px 18px; display: flex; flex-direction: column; gap: 13px; position: relative;
+  }
+  .top-row { display: flex; justify-content: space-between; align-items: center; }
+  .tabs {
+    display: inline-flex; background: rgba(127, 127, 127, 0.1); padding: 3px; border-radius: 9px; position: relative;
+  }
+  /* 精确点名 transform，零回弹 240ms ease-out-quart */
+  .tab-pill {
+    position: absolute; top: 3px; left: 3px; width: 92px; height: 30px; border-radius: 7px;
+    background: var(--card); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12); pointer-events: none;
+    transition: transform calc(240ms * var(--scale-t)) var(--ease-out-quart);
+  }
+  .tab {
+    position: relative; z-index: 1; width: 92px; height: 30px; border: none; background: transparent;
+    font-size: 12px; font-weight: 600; color: var(--muted); cursor: pointer; font-family: var(--sans);
+    transition: color calc(140ms * var(--scale-t)) ease-out;
+  }
+  .tab.active { color: var(--ink); }
+  .btn-group { display: flex; gap: 8px; position: relative; }
+  .btn {
+    padding: 8px 13px; border-radius: 9px; border: 1px solid var(--line);
+    background: var(--card); color: var(--ink); font-size: 12px; font-weight: 600;
+    cursor: pointer; font-family: var(--sans);
+    transition: transform calc(120ms * var(--scale-t)) var(--ease-out-quart), background-color calc(120ms * var(--scale-t)) ease-out;
+  }
+  .btn:hover:not(:disabled) { background: rgba(127, 127, 127, 0.08); }
+  /* MOT-02：精确 0.96 按压，严格排除禁用态 */
+  .btn:not(:disabled):active { transform: scale(0.96); }
+  .btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .btn.primary:hover:not(:disabled) { background: #1e40af; }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  /* MOT-03：触发侧原点 (top right)，进场 220ms 0.96→1，退场短小 150ms -8px */
+  .popover {
+    position: absolute; right: 0; top: 38px; width: 196px; background: var(--card);
+    border: 1px solid var(--line); border-radius: 12px; padding: 6px; z-index: 10;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.12);
+    transform-origin: top right;
+    opacity: 0; transform: translateY(-8px) scale(0.96); pointer-events: none;
+    transition: transform calc(150ms * var(--scale-t)) var(--ease-out-quart), opacity calc(140ms * var(--scale-t)) ease-out;
+  }
+  .popover.open {
+    opacity: 1; transform: translateY(0) scale(1); pointer-events: auto;
+    transition: transform calc(220ms * var(--scale-t)) var(--ease-out-quart), opacity calc(180ms * var(--scale-t)) ease-out;
+  }
+  .menu-item {
+    padding: 8px 10px; border-radius: 7px; font-size: 12px; cursor: pointer;
+    display: flex; justify-content: space-between;
+    transition: background-color calc(100ms * var(--scale-t)) ease-out;
+  }
+  .menu-item:hover { background: rgba(127, 127, 127, 0.1); }
+  .row-list { display: flex; flex-direction: column; gap: 8px; }
+  .row {
+    border: 1px solid var(--line); border-radius: 10px; padding: 11px 12px;
+    display: flex; justify-content: space-between; align-items: center;
+    transition: background-color calc(110ms * var(--scale-t)) ease-out;
+  }
+  .row:hover { background: rgba(127, 127, 127, 0.05); }
+  /* MOT-04：双 DOM 图标精确交叉淡变 scale(0.25->1) + blur(4px->0) */
+  .copy-wrap {
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .icon-stack { position: relative; width: 15px; height: 15px; display: inline-block; }
+  .icon-stack svg {
+    position: absolute; inset: 0; width: 15px; height: 15px;
+    transition: transform calc(220ms * var(--scale-t)) var(--ease-out-quart), opacity calc(180ms * var(--scale-t)) ease-out, filter calc(220ms * var(--scale-t)) var(--ease-out-quart);
+  }
+  .icon-check { opacity: 0; transform: scale(0.25); filter: blur(4px); color: var(--ok); }
+  .copied .icon-copy { opacity: 0; transform: scale(0.25); filter: blur(4px); }
+  .copied .icon-check { opacity: 1; transform: scale(1); filter: blur(0); }
+  /* ACC-01：减弱动效下关闭位移缩放模糊，仅留纯透明度淡变 */
+  body.reduced .popover { transform: none !important; }
+  body.reduced .tab-pill { transition-duration: 0ms !important; }
+  body.reduced .icon-stack svg { transform: none !important; filter: none !important; }
+  body.reduced .btn:not(:disabled):active { transform: none !important; }
+
+  .curve-box { height: 146px; background: rgba(127, 127, 127, 0.04); border: 1px solid var(--line); border-radius: 10px; padding: 8px; }
+  .curve-box svg { width: 100%; height: 100%; display: block; }
+  .spec-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .spec {
+    border: 1px solid var(--line); border-radius: 9px; padding: 8px 10px;
+    background: rgba(127, 127, 127, 0.03);
+  }
+  .spec .k { font-family: var(--mono); font-size: 10px; color: var(--accent); font-weight: 700; }
+  .spec .v { font-size: 11px; color: var(--muted); margin-top: 3px; line-height: 1.35; }
+  .status { font-family: var(--mono); font-size: 11px; color: var(--muted); margin-top: auto; }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span>better-motion 精控动效台</span><span class="ok-pill">0 回弹 · 亚 250ms · 0 transition:all</span></div>
+  <div class="tools">
+    <button class="tool-btn" id="btnSlow">10% 慢放验收 (0.1×)</button>
+    <button class="tool-btn" id="btnReduced">减弱动效门控：关</button>
+    <button class="tool-btn" id="btnTheme">无拖影切换主题</button>
+  </div>
+</header>
+<main>
+  <section class="panel">
+    <div class="top-row">
+      <div class="tabs">
+        <div class="tab-pill" id="tabPill"></div>
+        <button class="tab active" data-i="0">发布节点</button>
+        <button class="tab" data-i="1">密钥管理</button>
+        <button class="tab" data-i="2">告警策略</button>
+      </div>
+      <div class="btn-group">
+        <button class="btn primary" id="btnMenu">操作菜单 ▾</button>
+        <div class="popover open" id="popover">
+          <div class="menu-item"><span>立即回滚上一版</span><span style="color:var(--muted)">⌘R</span></div>
+          <div class="menu-item"><span>导出发布快照</span><span style="color:var(--muted)">⌘E</span></div>
+          <div class="menu-item" style="color:#dc2626"><span>清空边缘缓存</span><span>!</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row-list">
+      <div class="row">
+        <div><div style="font-size:13px;font-weight:700">prod-us-west-04</div><div style="font-size:11px;color:var(--muted)">禁用按钮受 :not(:disabled) 保护，按下零缩放</div></div>
+        <button class="btn" disabled>已锁定部署</button>
+      </div>
+      <div class="row">
+        <div><div style="font-size:13px;font-weight:700">prod-ap-east-01</div><div style="font-size:11px;color:var(--muted)">悬停仅 110ms 轻底色，绝不挂弹跳关键帧</div></div>
+        <button class="btn copy-wrap" id="btnCopy">
+          <span class="icon-stack">
+            <svg class="icon-copy" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="5" y="5" width="8" height="8" rx="1.5"/><path d="M3 11V3.5A1.5 1.5 0 0 1 4.5 2H11"/></svg>
+            <svg class="icon-check" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 8.5 6.5 12 13 4.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </span>
+          <span id="copyTxt">复制令牌</span>
+        </button>
+      </div>
+      <div class="row">
+        <div><div style="font-size:13px;font-weight:700">canary-eu-central</div><div style="font-size:11px;color:var(--muted)">按压精确 scale(0.96) · 120ms ease-out-quart</div></div>
+        <button class="btn primary" id="btnDeploy">执行灰度放量</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div style="font-size:12px;font-weight:700;display:flex;justify-content:space-between">
+      <span>四次减速曲线 (bounce: 0) vs 旧版过冲对比</span>
+      <span style="font-family:var(--mono);color:var(--ok)" id="speedTag">1.0× 实时</span>
+    </div>
+    <div class="curve-box">
+      <svg viewBox="0 0 320 128">
+        <line x1="18" y1="28" x2="302" y2="28" stroke="#d4d4d8" stroke-dasharray="4 4"/>
+        <line x1="18" y1="110" x2="302" y2="110" stroke="#d4d4d8"/>
+        <path d="M 18 110 C 95 110, 130 -12, 198 20 C 234 42, 265 24, 302 28" fill="none" stroke="#ef4444" stroke-width="1.6" stroke-dasharray="4 4" opacity="0.55"/>
+        <path d="M 18 110 C 52 46, 118 28, 302 28" fill="none" stroke="#1d4ed8" stroke-width="2.8" stroke-linecap="round"/>
+        <text x="164" y="45" fill="#1d4ed8" font-size="10" font-family="monospace">220ms 零回弹精准落位</text>
+        <text x="150" y="16" fill="#ef4444" font-size="9" font-family="monospace">旧版 650ms 过冲</text>
+      </svg>
+    </div>
+    <div class="spec-grid">
+      <div class="spec"><div class="k">MOT-03 触发原点</div><div class="v">菜单锚定右上触发侧，进 220ms / 退 150ms</div></div>
+      <div class="spec"><div class="k">MOT-04 图标交叉</div><div class="v">双图标同格 0.25 缩放 + 4px 模糊淡变</div></div>
+      <div class="spec"><div class="k">ACC-01 主题压制</div><div class="v">切换深浅色瞬时禁过渡并双帧恢复，0 拖影</div></div>
+      <div class="spec"><div class="k">VER-01 慢放验收</div><div class="v">开启 0.1× 慢放可逐帧核验原点与打断反转</div></div>
+    </div>
+    <div class="status" id="status">提示：开启「10% 慢放验收」再开关菜单、点击复制与快切标签即可直观检验每帧细节。</div>
+  </section>
+</main>
+<script>
+(() => {
+  const pill = document.getElementById("tabPill"), pop = document.getElementById("popover");
+  const status = document.getElementById("status"), speedTag = document.getElementById("speedTag");
+  document.querySelectorAll(".tab").forEach(btn => btn.onclick = () => {
+    document.querySelectorAll(".tab").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    pill.style.transform = `translateX(${Number(btn.dataset.i) * 92}px)`;
+    status.textContent = "MOT-02：标签指示条 240ms 零回弹平顺滑行，支持中途随时反向打断。";
+  });
+  document.getElementById("btnMenu").onclick = () => {
+    const open = pop.classList.toggle("open");
+    status.textContent = open ? "MOT-03：浮层从触发侧右上原点 220ms 展开（0.96→1）。" : "MOT-03：退场缩短至 150ms 并伴随 -8px 利落收尾。";
+  };
+  const btnCopy = document.getElementById("btnCopy"), copyTxt = document.getElementById("copyTxt");
+  let copyT = 0;
+  btnCopy.onclick = () => {
+    btnCopy.classList.add("copied"); copyTxt.textContent = "已复制";
+    status.textContent = "MOT-04：双 DOM 图标执行 0.25 缩放与 4px 模糊交叉淡变（减弱模式仅留淡变）。";
+    clearTimeout(copyT);
+    copyT = setTimeout(() => { btnCopy.classList.remove("copied"); copyTxt.textContent = "复制令牌"; }, 1600);
+  };
+  document.getElementById("btnDeploy").onclick = () => {
+    status.textContent = "MOT-02：有效按钮按压精准缩至 0.96，右侧禁用按钮保持零形变。";
+  };
+  document.getElementById("btnSlow").onclick = e => {
+    const on = document.body.classList.toggle("slowmo");
+    e.target.classList.toggle("active", on);
+    speedTag.textContent = on ? "0.1× 十分之一慢放中" : "1.0× 实时";
+    status.textContent = on ? "VER-01：已进入 10% 慢放验收，请点击菜单与复制按钮核对原点与重影。" : "已恢复 1.0× 实时交互速度。";
+  };
+  document.getElementById("btnReduced").onclick = e => {
+    const on = document.body.classList.toggle("reduced");
+    e.target.classList.toggle("active", on);
+    e.target.textContent = on ? "减弱动效门控：已开启" : "减弱动效门控：关";
+    status.textContent = on ? "ACC-01：已关闭缩放、位移与模糊，仅保留纯透明度柔和淡变。" : "已恢复完整亚 250ms 零回弹动效。";
+  };
+  document.getElementById("btnTheme").onclick = () => {
+    document.body.classList.add("no-theme-tr");
+    document.body.classList.toggle("dark");
+    void document.body.offsetHeight;
+    requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.remove("no-theme-tr")));
+    status.textContent = "ACC-01：切深浅色时短暂压制全站过渡并双帧恢复，彻底消除色彩拖影。";
+  };
+})();
+</script>
+</body>
+</html>

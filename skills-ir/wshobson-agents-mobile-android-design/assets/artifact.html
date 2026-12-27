@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Material 3 动态配色与 Compose 原生安卓界面展台</title>
+<style>
+  :root{
+    --page-bg:#EEF1EE; --page-card:#FFFFFF; --page-ink:#1A1C1A; --page-muted:#5E635E; --page-line:#D8DDD8;
+    --m-primary:#386A20; --m-on-primary:#FFFFFF; --m-primary-cont:#B7F397; --m-on-primary-cont:#062100;
+    --m-sec-cont:#D9E7CB; --m-on-sec-cont:#131F0D; --m-surface:#F8FAF0;
+    --m-surf-low:#F2F5EB; --m-surf-med:#ECEFE5; --m-surf-high:#E6E9DF;
+    --m-on-surf:#191D17; --m-on-surf-var:#43483E; --m-outline:#C3C8BC;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    --mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--page-bg);color:var(--page-ink);font:12px/1.38 var(--sans);min-height:100vh;padding:8px 18px;display:flex;align-items:center;justify-content:center}
+  .shell{width:100%;max-width:920px;display:grid;grid-template-columns:270px 1fr;gap:16px;align-items:center}
+  .phone-wrap{display:flex;justify-content:center}
+  .phone{width:262px;height:466px;background:#161816;border-radius:30px;padding:7px;box-shadow:0 12px 28px rgba(18,24,18,.22),inset 0 0 0 1px rgba(255,255,255,.12);display:flex;overflow:hidden}
+  .screen{flex:1;height:100%;min-height:0;background:var(--m-surface);color:var(--m-on-surf);border-radius:24px;overflow:hidden;display:flex;flex-direction:column;position:relative;transition:background .25s,color .25s}
+  .status{display:flex;justify-content:space-between;align-items:center;padding:5px 15px 1px;font:600 10px var(--sans);color:var(--m-on-surf);flex:none}
+  .cam{width:8px;height:8px;border-radius:50%;background:#181A18}
+  .topbar{height:34px;padding:0 6px 0 13px;display:flex;align-items:center;justify-content:space-between;flex:none}
+  .topbar h2{font:600 15px/1 var(--sans);letter-spacing:-0.01em}
+  .icon-btn{width:34px;height:34px;border-radius:50%;border:none;background:transparent;color:var(--m-on-surf);cursor:pointer;display:grid;place-items:center;position:relative;transition:background .15s}
+  .icon-btn:hover{background:var(--m-surf-high)}
+  .chips{display:flex;gap:4px;padding:1px 11px 6px;overflow:hidden;flex:none}
+  .m-chip{border:1px solid var(--m-outline);background:transparent;color:var(--m-on-surf-var);font:500 10.5px var(--sans);padding:3px 8px;border-radius:7px;cursor:pointer;transition:all .16s;position:relative}
+  .m-chip.on{background:var(--m-sec-cont);border-color:transparent;color:var(--m-on-sec-cont);font-weight:600}
+  .lazy{flex:1;min-height:0;padding:0 10px 4px;display:flex;flex-direction:column;gap:5px;overflow:hidden}
+  .card{border-radius:12px;padding:6px 10px;transition:background .22s,transform .14s;cursor:pointer;position:relative}
+  .card:active{transform:scale(.98)}
+  .e1{background:var(--m-surf-low)}
+  .e2{background:var(--m-surf-med)}
+  .e3{background:var(--m-surf-high)}
+  .c-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:2px}
+  .c-title{font:600 12px var(--sans);color:var(--m-on-surf)}
+  .c-dp{font:600 9px var(--mono);background:var(--m-primary-cont);color:var(--m-on-primary-cont);padding:1px 5px;border-radius:99px}
+  .c-body{font-size:10.5px;color:var(--m-on-surf-var);line-height:1.3}
+  .c-key{margin-top:2px;font:9px var(--mono);color:var(--m-on-surf-var);opacity:.8}
+  .fab{position:absolute;right:10px;bottom:58px;height:38px;padding:0 12px;border-radius:12px;border:none;background:var(--m-primary-cont);color:var(--m-on-primary-cont);font:600 11.5px var(--sans);display:flex;align-items:center;gap:4px;cursor:pointer;box-shadow:0 4px 10px rgba(0,0,0,.15);transition:transform .12s,background .22s}
+  .fab:active{transform:scale(.95)}
+  .toast{position:absolute;left:10px;right:10px;bottom:58px;background:var(--m-on-surf);color:var(--m-surface);font-size:10.5px;padding:7px 9px;border-radius:8px;opacity:0;pointer-events:none;transform:translateY(8px);transition:all .2s ease}
+  .toast.show{opacity:1;transform:translateY(0)}
+  .navbar{height:50px;flex:none;background:var(--m-surf-med);display:grid;grid-template-columns:repeat(3,1fr);align-items:center;padding:2px 6px 5px;border-top:1px solid rgba(128,128,128,.08)}
+  .nav-it{border:none;background:transparent;color:var(--m-on-surf-var);display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;font:500 10px var(--sans);position:relative;padding:1px 0}
+  .nav-pill{width:46px;height:22px;border-radius:11px;display:grid;place-items:center;transition:background .18s}
+  .nav-it.active .nav-pill{background:var(--m-sec-cont);color:var(--m-on-sec-cont)}
+  .nav-it.active{color:var(--m-on-surf);font-weight:600}
+  .pill-bar{position:absolute;bottom:3px;left:50%;transform:translateX(-50%);width:66px;height:3px;border-radius:99px;background:var(--m-on-surf);opacity:.28}
+  .audit-48 .icon-btn::after,.audit-48 .fab::after,.audit-48 .nav-it::after{content:"48dp";position:absolute;inset:0;border:1.5px dashed #E11D48;background:rgba(225,29,72,.1);border-radius:10px;font:700 9px var(--mono);color:#E11D48;display:grid;place-items:end center;padding-bottom:1px;pointer-events:none}
+  .deck{background:var(--page-card);border:1px solid var(--page-line);border-radius:18px;padding:14px 16px;display:grid;gap:10px}
+  .d-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+  .d-kicker{font:600 10.5px var(--mono);color:var(--m-primary);margin-bottom:2px}
+  .d-head h1{font:700 16.5px/1.2 var(--sans);letter-spacing:-0.015em}
+  .mode-btn{border:1px solid var(--page-line);background:var(--page-bg);color:var(--page-ink);font:600 11.5px var(--sans);padding:5px 11px;border-radius:99px;cursor:pointer;white-space:nowrap}
+  .mode-btn.on{background:#181B18;color:#F8FAF0;border-color:#181B18}
+  .ctrl-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 11px;background:#F6F8F5;border-radius:11px}
+  .seeds{display:flex;gap:6px;align-items:center}
+  .seed{border:2px solid transparent;border-radius:99px;padding:3px 9px 3px 5px;background:#fff;display:flex;align-items:center;gap:5px;font:500 11.5px var(--sans);cursor:pointer;color:var(--page-ink);box-shadow:0 1px 2px rgba(0,0,0,.06)}
+  .seed.active{border-color:var(--m-primary);font-weight:600}
+  .swatch-dot{width:13px;height:13px;border-radius:50%}
+  .sec-title{font:600 11px var(--sans);color:var(--page-muted);margin-bottom:5px;display:flex;justify-content:space-between}
+  .tokens{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+  .tok{border-radius:10px;padding:7px 9px;border:1px solid rgba(0,0,0,.06);transition:background .22s,color .22s}
+  .tok b{display:block;font:600 10.5px var(--mono);margin-bottom:1px}
+  .tok span{font:10px var(--mono);opacity:.85}
+  .elev-row{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+  .elev{border-radius:10px;padding:7px 9px;border:1px solid var(--page-line)}
+  .elev b{display:block;font:600 11px var(--sans);margin-bottom:1px}
+  .elev span{font:10px var(--mono);color:var(--page-muted)}
+  .checks{display:grid;grid-template-columns:repeat(2,1fr);gap:4px 10px;border-top:1px solid var(--page-line);padding-top:8px;font-size:11px;color:var(--page-muted)}
+  .checks b{color:var(--page-ink)}
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="phone-wrap">
+    <div class="phone">
+      <div class="screen" id="phoneScreen">
+        <div class="status"><span>9:41</span><span class="cam"></span><span>5G · 92%</span></div>
+        <div class="topbar">
+          <h2 id="screenTitle">灵感清单</h2>
+          <button class="icon-btn" id="searchBtn" aria-label="切换高亮" title="切换高亮">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          </button>
+        </div>
+        <div class="chips" role="tablist" aria-label="列表筛选">
+          <button class="m-chip on" data-cat="all">全部</button>
+          <button class="m-chip" data-cat="theme">主题</button>
+          <button class="m-chip" data-cat="nav">导航</button>
+          <button class="m-chip" data-cat="perf">性能</button>
+        </div>
+        <div class="lazy" id="lazyList"></div>
+        <button class="fab" id="fabBtn" aria-label="新建卡片">+ 新建条目</button>
+        <div class="toast" id="toast" role="status">已按 rememberSaveable 持久化新增卡片</div>
+        <nav class="navbar" aria-label="底部导航栏">
+          <button class="nav-it active" data-nav="清单"><span class="nav-pill"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h10"/></svg></span>清单</button>
+          <button class="nav-it" data-nav="组件"><span class="nav-pill"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg></span>组件</button>
+          <button class="nav-it" data-nav="设置"><span class="nav-pill"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1"/></svg></span>主题</button>
+        </nav>
+        <div class="pill-bar"></div>
+      </div>
+    </div>
+  </div>
+
+  <section class="deck">
+    <div class="d-head">
+      <div>
+        <div class="d-kicker">MATERIAL DESIGN 3 · JETPACK COMPOSE</div>
+        <h1>原生安卓动态壁纸取色与色调层级展台</h1>
+      </div>
+      <div style="display:flex;gap:6px">
+        <button class="mode-btn" id="auditBtn" aria-pressed="false">48dp 热区检</button>
+        <button class="mode-btn" id="darkBtn" aria-pressed="false">深色模式</button>
+      </div>
+    </div>
+
+    <div class="ctrl-row">
+      <span style="font-size:12px;font-weight:600;color:var(--page-muted)">Android 12+ 壁纸种子</span>
+      <div class="seeds" id="seedBar"></div>
+    </div>
+
+    <div>
+      <div class="sec-title"><span>MaterialTheme.colorScheme 语义角色（零硬编码）</span><span id="modeLabel">浅色动态方案</span></div>
+      <div class="tokens" id="tokenGrid"></div>
+    </div>
+
+    <div>
+      <div class="sec-title"><span>色调海拔层级（Tonal Elevation 替代生硬黑影）</span><span>Surface 容器阶梯</span></div>
+      <div class="elev-row" id="elevGrid"></div>
+    </div>
+
+    <div class="checks">
+      <div><b>AD-01 列表性能：</b>LazyColumn 按需复用与稳定键</div>
+      <div><b>AD-02 语义主题：</b>全控件经主题色板自动适配深浅</div>
+      <div><b>AD-04 触控无障碍：</b>顶栏、悬浮按钮与底栏 ≥ 48dp</div>
+      <div><b>AD-07 状态健壮：</b>状态提升配持久化抵御旋转重建</div>
+    </div>
+  </section>
+</div>
+
+<script>
+const THEMES = {
+  moss:  { name:"翠苔绿", dot:"#386A20",
+    light:{ primary:"#386A20", onPrimary:"#FFFFFF", primaryCont:"#B7F397", onPrimaryCont:"#062100", secCont:"#D9E7CB", onSecCont:"#131F0D", surface:"#F8FAF0", low:"#F2F5EB", med:"#ECEFE5", high:"#E6E9DF", onSurf:"#191D17", onSurfVar:"#43483E", outline:"#C3C8BC" },
+    dark: { primary:"#9CD67D", onPrimary:"#113800", primaryCont:"#205107", onPrimaryCont:"#B7F397", secCont:"#3E4A36", onSecCont:"#D9E7CB", surface:"#11140E", low:"#191D16", med:"#1D211A", high:"#272B24", onSurf:"#E1E4DA", onSurfVar:"#C3C8BC", outline:"#43483E" } },
+  clay:  { name:"陶瓦红", dot:"#9C4130",
+    light:{ primary:"#9C4130", onPrimary:"#FFFFFF", primaryCont:"#FFDAD3", onPrimaryCont:"#3E0400", secCont:"#F6DDD8", onSecCont:"#2C1511", surface:"#FFF8F6", low:"#FCEEEB", med:"#F6E8E5", high:"#F0E2DF", onSurf:"#231917", onSurfVar:"#534340", outline:"#D8C2BE" },
+    dark: { primary:"#FFB4A6", onPrimary:"#5F1508", primaryCont:"#7D2B1B", onPrimaryCont:"#FFDAD3", secCont:"#5D3F3A", onSecCont:"#F6DDD8", surface:"#1A1110", low:"#231917", med:"#271D1B", high:"#322725", onSurf:"#F1DFDC", onSurfVar:"#D8C2BE", outline:"#534340" } },
+  indigo:{ name:"靛青蓝", dot:"#3B5BA9",
+    light:{ primary:"#3B5BA9", onPrimary:"#FFFFFF", primaryCont:"#DAE2FF", onPrimaryCont:"#001848", secCont:"#DCE2F9", onSecCont:"#151B2C", surface:"#FAF8FF", low:"#F3F3FA", med:"#EDEDF4", high:"#E7E7EE", onSurf:"#1A1B21", onSurfVar:"#45464F", outline:"#C5C6D0" },
+    dark: { primary:"#B2C5FF", onPrimary:"#002C72", primaryCont:"#20428F", onPrimaryCont:"#DAE2FF", secCont:"#3F4659", onSecCont:"#DCE2F9", surface:"#121318", low:"#1A1B21", med:"#1E1F25", high:"#282A30", onSurf:"#E2E2E9", onSurfVar:"#C5C6D0", outline:"#45464F" } },
+  amber: { name:"琥珀金", dot:"#7B5800",
+    light:{ primary:"#7B5800", onPrimary:"#FFFFFF", primaryCont:"#FFDEA5", onPrimaryCont:"#271900", secCont:"#F7DFBB", onSecCont:"#251A05", surface:"#FFF8F2", low:"#FAF2E8", med:"#F4ECE2", high:"#EEE6DC", onSurf:"#1F1B13", onSurfVar:"#4E4639", outline:"#D1C5B4" },
+    dark: { primary:"#F7BD48", onPrimary:"#412D00", primaryCont:"#5D4200", onPrimaryCont:"#FFDEA5", secCont:"#56442A", onSecCont:"#F7DFBB", surface:"#17130B", low:"#1F1B13", med:"#241F17", high:"#2E2921", onSurf:"#EBE1D4", onSurfVar:"#D1C5B4", outline:"#4E4639" } }
+};
+
+let seed = "moss", dark = false, cat = "all", nextId = 4;
+const ITEMS = [
+  { id:"k-01", cat:"theme", dp:"+1dp", cls:"e1", title:"动态壁纸配色桥接", body:"Android 12+ 自动读取壁纸色板，低版本平滑回退自定义主题。" },
+  { id:"k-02", cat:"nav",   dp:"+2dp", cls:"e2", title:"类型安全序列化路由", body:"以数据类定义跳转参数，杜绝路径拼接异常与返回栈错乱。" },
+  { id:"k-03", cat:"perf",  dp:"+3dp", cls:"e3", title:"按需复用稳定键列表", body:"长集合统一走虚拟化列表并传入稳定 ID，消除重组掉帧。" }
+];
+
+function applyTheme(){
+  const t = THEMES[seed][dark ? "dark" : "light"];
+  const r = document.documentElement.style;
+  r.setProperty("--m-primary", t.primary); r.setProperty("--m-on-primary", t.onPrimary);
+  r.setProperty("--m-primary-cont", t.primaryCont); r.setProperty("--m-on-primary-cont", t.onPrimaryCont);
+  r.setProperty("--m-sec-cont", t.secCont); r.setProperty("--m-on-sec-cont", t.onSecCont);
+  r.setProperty("--m-surface", t.surface); r.setProperty("--m-surf-low", t.low);
+  r.setProperty("--m-surf-med", t.med); r.setProperty("--m-surf-high", t.high);
+  r.setProperty("--m-on-surf", t.onSurf); r.setProperty("--m-on-surf-var", t.onSurfVar);
+  r.setProperty("--m-outline", t.outline);
+
+  document.getElementById("modeLabel").textContent = `${THEMES[seed].name} · ${dark ? "深色" : "浅色"}动态方案`;
+  const toks = [
+    ["primary", t.primary, t.onPrimary], ["primaryContainer", t.primaryCont, t.onPrimaryCont],
+    ["secondaryContainer", t.secCont, t.onSecCont], ["surface", t.surface, t.onSurf],
+    ["surfaceContainer", t.med, t.onSurf], ["surfaceHigh", t.high, t.onSurf]
+  ];
+  document.getElementById("tokenGrid").innerHTML = toks.map(([k,bg,fg]) =>
+    `<div class="tok" style="background:${bg};color:${fg}"><b>${k}</b><span>${bg}</span></div>`).join("");
+  document.getElementById("elevGrid").innerHTML = [
+    ["Level +1 · 低层卡片", t.low, "surfaceContainerLow"],
+    ["Level +2 · 底栏/中层", t.med, "surfaceContainer"],
+    ["Level +3 · 强调浮层", t.high, "surfaceContainerHigh"]
+  ].map(([n,bg,k]) => `<div class="elev" style="background:${bg};color:${t.onSurf}"><b>${n}</b><span style="color:${t.onSurfVar}">${k}</span></div>`).join("");
+  renderSeeds();
+}
+
+function renderSeeds(){
+  document.getElementById("seedBar").innerHTML = Object.entries(THEMES).map(([k,v]) =>
+    `<button class="seed ${k===seed?"active":""}" data-seed="${k}"><span class="swatch-dot" style="background:${v.dot}"></span>${v.name}</button>`).join("");
+  document.querySelectorAll(".seed").forEach(b => b.onclick = () => { seed = b.dataset.seed; applyTheme(); });
+}
+
+function renderList(){
+  const list = ITEMS.filter(i => cat === "all" || i.cat === cat).slice(0, 4);
+  document.getElementById("lazyList").innerHTML = list.map(i => `
+    <article class="card ${i.cls}">
+      <div class="c-head"><span class="c-title">${i.title}</span><span class="c-dp">${i.dp}</span></div>
+      <div class="c-body">${i.body}</div>
+      <div class="c-key">LazyColumn · key = "${i.id}"</div>
+    </article>`).join("");
+}
+
+document.querySelectorAll(".m-chip").forEach(c => c.onclick = () => {
+  document.querySelectorAll(".m-chip").forEach(x => x.classList.remove("on"));
+  c.classList.add("on"); cat = c.dataset.cat; renderList();
+});
+document.querySelectorAll(".nav-it").forEach(n => n.onclick = () => {
+  document.querySelectorAll(".nav-it").forEach(x => x.classList.remove("active"));
+  n.classList.add("active");
+  document.getElementById("screenTitle").textContent = n.dataset.nav === "清单" ? "灵感清单" : n.dataset.nav === "组件" ? "Compose 组件" : "动态主题";
+});
+document.getElementById("fabBtn").onclick = () => {
+  ITEMS.unshift({ id:`k-0${nextId++}`, cat:"theme", dp:"+2dp", cls:"e2", title:`新同步卡片 #${nextId-1}`, body:"通过悬浮主操作按钮新增，自动继承当前色调容器色。" });
+  cat = "all";
+  document.querySelectorAll(".m-chip").forEach((x,i) => x.classList.toggle("on", i===0));
+  renderList();
+  const toast = document.getElementById("toast");
+  toast.classList.add("show");
+  clearTimeout(window._t); window._t = setTimeout(() => toast.classList.remove("show"), 1800);
+};
+document.getElementById("darkBtn").onclick = e => { dark = !dark; e.target.classList.toggle("on", dark); e.target.setAttribute("aria-pressed", String(dark)); applyTheme(); };
+document.getElementById("auditBtn").onclick = e => {
+  const on = document.getElementById("phoneScreen").classList.toggle("audit-48");
+  e.target.classList.toggle("on", on); e.target.setAttribute("aria-pressed", String(on));
+};
+applyTheme(); renderList();
+</script>
+</body>
+</html>

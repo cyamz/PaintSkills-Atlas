@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Meridian Telemetry — 把大模型推理账单压降 38%，15 分钟接入全链路观测</title>
+  <style>
+    :root {
+      --lp-bg: #FFFFFF;
+      --lp-tint: #F3F7F6;
+      --lp-card: #FFFFFF;
+      --lp-ink: #0F1F1C;
+      --lp-muted: #4C605B;
+      --lp-subtle: #6D807B;
+      --lp-border: #DCE6E3;
+      --lp-primary: #0F766E;
+      --lp-primary-hover: #0D615A;
+      --lp-primary-soft: #E6F4F1;
+      --lp-warn: #B45309;
+      --lp-warn-soft: #FEF3C7;
+      --lp-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      --lp-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: var(--lp-sans);
+      color: var(--lp-ink);
+      background: var(--lp-bg);
+      font-size: 14px;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .lp-mono { font-family: var(--lp-mono); font-variant-numeric: tabular-nums; }
+
+    a:focus-visible, button:focus-visible, input:focus-visible, summary:focus-visible {
+      outline: 2px solid var(--lp-primary);
+      outline-offset: 2px;
+    }
+
+    /* Distraction-free slim header: zero exit links, single mirrored CTA */
+    .lp-header {
+      height: 52px;
+      border-bottom: 1px solid var(--lp-border);
+      background: rgba(255, 255, 255, 0.96);
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+
+    .lp-header-in {
+      max-width: 1120px;
+      height: 100%;
+      margin: 0 auto;
+      padding: 0 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .lp-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      font-weight: 700;
+      font-size: 14.5px;
+      color: var(--lp-ink);
+      text-decoration: none;
+    }
+
+    .lp-nav {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .lp-nav a {
+      color: var(--lp-muted);
+      text-decoration: none;
+      font-size: 13px;
+    }
+
+    .lp-nav a:hover { color: var(--lp-ink); }
+
+    .lp-btn-cta {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      background: var(--lp-primary);
+      color: #FFFFFF;
+      border: 0;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 13px;
+      padding: 8px 15px;
+      cursor: pointer;
+      text-decoration: none;
+      transition: background 150ms ease;
+    }
+
+    .lp-btn-cta:hover { background: var(--lp-primary-hover); }
+
+    /* Layout A Hero: Above-the-Fold 5 Elements cleanly framed inside 960x600 */
+    .lp-hero-band {
+      background: linear-gradient(180deg, #F3F7F6 0%, #FFFFFF 100%);
+      border-bottom: 1px solid var(--lp-border);
+      padding: 20px 20px 22px;
+    }
+
+    .lp-hero {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.95fr);
+      gap: 24px;
+      align-items: center;
+    }
+
+    .lp-audience-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--lp-primary);
+      background: var(--lp-primary-soft);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+
+    .lp-h1 {
+      font-size: clamp(1.75rem, 3.1vw, 2.55rem);
+      line-height: 1.16;
+      letter-spacing: -0.025em;
+      font-weight: 750;
+      margin-bottom: 10px;
+      color: var(--lp-ink);
+    }
+
+    .lp-h1 em {
+      font-style: normal;
+      color: var(--lp-primary);
+    }
+
+    .lp-sub {
+      font-size: 14px;
+      color: var(--lp-muted);
+      margin-bottom: 16px;
+      max-width: 490px;
+    }
+
+    /* Single primary CTA + immediate risk reversal + immediate proof */
+    .lp-cta-stack {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .lp-cta-big {
+      padding: 12px 22px;
+      font-size: 14.5px;
+      border-radius: 9px;
+      box-shadow: 0 6px 18px rgba(15, 118, 110, 0.22);
+    }
+
+    .lp-risk-note {
+      font-size: 12px;
+      color: var(--lp-muted);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .lp-risk-note span::before {
+      content: "✓ ";
+      color: var(--lp-primary);
+      font-weight: 700;
+    }
+
+    /* Inline trial form revealed on CTA click */
+    .lp-trial-box {
+      display: none;
+      margin-top: 4px;
+      padding: 10px;
+      background: #FFFFFF;
+      border: 1px solid var(--lp-primary);
+      border-radius: 9px;
+      width: 100%;
+      max-width: 420px;
+      gap: 8px;
+    }
+
+    .lp-trial-box.is-open { display: flex; flex-wrap: wrap; }
+
+    .lp-trial-box input {
+      flex: 1;
+      min-width: 180px;
+      padding: 7px 10px;
+      border: 1px solid var(--lp-border);
+      border-radius: 6px;
+      font-size: 13px;
+    }
+
+    .lp-proof-bar {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      padding-top: 12px;
+      border-top: 1px solid var(--lp-border);
+      width: 100%;
+    }
+
+    .lp-proof-bar div strong {
+      display: block;
+      font-size: 15.5px;
+      font-weight: 700;
+      color: var(--lp-ink);
+    }
+
+    .lp-proof-bar div span {
+      font-size: 11.5px;
+      color: var(--lp-subtle);
+    }
+
+    /* Hero Product Visual: Interactive Meridian Cost-Savings Preview Card */
+    .lp-product-card {
+      background: var(--lp-card);
+      border: 1px solid var(--lp-border);
+      border-radius: 12px;
+      padding: 15px 16px;
+      box-shadow: 0 12px 32px rgba(15, 31, 28, 0.07);
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .lp-pc-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 9px;
+      border-bottom: 1px solid var(--lp-border);
+    }
+
+    .lp-pc-top strong { font-size: 13px; }
+
+    .lp-save-pill {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--lp-primary);
+      background: var(--lp-primary-soft);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .lp-bill-row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .lp-bill-box {
+      background: var(--lp-tint);
+      border-radius: 8px;
+      padding: 9px 11px;
+    }
+
+    .lp-bill-box small {
+      display: block;
+      font-size: 11px;
+      color: var(--lp-subtle);
+      margin-bottom: 2px;
+    }
+
+    .lp-bill-box strong {
+      font-size: 19px;
+      font-weight: 750;
+    }
+
+    .lp-bill-box.after {
+      background: var(--lp-primary-soft);
+      border: 1px solid rgba(15, 118, 110, 0.25);
+    }
+
+    .lp-bill-box.after strong { color: var(--lp-primary); }
+
+    .lp-svg-chart {
+      width: 100%;
+      height: 82px;
+      display: block;
+    }
+
+    .lp-levers {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .lp-lever {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 9px;
+      border: 1px solid var(--lp-border);
+      border-radius: 7px;
+      background: #FFFFFF;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .lp-lever input {
+      accent-color: var(--lp-primary);
+      margin-right: 6px;
+    }
+
+    /* Section Container */
+    .lp-sec {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 44px 20px;
+    }
+
+    .lp-sec-alt {
+      background: var(--lp-tint);
+      border-top: 1px solid var(--lp-border);
+      border-bottom: 1px solid var(--lp-border);
+    }
+
+    .lp-sec-hd {
+      max-width: 660px;
+      margin-bottom: 24px;
+    }
+
+    .lp-sec-hd small {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--lp-primary);
+      margin-bottom: 5px;
+    }
+
+    .lp-sec-hd h2 {
+      font-size: 24px;
+      line-height: 1.25;
+      letter-spacing: -0.02em;
+      margin-bottom: 6px;
+    }
+
+    .lp-sec-hd p {
+      color: var(--lp-muted);
+      font-size: 13.5px;
+    }
+
+    /* Benefits (Outcome first, proof adjacent) */
+    .lp-benefits {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .lp-bcard {
+      background: #FFFFFF;
+      border: 1px solid var(--lp-border);
+      border-radius: 10px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .lp-bcard-stat {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--lp-primary);
+    }
+
+    .lp-bcard h3 { font-size: 16px; font-weight: 700; }
+    .lp-bcard p { font-size: 13px; color: var(--lp-muted); }
+
+    /* 3-Step Flow */
+    .lp-steps {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .lp-step {
+      background: #FFFFFF;
+      border: 1px solid var(--lp-border);
+      border-radius: 10px;
+      padding: 18px;
+    }
+
+    .lp-step-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 26px;
+      height: 26px;
+      border-radius: 6px;
+      background: var(--lp-primary-soft);
+      color: var(--lp-primary);
+      font-weight: 700;
+      font-size: 12px;
+      margin-bottom: 10px;
+    }
+
+    .lp-step h3 { font-size: 15px; margin-bottom: 6px; }
+    .lp-step p { font-size: 13px; color: var(--lp-muted); }
+
+    /* Dedicated Plain-Text FAQ (SEO / AEO) */
+    .lp-faq-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .lp-faq-item {
+      background: #FFFFFF;
+      border: 1px solid var(--lp-border);
+      border-radius: 9px;
+      padding: 12px 14px;
+    }
+
+    .lp-faq-item summary {
+      font-weight: 650;
+      font-size: 13.5px;
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .lp-faq-item summary::after {
+      content: "+";
+      color: var(--lp-primary);
+      font-weight: 700;
+      font-size: 16px;
+    }
+
+    .lp-faq-item[open] summary::after { content: "−"; }
+
+    .lp-faq-item p {
+      margin-top: 8px;
+      font-size: 13px;
+      color: var(--lp-muted);
+    }
+
+    /* Final Risk-Reversal Band */
+    .lp-final-band {
+      background: var(--lp-ink);
+      color: #FFFFFF;
+      padding: 40px 20px;
+      text-align: center;
+    }
+
+    .lp-final-in {
+      max-width: 680px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .lp-final-in h2 { font-size: 24px; letter-spacing: -0.02em; }
+    .lp-final-in p { color: #B8CBC6; font-size: 13.5px; }
+
+    .lp-seo-note {
+      margin-top: 12px;
+      font-size: 11.5px;
+      color: #8CA6A0;
+    }
+
+    @media (max-width: 820px) {
+      .lp-hero, .lp-benefits, .lp-steps, .lp-faq-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .lp-nav { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header class="lp-header">
+    <div class="lp-header-in">
+      <a href="#top" class="lp-brand">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <rect x="2" y="2" width="20" height="20" rx="6" fill="#0F766E"/>
+          <path d="M6.5 15.5L10 9.5L13.5 13.5L17.5 8" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span>Meridian Telemetry</span>
+      </a>
+      <nav class="lp-nav" aria-label="页内跳转">
+        <a href="#benefits">实测收益</a>
+        <a href="#steps">三步接入</a>
+        <a href="#faq">常见问题</a>
+      </nav>
+      <button type="button" class="lp-btn-cta" data-open-trial>开始 14 天免费试用</button>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="lp-hero-band" aria-label="首屏核心主张">
+      <div class="lp-hero">
+        <div>
+          <span class="lp-audience-tag">面向 10–200 人生产级 AI 工程团队</span>
+          <h1 class="lp-h1">把大模型推理账单压降 <em>38%</em>，15 分钟定位每一笔 Token 浪费</h1>
+          <p class="lp-sub">
+            无需改写模型调用框架。替换一行网关端点，立即看清每条推理链路的首字延迟、前缀缓存命中与异常重试成本。
+          </p>
+
+          <!-- Single primary CTA + Risk Reversal -->
+          <div class="lp-cta-stack">
+            <button type="button" class="lp-btn-cta lp-cta-big" data-open-trial>开始 14 天免费试用 →</button>
+            <div class="lp-risk-note">
+              <span>免绑信用卡</span>
+              <span>15 分钟完成接入</span>
+              <span>随时一键取消</span>
+            </div>
+            <form id="lpTrialBox" class="lp-trial-box">
+              <input id="lpEmail" type="email" required placeholder="输入团队工作邮箱，立即获取网关密钥" aria-label="团队工作邮箱" />
+              <button type="submit" class="lp-btn-cta">生成试用密钥</button>
+            </form>
+            <div id="lpTrialMsg" style="font-size:12px;color:var(--lp-primary);font-weight:600;min-height:16px;" role="status"></div>
+          </div>
+
+          <!-- Immediate Proof Above the Fold -->
+          <div class="lp-proof-bar">
+            <div>
+              <strong class="lp-mono">11 分钟</strong>
+              <span>平均首次接入耗时</span>
+            </div>
+            <div>
+              <strong class="lp-mono">4.6×</strong>
+              <span>P95 延迟排障提速</span>
+            </div>
+            <div>
+              <strong class="lp-mono">&lt; 0.8 ms</strong>
+              <span>边缘代理采集开销</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Clear Product Visual with interactive cost savings simulation -->
+        <aside class="lp-product-card" aria-label="月度推理成本节省实测预览">
+          <div class="lp-pc-top">
+            <strong>月度推理账单实测对比（勾选策略实时重算）</strong>
+            <span id="lpSaveBadge" class="lp-save-pill lp-mono">节省 -38.6%</span>
+          </div>
+
+          <div class="lp-bill-row">
+            <div class="lp-bill-box">
+              <small>优化前月度账单</small>
+              <strong class="lp-mono" style="color:#64748B;text-decoration:line-through;">$18,400</strong>
+            </div>
+            <div class="lp-bill-box after">
+              <small>启用 Meridian 路由后</small>
+              <strong id="lpAfterBill" class="lp-mono">$11,290</strong>
+            </div>
+          </div>
+
+          <svg id="lpSavingsSvg" class="lp-svg-chart" viewBox="0 0 360 82" role="img" aria-label="启用优化策略前后的月度推理成本柱状对照图"></svg>
+
+          <div class="lp-levers">
+            <label class="lp-lever">
+              <span><input type="checkbox" class="lp-chk" data-save="3420" checked />识别重复系统提示词，开启前缀缓存</span>
+              <strong class="lp-mono" style="color:var(--lp-primary)">-$3,420/月</strong>
+            </label>
+            <label class="lp-lever">
+              <span><input type="checkbox" class="lp-chk" data-save="2180" checked />拦截 Agent 死循环与 429 重试风暴</span>
+              <strong class="lp-mono" style="color:var(--lp-primary)">-$2,180/月</strong>
+            </label>
+            <label class="lp-lever">
+              <span><input type="checkbox" class="lp-chk" data-save="1510" checked />简单分类任务自动路由轻量模型</span>
+              <strong class="lp-mono" style="color:var(--lp-primary)">-$1,510/月</strong>
+            </label>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section id="benefits" class="lp-sec" aria-label="核心收益">
+      <div class="lp-sec-hd">
+        <small>结果先于功能 · 证据紧贴主张</small>
+        <h2>为什么 AI 工程团队用 Meridian 替代手工日志与表格对账</h2>
+        <p>每一条收益均对应可验证的生产观测指标，不堆砌空泛架构名词。</p>
+      </div>
+
+      <div class="lp-benefits">
+        <article class="lp-bcard">
+          <span class="lp-bcard-stat lp-mono">实测平均降本 38.6%</span>
+          <h3>一眼锁定吞掉 70% 预算的“隐形高耗 Prompt”</h3>
+          <p>按租户、功能模块与提示词指纹拆解单次 Token 账单，上线第一天即可定位过长上下文与未命中前缀缓存的热点请求。</p>
+        </article>
+        <article class="lp-bcard">
+          <span class="lp-bcard-stat lp-mono">P95 排障耗时 42 分钟 → 9 分钟</span>
+          <h3>把检索、工具调用与流式解码拼成完整瀑布流</h3>
+          <p>不再在三套日志系统里肉眼对齐时间戳，直接分辨慢查询来自向量库检索、上游限流退避还是模型首字生成。</p>
+        </article>
+        <article class="lp-bcard">
+          <span class="lp-bcard-stat lp-mono">429 限流零请求失败</span>
+          <h3>触发延迟或预算阈值，14 毫秒自动切换备援模型</h3>
+          <p>为主模型配置跨区域或轻量备援池，上游抖动或超预算时无感降级，同时向值班频道推送精准归因摘要。</p>
+        </article>
+        <article class="lp-bcard">
+          <span class="lp-bcard-stat lp-mono">账单误差 0.00%</span>
+          <h3>与上游厂商账单逐 Token 自动核对</h3>
+          <p>内置实时价格表与缓存折算口径，区分输入、输出与缓存命中 Token，财务月底不再手工拉表格核算。</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="steps" class="lp-sec-alt">
+      <div class="lp-sec">
+        <div class="lp-sec-hd">
+          <small>三步上线 · 零代码侵入</small>
+          <h2>15 分钟完成从零接入到实时成本告警</h2>
+        </div>
+        <div class="lp-steps">
+          <article class="lp-step">
+            <span class="lp-step-num lp-mono">01</span>
+            <h3>替换一行网关地址</h3>
+            <p>将现有 SDK 的接口端点指向 Meridian 观测网关，并附上租户与环境请求头，无需更换模型客户端。</p>
+          </article>
+          <article class="lp-step">
+            <span class="lp-step-num lp-mono">02</span>
+            <h3>自动捕获全链路与成本</h3>
+            <p>第一条生产流量经过后 30 秒内，实时面板自动绘制 P95 首字延迟、缓存命中率与按模块拆分的 Token 成本。</p>
+          </article>
+          <article class="lp-step">
+            <span class="lp-step-num lp-mono">03</span>
+            <h3>开启预算熔断与降级策略</h3>
+            <p>勾选推荐的前缀缓存优化与 429 自动备援规则，一键设好每日成本上限，持续守住推理预算。</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="faq" class="lp-sec" aria-label="常见问题解答">
+      <div class="lp-sec-hd">
+        <small>独立异议解答区 · 兼顾检索与问答抓取</small>
+        <h2>接入前工程团队最常问的 6 个问题</h2>
+      </div>
+      <div class="lp-faq-grid">
+        <details class="lp-faq-item" open>
+          <summary>经过 Meridian 代理会给推理增加多少延迟？</summary>
+          <p>边缘节点采用零拷贝流式转发与异步遥测上报，实测 P99 额外代理开销低于 0.8 毫秒，不会阻塞首字输出。</p>
+        </details>
+        <details class="lp-faq-item" open>
+          <summary>敏感业务提示词和用户隐私数据会被存储吗？</summary>
+          <p>支持默认零落盘元数据模式，仅记录 Token 计数、延迟与哈希指纹；如需调试原文，可开启 PII 自动脱敏或选择私有化 VPC 部署。</p>
+        </details>
+        <details class="lp-faq-item">
+          <summary>如果 Meridian 网关本身出现波动会影响线上业务吗？</summary>
+          <p>支持客户端直连回退配置与双活多区域节点，且提供开源轻量 SDK 旁路采集模式，即使观测后台维护也绝不阻断推理流量。</p>
+        </details>
+        <details class="lp-faq-item">
+          <summary>14 天免费试用需要绑定信用卡吗？到期会自动扣费吗？</summary>
+          <p>完全免绑信用卡，包含 500 万次全量链路观测额度；试用期满不会自动扣费，可随时导出全部 OpenTelemetry 指标或一键取消。</p>
+        </details>
+        <details class="lp-faq-item">
+          <summary>支持哪些大模型提供商和开源自建推理引擎？</summary>
+          <p>原生兼容 OpenAI、Anthropic、Gemini、DeepSeek 协议以及 vLLM、SGLang 等自建开源推理网关，按统一语义输出延迟与成本报表。</p>
+        </details>
+        <details class="lp-faq-item">
+          <summary>团队已有 Grafana 或 Datadog，能直接对接吗？</summary>
+          <p>可以直接通过标准 OpenTelemetry 协议将 Span 与成本指标实时导出至现有观测平台，无需推翻既有告警体系。</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="lp-final-band" aria-label="末尾转化行动">
+      <div class="lp-final-in">
+        <h2>今天花 15 分钟接入，本月立省 38% 推理账单</h2>
+        <p>14 天全功能免费试用 · 免绑信用卡 · 随时一键取消并带走全部数据</p>
+        <button type="button" class="lp-btn-cta lp-cta-big" data-open-trial>开始 14 天免费试用 →</button>
+        <div class="lp-seo-note">索引策略建议：付费广告投放专用落地页建议标记不收录；常青自然搜索页则开放索引并保留纯文本 FAQ 兼顾答案引擎引用。</div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function LP_MeridianConversion() {
+      const BASE_BILL = 18400;
+      const checkboxes = Array.from(document.querySelectorAll(".lp-chk"));
+      const afterEl = document.getElementById("lpAfterBill");
+      const badgeEl = document.getElementById("lpSaveBadge");
+      const svgEl = document.getElementById("lpSavingsSvg");
+
+      function updateSavings() {
+        const saved = checkboxes.reduce((sum, c) => sum + (c.checked ? Number(c.dataset.save) : 0), 0);
+        const after = BASE_BILL - saved;
+        const pct = ((saved / BASE_BILL) * 100).toFixed(1);
+        afterEl.textContent = `$${after.toLocaleString()}`;
+        badgeEl.textContent = saved > 0 ? `节省 -${pct}%` : "未启用策略";
+
+        const maxBarW = 240;
+        const afterW = Math.max(40, Math.round((after / BASE_BILL) * maxBarW));
+        svgEl.innerHTML = `
+          <text x="0" y="18" fill="#6D807B" font-size="11" font-family="sans-serif">优化前</text>
+          <rect x="52" y="6" width="${maxBarW}" height="20" rx="4" fill="#CBD5E1"/>
+          <text x="${52 + maxBarW + 8}" y="20" fill="#4C605B" font-size="11" font-family="ui-monospace, monospace">$18.4k</text>
+
+          <text x="0" y="54" fill="#0F1F1C" font-size="11" font-weight="600" font-family="sans-serif">优化后</text>
+          <rect x="52" y="42" width="${afterW}" height="20" rx="4" fill="#0F766E"/>
+          <rect x="${52 + afterW}" y="42" width="${maxBarW - afterW}" height="20" rx="4" fill="#E6F4F1" stroke="#0F766E" stroke-dasharray="3 2" stroke-opacity="0.45"/>
+          <text x="${52 + maxBarW + 8}" y="56" fill="#0F766E" font-size="11" font-weight="700" font-family="ui-monospace, monospace">$${(after / 1000).toFixed(1)}k</text>
+          <text x="52" y="76" fill="#0F766E" font-size="10.5" font-family="ui-monospace, monospace">每月净省 $${saved.toLocaleString()}（实测 15 分钟接入即可生效）</text>
+        `;
+      }
+
+      checkboxes.forEach((c) => c.addEventListener("change", updateSavings));
+
+      const trialBox = document.getElementById("lpTrialBox");
+      const trialMsg = document.getElementById("lpTrialMsg");
+      const emailInput = document.getElementById("lpEmail");
+
+      document.querySelectorAll("[data-open-trial]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          trialBox.classList.add("is-open");
+          window.scrollTo({ top: 0, behavior: "smooth" });
+          setTimeout(() => emailInput.focus(), 180);
+        });
+      });
+
+      trialBox.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const addr = emailInput.value.trim();
+        if (!addr) return;
+        trialMsg.textContent = `试用网关密钥已模拟生成并绑定 ${addr}（14 天免绑卡全量额度已就绪）。`;
+        trialBox.classList.remove("is-open");
+      });
+
+      updateSavings();
+    })();
+  </script>
+</body>
+</html>

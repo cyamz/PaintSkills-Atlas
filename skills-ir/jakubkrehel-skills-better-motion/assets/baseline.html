@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>未启用 Skill 默认动效输出 · 拖沓弹跳与全属性过渡</title>
+<style>
+  :root {
+    --bg: #f3f4f8; --card: #ffffff; --ink: #18181b; --muted: #71717a;
+    --line: #e4e4e7; --accent: #7c3aed; --bad: #dc2626;
+    --sans: ui-sans-serif, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  }
+  body.dark { --bg: #11131a; --card: #1b1f2b; --ink: #f4f4f5; --muted: #a1a1aa; --line: #2d3345; }
+  /* 反面示例：全局 transition: all + 拖沓 650ms 过度回弹 */
+  * {
+    box-sizing: border-box; margin: 0; padding: 0;
+    transition: all 650ms cubic-bezier(0.34, 1.85, 0.4, 1);
+  }
+  body {
+    font-family: var(--sans); background: var(--bg); color: var(--ink);
+    height: 100vh; overflow: hidden; display: grid; grid-template-rows: 46px 1fr;
+    padding: 14px 18px; gap: 12px;
+  }
+  .warn-bar {
+    background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; border-radius: 10px;
+    padding: 0 14px; display: flex; align-items: center; justify-content: space-between;
+    font-size: 12px; font-weight: 600;
+  }
+  .warn-tags { display: flex; gap: 6px; font-family: var(--mono); font-size: 10px; }
+  .warn-tags span { background: #fee2e2; padding: 3px 7px; border-radius: 5px; }
+  main { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 14px; min-height: 0; }
+  .panel {
+    background: var(--card); border: 1px solid var(--line); border-radius: 16px;
+    padding: 18px; display: flex; flex-direction: column; gap: 14px; position: relative;
+  }
+  .top-row { display: flex; justify-content: space-between; align-items: center; }
+  .tabs {
+    display: inline-flex; background: rgba(124, 58, 237, 0.08); padding: 4px; border-radius: 10px; position: relative;
+  }
+  .tab-pill {
+    position: absolute; top: 4px; left: 4px; width: 92px; height: 30px; border-radius: 7px;
+    background: var(--accent); pointer-events: none;
+    transition: all 680ms cubic-bezier(0.34, 1.92, 0.42, 1);
+  }
+  .tab {
+    position: relative; z-index: 1; width: 92px; height: 30px; border: none; background: transparent;
+    font-size: 12px; font-weight: 600; color: var(--muted); cursor: pointer; font-family: var(--sans);
+  }
+  .tab.active { color: #fff; }
+  .btn-group { display: flex; gap: 8px; position: relative; }
+  .btn {
+    padding: 8px 13px; border-radius: 10px; border: 1px solid var(--line);
+    background: var(--card); color: var(--ink); font-size: 12px; font-weight: 600;
+    cursor: pointer; font-family: var(--sans);
+  }
+  .btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  /* 反面示例：按下过度缩小且连禁用按钮也会缩 */
+  .btn:active { transform: scale(0.84) rotate(-2deg); }
+  .btn.dis { opacity: 0.45; cursor: not-allowed; }
+  /* 反面示例：居中原点 + 650ms 过冲弹跳 + 对称慢退 */
+  .popover {
+    position: absolute; right: 0; top: 44px; width: 226px; background: var(--card);
+    border: 1px solid var(--line); border-radius: 14px; padding: 8px; z-index: 10;
+    box-shadow: 0 22px 44px rgba(124, 58, 237, 0.22);
+    transform-origin: center center;
+    opacity: 0; transform: scale(0.58) translateY(22px); pointer-events: none;
+  }
+  .popover.open { opacity: 1; transform: scale(1) translateY(0); pointer-events: auto; }
+  .menu-item {
+    padding: 9px 10px; border-radius: 8px; font-size: 12px; cursor: pointer;
+    display: flex; justify-content: space-between;
+  }
+  /* 反面示例：高频悬停触发不可打断关键帧弹跳 */
+  @keyframes slopBounce {
+    0% { transform: scale(1); }
+    45% { transform: scale(1.07) translateX(6px); }
+    100% { transform: scale(1.02) translateX(2px); }
+  }
+  .row-list { display: flex; flex-direction: column; gap: 8px; }
+  .row {
+    border: 1px solid var(--line); border-radius: 10px; padding: 11px 12px;
+    display: flex; justify-content: space-between; align-items: center; cursor: pointer;
+  }
+  .row:hover { animation: slopBounce 520ms ease; border-color: var(--accent); background: rgba(124,58,237,0.06); }
+  .copy-icon { display: inline-block; font-family: var(--mono); font-size: 12px; }
+  .copy-icon.copied { transform: rotate(360deg) scale(1.3); color: #16a34a; }
+  .audit-card {
+    background: #fff7f7; border: 1px dashed #fca5a5; border-radius: 12px; padding: 12px;
+    display: flex; flex-direction: column; gap: 7px; font-size: 12px; color: #7f1d1d;
+  }
+  .audit-card b { font-size: 13px; }
+  .curve-box { height: 150px; background: #fafafa; border: 1px solid var(--line); border-radius: 10px; padding: 8px; }
+  .curve-box svg { width: 100%; height: 100%; display: block; }
+</style>
+</head>
+<body>
+<div class="warn-bar">
+  <span>未启用 Skill 默认动效输出 · 存在 5 类典型廉价与卡顿动效缺陷</span>
+  <div class="warn-tags">
+    <span>transition: all 650ms</span><span>bounce 过冲</span><span>origin: center</span><span>@keyframes hover</span>
+  </div>
+</div>
+<main>
+  <section class="panel">
+    <div class="top-row">
+      <div class="tabs" id="tabs">
+        <div class="tab-pill" id="tabPill"></div>
+        <button class="tab active" data-i="0">发布节点</button>
+        <button class="tab" data-i="1">密钥管理</button>
+        <button class="tab" data-i="2">告警策略</button>
+      </div>
+      <div class="btn-group">
+        <button class="btn" id="btnTheme">切深浅色 (拖影)</button>
+        <button class="btn primary" id="btnMenu">操作菜单 ▾</button>
+        <div class="popover open" id="popover">
+          <div class="menu-item"><span>立即回滚上一版</span><span style="color:var(--muted)">⌘R</span></div>
+          <div class="menu-item"><span>导出发布快照</span><span style="color:var(--muted)">⌘E</span></div>
+          <div class="menu-item" style="color:#dc2626"><span>清空边缘缓存</span><span>!</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row-list">
+      <div class="row">
+        <div><div style="font-size:13px;font-weight:700">prod-ap-east-01</div><div style="font-size:11px;color:var(--muted)">悬停即播放 520ms 弹跳关键帧，快划闪跳</div></div>
+        <button class="btn" id="btnCopy"><span class="copy-icon" id="copyIcon">复制令牌</span></button>
+      </div>
+      <div class="row">
+        <div><div style="font-size:13px;font-weight:700">prod-us-west-04</div><div style="font-size:11px;color:var(--muted)">禁用态按钮按下依然过度缩放 0.84</div></div>
+        <button class="btn dis">已锁定部署</button>
+      </div>
+      <div class="row">
+        <div><div style="font-size:13px;font-weight:700">canary-eu-central</div><div style="font-size:11px;color:var(--muted)">缺少减弱动效门控，全站过渡无法关闭</div></div>
+        <button class="btn primary">执行灰度放量</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div style="font-size:13px;font-weight:700;display:flex;justify-content:space-between">
+      <span>当前失控缓动曲线 (650ms 过冲弹跳)</span>
+      <span style="font-family:var(--mono);font-size:11px;color:var(--bad)">过冲 +34%</span>
+    </div>
+    <div class="curve-box">
+      <svg viewBox="0 0 320 132">
+        <line x1="20" y1="36" x2="300" y2="36" stroke="#e4e4e7" stroke-dasharray="4 4"/>
+        <line x1="20" y1="112" x2="300" y2="112" stroke="#d4d4d8"/>
+        <text x="24" y="31" fill="#71717a" font-size="10" font-family="monospace">目标值 1.0 (过冲超出顶线)</text>
+        <path d="M 20 112 C 95 112, 128 -18, 195 26 C 232 50, 265 30, 300 36" fill="none" stroke="#dc2626" stroke-width="2.8"/>
+        <circle cx="158" cy="14" r="4" fill="#dc2626"/>
+        <text x="166" y="18" fill="#dc2626" font-size="10" font-family="monospace">廉价回弹过冲</text>
+      </svg>
+    </div>
+    <div class="audit-card">
+      <b>反查表拦截缺陷 (5 项红线违例)</b>
+      <div>• PERF-01：全局 <code>transition: all 650ms</code>，切换主题全屏颜色泥泞拖影。</div>
+      <div>• MOT-01：列表悬停挂不可打断 <code>@keyframes</code>，快速划过反复闪跳。</div>
+      <div>• MOT-02：弹簧与贝塞尔严重过冲弹跳；禁用按钮按下同样缩至 0.84。</div>
+      <div>• MOT-03：菜单从 <code>center</code> 凭空放大，退场同样拖泥带水 650ms。</div>
+      <div>• ACC-01：未接入 <code>prefers-reduced-motion</code> 门控与慢放验收。</div>
+    </div>
+  </section>
+</main>
+<script>
+(() => {
+  const pill = document.getElementById("tabPill");
+  document.querySelectorAll(".tab").forEach(btn => btn.onclick = () => {
+    document.querySelectorAll(".tab").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    pill.style.transform = `translateX(${Number(btn.dataset.i) * 92}px)`;
+  });
+  const pop = document.getElementById("popover");
+  document.getElementById("btnMenu").onclick = () => pop.classList.toggle("open");
+  document.getElementById("btnTheme").onclick = () => document.body.classList.toggle("dark");
+  const icon = document.getElementById("copyIcon");
+  document.getElementById("btnCopy").onclick = () => {
+    icon.classList.add("copied"); icon.textContent = "✓ 已复制";
+    setTimeout(() => { icon.classList.remove("copied"); icon.textContent = "复制令牌"; }, 1400);
+  };
+})();
+</script>
+</body>
+</html>

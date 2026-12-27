@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>动效反向词典与交互手感实验室</title>
+<style>
+  :root{
+    --bg:#F5F4F0; --card:#FFFFFF; --sub:#EFEDE7; --ink:#171614; --muted:#67635B; --line:#DFDCD3;
+    --blue:#1D4ED8; --blue-soft:#EFF4FF; --rust:#C2410C; --rust-soft:#FFF3ED;
+    --ease-out:cubic-bezier(0.22, 1, 0.36, 1);
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    --mono:"SFMono-Regular",Consolas,monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--ink);font:12px/1.4 var(--sans);padding:8px 16px;min-height:100vh;-webkit-font-smoothing:antialiased}
+  .app{max-width:924px;margin:0 auto;display:grid;gap:7px}
+  .lookup{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:7px 12px;display:grid;gap:6px}
+  .lk-top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+  .lk-title{display:flex;align-items:center;gap:7px}
+  .tag-pill{font:600 10px var(--mono);background:var(--ink);color:#fff;padding:2px 7px;border-radius:4px}
+  .lk-title h1{font:600 13.5px var(--sans);letter-spacing:-0.01em}
+  .queries{display:flex;gap:4px;flex-wrap:wrap}
+  .qbtn{border:1px solid var(--line);background:var(--sub);color:var(--muted);font:500 11px var(--sans);padding:3px 8px;border-radius:99px;cursor:pointer;transition:all .15s}
+  .qbtn.active{background:var(--blue);border-color:var(--blue);color:#fff}
+  .dict-bar{background:var(--sub);border-radius:7px;padding:5px 10px;display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;font-size:11.5px}
+  .term-badge{font:700 11px var(--mono);color:var(--blue);background:#fff;border:1px solid #C7D7FE;padding:2px 8px;border-radius:5px;white-space:nowrap}
+  .dict-def{color:var(--ink)}
+  .dict-diff{font-size:10.5px;color:var(--rust);background:var(--rust-soft);padding:2px 7px;border-radius:4px;white-space:nowrap}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 11px;display:flex;flex-direction:column;gap:6px;transition:border-color .18s,box-shadow .18s}
+  .card.hl{border-color:var(--blue);box-shadow:0 0 0 2px rgba(29,78,216,.12)}
+  .c-head{display:flex;justify-content:space-between;align-items:center;gap:6px}
+  .c-head b{font:600 12.5px var(--sans)}
+  .c-code{font:600 10px var(--mono);color:var(--blue);background:var(--blue-soft);padding:2px 6px;border-radius:4px}
+  .stage{background:var(--sub);border:1px solid var(--line);border-radius:8px;height:112px;position:relative;overflow:hidden;padding:8px}
+  .c-foot{display:flex;justify-content:space-between;align-items:center;font-size:10.5px;color:var(--muted)}
+  .mini-btn{border:1px solid var(--line);background:#fff;color:var(--ink);font:500 10.5px var(--sans);padding:2px 7px;border-radius:5px;cursor:pointer;transition:transform 110ms var(--ease-out)}
+  .mini-btn:active{transform:scale(.95)}
+  .mini-btn.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+  /* Demo 1: Origin-aware popover */
+  .orig-row{display:flex;justify-content:space-between;align-items:center}
+  .pop-trig{border:1px solid var(--line);background:#fff;padding:4px 9px;border-radius:6px;font:600 11px var(--sans);cursor:pointer;transition:transform 110ms var(--ease-out)}
+  .pop-trig:active{transform:scale(.95)}
+  .popover{position:absolute;top:38px;width:196px;background:#fff;border:1px solid var(--line);border-radius:9px;padding:7px 10px;box-shadow:0 8px 20px rgba(0,0,0,.1);opacity:0;transform:scale(.82);pointer-events:none;transition:transform 230ms var(--ease-out),opacity 180ms var(--ease-out)}
+  .popover.open{opacity:1;transform:scale(1);pointer-events:auto}
+  .popover.left{left:8px;transform-origin:top left}
+  .popover.right{right:8px;transform-origin:top right}
+  .popover.center{transform-origin:center center !important}
+  .popover h4{font:600 11.5px var(--sans);margin-bottom:2px}
+  .popover p{font-size:10.5px;color:var(--muted)}
+  /* Demo 2: Scale-press tactile */
+  .press-stage{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
+  .press-btn{border:none;background:var(--ink);color:#fff;font:600 12.5px var(--sans);padding:9px 20px;border-radius:9px;cursor:pointer;user-select:none;transition:transform 120ms var(--ease-out),box-shadow 120ms;box-shadow:0 4px 10px rgba(23,22,20,.18)}
+  .press-btn.pressed{transform:scale(.95);box-shadow:0 1px 4px rgba(23,22,20,.2)}
+  .press-btn.flat.pressed{transform:none}
+  .gauge{display:flex;align-items:center;gap:8px;font:10.5px var(--mono);color:var(--muted)}
+  .g-bar{width:110px;height:5px;background:#DDD9CF;border-radius:99px;overflow:hidden}
+  .g-fill{height:100%;background:var(--blue);width:100%;transition:width 120ms var(--ease-out)}
+  /* Demo 3: Interruptible drawer */
+  .drawer-stage{display:flex;flex-direction:column;justify-content:flex-start}
+  .sheet{position:absolute;left:8px;right:8px;bottom:-58px;height:84px;background:#fff;border:1px solid var(--line);border-radius:10px 10px 7px 7px;padding:6px 10px;box-shadow:0 -4px 14px rgba(0,0,0,.07);cursor:ns-resize;user-select:none}
+  .grab{width:30px;height:3.5px;background:#D5D1C7;border-radius:99px;margin:0 auto 5px}
+  .sheet b{display:block;font-size:11.5px;margin-bottom:1px}
+  .sheet span{font-size:10.5px;color:var(--muted)}
+  /* Demo 4: Curve visualizer */
+  .curve-wrap{display:grid;grid-template-columns:116px 1fr;gap:9px;align-items:center;height:100%}
+  .curve-svg{width:112px;height:94px;background:#fff;border:1px solid var(--line);border-radius:7px}
+  .racer-box{display:grid;gap:7px}
+  .track{height:22px;background:#fff;border:1px solid var(--line);border-radius:99px;position:relative;padding:3px}
+  .ball{width:14px;height:14px;border-radius:50%;background:var(--blue);position:absolute;top:3px;left:4px}
+  .curve-pills{display:flex;gap:4px;flex-wrap:wrap}
+  .cp{border:1px solid var(--line);background:#fff;color:var(--muted);font:500 10.5px var(--mono);padding:2px 7px;border-radius:5px;cursor:pointer}
+  .cp.active{background:var(--blue);border-color:var(--blue);color:#fff}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="lookup">
+    <div class="lk-top">
+      <div class="lk-title">
+        <span class="tag-pill">VOCABULARY</span>
+        <h1>动效反向词典 · 口语手感直译标准术语</h1>
+      </div>
+      <div class="queries" role="tablist" aria-label="口语描述反查">
+        <button class="qbtn active" data-q="origin">「从点击按钮长出来」</button>
+        <button class="qbtn" data-q="press">「按下去轻缩一下」</button>
+        <button class="qbtn" data-q="interrupt">「拉动中途可打断回弹」</button>
+        <button class="qbtn" data-q="ease">「先快后慢自然停稳」</button>
+      </div>
+    </div>
+    <div class="dict-bar" id="dictBar" aria-live="polite"></div>
+  </header>
+
+  <main class="grid">
+    <section class="card hl" data-card="origin">
+      <div class="c-head"><b>1. 原点感知弹出层</b><span class="c-code">Origin-aware</span></div>
+      <div class="stage">
+        <div class="orig-row">
+          <button class="pop-trig" id="trigL">左上触发按钮</button>
+          <button class="pop-trig" id="trigR">右上触发按钮</button>
+        </div>
+        <div class="popover left open" id="popover">
+          <h4 id="popTitle">从左上按钮锚点生长</h4>
+          <p id="popSub">transform-origin 绑定触发源位置，强化空间因果联系。</p>
+        </div>
+      </div>
+      <div class="c-foot">
+        <span>点击左右按钮体会原点方向差异</span>
+        <button class="mini-btn" id="centerToggle">对比：居中缩放</button>
+      </div>
+    </section>
+
+    <section class="card" data-card="press">
+      <div class="c-head"><b>2. 按压缩放触感反馈</b><span class="c-code">Scale press</span></div>
+      <div class="stage press-stage">
+        <button class="press-btn" id="pressBtn" type="button">按住感受物理回弹</button>
+        <div class="gauge">
+          <span>scale: <b id="scaleRead">1.00</b></span>
+          <div class="g-bar"><div class="g-fill" id="scaleFill"></div></div>
+        </div>
+      </div>
+      <div class="c-foot">
+        <span>按住鼠标/触发即可观测 0.95 轻缩</span>
+        <button class="mini-btn" id="flatToggle">对比：无缩放平淡态</button>
+      </div>
+    </section>
+
+    <section class="card" data-card="interrupt">
+      <div class="c-head"><b>3. 可中断抽屉与橡皮筋阻尼</b><span class="c-code">Interruptible</span></div>
+      <div class="stage drawer-stage" id="drawerStage">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span style="font-size:11px;color:var(--muted)" id="drawerStatus">位置：展开 · 可随时点击打断反向</span>
+          <button class="mini-btn" id="drawerBtn">快速打断切换</button>
+        </div>
+        <div class="sheet" id="sheet">
+          <div class="grab"></div>
+          <b>可拖动与中途打断抽屉</b>
+          <span>向上下拖拽越界感受 Rubber-banding 阻尼，或快速连点平滑折返。</span>
+        </div>
+      </div>
+      <div class="c-foot">
+        <span>绝不锁死交互，越界自动施加递减阻力</span>
+        <span style="font-family:var(--mono)" id="sheetPos">y: 0px</span>
+      </div>
+    </section>
+
+    <section class="card" data-card="ease">
+      <div class="c-head"><b>4. 减速曲线可视化仪</b><span class="c-code">Ease-out</span></div>
+      <div class="stage">
+        <div class="curve-wrap">
+          <svg class="curve-svg" viewBox="0 0 120 104" id="curveSvg">
+            <path d="M16 88 L104 88 M16 88 L16 16" stroke="#E5E2D9" stroke-width="1"/>
+            <path id="curveGuide" d="M16 88 L104 16" stroke="#E5E2D9" stroke-dasharray="3 3" fill="none"/>
+            <path id="curvePath" d="M16 88 C35 16, 48 16, 104 16" stroke="#1D4ED8" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+            <circle id="curveDot" cx="104" cy="16" r="4" fill="#C2410C"/>
+          </svg>
+          <div class="racer-box">
+            <div class="curve-pills">
+              <button class="cp active" data-c="easeOut">Ease-out</button>
+              <button class="cp" data-c="easeInOut">In-out</button>
+              <button class="cp" data-c="linear">Linear</button>
+              <button class="cp" data-c="spring">Spring</button>
+            </div>
+            <div class="track"><div class="ball" id="raceBall"></div></div>
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <span style="font:10.5px var(--mono);color:var(--muted)" id="curveSpec">(0.22, 1, 0.36, 1)</span>
+              <button class="mini-btn" id="playCurve">重播轨迹</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="c-foot">
+        <span>界面入场首选快速起步、柔和停稳的减速曲线</span>
+        <span style="font-family:var(--mono)">380ms</span>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+const DICT = {
+  origin:   { term:"Origin-aware animation", def:"弹出层或菜单从触发按钮位置生长展开，而非默认从自身中心凭空放大。", diff:"辨析：区别于普通 Scale in（中心缩放）" },
+  press:    { term:"Tactile scale press", def:"按压控件瞬间给予 0.95–0.97 轻微缩放回弹，建立可触摸的物理确认感。", diff:"辨析：非夸张 Bounce 弹跳" },
+  interrupt:{ term:"Interruptible & Rubber-banding", def:"过渡中途可随时反向打断而不跳帧；拖拽越界时阻力递增并在松手后平滑回弹。", diff:"辨析：严禁动画锁死交互" },
+  ease:     { term:"Ease-out deceleration", def:"起步迅捷响应、收尾平滑减速停稳的速度曲线，最契合进入视口的界面元素。", diff:"辨析：区别于机械 Linear 与慢起 Ease-in" }
+};
+
+function selectQuery(k){
+  document.querySelectorAll(".qbtn").forEach(b => b.classList.toggle("active", b.dataset.q === k));
+  document.querySelectorAll(".card").forEach(c => c.classList.toggle("hl", c.dataset.card === k));
+  const d = DICT[k];
+  document.getElementById("dictBar").innerHTML = `<span class="term-badge">${d.term}</span><span class="dict-def">${d.def}</span><span class="dict-diff">${d.diff}</span>`;
+}
+document.querySelectorAll(".qbtn").forEach(b => b.onclick = () => selectQuery(b.dataset.q));
+selectQuery("origin");
+
+// 1. Origin-aware popover
+const pop = document.getElementById("popover");
+let popSide = "left", forceCenter = false;
+function openPop(side){
+  popSide = side;
+  pop.classList.remove("open","left","right");
+  pop.classList.add(side);
+  document.getElementById("popTitle").textContent = forceCenter ? "普通中心缩放（失去来源感）" : (side==="left" ? "从左上按钮锚点生长" : "从右上按钮锚点生长");
+  void pop.offsetWidth;
+  pop.classList.add("open");
+}
+document.getElementById("trigL").onclick = () => { selectQuery("origin"); openPop("left"); };
+document.getElementById("trigR").onclick = () => { selectQuery("origin"); openPop("right"); };
+document.getElementById("centerToggle").onclick = e => {
+  forceCenter = !forceCenter;
+  pop.classList.toggle("center", forceCenter);
+  e.target.classList.toggle("on", forceCenter);
+  openPop(popSide);
+};
+
+// 2. Scale press
+const pBtn = document.getElementById("pressBtn");
+let flatMode = false;
+const setPress = down => {
+  pBtn.classList.toggle("pressed", down);
+  const val = down && !flatMode ? "0.95" : "1.00";
+  document.getElementById("scaleRead").textContent = val;
+  document.getElementById("scaleFill").style.width = down && !flatMode ? "76%" : "100%";
+};
+pBtn.onpointerdown = () => { selectQuery("press"); setPress(true); };
+window.addEventListener("pointerup", () => setPress(false));
+document.getElementById("flatToggle").onclick = e => { flatMode = !flatMode; pBtn.classList.toggle("flat", flatMode); e.target.classList.toggle("on", flatMode); };
+
+// 3. Interruptible spring sheet + rubber-banding drag
+const sheet = document.getElementById("sheet");
+let targetY = -56, curY = -56, velY = 0, dragging = false, startClientY = 0, startY = -56;
+function stepSheet(){
+  if(!dragging){
+    const force = (targetY - curY) * 0.16;
+    velY = (velY + force) * 0.72;
+    curY += velY;
+    if(Math.abs(targetY - curY) < 0.2 && Math.abs(velY) < 0.2){ curY = targetY; velY = 0; }
+  }
+  sheet.style.transform = `translateY(${curY.toFixed(1)}px)`;
+  document.getElementById("sheetPos").textContent = `y: ${Math.round(curY)}px`;
+  requestAnimationFrame(stepSheet);
+}
+requestAnimationFrame(stepSheet);
+document.getElementById("drawerBtn").onclick = () => {
+  selectQuery("interrupt");
+  targetY = targetY < -25 ? 0 : -56;
+  document.getElementById("drawerStatus").textContent = targetY < -25 ? "状态：展开 · 中途点按立即平滑折返" : "状态：收起 · 绝不跳帧卡死";
+};
+sheet.onpointerdown = e => { selectQuery("interrupt"); dragging = true; startClientY = e.clientY; startY = curY; sheet.setPointerCapture(e.pointerId); };
+sheet.onpointermove = e => {
+  if(!dragging) return;
+  let next = startY + (e.clientY - startClientY);
+  if(next < -56) next = -56 + (next + 56) * 0.28; // rubber-banding
+  if(next > 0) next = next * 0.28;
+  curY = next;
+};
+sheet.onpointerup = () => { if(!dragging) return; dragging = false; targetY = curY < -28 ? -56 : 0; };
+
+// 4. Curve visualizer
+const CURVES = {
+  easeOut:  { spec:"(0.22, 1, 0.36, 1)", path:"M16 88 C35 16, 48 16, 104 16", fn:t => 1 - Math.pow(1 - t, 3.4) },
+  easeInOut:{ spec:"(0.65, 0, 0.35, 1)", path:"M16 88 C73 88, 47 16, 104 16", fn:t => t<.5 ? 4*t*t*t : 1 - Math.pow(-2*t+2,3)/2 },
+  linear:   { spec:"(0, 0, 1, 1)",       path:"M16 88 L104 16",               fn:t => t },
+  spring:   { spec:"stiffness 340 · damp 26", path:"M16 88 C34 8, 52 10, 74 17 S92 16, 104 16", fn:t => 1 - Math.exp(-6.5*t)*Math.cos(9.5*t) }
+};
+let curCurve = "easeOut", rafCurve;
+function playCurve(){
+  cancelAnimationFrame(rafCurve);
+  const c = CURVES[curCurve];
+  document.getElementById("curvePath").setAttribute("d", c.path);
+  document.getElementById("curveSpec").textContent = c.spec;
+  const ball = document.getElementById("raceBall");
+  const dot = document.getElementById("curveDot");
+  const t0 = performance.now(), dur = 520;
+  function tick(now){
+    const p = Math.min(1, (now - t0) / dur);
+    const v = c.fn(p);
+    ball.style.transform = `translateX(${(v * 238).toFixed(1)}px)`;
+    dot.setAttribute("cx", (16 + p * 88).toFixed(1));
+    dot.setAttribute("cy", (88 - v * 72).toFixed(1));
+    if(p < 1) rafCurve = requestAnimationFrame(tick);
+  }
+  rafCurve = requestAnimationFrame(tick);
+}
+document.querySelectorAll(".cp").forEach(b => b.onclick = () => {
+  selectQuery("ease");
+  document.querySelectorAll(".cp").forEach(x => x.classList.remove("active"));
+  b.classList.add("active"); curCurve = b.dataset.c; playCurve();
+});
+document.getElementById("playCurve").onclick = () => { selectQuery("ease"); playCurve(); };
+playCurve();
+</script>
+</body>
+</html>

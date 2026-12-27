@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lemo-Opuscar · 油画厚涂短片关键帧</title>
+<style>
+  :root{--bg:#151210;--panel:#1f1a16;--line:#382e26;--ink:#f5ece0;--muted:#b9a794;--gold:#e6a94c}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--ink);font:12.5px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;height:100vh;padding:10px 14px;display:flex;flex-direction:column;gap:8px;overflow:hidden}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 12px;background:var(--panel);border:1px solid var(--line);border-radius:10px}
+  .top h1{font-size:13.5px;font-weight:700;letter-spacing:.3px}
+  .tags{display:flex;gap:6px}
+  .tag{font:600 11px/1 ui-monospace,Consolas,monospace;padding:4px 8px;border-radius:999px;background:#2b221a;border:1px solid #4d3c2b;color:#f3cf93}
+  .stage{position:relative;flex:1;min-height:0;border-radius:12px;overflow:hidden;border:2px solid #3c3024;box-shadow:0 18px 46px rgba(0,0,0,.55);background:#1b1a1f}
+  canvas{width:100%;height:100%;display:block}
+  .cap{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);background:rgba(18,14,11,.78);border:1px solid rgba(230,169,76,.35);backdrop-filter:blur(4px);padding:7px 18px;border-radius:8px;font-size:15px;font-weight:600;color:#fbf3e6;letter-spacing:.06em;white-space:nowrap}
+  .stamp{position:absolute;top:12px;left:14px;background:rgba(18,14,11,.74);border:1px solid rgba(255,255,255,.15);padding:4px 9px;border-radius:6px;font:600 11px/1.2 ui-monospace,Consolas,monospace;color:#f2d6a7}
+  .dock{display:flex;align-items:center;gap:9px;padding:8px 12px;background:var(--panel);border:1px solid var(--line);border-radius:10px}
+  button{cursor:pointer;border:1px solid #4d3d2f;background:#2b221b;color:var(--ink);border-radius:7px;padding:5px 10px;font:600 11.5px/1 inherit}
+  button:hover{background:#3a2e24}
+  button.primary{background:var(--gold);border-color:transparent;color:#1b140d}
+  input[type=range]{flex:1;accent-color:var(--gold);cursor:pointer}
+  .tc{font:700 12px/1 ui-monospace,Consolas,monospace;color:#f3cf93;min-width:96px;text-align:right}
+</style>
+</head>
+<body>
+  <header class="top">
+    <h1>油画厚涂 · 《潮汐与洋流脉动》纯代码关键帧</h1>
+    <div class="tags"><span class="tag">IMPASTO OIL</span><span class="tag">刮刀笔触 480+</span><span class="tag">零外链纯绘制</span></div>
+  </header>
+  <main class="stage">
+    <canvas id="cv" width="960" height="540"></canvas>
+    <div class="stamp" id="stamp">SCENE 02 · 月潮涌起 · 厚涂肌理</div>
+    <div class="cap" id="cap">月球引力牵动万里洋面，厚重靛蓝在金辉下层层翻涌</div>
+  </main>
+  <footer class="dock">
+    <button class="primary" id="btnPlay">▶ 播放短片</button>
+    <button data-t="1.2">起势</button>
+    <button data-t="3.6">涌峰</button>
+    <button data-t="6.4">金辉</button>
+    <input type="range" id="scrub" min="0" max="8" step="0.04" value="3.6" aria-label="油画厚涂时间轴">
+    <span class="tc" id="tc">3.60s / 8.00s</span>
+  </footer>
+<script>
+(() => {
+  const cv = document.getElementById("cv");
+  const ctx = cv.getContext("2d");
+  const scrub = document.getElementById("scrub");
+  let curT = 3.6, playing = false, raf = 0, last = 0;
+
+  function rng(seed){
+    let s = seed >>> 0;
+    return () => { s = (s + 0x6D2B79F5) >>> 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t ^= t + Math.imul(t ^ (t >>> 7), 61 | t); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  }
+  const R = rng(202601);
+  // Pre-generate rich dense impasto dabs for sky & sea
+  const skyDabs = Array.from({length: 340}, () => ({
+    x: R() * 960, y: R() * 295, len: 28 + R() * 52, w: 8 + R() * 14,
+    ang: (R() - 0.5) * 0.42, tint: R(), phase: R() * 6.28
+  }));
+  const seaDabs = Array.from({length: 520}, () => ({
+    x: R() * 960, y: 248 + R() * 296, len: 26 + R() * 54, w: 8 + R() * 15,
+    tint: R(), phase: R() * 6.28
+  }));
+  const CAPS = [
+    [0, 2.7, "SCENE 01 · 暮潮初起", "暮色沉入太平洋面，远方海沟悄然积蓄潮汐势能"],
+    [2.7, 5.4, "SCENE 02 · 月潮涌起", "月球引力牵动万里洋面，厚重靛蓝在金辉下层层翻涌"],
+    [5.4, 8.1, "SCENE 03 · 浪脊破光", "厚涂刮刀定格浪尖金沫，循环往复谱写星球呼吸"]
+  ];
+
+  function dab(x, y, len, w, ang, col, hi, sh){
+    ctx.save();
+    ctx.translate(x, y); ctx.rotate(ang);
+    ctx.fillStyle = sh;
+    ctx.beginPath(); ctx.ellipse(1.5, 2.2, len * 0.52, w * 0.5, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = col;
+    ctx.beginPath(); ctx.ellipse(0, 0, len * 0.5, w * 0.48, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = hi; ctx.lineWidth = Math.max(1.2, w * 0.2); ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(-len * 0.34, -w * 0.16); ctx.quadraticCurveTo(0, -w * 0.32, len * 0.34, -w * 0.1); ctx.stroke();
+    ctx.restore();
+  }
+
+  function render(t){
+    curT = Math.max(0, Math.min(8, t));
+    scrub.value = curT.toFixed(2);
+    const w = cv.width, h = cv.height;
+
+    // Warm linen canvas underpainting
+    const skyG = ctx.createLinearGradient(0, 0, 0, h * 0.62);
+    skyG.addColorStop(0, "#14213d");
+    skyG.addColorStop(0.55, "#284366");
+    skyG.addColorStop(1, "#c27d38");
+    ctx.fillStyle = skyG; ctx.fillRect(0, 0, w, h);
+
+    // Moon / Sun chiaroscuro disc
+    const sunX = 640 + Math.sin(curT * 0.35) * 42;
+    const sunY = 148 - Math.cos(curT * 0.3) * 14;
+    const glow = ctx.createRadialGradient(sunX, sunY, 12, sunX, sunY, 210);
+    glow.addColorStop(0, "rgba(255,233,174,0.95)");
+    glow.addColorStop(0.32, "rgba(235,168,78,0.52)");
+    glow.addColorStop(1, "rgba(235,168,78,0)");
+    ctx.fillStyle = glow; ctx.fillRect(0, 0, w, h);
+
+    // Impasto sky strokes swirling around moon glow
+    for (const d of skyDabs) {
+      const dx = d.x - sunX, dy = d.y - sunY;
+      const dist = Math.hypot(dx, dy);
+      const swirl = Math.atan2(dy, dx) + Math.PI * 0.52 + Math.sin(curT * 0.5 + d.phase) * 0.08;
+      const near = Math.max(0, 1 - dist / 280);
+      const col = near > 0.45 ? `hsl(${38 + d.tint*10},78%,${56 + near*22}%)`
+        : `hsl(${212 + d.tint*18},${42 + d.tint*18}%,${22 + d.tint*16 + near*18}%)`;
+      dab(d.x + Math.sin(curT * 0.6 + d.phase) * 5, d.y, d.len, d.w, near > 0.2 ? swirl : d.ang, col, "rgba(255,244,218,0.22)", "rgba(10,16,30,0.35)");
+    }
+
+    // Glowing sun impasto ring
+    for (let i = 0; i < 18; i++) {
+      const a = (i / 18) * Math.PI * 2 + curT * 0.25;
+      dab(sunX + Math.cos(a) * 34, sunY + Math.sin(a) * 34, 24, 9, a + Math.PI / 2, "#f7d488", "#fff7dd", "#a86b24");
+    }
+
+    // Sea horizon & deep surge base
+    const seaG = ctx.createLinearGradient(0, 260, 0, h);
+    seaG.addColorStop(0, "#193454"); seaG.addColorStop(0.5, "#10243d"); seaG.addColorStop(1, "#0a1424");
+    ctx.fillStyle = seaG; ctx.fillRect(0, 272, w, h - 272);
+
+    // Layered impasto ocean strokes following animated tidal swell
+    for (const d of seaDabs) {
+      const surge = Math.sin(d.x * 0.011 - curT * 1.35 + d.y * 0.015) * 18;
+      const yy = d.y + surge;
+      const slope = Math.cos(d.x * 0.011 - curT * 1.35 + d.y * 0.015) * 0.28;
+      const reflect = Math.max(0, 1 - Math.abs(d.x - sunX) / (155 + (d.y - 250) * 0.45));
+      const crest = yy < 325 && surge < -6 ? 1 : 0;
+      let col, hi;
+      if (crest && d.tint > 0.45) {
+        col = "#efe5cf"; hi = "#ffffff";
+      } else if (reflect > 0.52 && d.tint > 0.32) {
+        col = `hsl(${38 + d.tint*10},82%,${50 + reflect*22}%)`; hi = "rgba(255,248,225,0.48)";
+      } else {
+        col = `hsl(${206 + d.tint*18},${54 + d.tint*20}%,${18 + d.tint*20}%)`; hi = "rgba(173,216,245,0.22)";
+      }
+      dab(d.x, yy, d.len, d.w, slope, col, hi, "rgba(7,12,24,0.42)");
+    }
+
+    // Subtle woven canvas texture
+    ctx.strokeStyle = "rgba(255,246,230,0.035)"; ctx.lineWidth = 1;
+    for (let x = 0; x < w; x += 6) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+
+    const c = CAPS.find(x => curT >= x[0] && curT <= x[1]) || CAPS[1];
+    document.getElementById("stamp").textContent = c[2] + " · 厚涂肌理";
+    document.getElementById("cap").textContent = c[3];
+    document.getElementById("tc").textContent = `${curT.toFixed(2)}s / 8.00s`;
+  }
+
+  function stop(){ playing = false; cancelAnimationFrame(raf); document.getElementById("btnPlay").textContent = "▶ 播放短片"; }
+  function loop(ts){
+    if (!playing) return;
+    if (!last) last = ts;
+    const dt = Math.min(0.05, (ts - last) / 1000); last = ts;
+    render((curT + dt) % 8);
+    raf = requestAnimationFrame(loop);
+  }
+  document.getElementById("btnPlay").addEventListener("click", () => {
+    if (playing) { stop(); return; }
+    playing = true; last = 0; document.getElementById("btnPlay").textContent = "❚❚ 暂停";
+    raf = requestAnimationFrame(loop);
+  });
+  scrub.addEventListener("input", () => { stop(); render(Number(scrub.value)); });
+  document.querySelectorAll("[data-t]").forEach(b => b.addEventListener("click", () => { stop(); render(Number(b.dataset.t)); }));
+  render(3.6);
+})();
+</script>
+</body>
+</html>

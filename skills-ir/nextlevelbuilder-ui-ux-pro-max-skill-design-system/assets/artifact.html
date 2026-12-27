@@ -1,0 +1,941 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-brand="cobalt" data-mode="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>三层设计令牌规范板 · Primitive → Semantic → Component 交互式视觉系统</title>
+<style>
+  /* =========================================================================
+     LAYER 1 · PRIMITIVE TOKENS (HSL triplets for effortless alpha compositing)
+     ========================================================================= */
+  :root {
+    --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
+    --font-mono: "JetBrains Mono", "SFMono-Regular", Consolas, Menlo, monospace;
+
+    /* Neutral HSL primitives */
+    --raw-n-0: 0 0% 100%;
+    --raw-n-50: 215 33% 97%;
+    --raw-n-100: 214 27% 93%;
+    --raw-n-200: 214 22% 85%;
+    --raw-n-300: 214 18% 72%;
+    --raw-n-500: 215 16% 45%;
+    --raw-n-700: 217 24% 24%;
+    --raw-n-900: 222 44% 11%;
+    --raw-n-950: 224 47% 7%;
+
+    /* Brand HSL primitives — default Cobalt */
+    --raw-brand-50: 221 90% 96%;
+    --raw-brand-400: 221 82% 60%;
+    --raw-brand-600: 221 76% 46%;
+    --raw-brand-700: 222 78% 38%;
+    --raw-brand-800: 224 76% 30%;
+
+    --raw-ok-600: 160 80% 30%;
+    --raw-ok-400: 158 64% 52%;
+    --raw-warn-600: 32 88% 40%;
+    --raw-err-600: 0 72% 48%;
+
+    /* =========================================================================
+       LAYER 2 · SEMANTIC TOKENS (reference ONLY primitives)
+       ========================================================================= */
+    --surface-canvas: var(--raw-n-50);
+    --surface-card: var(--raw-n-0);
+    --surface-muted: var(--raw-n-100);
+    --ink-primary: var(--raw-n-900);
+    --ink-secondary: var(--raw-n-700);
+    --ink-muted: var(--raw-n-500);
+    --border-subtle: var(--raw-n-200);
+    --border-strong: var(--raw-n-300);
+
+    --action-primary: var(--raw-brand-600);
+    --action-primary-hover: var(--raw-brand-700);
+    --action-primary-active: var(--raw-brand-800);
+    --action-primary-ink: var(--raw-n-0);
+    --action-soft: var(--raw-brand-50);
+
+    --signal-ok: var(--raw-ok-600);
+    --signal-warn: var(--raw-warn-600);
+    --signal-err: var(--raw-err-600);
+
+    /* =========================================================================
+       LAYER 3 · COMPONENT TOKENS (reference ONLY semantic tokens)
+       ========================================================================= */
+    --btn-bg: hsl(var(--action-primary));
+    --btn-bg-hover: hsl(var(--action-primary-hover));
+    --btn-bg-active: hsl(var(--action-primary-active));
+    --btn-ink: hsl(var(--action-primary-ink));
+    --btn-disabled-bg: hsl(var(--surface-muted));
+    --btn-disabled-ink: hsl(var(--ink-muted));
+    --card-bg: hsl(var(--surface-card));
+    --card-border: hsl(var(--border-subtle));
+    --badge-brand-bg: hsl(var(--action-primary) / 0.12);
+    --badge-brand-ink: hsl(var(--action-primary));
+    --ring-focus: hsl(var(--action-primary) / 0.32);
+
+    --radius-sm: 5px;
+    --radius-md: 8px;
+    --radius-lg: 11px;
+    --shadow-card: 0 1px 3px hsl(var(--raw-n-950) / 0.06);
+  }
+
+  /* Brand Switch — updates ONLY Layer 1 Brand Primitives */
+  html[data-brand="emerald"] {
+    --raw-brand-50: 158 68% 95%;
+    --raw-brand-400: 158 60% 48%;
+    --raw-brand-600: 162 76% 31%;
+    --raw-brand-700: 163 78% 25%;
+    --raw-brand-800: 164 80% 19%;
+  }
+  html[data-brand="vermilion"] {
+    --raw-brand-50: 12 90% 96%;
+    --raw-brand-400: 12 82% 58%;
+    --raw-brand-600: 12 78% 45%;
+    --raw-brand-700: 11 80% 37%;
+    --raw-brand-800: 10 80% 29%;
+  }
+
+  /* Dark Mode Switch — updates ONLY Layer 2 Semantic Aliases */
+  html[data-mode="dark"] {
+    --surface-canvas: var(--raw-n-950);
+    --surface-card: var(--raw-n-900);
+    --surface-muted: var(--raw-n-700);
+    --ink-primary: var(--raw-n-50);
+    --ink-secondary: var(--raw-n-200);
+    --ink-muted: var(--raw-n-300);
+    --border-subtle: 217 24% 22%;
+    --border-strong: 215 20% 34%;
+    --action-primary: var(--raw-brand-400);
+    --action-primary-hover: var(--raw-brand-600);
+    --action-primary-active: var(--raw-brand-700);
+    --action-primary-ink: var(--raw-n-950);
+    --signal-ok: var(--raw-ok-400);
+    --shadow-card: 0 4px 14px hsl(224 60% 2% / 0.45);
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: hsl(var(--surface-canvas));
+    color: hsl(var(--ink-primary));
+    font-family: var(--font-sans);
+    font-size: 13px;
+    line-height: 1.5;
+    transition: background-color 0.2s ease, color 0.2s ease;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .board {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 13px 18px 34px;
+  }
+
+  /* Header */
+  .hdr {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding-bottom: 11px;
+    border-bottom: 2px solid hsl(var(--border-strong));
+  }
+  .hdr-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .logo-cube {
+    width: 32px;
+    height: 32px;
+    border-radius: var(--radius-md);
+    background: var(--btn-bg);
+    color: var(--btn-ink);
+    display: grid;
+    place-items: center;
+    font-family: var(--font-mono);
+    font-weight: 800;
+    font-size: 13px;
+    flex: none;
+  }
+  .hdr h1 {
+    margin: 0;
+    font-size: 17.5px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  .hdr-sub {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: hsl(var(--ink-muted));
+  }
+
+  .hdr-ctrl {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .seg {
+    display: inline-flex;
+    background: hsl(var(--surface-muted));
+    border: 1px solid hsl(var(--border-subtle));
+    border-radius: var(--radius-md);
+    padding: 2px;
+    gap: 2px;
+  }
+  .seg button {
+    border: 0;
+    background: transparent;
+    color: hsl(var(--ink-secondary));
+    font-family: var(--font-sans);
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 4px 9px;
+    border-radius: 6px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: all 0.14s ease;
+  }
+  .seg button.active {
+    background: var(--card-bg);
+    color: hsl(var(--ink-primary));
+    box-shadow: var(--shadow-card);
+  }
+  .dot-mini {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+  .compliance-pill {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    padding: 5px 9px;
+    border-radius: var(--radius-md);
+    background: hsl(var(--signal-ok) / 0.14);
+    color: hsl(var(--signal-ok));
+  }
+
+  /* Grid Layout */
+  .grid-top {
+    display: grid;
+    grid-template-columns: 1.02fr 0.98fr;
+    gap: 12px;
+    margin-top: 11px;
+    align-items: start;
+  }
+  .grid-bot {
+    display: grid;
+    grid-template-columns: 1.02fr 0.98fr;
+    gap: 12px;
+    margin-top: 12px;
+    align-items: start;
+  }
+
+  .panel {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-card);
+    overflow: hidden;
+    min-width: 0;
+  }
+  .panel-hd {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 13px;
+    background: hsl(var(--surface-muted) / 0.55);
+    border-bottom: 1px solid var(--card-border);
+    flex-wrap: wrap;
+  }
+  .panel-hd h2 {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: hsl(var(--ink-primary));
+  }
+  .panel-tag {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    padding: 2px 7px;
+    border-radius: 4px;
+    background: var(--badge-brand-bg);
+    color: var(--badge-brand-ink);
+    font-weight: 600;
+  }
+  .panel-bd {
+    padding: 12px 13px;
+  }
+
+  /* 3-Layer Token Lineage Columns */
+  .layers-3 {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .layer-col {
+    background: hsl(var(--surface-canvas));
+    border: 1px solid hsl(var(--border-subtle));
+    border-radius: var(--radius-md);
+    padding: 7px;
+    min-width: 0;
+  }
+  .layer-cap {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 700;
+    color: hsl(var(--ink-muted));
+    text-transform: uppercase;
+    margin-bottom: 6px;
+    display: flex;
+    justify-content: space-between;
+  }
+  .tok-node {
+    width: 100%;
+    text-align: left;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 7px;
+    margin-bottom: 5px;
+    border-radius: 6px;
+    border: 1px solid hsl(var(--border-subtle));
+    background: var(--card-bg);
+    color: hsl(var(--ink-primary));
+    cursor: pointer;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    transition: border-color 0.12s ease, transform 0.1s ease;
+  }
+  .tok-node:last-child { margin-bottom: 0; }
+  .tok-node:hover { border-color: hsl(var(--action-primary)); }
+  .tok-node.active {
+    border-color: hsl(var(--action-primary));
+    background: hsl(var(--action-primary) / 0.1);
+    box-shadow: 0 0 0 2px var(--ring-focus);
+  }
+  .tok-sw {
+    width: 14px;
+    height: 14px;
+    border-radius: 3px;
+    border: 1px solid hsl(var(--ink-primary) / 0.18);
+    flex: none;
+  }
+  .tok-txt {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Trace & Alpha Bar */
+  .trace-box {
+    background: hsl(var(--surface-canvas));
+    border: 1px dashed hsl(var(--border-strong));
+    border-radius: var(--radius-md);
+    padding: 9px 10px;
+  }
+  .trace-chain {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: hsl(var(--ink-primary));
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 8px;
+  }
+  .trace-pill {
+    padding: 2px 7px;
+    border-radius: 4px;
+    background: var(--card-bg);
+    border: 1px solid hsl(var(--border-subtle));
+    font-weight: 600;
+  }
+  .trace-pill.hl {
+    background: var(--badge-brand-bg);
+    color: var(--badge-brand-ink);
+    border-color: hsl(var(--action-primary) / 0.35);
+  }
+  .alpha-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: hsl(var(--ink-secondary));
+  }
+  .alpha-row input[type="range"] {
+    flex: 1;
+    accent-color: hsl(var(--action-primary));
+  }
+  .alpha-chip {
+    padding: 4px 10px;
+    border-radius: var(--radius-sm);
+    font-weight: 700;
+    border: 1px solid hsl(var(--action-primary) / 0.35);
+    min-width: 112px;
+    text-align: center;
+  }
+
+  /* Component 4-State Matrix + Typography */
+  .state-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+    margin-bottom: 9px;
+  }
+  .state-cell {
+    background: hsl(var(--surface-canvas));
+    border: 1px solid hsl(var(--border-subtle));
+    border-radius: var(--radius-md);
+    padding: 7px 5px;
+    text-align: center;
+    min-width: 0;
+  }
+  .state-cell small {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    color: hsl(var(--ink-muted));
+    margin-bottom: 6px;
+    text-transform: uppercase;
+  }
+  .spec-btn {
+    width: 100%;
+    font-family: var(--font-sans);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 8px;
+    border-radius: var(--radius-sm);
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: all 0.14s ease;
+  }
+  .spec-btn.st-default { background: var(--btn-bg); color: var(--btn-ink); }
+  .spec-btn.st-hover { background: var(--btn-bg-hover); color: var(--btn-ink); box-shadow: 0 4px 10px hsl(var(--action-primary) / 0.25); }
+  .spec-btn.st-active { background: var(--btn-bg-active); color: var(--btn-ink); transform: translateY(1px); }
+  .spec-btn.st-disabled { background: var(--btn-disabled-bg); color: var(--btn-disabled-ink); cursor: not-allowed; }
+  .state-token-ref {
+    display: block;
+    margin-top: 5px;
+    font-family: var(--font-mono);
+    font-size: 9px;
+    color: hsl(var(--ink-muted));
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .spec-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    margin-bottom: 8px;
+    table-layout: fixed;
+  }
+  .spec-table th, .spec-table td {
+    text-align: left;
+    padding: 4px 6px;
+    border-bottom: 1px solid hsl(var(--border-subtle));
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .spec-table th {
+    color: hsl(var(--ink-muted));
+    font-weight: 600;
+    background: hsl(var(--surface-canvas));
+  }
+
+  .typo-mini {
+    background: hsl(var(--surface-canvas));
+    border: 1px solid hsl(var(--border-subtle));
+    border-radius: var(--radius-md);
+    padding: 9px 11px;
+  }
+  .typo-line {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 3px 0;
+  }
+  .typo-line code {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: hsl(var(--ink-muted));
+    white-space: nowrap;
+  }
+
+  /* Real Canvas Chart (SLD-02) */
+  .chart-wrap {
+    position: relative;
+    width: 100%;
+    height: 190px;
+  }
+  #token-chart {
+    width: 100%;
+    height: 190px;
+    display: block;
+  }
+  .chart-foot {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 7px;
+    font-size: 11px;
+    color: hsl(var(--ink-muted));
+  }
+  .legend {
+    display: flex;
+    gap: 12px;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+  }
+  .legend span { display: inline-flex; align-items: center; gap: 5px; }
+
+  /* Hardcode Lint Scanner Simulator (CHK-01 / TOK-02) */
+  .lint-code {
+    background: hsl(224 42% 9%);
+    color: hsl(214 32% 90%);
+    border-radius: var(--radius-md);
+    padding: 10px 12px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 1.6;
+    overflow-x: auto;
+    margin: 0 0 10px;
+  }
+  .lint-bad {
+    background: hsla(0, 80%, 56%, 0.25);
+    color: #fca5a5;
+    padding: 1px 4px;
+    border-radius: 3px;
+    border-bottom: 1.5px wavy #f87171;
+  }
+  .lint-fixed {
+    background: hsla(158, 65%, 45%, 0.24);
+    color: #6ee7b7;
+    padding: 1px 4px;
+    border-radius: 3px;
+  }
+  .lint-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .lint-status {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .lint-status.fail { color: hsl(var(--signal-err)); }
+  .lint-status.pass { color: hsl(var(--signal-ok)); }
+  .lint-btn {
+    font-family: var(--font-sans);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 12px;
+    border-radius: var(--radius-sm);
+    border: 0;
+    background: var(--btn-bg);
+    color: var(--btn-ink);
+    cursor: pointer;
+  }
+  .lint-btn:hover { background: var(--btn-bg-hover); }
+
+  @media (max-width: 860px) {
+    .grid-top, .grid-bot { grid-template-columns: 1fr; }
+    .layers-3 { grid-template-columns: 1fr; }
+    .state-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+<div class="board">
+  <header class="hdr">
+    <div class="hdr-title">
+      <div class="logo-cube" aria-hidden="true">3L</div>
+      <div>
+        <h1>三层设计令牌规范板 · Visual Design System Spec</h1>
+        <div class="hdr-sub">PRIMITIVE (HSL) → SEMANTIC (THEME) → COMPONENT (4-STATE) · ZERO HARDCODE</div>
+      </div>
+    </div>
+
+    <div class="hdr-ctrl">
+      <span class="compliance-pill" id="hdr-compliance">validate-tokens · 0 硬编码违规</span>
+      <div class="seg" role="group" aria-label="品牌色板切换">
+        <button type="button" class="active" data-set-brand="cobalt"><span class="dot-mini" style="background:hsl(221 76% 46%)"></span>Cobalt 工程蓝</button>
+        <button type="button" data-set-brand="emerald"><span class="dot-mini" style="background:hsl(162 76% 31%)"></span>Emerald 医疗绿</button>
+        <button type="button" data-set-brand="vermilion"><span class="dot-mini" style="background:hsl(12 78% 45%)"></span>Vermilion 出版红</button>
+      </div>
+      <div class="seg" role="group" aria-label="明暗模式">
+        <button type="button" class="active" data-set-mode="light">浅色</button>
+        <button type="button" data-set-mode="dark">深色</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- TOP FOLD: 3-Layer Token Lineage + Component 4-State Matrix & Typography -->
+  <main class="grid-top">
+    <section class="panel" aria-label="三层设计令牌血缘追踪">
+      <div class="panel-hd">
+        <h2>01 · Three-Layer Token Lineage (TOK-01)</h2>
+        <span class="panel-tag">单向不跳层 · HSL 通道透明</span>
+      </div>
+      <div class="panel-bd">
+        <div class="layers-3">
+          <div class="layer-col">
+            <div class="layer-cap"><span>L1 原始层</span><span>HSL</span></div>
+            <button type="button" class="tok-node active" data-chain="primary"><span class="tok-sw" style="background:hsl(var(--raw-brand-600))"></span><span class="tok-txt">--raw-brand-600</span></button>
+            <button type="button" class="tok-node" data-chain="surface"><span class="tok-sw" style="background:hsl(var(--raw-n-0))"></span><span class="tok-txt">--raw-n-0 / 900</span></button>
+            <button type="button" class="tok-node" data-chain="ok"><span class="tok-sw" style="background:hsl(var(--raw-ok-600))"></span><span class="tok-txt">--raw-ok-600</span></button>
+            <button type="button" class="tok-node" data-chain="border"><span class="tok-sw" style="background:hsl(var(--raw-n-200))"></span><span class="tok-txt">--raw-n-200</span></button>
+          </div>
+
+          <div class="layer-col">
+            <div class="layer-cap"><span>L2 语义层</span><span>THEME</span></div>
+            <button type="button" class="tok-node active" data-chain="primary"><span class="tok-sw" style="background:hsl(var(--action-primary))"></span><span class="tok-txt">--action-primary</span></button>
+            <button type="button" class="tok-node" data-chain="surface"><span class="tok-sw" style="background:hsl(var(--surface-card))"></span><span class="tok-txt">--surface-card</span></button>
+            <button type="button" class="tok-node" data-chain="ok"><span class="tok-sw" style="background:hsl(var(--signal-ok))"></span><span class="tok-txt">--signal-ok</span></button>
+            <button type="button" class="tok-node" data-chain="border"><span class="tok-sw" style="background:hsl(var(--border-subtle))"></span><span class="tok-txt">--border-subtle</span></button>
+          </div>
+
+          <div class="layer-col">
+            <div class="layer-cap"><span>L3 组件层</span><span>SLOT</span></div>
+            <button type="button" class="tok-node active" data-chain="primary"><span class="tok-sw" style="background:var(--btn-bg)"></span><span class="tok-txt">--btn-bg</span></button>
+            <button type="button" class="tok-node" data-chain="surface"><span class="tok-sw" style="background:var(--card-bg)"></span><span class="tok-txt">--card-bg</span></button>
+            <button type="button" class="tok-node" data-chain="ok"><span class="tok-sw" style="background:hsl(var(--signal-ok) / 0.16)"></span><span class="tok-txt">--badge-ok-bg</span></button>
+            <button type="button" class="tok-node" data-chain="border"><span class="tok-sw" style="background:var(--card-border)"></span><span class="tok-txt">--card-border</span></button>
+          </div>
+        </div>
+
+        <div class="trace-box">
+          <div class="trace-chain" id="trace-chain"></div>
+          <div class="alpha-row">
+            <span>HSL 透明度合成</span>
+            <input type="range" id="alpha-slider" min="8" max="100" value="18" aria-label="HSL 透明度百分比">
+            <span class="alpha-chip" id="alpha-preview">alpha 18%</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" aria-label="组件四态规范矩阵与字阶预览">
+      <div class="panel-hd">
+        <h2>02 · 4-State Matrix &amp; Type Specimen (CMP-01)</h2>
+        <span class="panel-tag">默认 · 悬停 · 激活 · 禁用</span>
+      </div>
+      <div class="panel-bd">
+        <div class="state-grid">
+          <div class="state-cell">
+            <small>Default</small>
+            <button type="button" class="spec-btn st-default">主操作</button>
+            <span class="state-token-ref">--action-primary</span>
+          </div>
+          <div class="state-cell">
+            <small>Hover</small>
+            <button type="button" class="spec-btn st-hover">悬停态</button>
+            <span class="state-token-ref">--action-primary-hover</span>
+          </div>
+          <div class="state-cell">
+            <small>Active</small>
+            <button type="button" class="spec-btn st-active">按下态</button>
+            <span class="state-token-ref">--action-primary-active</span>
+          </div>
+          <div class="state-cell">
+            <small>Disabled</small>
+            <button type="button" class="spec-btn st-disabled" disabled>禁用态</button>
+            <span class="state-token-ref">--surface-muted</span>
+          </div>
+        </div>
+
+        <table class="spec-table" aria-label="四态属性令牌映射表">
+          <thead>
+            <tr><th>状态</th><th>Background</th><th>Text</th><th>Border / Ring</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Default</td><td>--action-primary</td><td>--action-primary-ink</td><td>transparent</td></tr>
+            <tr><td>Hover</td><td>--action-primary-hover</td><td>--action-primary-ink</td><td>shadow 25%</td></tr>
+            <tr><td>Active</td><td>--action-primary-active</td><td>--action-primary-ink</td><td>translateY(1px)</td></tr>
+            <tr><td>Disabled</td><td>--surface-muted</td><td>--ink-muted</td><td>--border-subtle</td></tr>
+          </tbody>
+        </table>
+
+        <div class="typo-mini">
+          <div class="typo-line">
+            <span style="font-size: 18px; font-weight: 700; letter-spacing: -0.02em;">Display · 精密工程视觉层次</span>
+            <code>18px / 700 / -0.02em</code>
+          </div>
+          <div class="typo-line">
+            <span style="font-size: 13px; color: hsl(var(--ink-secondary));">Body · 所有文字色彩严格绑定语义变量，切主题即刻生效。</span>
+            <code>13px / 400 / 1.5</code>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- LOWER SECTION: Real Canvas Brand Chart (SLD-02) + Hardcode Compliance Scanner (CHK-01) -->
+  <section class="grid-bot">
+    <article class="panel" aria-label="品牌令牌驱动画布图表">
+      <div class="panel-hd">
+        <h2>03 · Token-Driven Canvas Chart (SLD-02)</h2>
+        <span class="panel-tag">真实 Canvas 绘制 · 拒绝纯样式方框拼图</span>
+      </div>
+      <div class="panel-bd">
+        <div class="chart-wrap">
+          <canvas id="token-chart" width="560" height="190" aria-label="季度令牌合规率与交付效率趋势图"></canvas>
+        </div>
+        <div class="chart-foot">
+          <div class="legend">
+            <span><i class="dot-mini" style="background:hsl(var(--action-primary))"></i>语义令牌覆盖率 (%)</span>
+            <span><i class="dot-mini" style="background:hsl(var(--signal-ok))"></i>组件四态验收率 (%)</span>
+          </div>
+          <span>切换顶部色板或深浅模式将重绘画布</span>
+        </div>
+      </div>
+    </article>
+
+    <article class="panel" aria-label="源码硬编码扫描校验模拟器">
+      <div class="panel-hd">
+        <h2>04 · Hardcode Compliance Gate (TOK-02 / CHK-01)</h2>
+        <span class="panel-tag">拦截散落十六进制与未纳管像素</span>
+      </div>
+      <div class="panel-bd">
+        <pre class="lint-code" id="lint-code"></pre>
+        <div class="lint-actions">
+          <span class="lint-status fail" id="lint-status">扫描发现 3 处违规（2 裸色值 + 1 非标准间距）</span>
+          <button type="button" class="lint-btn" id="btn-lint-fix">一键替换为三层语义令牌</button>
+        </div>
+      </div>
+    </article>
+  </section>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  const CHAINS = {
+    primary: {
+      l1: "--raw-brand-600",
+      l2: "--action-primary",
+      l3: "--btn-bg",
+      varHsl: "--action-primary",
+      desc: "切品牌改 L1，切暗色改 L2，组件层零修改"
+    },
+    surface: {
+      l1: "--raw-n-0 / --raw-n-900",
+      l2: "--surface-card",
+      l3: "--card-bg",
+      varHsl: "--surface-card",
+      desc: "卡片承载表面：浅色取纯白，暗色映射深板岩"
+    },
+    ok: {
+      l1: "--raw-ok-600",
+      l2: "--signal-ok",
+      l3: "--badge-ok-bg",
+      varHsl: "--signal-ok",
+      desc: "合规状态徽章：通过 HSL 通道派生 14% 柔和浅底"
+    },
+    border: {
+      l1: "--raw-n-200",
+      l2: "--border-subtle",
+      l3: "--card-border",
+      varHsl: "--border-subtle",
+      desc: "细描边语义：暗色自动调低明度避免刺眼白线"
+    }
+  };
+
+  let activeChain = "primary";
+  let alphaPct = 18;
+  let lintFixed = false;
+
+  function cssVar(name) {
+    return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  }
+
+  function renderTrace() {
+    const c = CHAINS[activeChain];
+    document.querySelectorAll(".tok-node").forEach((b) => b.classList.toggle("active", b.dataset.chain === activeChain));
+    document.getElementById("trace-chain").innerHTML = `
+      <span class="trace-pill">${c.l1}</span>
+      <span>→</span>
+      <span class="trace-pill hl">${c.l2}</span>
+      <span>→</span>
+      <span class="trace-pill">${c.l3}</span>
+      <span style="color:hsl(var(--ink-muted));font-size:10.5px;">（${c.desc}）</span>
+    `;
+    const chip = document.getElementById("alpha-preview");
+    const frac = (alphaPct / 100).toFixed(2);
+    chip.style.background = `hsl(var(${c.varHsl}) / ${frac})`;
+    chip.style.color = alphaPct > 58 && activeChain !== "surface" && activeChain !== "border" ? "hsl(var(--action-primary-ink))" : "hsl(var(--ink-primary))";
+    chip.textContent = `hsl(var / ${frac})`;
+  }
+
+  function drawChart() {
+    const canvas = document.getElementById("token-chart");
+    const rect = canvas.getBoundingClientRect();
+    const dpr = Math.max(1, window.devicePixelRatio || 1);
+    const w = Math.max(320, Math.round(rect.width || 540));
+    const h = 190;
+    canvas.width = w * dpr;
+    canvas.height = h * dpr;
+    const ctx = canvas.getContext("2d");
+    ctx.scale(dpr, dpr);
+    ctx.clearRect(0, 0, w, h);
+
+    const primary = `hsl(${cssVar("--action-primary")})`;
+    const primarySoft = `hsl(${cssVar("--action-primary")} / 0.22)`;
+    const ok = `hsl(${cssVar("--signal-ok")})`;
+    const border = `hsl(${cssVar("--border-subtle")})`;
+    const muted = `hsl(${cssVar("--ink-muted")})`;
+
+    const pad = { top: 18, right: 16, bottom: 26, left: 36 };
+    const cw = w - pad.left - pad.right;
+    const ch = h - pad.top - pad.bottom;
+
+    const labels = ["Q1", "Q2", "Q3", "Q4", "Q5", "Q6"];
+    const bars = [42, 61, 74, 86, 94, 100];
+    const line = [38, 55, 70, 84, 92, 98];
+
+    // Grid & Y ticks
+    ctx.font = "10px monospace";
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+    for (let v = 0; v <= 100; v += 25) {
+      const y = pad.top + ch - (v / 100) * ch;
+      ctx.strokeStyle = border;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(pad.left, y);
+      ctx.lineTo(w - pad.right, y);
+      ctx.stroke();
+      ctx.fillStyle = muted;
+      ctx.fillText(v + "%", pad.left - 6, y);
+    }
+
+    // Bars (Token coverage)
+    const step = cw / labels.length;
+    const bw = Math.min(34, step * 0.48);
+    labels.forEach((lbl, i) => {
+      const cx = pad.left + step * i + step / 2;
+      const bh = (bars[i] / 100) * ch;
+      const y = pad.top + ch - bh;
+
+      ctx.fillStyle = i === labels.length - 1 ? primary : primarySoft;
+      ctx.strokeStyle = primary;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(cx - bw / 2, y, bw, bh, [4, 4, 0, 0]);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = muted;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "top";
+      ctx.fillText(lbl, cx, h - pad.bottom + 8);
+    });
+
+    // Trend Line (4-State acceptance)
+    ctx.strokeStyle = ok;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    line.forEach((val, i) => {
+      const cx = pad.left + step * i + step / 2;
+      const y = pad.top + ch - (val / 100) * ch;
+      if (i === 0) ctx.moveTo(cx, y);
+      else ctx.lineTo(cx, y);
+    });
+    ctx.stroke();
+
+    line.forEach((val, i) => {
+      const cx = pad.left + step * i + step / 2;
+      const y = pad.top + ch - (val / 100) * ch;
+      ctx.fillStyle = ok;
+      ctx.beginPath();
+      ctx.arc(cx, y, 3.6, 0, Math.PI * 2);
+      ctx.fill();
+    });
+  }
+
+  function renderLint() {
+    const pre = document.getElementById("lint-code");
+    const st = document.getElementById("lint-status");
+    const btn = document.getElementById("btn-lint-fix");
+    const hdr = document.getElementById("hdr-compliance");
+    if (!lintFixed) {
+      pre.innerHTML = `.pricing-cta {\n  background: <span class="lint-bad">#1d4ed8</span>;     /* TOK-02 违规：硬编码 HEX */\n  color: <span class="lint-bad">#ffffff</span>;          /* TOK-02 违规：未走语义前景色 */\n  padding: <span class="lint-bad">11px 19px</span>;      /* CHK-01 违规：非标准 4px 间距 */\n}`;
+      st.textContent = "扫描发现 3 处违规（2 裸色值 + 1 非标准间距）";
+      st.className = "lint-status fail";
+      btn.textContent = "一键替换为三层语义令牌";
+      hdr.textContent = "待检样板：3 处硬编码待替换";
+    } else {
+      pre.innerHTML = `.pricing-cta {\n  background: <span class="lint-fixed">var(--btn-bg)</span>;        /* L3 组件令牌 → L2 语义 */\n  color: <span class="lint-fixed">var(--btn-ink)</span>;             /* 暗色自动反转对比 */\n  padding: <span class="lint-fixed">var(--space-3) var(--space-5)</span>; /* 标准 4px 网格 */\n}`;
+      st.textContent = "✓ validate-tokens 通过 · 0 硬编码违规 (100% 合规)";
+      st.className = "lint-status pass";
+      btn.textContent = "还原硬编码反例";
+      hdr.textContent = "validate-tokens · 0 硬编码违规";
+    }
+  }
+
+  // Events
+  document.querySelectorAll("[data-set-brand]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.documentElement.setAttribute("data-brand", btn.dataset.setBrand);
+      document.querySelectorAll("[data-set-brand]").forEach((b) => b.classList.toggle("active", b === btn));
+      renderTrace();
+      drawChart();
+    });
+  });
+
+  document.querySelectorAll("[data-set-mode]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.documentElement.setAttribute("data-mode", btn.dataset.setMode);
+      document.querySelectorAll("[data-set-mode]").forEach((b) => b.classList.toggle("active", b === btn));
+      renderTrace();
+      drawChart();
+    });
+  });
+
+  document.querySelectorAll(".tok-node").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      activeChain = btn.dataset.chain;
+      renderTrace();
+    });
+  });
+
+  document.getElementById("alpha-slider").addEventListener("input", (e) => {
+    alphaPct = Number(e.target.value);
+    renderTrace();
+  });
+
+  document.getElementById("btn-lint-fix").addEventListener("click", () => {
+    lintFixed = !lintFixed;
+    renderLint();
+  });
+
+  window.addEventListener("resize", drawChart);
+
+  // Start in compliant state on header badge while showcasing live interactive fixer below
+  renderTrace();
+  lintFixed = true;
+  renderLint();
+  drawChart();
+})();
+</script>
+</body>
+</html>

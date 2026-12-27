@@ -1,0 +1,926 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-brand="botanica" data-theme="light" data-contrast="normal" data-motion="normal">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Design System Patterns · 复合组件与多品牌三层令牌架构演示</title>
+<style>
+  :root {
+    --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
+    --font-serif: Georgia, "Noto Serif SC", "Songti SC", serif;
+    --font-mono: "JetBrains Mono", "SFMono-Regular", Consolas, Menlo, monospace;
+
+    /* Default Brand: Botanica (Forest Pine & Warm Parchment) — Light */
+    --font-display: var(--font-serif);
+    --surface-canvas: #f7f5ee;
+    --surface-card: #fffefb;
+    --surface-subtle: #ece8dc;
+    --text-primary: #18251e;
+    --text-secondary: #43544a;
+    --text-muted: #66756b;
+    --border-subtle: #dcd6c6;
+    --border-strong: #bfb7a3;
+    --interactive-primary: #1d5b42;
+    --interactive-primary-hover: #154733;
+    --interactive-primary-ink: #ffffff;
+    --interactive-soft: #e2f0e9;
+    --accent-secondary: #9a6b22;
+    --accent-soft: #f7eedb;
+    --danger-ink: #b91c1c;
+    --danger-soft: #fee2e2;
+
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 16px;
+    --motion-ms: 180ms;
+    --shadow-card: 0 2px 8px rgba(24, 37, 30, 0.06);
+  }
+
+  /* Brand 1 Dark: Botanica Dark */
+  html[data-brand="botanica"][data-theme="dark"] {
+    --surface-canvas: #111814;
+    --surface-card: #18221c;
+    --surface-subtle: #223027;
+    --text-primary: #eef3ee;
+    --text-secondary: #bfd0c4;
+    --text-muted: #8ea396;
+    --border-subtle: #2b3c32;
+    --border-strong: #3e5548;
+    --interactive-primary: #52b788;
+    --interactive-primary-hover: #69c99b;
+    --interactive-primary-ink: #0d1711;
+    --interactive-soft: rgba(82, 183, 136, 0.16);
+    --accent-secondary: #e2b05c;
+    --accent-soft: rgba(226, 176, 92, 0.16);
+    --danger-ink: #fca5a5;
+    --danger-soft: rgba(239, 68, 68, 0.18);
+    --shadow-card: 0 6px 18px rgba(0, 0, 0, 0.38);
+  }
+
+  /* Brand 2: Meridian (Enterprise SaaS — Slate & Cobalt, Crisp 6px Radius) */
+  html[data-brand="meridian"] {
+    --font-display: var(--font-sans);
+    --surface-canvas: #f3f6fb;
+    --surface-card: #ffffff;
+    --surface-subtle: #e7edf6;
+    --text-primary: #0f172a;
+    --text-secondary: #334155;
+    --text-muted: #64748b;
+    --border-subtle: #d6dfec;
+    --border-strong: #b6c4da;
+    --interactive-primary: #1e40af;
+    --interactive-primary-hover: #1e3a8a;
+    --interactive-primary-ink: #ffffff;
+    --interactive-soft: #e0ebff;
+    --accent-secondary: #0369a1;
+    --accent-soft: #e0f2fe;
+    --radius-sm: 4px;
+    --radius-md: 6px;
+    --radius-lg: 9px;
+    --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.08);
+  }
+  html[data-brand="meridian"][data-theme="dark"] {
+    --surface-canvas: #0b1120;
+    --surface-card: #121c33;
+    --surface-subtle: #1b2947;
+    --text-primary: #f1f5f9;
+    --text-secondary: #cbd5e1;
+    --text-muted: #94a3b8;
+    --border-subtle: #253659;
+    --border-strong: #39507f;
+    --interactive-primary: #60a5fa;
+    --interactive-primary-hover: #93c5fd;
+    --interactive-primary-ink: #081226;
+    --interactive-soft: rgba(96, 165, 250, 0.18);
+    --accent-secondary: #38bdf8;
+    --accent-soft: rgba(56, 189, 248, 0.15);
+    --danger-ink: #fca5a5;
+    --danger-soft: rgba(239, 68, 68, 0.18);
+  }
+
+  /* Brand 3: Kinetix (Industrial Hardware — Stone & Vermilion, Sharp 2px Radius) */
+  html[data-brand="kinetix"] {
+    --font-display: var(--font-mono);
+    --surface-canvas: #f2f1ed;
+    --surface-card: #fcfbf8;
+    --surface-subtle: #e5e3dc;
+    --text-primary: #171717;
+    --text-secondary: #404040;
+    --text-muted: #6b6a65;
+    --border-subtle: #d4d1c7;
+    --border-strong: #9e9b90;
+    --interactive-primary: #c83318;
+    --interactive-primary-hover: #a52812;
+    --interactive-primary-ink: #ffffff;
+    --interactive-soft: #fbe5e0;
+    --accent-secondary: #b45309;
+    --accent-soft: #fef3c7;
+    --radius-sm: 2px;
+    --radius-md: 3px;
+    --radius-lg: 4px;
+    --shadow-card: 2px 2px 0 rgba(23, 23, 23, 0.12);
+  }
+  html[data-brand="kinetix"][data-theme="dark"] {
+    --surface-canvas: #141413;
+    --surface-card: #1d1d1b;
+    --surface-subtle: #292926;
+    --text-primary: #f5f4ef;
+    --text-secondary: #cfcec6;
+    --text-muted: #9a9991;
+    --border-subtle: #383834;
+    --border-strong: #57564f;
+    --interactive-primary: #f96d4e;
+    --interactive-primary-hover: #fb876c;
+    --interactive-primary-ink: #141413;
+    --interactive-soft: rgba(249, 109, 78, 0.18);
+    --accent-secondary: #fbbf24;
+    --accent-soft: rgba(251, 191, 36, 0.16);
+    --danger-ink: #fca5a5;
+    --danger-soft: rgba(239, 68, 68, 0.2);
+    --shadow-card: 2px 2px 0 rgba(0, 0, 0, 0.5);
+  }
+
+  /* High-Contrast Accessibility Override (DS-02) */
+  html[data-contrast="high"][data-theme="light"] {
+    --surface-canvas: #ffffff;
+    --surface-card: #ffffff;
+    --text-primary: #000000;
+    --text-secondary: #111111;
+    --text-muted: #222222;
+    --border-subtle: #000000;
+    --border-strong: #000000;
+  }
+  html[data-contrast="high"][data-theme="dark"] {
+    --surface-canvas: #000000;
+    --surface-card: #090909;
+    --text-primary: #ffffff;
+    --text-secondary: #f5f5f5;
+    --text-muted: #e5e5e5;
+    --border-subtle: #ffffff;
+    --border-strong: #ffffff;
+  }
+  html[data-motion="reduced"] { --motion-ms: 0ms; }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--surface-canvas);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    line-height: 1.5;
+    transition: background-color var(--motion-ms) ease, color var(--motion-ms) ease;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .atelier {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 13px 18px 34px;
+  }
+
+  /* Header Bar */
+  .hdr {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding-bottom: 11px;
+    border-bottom: 2px solid var(--border-strong);
+  }
+  .brand-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .brand-emblem {
+    width: 34px;
+    height: 34px;
+    border-radius: var(--radius-md);
+    background: var(--interactive-primary);
+    color: var(--interactive-primary-ink);
+    display: grid;
+    place-items: center;
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 15px;
+    flex: none;
+    transition: border-radius var(--motion-ms) ease, background-color var(--motion-ms) ease;
+  }
+  .hdr h1 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  .hdr-sub {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: var(--text-muted);
+  }
+
+  .controls {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex-wrap: wrap;
+  }
+  .seg {
+    display: inline-flex;
+    background: var(--surface-subtle);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    padding: 2px;
+    gap: 2px;
+  }
+  .seg button {
+    border: 0;
+    background: transparent;
+    color: var(--text-secondary);
+    font-family: var(--font-sans);
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 4px 9px;
+    border-radius: calc(var(--radius-sm) - 2px);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: all var(--motion-ms) ease;
+  }
+  .seg button.active {
+    background: var(--surface-card);
+    color: var(--text-primary);
+    box-shadow: var(--shadow-card);
+  }
+  .sw-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+
+  .a11y-toggle {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    font-weight: 600;
+    padding: 5px 8px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-strong);
+    background: var(--surface-card);
+    color: var(--text-secondary);
+    cursor: pointer;
+  }
+  .a11y-toggle.active {
+    background: var(--interactive-primary);
+    color: var(--interactive-primary-ink);
+    border-color: var(--interactive-primary);
+  }
+
+  /* Two-Column Main Layout */
+  .grid-main {
+    display: grid;
+    grid-template-columns: 1.03fr 0.97fr;
+    gap: 13px;
+    margin-top: 13px;
+    align-items: start;
+  }
+  .panel {
+    background: var(--surface-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-card);
+    overflow: hidden;
+    min-width: 0;
+    transition: border-radius var(--motion-ms) ease, background-color var(--motion-ms) ease;
+  }
+  .panel-hd {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 13px;
+    background: var(--surface-subtle);
+    border-bottom: 1px solid var(--border-subtle);
+    flex-wrap: wrap;
+  }
+  .panel-hd h2 {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .badge {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: var(--radius-sm);
+    background: var(--interactive-soft);
+    color: var(--interactive-primary);
+  }
+  .panel-bd { padding: 12px 13px; }
+
+  /* Compound Tabs (DS-05) */
+  .ctx-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: var(--text-muted);
+    background: var(--surface-canvas);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-sm);
+    padding: 5px 9px;
+    margin-bottom: 9px;
+    flex-wrap: wrap;
+  }
+  .ctx-bar b { color: var(--interactive-primary); }
+
+  .tabs-list {
+    display: flex;
+    gap: 4px;
+    border-bottom: 1px solid var(--border-subtle);
+    margin-bottom: 9px;
+  }
+  .tab-trigger {
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: transparent;
+    color: var(--text-muted);
+    font-family: var(--font-sans);
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 6px 11px;
+    cursor: pointer;
+    transition: all var(--motion-ms) ease;
+  }
+  .tab-trigger:hover { color: var(--text-primary); }
+  .tab-trigger[aria-selected="true"] {
+    color: var(--interactive-primary);
+    border-bottom-color: var(--interactive-primary);
+  }
+  .tab-trigger:focus-visible, .acc-trigger:focus-visible {
+    outline: 2px solid var(--interactive-primary);
+    outline-offset: 2px;
+  }
+  .tab-panel {
+    background: var(--surface-canvas);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    padding: 10px 12px;
+    margin-bottom: 11px;
+  }
+  .tab-panel[hidden] { display: none; }
+  .tab-panel h3 {
+    margin: 0 0 4px;
+    font-family: var(--font-display);
+    font-size: 14.5px;
+  }
+  .tab-panel p { margin: 0 0 8px; font-size: 12.5px; color: var(--text-secondary); }
+  .chip-row { display: flex; gap: 6px; flex-wrap: wrap; }
+  .tok-chip {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    padding: 2px 7px;
+    border-radius: var(--radius-sm);
+    background: var(--interactive-soft);
+    color: var(--interactive-primary);
+    font-weight: 600;
+  }
+
+  /* Compound Accordion (DS-05) */
+  .acc-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 7px;
+  }
+  .acc-head span {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+  }
+  .acc-root {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .acc-item {
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    background: var(--surface-canvas);
+    overflow: hidden;
+  }
+  .acc-trigger {
+    width: 100%;
+    text-align: left;
+    border: 0;
+    background: transparent;
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 8px 11px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .acc-trigger:hover { background: var(--surface-subtle); }
+  .acc-meta {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--interactive-primary);
+    font-weight: 700;
+  }
+  .acc-content {
+    padding: 0 11px 9px;
+    font-size: 12px;
+    color: var(--text-secondary);
+    border-top: 1px dashed var(--border-subtle);
+    padding-top: 7px;
+  }
+  .acc-content[hidden] { display: none; }
+
+  /* Right Pane: Style Dictionary Multi-Platform Compiler (DS-03) */
+  .plat-tabs {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 9px;
+    flex-wrap: wrap;
+  }
+  .plat-btn {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    font-weight: 600;
+    padding: 4px 9px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-subtle);
+    background: var(--surface-canvas);
+    color: var(--text-secondary);
+    cursor: pointer;
+  }
+  .plat-btn.active {
+    background: var(--interactive-primary);
+    color: var(--interactive-primary-ink);
+    border-color: var(--interactive-primary);
+  }
+
+  pre.sd-code {
+    margin: 0 0 10px;
+    background: #14171a;
+    color: #e6edf3;
+    border-radius: var(--radius-md);
+    padding: 10px 12px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 1.5;
+    overflow-x: auto;
+    white-space: pre;
+  }
+  .sd-k { color: #7dd3fc; }
+  .sd-v { color: #86efac; }
+  .sd-c { color: #8b949e; font-style: italic; }
+
+  /* Governance Guardrails (DS-06 / DS-07) */
+  .gov-strip {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .gov-tile {
+    background: var(--surface-canvas);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-sm);
+    padding: 6px 7px;
+    text-align: center;
+  }
+  .gov-tile span { display: block; font-size: 10px; color: var(--text-muted); }
+  .gov-tile b { font-family: var(--font-mono); font-size: 12.5px; color: var(--interactive-primary); }
+
+  .anti-box {
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    padding: 9px 11px;
+    background: var(--surface-canvas);
+  }
+  .anti-hd {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+  .anti-hd strong { font-size: 12px; }
+  .anti-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+  }
+  .anti-bad {
+    background: var(--danger-soft);
+    color: var(--danger-ink);
+    border-radius: var(--radius-sm);
+    padding: 7px 8px;
+  }
+  .anti-good {
+    background: var(--interactive-soft);
+    color: var(--interactive-primary);
+    border-radius: var(--radius-sm);
+    padding: 7px 8px;
+  }
+  .anti-row b { display: block; margin-bottom: 2px; font-family: var(--font-sans); font-size: 11px; }
+
+  @media (max-width: 860px) {
+    .grid-main { grid-template-columns: 1fr; }
+    .gov-strip { grid-template-columns: repeat(2, 1fr); }
+    .anti-row { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="atelier">
+  <header class="hdr">
+    <div class="brand-head">
+      <div class="brand-emblem" id="brand-emblem" aria-hidden="true">B</div>
+      <div>
+        <h1 id="brand-title">Botanica 禾本 · 多品牌复合组件与三层令牌架构</h1>
+        <div class="hdr-sub" id="brand-sub">COMPOUND CONTEXT · MULTI-BRAND × LIGHT/DARK × HIGH-CONTRAST · STYLE DICTIONARY</div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <div class="seg" role="group" aria-label="多品牌切换">
+        <button type="button" class="active" data-brand-set="botanica"><span class="sw-dot" style="background:#1d5b42"></span>Botanica 禾本</button>
+        <button type="button" data-brand-set="meridian"><span class="sw-dot" style="background:#1e40af"></span>Meridian 云帆</button>
+        <button type="button" data-brand-set="kinetix"><span class="sw-dot" style="background:#c83318"></span>Kinetix 锐动</button>
+      </div>
+      <div class="seg" role="group" aria-label="明暗模式">
+        <button type="button" class="active" data-theme-set="light">浅色</button>
+        <button type="button" data-theme-set="dark">暗黑</button>
+      </div>
+      <button type="button" class="a11y-toggle" id="btn-hc" aria-pressed="false">高对比</button>
+      <button type="button" class="a11y-toggle" id="btn-rm" aria-pressed="false">减弱动效</button>
+    </div>
+  </header>
+
+  <main class="grid-main">
+    <!-- Left: Compound Tabs + Compound Accordion -->
+    <section class="panel" aria-label="复合组件隐式上下文交互演示">
+      <div class="panel-hd">
+        <h2>01 · Compound Components &amp; Shared Context (DS-05)</h2>
+        <span class="badge">支持键盘方向键 · ARIA 联动</span>
+      </div>
+      <div class="panel-bd">
+        <div class="ctx-bar">
+          <span>Context 共享状态：activeTab = <b id="ctx-tab">"tokens"</b> · openItems = <b id="ctx-acc">["a1"]</b></span>
+          <span id="ctx-shape">圆角 12px · Serif 标题</span>
+        </div>
+
+        <!-- Compound Tabs -->
+        <div class="tabs-list" role="tablist" aria-label="复合标签页架构演示">
+          <button type="button" class="tab-trigger" role="tab" id="t-tokens" aria-selected="true" aria-controls="p-tokens" data-tab="tokens">Tabs.Trigger · 令牌层</button>
+          <button type="button" class="tab-trigger" role="tab" id="t-theme" aria-selected="false" aria-controls="p-theme" tabindex="-1" data-tab="theme">主题契约</button>
+          <button type="button" class="tab-trigger" role="tab" id="t-a11y" aria-selected="false" aria-controls="p-a11y" tabindex="-1" data-tab="a11y">无障碍适配</button>
+        </div>
+
+        <div class="tab-panel" role="tabpanel" id="p-tokens" aria-labelledby="t-tokens">
+          <h3>三层单向令牌：一套组件，三种品牌人格</h3>
+          <p>切换顶部 Botanica / Meridian / Kinetix，同时重塑色彩、圆角曲率（12px → 6px → 3px）、展示字族（衬线 → 无衬线 → 等宽）与阴影性格，组件结构零改动。</p>
+          <div class="chip-row">
+            <span class="tok-chip">--interactive-primary</span>
+            <span class="tok-chip">--radius-md</span>
+            <span class="tok-chip">--font-display</span>
+          </div>
+        </div>
+        <div class="tab-panel" role="tabpanel" id="p-theme" aria-labelledby="t-theme" hidden>
+          <h3>主题提供器与系统偏好联动（DS-02）</h3>
+          <p>通过根节点 data-brand 与 data-theme 属性切换变量真源，配套本地存储持久化与 prefers-color-scheme 自动监听，实现零闪烁换肤。</p>
+          <div class="chip-row">
+            <span class="tok-chip">data-brand</span>
+            <span class="tok-chip">data-theme="dark"</span>
+            <span class="tok-chip">localStorage sync</span>
+          </div>
+        </div>
+        <div class="tab-panel" role="tabpanel" id="p-a11y" aria-labelledby="t-a11y" hidden>
+          <h3>高对比度与减弱动效一等公民支持</h3>
+          <p>点击右上角「高对比」立即拉满黑白边界对比；点击「减弱动效」将全局 --motion-ms 置零，匹配操作系统 prefers-reduced-motion 偏好。</p>
+          <div class="chip-row">
+            <span class="tok-chip">data-contrast="high"</span>
+            <span class="tok-chip">--motion-ms: 0ms</span>
+          </div>
+        </div>
+
+        <!-- Compound Accordion -->
+        <div class="acc-head">
+          <span>&lt;Accordion.Root&gt; 隐式状态共享</span>
+          <div class="seg" role="group" aria-label="手风琴展开模式">
+            <button type="button" class="active" data-acc-mode="single">单开 single</button>
+            <button type="button" data-acc-mode="multiple">多开 multiple</button>
+          </div>
+        </div>
+
+        <div class="acc-root" id="acc-root">
+          <div class="acc-item">
+            <button type="button" class="acc-trigger" aria-expanded="true" aria-controls="ac-1" data-acc="a1">
+              <span>Accordion.Item #1 · 为什么用复合组件替代巨型配置 props？</span>
+              <span class="acc-meta">expanded=true</span>
+            </button>
+            <div class="acc-content" id="ac-1">
+              把状态留在父容器 Context，把结构留给调用方自由编排：不必新增 15 个 iconPosition / headerClass 配置属性，语义清晰且易扩展。
+            </div>
+          </div>
+          <div class="acc-item">
+            <button type="button" class="acc-trigger" aria-expanded="false" aria-controls="ac-2" data-acc="a2">
+              <span>Accordion.Item #2 · 多态渲染与 CVA 变体如何协作？</span>
+              <span class="acc-meta">expanded=false</span>
+            </button>
+            <div class="acc-content" id="ac-2" hidden>
+              行为状态交由无头复合原语管理，视觉变体交由 CVA 矩阵与语义令牌收口，确保样式与交互彻底正交解耦。
+            </div>
+          </div>
+          <div class="acc-item">
+            <button type="button" class="acc-trigger" aria-expanded="false" aria-controls="ac-3" data-acc="a3">
+              <span>Accordion.Item #3 · 跨端令牌变更如何避免破坏升级？</span>
+              <span class="acc-meta">expanded=false</span>
+            </button>
+            <div class="acc-content" id="ac-3" hidden>
+              将令牌视为公共接口遵循语义化版本：废弃旧语义名前保留别名过渡期，并在 CI 中校验明暗双主题映射完整度。
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right: Multi-Platform Style Dictionary Output + Governance Guardrails -->
+    <section class="panel" aria-label="多端令牌编译流水线与治理红线">
+      <div class="panel-hd">
+        <h2>02 · Cross-Platform Token Pipeline &amp; Governance (DS-03 / DS-06)</h2>
+        <span class="badge" id="sd-badge">Style Dictionary · 实时同步</span>
+      </div>
+      <div class="panel-bd">
+        <div class="plat-tabs" role="tablist" aria-label="切换多端编译目标">
+          <button type="button" class="plat-btn active" data-plat="css">Web CSS</button>
+          <button type="button" class="plat-btn" data-plat="swift">iOS Swift</button>
+          <button type="button" class="plat-btn" data-plat="xml">Android XML</button>
+          <button type="button" class="plat-btn" data-plat="json">Source JSON</button>
+        </div>
+
+        <pre class="sd-code" id="sd-code"></pre>
+
+        <div class="gov-strip">
+          <div class="gov-tile"><span>明暗映射覆盖</span><b>100%</b></div>
+          <div class="gov-tile"><span>循环引用检测</span><b>0</b></div>
+          <div class="gov-tile"><span>外观式命名</span><b>0</b></div>
+          <div class="gov-tile"><span>组件硬编码</span><b>0</b></div>
+        </div>
+
+        <div class="anti-box">
+          <div class="anti-hd">
+            <strong>DS-06 / DS-07 令牌治理红线对照</strong>
+            <span class="badge">用途命名 vs 外观命名</span>
+          </div>
+          <div class="anti-row">
+            <div class="anti-bad">
+              <b>× 禁止：按颜色外观命名 &amp; 写死色值</b>
+              --dark-gray: #eef3ee; /* 暗色模式表意错乱! */<br>
+              .btn { background: #3b82f6; } /* 换肤失效 */
+            </div>
+            <div class="anti-good">
+              <b>✓ 合规：按用途命名 + 单向逐层引用</b>
+              --text-primary: var(--raw-ink-900);<br>
+              --button-bg: var(--interactive-primary);
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  const BRANDS = {
+    botanica: {
+      emblem: "B",
+      title: "Botanica 禾本 · 多品牌复合组件与三层令牌架构",
+      shape: "圆角 12px · Serif 标题",
+      light: { bg: "#f7f5ee", text: "#18251e", primary: "#1d5b42", radius: "12px" },
+      dark:  { bg: "#111814", text: "#eef3ee", primary: "#52b788", radius: "12px" }
+    },
+    meridian: {
+      emblem: "M",
+      title: "Meridian 云帆 · 企业级多品牌与三层令牌架构",
+      shape: "圆角 6px · Sans 标题",
+      light: { bg: "#f3f6fb", text: "#0f172a", primary: "#1e40af", radius: "6px" },
+      dark:  { bg: "#0b1120", text: "#f1f5f9", primary: "#60a5fa", radius: "6px" }
+    },
+    kinetix: {
+      emblem: "K",
+      title: "Kinetix 锐动 · 工业硬朗多品牌与三层令牌架构",
+      shape: "圆角 3px · Mono 标题",
+      light: { bg: "#f2f1ed", text: "#171717", primary: "#c83318", radius: "3px" },
+      dark:  { bg: "#141413", text: "#f5f4ef", primary: "#f96d4e", radius: "3px" }
+    }
+  };
+
+  let state = {
+    brand: "botanica",
+    theme: "light",
+    highContrast: false,
+    reducedMotion: false,
+    tab: "tokens",
+    accMode: "single",
+    openAcc: new Set(["a1"]),
+    platform: "css"
+  };
+
+  function applyAttrs() {
+    const html = document.documentElement;
+    html.setAttribute("data-brand", state.brand);
+    html.setAttribute("data-theme", state.theme);
+    html.setAttribute("data-contrast", state.highContrast ? "high" : "normal");
+    html.setAttribute("data-motion", state.reducedMotion ? "reduced" : "normal");
+
+    const info = BRANDS[state.brand];
+    document.getElementById("brand-emblem").textContent = info.emblem;
+    document.getElementById("brand-title").textContent = info.title;
+    document.getElementById("ctx-shape").textContent = info.shape + (state.highContrast ? " · 高对比" : "");
+    renderCompiler();
+  }
+
+  function renderCompiler() {
+    const b = BRANDS[state.brand];
+    const t = b[state.theme];
+    const bg = state.highContrast ? (state.theme === "dark" ? "#000000" : "#ffffff") : t.bg;
+    const tx = state.highContrast ? (state.theme === "dark" ? "#ffffff" : "#000000") : t.text;
+    const pr = t.primary;
+    const rd = t.radius;
+    const name = `${state.brand}.${state.theme}`;
+
+    const el = document.getElementById("sd-code");
+    if (state.platform === "css") {
+      el.innerHTML = `<span class="sd-c">/* Style Dictionary → Web CSS (outputReferences: true) */</span>
+[data-brand=<span class="sd-v">"${state.brand}"</span>][data-theme=<span class="sd-v">"${state.theme}"</span>] {
+  <span class="sd-k">--surface-canvas</span>:      <span class="sd-v">${bg}</span>;
+  <span class="sd-k">--text-primary</span>:        <span class="sd-v">${tx}</span>;
+  <span class="sd-k">--interactive-primary</span>: <span class="sd-v">${pr}</span>;
+  <span class="sd-k">--radius-md</span>:           <span class="sd-v">${rd}</span>;
+  <span class="sd-k">--button-bg</span>:           <span class="sd-v">var(--interactive-primary)</span>;
+}`;
+    } else if (state.platform === "swift") {
+      el.innerHTML = `<span class="sd-c">// Style Dictionary → iOS Swift (${name})</span>
+<span class="sd-k">public enum</span> DesignTokens {
+  <span class="sd-k">public static let</span> surfaceCanvas      = UIColor(hex: <span class="sd-v">"${bg}"</span>)
+  <span class="sd-k">public static let</span> textPrimary        = UIColor(hex: <span class="sd-v">"${tx}"</span>)
+  <span class="sd-k">public static let</span> interactivePrimary = UIColor(hex: <span class="sd-v">"${pr}"</span>)
+  <span class="sd-k">public static let</span> radiusMd: CGFloat  = <span class="sd-v">${parseInt(rd, 10)}.0</span>
+}`;
+    } else if (state.platform === "xml") {
+      el.innerHTML = `<span class="sd-c">&lt;!-- Style Dictionary → Android XML (${name}) --&gt;</span>
+&lt;<span class="sd-k">resources</span>&gt;
+  &lt;<span class="sd-k">color</span> name=<span class="sd-v">"surface_canvas"</span>&gt;${bg}&lt;/<span class="sd-k">color</span>&gt;
+  &lt;<span class="sd-k">color</span> name=<span class="sd-v">"text_primary"</span>&gt;${tx}&lt;/<span class="sd-k">color</span>&gt;
+  &lt;<span class="sd-k">color</span> name=<span class="sd-v">"interactive_primary"</span>&gt;${pr}&lt;/<span class="sd-k">color</span>&gt;
+  &lt;<span class="sd-k">dimen</span> name=<span class="sd-v">"radius_md"</span>&gt;${parseInt(rd, 10)}dp&lt;/<span class="sd-k">dimen</span>&gt;
+&lt;/<span class="sd-k">resources</span>&gt;`;
+    } else {
+      el.innerHTML = `<span class="sd-c">// Single Source of Truth (W3C Design Tokens JSON)</span>
+{
+  <span class="sd-k">"brand"</span>: <span class="sd-v">"${state.brand}"</span>, <span class="sd-k">"theme"</span>: <span class="sd-v">"${state.theme}"</span>,
+  <span class="sd-k">"semantic"</span>: {
+    <span class="sd-k">"surface.canvas"</span>:      { <span class="sd-k">"$value"</span>: <span class="sd-v">"${bg}"</span> },
+    <span class="sd-k">"text.primary"</span>:        { <span class="sd-k">"$value"</span>: <span class="sd-v">"${tx}"</span> },
+    <span class="sd-k">"interactive.primary"</span>: { <span class="sd-k">"$value"</span>: <span class="sd-v">"${pr}"</span> }
+  },
+  <span class="sd-k">"component"</span>: { <span class="sd-k">"button.bg"</span>: { <span class="sd-k">"$value"</span>: <span class="sd-v">"{semantic.interactive.primary}"</span> } }
+}`;
+    }
+  }
+
+  function renderTabs() {
+    document.getElementById("ctx-tab").textContent = `"${state.tab}"`;
+    document.querySelectorAll(".tab-trigger").forEach((btn) => {
+      const on = btn.dataset.tab === state.tab;
+      btn.setAttribute("aria-selected", String(on));
+      btn.tabIndex = on ? 0 : -1;
+      const panel = document.getElementById(btn.getAttribute("aria-controls"));
+      if (panel) panel.hidden = !on;
+    });
+  }
+
+  function renderAccordion() {
+    document.getElementById("ctx-acc").textContent = JSON.stringify([...state.openAcc]);
+    document.querySelectorAll(".acc-trigger").forEach((btn) => {
+      const id = btn.dataset.acc;
+      const open = state.openAcc.has(id);
+      btn.setAttribute("aria-expanded", String(open));
+      btn.querySelector(".acc-meta").textContent = `expanded=${open}`;
+      const panel = document.getElementById(btn.getAttribute("aria-controls"));
+      if (panel) panel.hidden = !open;
+    });
+  }
+
+  // Brand / Theme / A11y Events
+  document.querySelectorAll("[data-brand-set]").forEach((b) => {
+    b.addEventListener("click", () => {
+      state.brand = b.dataset.brandSet;
+      document.querySelectorAll("[data-brand-set]").forEach((x) => x.classList.toggle("active", x === b));
+      applyAttrs();
+    });
+  });
+
+  document.querySelectorAll("[data-theme-set]").forEach((b) => {
+    b.addEventListener("click", () => {
+      state.theme = b.dataset.themeSet;
+      document.querySelectorAll("[data-theme-set]").forEach((x) => x.classList.toggle("active", x === b));
+      applyAttrs();
+    });
+  });
+
+  document.getElementById("btn-hc").addEventListener("click", (e) => {
+    state.highContrast = !state.highContrast;
+    e.currentTarget.classList.toggle("active", state.highContrast);
+    e.currentTarget.setAttribute("aria-pressed", String(state.highContrast));
+    applyAttrs();
+  });
+
+  document.getElementById("btn-rm").addEventListener("click", (e) => {
+    state.reducedMotion = !state.reducedMotion;
+    e.currentTarget.classList.toggle("active", state.reducedMotion);
+    e.currentTarget.setAttribute("aria-pressed", String(state.reducedMotion));
+    applyAttrs();
+  });
+
+  // Compound Tabs click + keyboard arrow navigation
+  const tabBtns = [...document.querySelectorAll(".tab-trigger")];
+  tabBtns.forEach((btn, idx) => {
+    btn.addEventListener("click", () => {
+      state.tab = btn.dataset.tab;
+      renderTabs();
+    });
+    btn.addEventListener("keydown", (e) => {
+      let next = null;
+      if (e.key === "ArrowRight") next = (idx + 1) % tabBtns.length;
+      else if (e.key === "ArrowLeft") next = (idx - 1 + tabBtns.length) % tabBtns.length;
+      else if (e.key === "Home") next = 0;
+      else if (e.key === "End") next = tabBtns.length - 1;
+      if (next !== null) {
+        e.preventDefault();
+        state.tab = tabBtns[next].dataset.tab;
+        renderTabs();
+        tabBtns[next].focus();
+      }
+    });
+  });
+
+  // Compound Accordion events
+  document.querySelectorAll("[data-acc-mode]").forEach((b) => {
+    b.addEventListener("click", () => {
+      state.accMode = b.dataset.accMode;
+      document.querySelectorAll("[data-acc-mode]").forEach((x) => x.classList.toggle("active", x === b));
+      if (state.accMode === "single" && state.openAcc.size > 1) {
+        const first = [...state.openAcc][0];
+        state.openAcc = new Set([first]);
+      }
+      renderAccordion();
+    });
+  });
+
+  document.querySelectorAll(".acc-trigger").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const id = btn.dataset.acc;
+      if (state.accMode === "single") {
+        state.openAcc = state.openAcc.has(id) ? new Set() : new Set([id]);
+      } else {
+        if (state.openAcc.has(id)) state.openAcc.delete(id);
+        else state.openAcc.add(id);
+      }
+      renderAccordion();
+    });
+  });
+
+  // Platform target tabs
+  document.querySelectorAll(".plat-btn").forEach((b) => {
+    b.addEventListener("click", () => {
+      state.platform = b.dataset.plat;
+      document.querySelectorAll(".plat-btn").forEach((x) => x.classList.toggle("active", x === b));
+      renderCompiler();
+    });
+  });
+
+  applyAttrs();
+  renderTabs();
+  renderAccordion();
+})();
+</script>
+</body>
+</html>

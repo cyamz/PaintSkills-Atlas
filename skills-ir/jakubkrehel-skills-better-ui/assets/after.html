@@ -1,0 +1,716 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>静默音频工作台 · 精确表面与图标抛光</title>
+<style>
+  :root {
+    --bg: #f6f6f4;
+    --surface: #ffffff;
+    --surface-sub: #fafaf8;
+    --ink: #141413;
+    --ink-2: #575652;
+    --ink-3: #83817b;
+    --accent: #18181b;
+    --accent-fg: #ffffff;
+    --accent-active: #0d6efd;
+    --structural-border: rgba(0, 0, 0, 0.09);
+    --divider: rgba(0, 0, 0, 0.07);
+    /* SRF-02: Light 3-layer micro-shadow */
+    --elev-card: 0 0 0 1px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 20px -6px rgba(0, 0, 0, 0.07);
+    --elev-pill: 0 0 0 1px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04);
+    /* SRF-03: Pure black 10% inner image outline (no tint) */
+    --img-outline: oklch(0 0 0 / 0.1);
+    --hover-bg: rgba(0, 0, 0, 0.045);
+    --xray-color: #d9480f;
+  }
+  [data-theme="dark"] {
+    --bg: #111113;
+    --surface: #18181b;
+    --surface-sub: #1f1f23;
+    --ink: #f4f4f5;
+    --ink-2: #a1a1aa;
+    --ink-3: #71717a;
+    --accent: #f4f4f5;
+    --accent-fg: #111113;
+    --accent-active: #60a5fa;
+    --structural-border: rgba(255, 255, 255, 0.12);
+    --divider: rgba(255, 255, 255, 0.08);
+    /* SRF-02: Dark mode single 8% pure white ring */
+    --elev-card: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 10px 24px -8px rgba(0, 0, 0, 0.55);
+    --elev-pill: 0 0 0 1px rgba(255, 255, 255, 0.09);
+    /* SRF-03: Pure white 10% inner image outline */
+    --img-outline: oklch(1 0 0 / 0.1);
+    --hover-bg: rgba(255, 255, 255, 0.07);
+    --xray-color: #fb923c;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+    padding: 12px 16px;
+    min-height: 100vh;
+    transition: background-color 180ms ease, color 180ms ease;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .studio {
+    max-width: 960px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+  }
+
+  /* Studio control bar */
+  .bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 7px 12px;
+    background: var(--surface);
+    /* SRF-02: Transparent border fallback for Forced Colors mode */
+    border: 1px solid transparent;
+    border-radius: 14px;
+    box-shadow: var(--elev-pill);
+  }
+  .bar-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .bar-title {
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .formula-chip {
+    font-size: 11px;
+    color: var(--ink-2);
+    background: var(--surface-sub);
+    border: 1px solid var(--structural-border);
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-variant-numeric: tabular-nums;
+  }
+  .bar-controls {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .ctrl-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    /* SRF-01: -2px optical padding on icon side */
+    padding: 5px 10px 5px 8px;
+    border-radius: 8px;
+    border: 1px solid var(--structural-border);
+    background: var(--surface-sub);
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 11.5px;
+    font-weight: 500;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+  }
+  .ctrl-btn[aria-pressed="true"] {
+    background: var(--accent);
+    color: var(--accent-fg);
+    border-color: transparent;
+  }
+  /* INT-01: Hover strictly gated inside @media (hover: hover) */
+  @media (hover: hover) {
+    .ctrl-btn:not([aria-pressed="true"]):hover { background: var(--hover-bg); }
+    .action-btn:not(.is-primary):hover { background: var(--hover-bg); }
+    .action-btn.is-primary:hover { opacity: 0.9; }
+    .queue-row:hover { background: var(--hover-bg); }
+    .play-opt:hover { transform: scale(1.04); }
+  }
+
+  /* Main 2-column polished card deck */
+  .grid {
+    display: grid;
+    grid-template-columns: 1.03fr 0.97fr;
+    gap: 14px;
+    align-items: stretch;
+  }
+
+  /* SRF-01 Exact Concentric Math: inner 12px + padding 12px = outer 24px */
+  /* SRF-02 Transparent 1px border fallback + layered micro-shadow */
+  .polished-card {
+    position: relative;
+    background: var(--surface);
+    border: 1px solid transparent;
+    border-radius: 24px;
+    padding: 12px;
+    box-shadow: var(--elev-card);
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+  }
+
+  /* Inner media container: radius 12px + pure black/white 10% inner outline (SRF-03) */
+  .cover-wrap {
+    position: relative;
+    border-radius: 12px;
+    overflow: hidden;
+    height: 186px;
+    outline: 1px solid var(--img-outline);
+    outline-offset: -1px;
+    background: #eef1f5;
+  }
+  /* SRF-01: Play button with optically nudged triangle (+1.5px toward tip) */
+  .play-opt {
+    position: absolute;
+    right: 12px;
+    bottom: 12px;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    border: 1px solid transparent;
+    background: rgba(20, 20, 19, 0.88);
+    color: #ffffff;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.24);
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 150ms ease, background-color 150ms ease;
+  }
+  .play-opt:active { transform: scale(0.95); }
+  .play-opt svg { display: block; }
+
+  .card-content {
+    padding: 2px 6px 4px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    flex: 1;
+  }
+  /* ICO-01: Heading weight 700 -> icon stroke 2.5px */
+  .ep-title-row {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .ep-title-row h1 {
+    font-size: 16.5px;
+    font-weight: 700;
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+  }
+  /* ICO-01: Body weight 400 -> icon stroke 1.5px */
+  .ep-meta {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--ink-2);
+    font-variant-numeric: tabular-nums;
+  }
+  .stroke-legend {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    padding-top: 2px;
+  }
+  .legend-pill {
+    font-size: 10.5px;
+    color: var(--ink-2);
+    background: var(--surface-sub);
+    border: 1px solid var(--structural-border);
+    padding: 2px 7px;
+    border-radius: 6px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Optical button row: -2px padding on icon side (12px left vs 14px right) */
+  .action-row {
+    display: flex;
+    gap: 8px;
+    margin-top: auto;
+    padding-top: 4px;
+  }
+  .action-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 14px 8px 12px;
+    border-radius: 11px;
+    border: 1px solid var(--structural-border);
+    background: var(--surface-sub);
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 500;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color 140ms ease, color 140ms ease, transform 120ms ease;
+  }
+  [dir="rtl"] .action-btn {
+    padding: 8px 12px 8px 14px;
+  }
+  .action-btn:active { transform: scale(0.98); }
+  .action-btn.is-primary {
+    background: var(--accent);
+    color: var(--accent-fg);
+    border-color: transparent;
+  }
+  .action-btn.is-saved {
+    color: var(--accent-active);
+    border-color: rgba(13, 110, 253, 0.28);
+    background: rgba(13, 110, 253, 0.07);
+  }
+
+  /* Right Card: Structural Inputs + Scroll-contained Queue */
+  .inner-panel {
+    background: var(--surface-sub);
+    border-radius: 12px;
+    border: 1px solid var(--structural-border);
+    padding: 11px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+  .panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .panel-head h2 {
+    font-size: 13.5px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .sub-tag {
+    font-size: 10.5px;
+    color: var(--ink-2);
+    font-variant-numeric: tabular-nums;
+  }
+  /* SRF-02: Real 1px structural border kept on form input */
+  .field-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .field-row label {
+    font-size: 11.5px;
+    font-weight: 500;
+    color: var(--ink-2);
+  }
+  .field-input {
+    width: 100%;
+    padding: 7px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--structural-border);
+    background: var(--surface);
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 12px;
+    outline: none;
+    transition: border-color 140ms ease;
+  }
+  .field-input:focus {
+    border-color: var(--accent-active);
+  }
+
+  .seg-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px;
+    background: var(--bg);
+    padding: 3px;
+    border-radius: 9px;
+    border: 1px solid var(--structural-border);
+  }
+  .seg-opt {
+    border: none;
+    background: transparent;
+    color: var(--ink-2);
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 500;
+    padding: 5px 6px;
+    border-radius: 6px;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .seg-opt[aria-checked="true"] {
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: var(--elev-pill);
+  }
+
+  /* INT-01: Scrollable container strictly guarded with overscroll-behavior: contain */
+  .queue-box {
+    border-radius: 12px;
+    border: 1px solid var(--structural-border);
+    background: var(--surface-sub);
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .queue-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--divider);
+    font-size: 11.5px;
+    font-weight: 600;
+  }
+  .queue-scroll {
+    height: 158px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 4px 6px;
+  }
+  .queue-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 7px 8px;
+    border-radius: 8px;
+    font-size: 12px;
+    border-bottom: 1px solid var(--divider);
+    transition: background-color 120ms ease;
+  }
+  .queue-row:last-child { border-bottom: none; }
+  .q-left {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .q-right {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: var(--ink-2);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ICO-03: Directional icon mirrors in RTL; physical/checkmark/play stays unflipped */
+  .rtl-flip { transition: transform 180ms ease; }
+  [dir="rtl"] .rtl-flip { transform: scaleX(-1); }
+
+  /* X-Ray Concentric Radius & Optical Inspector Overlay */
+  .xray-tag {
+    position: absolute;
+    font-size: 10px;
+    font-weight: 600;
+    color: #fff;
+    background: var(--xray-color);
+    padding: 2px 6px;
+    border-radius: 4px;
+    pointer-events: none;
+    opacity: 0;
+    transform: translateY(-2px);
+    transition: opacity 160ms ease, transform 160ms ease;
+    z-index: 6;
+    font-variant-numeric: tabular-nums;
+  }
+  .studio.show-xray .xray-tag { opacity: 1; transform: translateY(0); }
+  .studio.show-xray .polished-card {
+    outline: 1.5px dashed var(--xray-color);
+    outline-offset: 2px;
+  }
+  .studio.show-xray .cover-wrap {
+    outline: 1.5px dashed var(--xray-color);
+    outline-offset: -1px;
+  }
+  .xray-outer { top: -9px; left: 18px; }
+  .xray-inner { top: 8px; left: 8px; }
+  .xray-opt { bottom: -9px; right: 14px; }
+
+  @media (max-width: 720px) {
+    .grid { grid-template-columns: 1fr; }
+    .bar { flex-wrap: wrap; }
+  }
+</style>
+</head>
+<body>
+  <div class="studio show-xray" id="studio" dir="ltr">
+    <header class="bar">
+      <div class="bar-left">
+        <span class="bar-title">静默音频工作台</span>
+        <span class="formula-chip">外圆角 24px = 内 12px + 边距 12px</span>
+      </div>
+      <div class="bar-controls">
+        <button class="ctrl-btn" id="xrayBtn" type="button" aria-pressed="true">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="18" rx="5"/><rect x="8" y="8" width="8" height="8" rx="2"/>
+          </svg>
+          圆角与光学标尺
+        </button>
+        <button class="ctrl-btn" id="rtlBtn" type="button" aria-pressed="false">
+          <svg class="rtl-flip" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 12h14"/><path d="m13 6 6 6-6 6"/>
+          </svg>
+          RTL 镜像校验
+        </button>
+        <button class="ctrl-btn" id="themeBtn" type="button" aria-pressed="false">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/>
+          </svg>
+          <span id="themeText">深色模式</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="grid">
+      <!-- Left Card: Concentric Radius + Pure Neutral Image Outline + Weight-Matched Icons -->
+      <section class="polished-card">
+        <span class="xray-tag xray-outer">外圆角 R24 · 透明边 + 三层微投影</span>
+        <div class="cover-wrap">
+          <span class="xray-tag xray-inner">内圆角 R12 · 纯黑/纯白 10% 内描边</span>
+          <svg viewBox="0 0 440 190" width="100%" height="100%" preserveAspectRatio="xMidYMid slice" role="img" aria-label="晨雾海湾与声波几何专辑封面">
+            <defs>
+              <linearGradient id="mistSky" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#fdfdfb"/>
+                <stop offset="52%" stop-color="#f2f3ef"/>
+                <stop offset="100%" stop-color="#dde1dc"/>
+              </linearGradient>
+              <linearGradient id="ridgeFar" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#9ca6a0"/>
+                <stop offset="100%" stop-color="#6b7570"/>
+              </linearGradient>
+              <linearGradient id="ridgeNear" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#2f3633"/>
+                <stop offset="100%" stop-color="#191d1b"/>
+              </linearGradient>
+            </defs>
+            <rect width="440" height="190" fill="url(#mistSky)"/>
+            <circle cx="332" cy="54" r="30" fill="#e68a5c" fill-opacity="0.82"/>
+            <circle cx="332" cy="54" r="46" fill="none" stroke="#e68a5c" stroke-opacity="0.22" stroke-width="1"/>
+            <path d="M0 132 Q115 92 228 122 T440 112 L440 190 L0 190 Z" fill="url(#ridgeFar)"/>
+            <path d="M0 152 Q145 120 278 148 T440 138 L440 190 L0 190 Z" fill="url(#ridgeNear)"/>
+            <text x="18" y="176" fill="#d8dcd9" font-size="9.5" letter-spacing="2" font-family="system-ui, sans-serif">FIELD RECORDING · 42</text>
+          </svg>
+          <!-- Optical play icon: triangle shifted +1.5px toward tip, unflipped in RTL -->
+          <button class="play-opt" id="playOpt" type="button" aria-label="播放试听" aria-pressed="false">
+            <svg id="playSvg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="transform:translateX(1.5px)">
+              <polygon points="6,4 20,12 6,20"/>
+            </svg>
+          </button>
+        </div>
+
+        <div class="card-content">
+          <div class="ep-title-row">
+            <!-- Weight 700 heading paired with 2.5px stroke currentColor icon -->
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke" aria-hidden="true">
+              <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+            </svg>
+            <h1>第 42 期 · 城市声景采集笔记</h1>
+          </div>
+
+          <div class="ep-meta">
+            <!-- Weight 400 body paired with 1.5px stroke currentColor icon (physical clock stays unflipped in RTL) -->
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke" aria-hidden="true">
+              <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>
+            </svg>
+            <span>时长 38:24 · 48kHz 母带 · 2026-12-18</span>
+          </div>
+
+          <div class="stroke-legend">
+            <span class="legend-pill">700 标题配 2.5px 描边</span>
+            <span class="legend-pill">500 按钮配 2px 描边</span>
+            <span class="legend-pill">400 正文配 1.5px 描边</span>
+          </div>
+
+          <div class="action-row">
+            <button class="action-btn is-primary" id="exportBtn" type="button">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+              </svg>
+              <span>导出无损母带</span>
+            </button>
+
+            <!-- ICO-02: Single currentColor SVG switching outline default -> solid active -->
+            <button class="action-btn" id="favBtn" type="button" aria-pressed="false">
+              <svg id="favSvg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke" aria-hidden="true">
+                <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>
+              </svg>
+              <span id="favLabel">收藏单集</span>
+            </button>
+          </div>
+        </div>
+        <span class="xray-tag xray-opt">图标侧内边距 -2px 光学补偿</span>
+      </section>
+
+      <!-- Right Card: Structural Form Borders + Scroll-Contained Queue + RTL Semantics -->
+      <section class="polished-card">
+        <div class="inner-panel">
+          <div class="panel-head">
+            <h2>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/>
+                <circle cx="9" cy="6" r="2" fill="var(--surface-sub)"/><circle cx="15" cy="12" r="2" fill="var(--surface-sub)"/><circle cx="11" cy="18" r="2" fill="var(--surface-sub)"/>
+              </svg>
+              母带导出设置
+            </h2>
+            <span class="sub-tag">输入框保留结构真边框</span>
+          </div>
+
+          <div class="field-row">
+            <label for="prefixIn">导出文件前缀</label>
+            <input class="field-input" id="prefixIn" type="text" value="ep42-city-soundscape-master" />
+          </div>
+
+          <div class="seg-row" role="radiogroup" aria-label="采样规格选择">
+            <button class="seg-opt" role="radio" aria-checked="true" type="button">WAV 24-bit</button>
+            <button class="seg-opt" role="radio" aria-checked="false" type="button">FLAC 无损</button>
+            <button class="seg-opt" role="radio" aria-checked="false" type="button">AAC 320k</button>
+          </div>
+        </div>
+
+        <div class="queue-box">
+          <div class="queue-head">
+            <span>近期导出队列</span>
+            <span class="sub-tag">防滚动穿透已开启</span>
+          </div>
+          <div class="queue-scroll" id="queueScroll" tabindex="0" aria-label="近期导出记录列表">
+            <div class="queue-row">
+              <div class="q-left">
+                <!-- Checkmark never mirrors in RTL -->
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+                <span>EP42 立体声母带</span>
+              </div>
+              <div class="q-right">
+                <span>-16.0 LUFS</span>
+                <!-- Directional arrow mirrors in RTL -->
+                <svg class="rtl-flip" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+              </div>
+            </div>
+            <div class="queue-row">
+              <div class="q-left">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+                <span>EP41 雨夜地铁采样</span>
+              </div>
+              <div class="q-right">
+                <span>-16.1 LUFS</span>
+                <svg class="rtl-flip" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+              </div>
+            </div>
+            <div class="queue-row">
+              <div class="q-left">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+                <span>EP40 港口雾笛实录</span>
+              </div>
+              <div class="q-right">
+                <span>-15.9 LUFS</span>
+                <svg class="rtl-flip" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+              </div>
+            </div>
+            <div class="queue-row">
+              <div class="q-left">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+                <span>EP39 古镇清晨钟声</span>
+              </div>
+              <div class="q-right">
+                <span>-16.0 LUFS</span>
+                <svg class="rtl-flip" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+              </div>
+            </div>
+            <div class="queue-row">
+              <div class="q-left">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+                <span>EP38 电车轨道共振</span>
+              </div>
+              <div class="q-right">
+                <span>-16.2 LUFS</span>
+                <svg class="rtl-flip" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      var studio = document.getElementById("studio");
+      var xrayBtn = document.getElementById("xrayBtn");
+      var rtlBtn = document.getElementById("rtlBtn");
+      var themeBtn = document.getElementById("themeBtn");
+      var themeText = document.getElementById("themeText");
+      var favBtn = document.getElementById("favBtn");
+      var favSvg = document.getElementById("favSvg");
+      var favLabel = document.getElementById("favLabel");
+      var playOpt = document.getElementById("playOpt");
+      var playSvg = document.getElementById("playSvg");
+
+      xrayBtn.addEventListener("click", function () {
+        var on = xrayBtn.getAttribute("aria-pressed") === "true";
+        xrayBtn.setAttribute("aria-pressed", String(!on));
+        studio.classList.toggle("show-xray", !on);
+      });
+
+      rtlBtn.addEventListener("click", function () {
+        var on = rtlBtn.getAttribute("aria-pressed") === "true";
+        rtlBtn.setAttribute("aria-pressed", String(!on));
+        studio.setAttribute("dir", !on ? "rtl" : "ltr");
+      });
+
+      themeBtn.addEventListener("click", function () {
+        var dark = document.documentElement.getAttribute("data-theme") === "dark";
+        document.documentElement.setAttribute("data-theme", dark ? "light" : "dark");
+        themeBtn.setAttribute("aria-pressed", String(!dark));
+        themeText.textContent = dark ? "深色模式" : "浅色模式";
+      });
+
+      favBtn.addEventListener("click", function () {
+        var saved = favBtn.getAttribute("aria-pressed") === "true";
+        favBtn.setAttribute("aria-pressed", String(!saved));
+        favBtn.classList.toggle("is-saved", !saved);
+        favSvg.setAttribute("fill", !saved ? "currentColor" : "none");
+        favLabel.textContent = !saved ? "已收藏" : "收藏单集";
+      });
+
+      playOpt.addEventListener("click", function () {
+        var playing = playOpt.getAttribute("aria-pressed") === "true";
+        playOpt.setAttribute("aria-pressed", String(!playing));
+        if (!playing) {
+          playSvg.style.transform = "translateX(0)";
+          playSvg.innerHTML = '<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>';
+        } else {
+          playSvg.style.transform = "translateX(1.5px)";
+          playSvg.innerHTML = '<polygon points="6,4 20,12 6,20"/>';
+        }
+      });
+
+      document.querySelectorAll(".seg-opt").forEach(function (opt) {
+        opt.addEventListener("click", function () {
+          document.querySelectorAll(".seg-opt").forEach(function (o) {
+            o.setAttribute("aria-checked", String(o === opt));
+          });
+        });
+      });
+
+      document.getElementById("exportBtn").addEventListener("click", function () {
+        var queue = document.getElementById("queueScroll");
+        var prefix = (document.getElementById("prefixIn").value || "master").slice(0, 18);
+        var row = document.createElement("div");
+        row.className = "queue-row";
+        row.innerHTML = '<div class="q-left"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg><span>' +
+          prefix.replace(/[<>&]/g, "") + '</span></div><div class="q-right"><span>刚刚导出</span><svg class="rtl-flip" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></div>';
+        queue.insertBefore(row, queue.firstChild);
+      });
+    })();
+  </script>
+</body>
+</html>

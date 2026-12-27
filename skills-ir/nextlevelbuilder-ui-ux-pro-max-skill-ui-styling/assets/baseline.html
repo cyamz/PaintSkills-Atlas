@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Meridian Telemetry (未优化默认输出)</title>
+<style>
+  /* Generic un-tokenized Bootstrap-slop baseline */
+  * { box-sizing: border-box; }
+  *:focus { outline: none; }
+  body {
+    margin: 0;
+    background: #ffffff;
+    color: #212529;
+    font-family: Arial, "Microsoft YaHei", sans-serif;
+    font-size: 14px;
+  }
+  .navbar {
+    background: #0d6efd;
+    color: #ffffff;
+    padding: 12px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .navbar .brand { font-size: 18px; font-weight: bold; }
+  .navbar .links span {
+    margin-left: 14px;
+    font-size: 13px;
+    color: rgba(255,255,255,0.75);
+    cursor: pointer;
+  }
+  .wrap { padding: 18px 20px; }
+  .alert-banner {
+    background: #cff4fc;
+    border: 1px solid #b6effb;
+    color: #055160;
+    padding: 9px 12px;
+    border-radius: 4px;
+    margin-bottom: 14px;
+    font-size: 13px;
+  }
+  .row-cards {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .bs-card {
+    flex: 1;
+    border: 1px solid #ced4da;
+    border-radius: 4px;
+    background: #f8f9fa;
+    padding: 12px;
+  }
+  .bs-card .lbl {
+    font-size: 12px;
+    color: #adb5bd; /* low contrast on #f8f9fa */
+    margin-bottom: 4px;
+  }
+  .bs-card .num { font-size: 22px; font-weight: bold; color: #0d6efd; }
+  .bs-card .sub { font-size: 11px; color: #adb5bd; }
+
+  .panel {
+    border: 1px solid #dee2e6;
+    border-radius: 4px;
+    margin-bottom: 16px;
+  }
+  .panel-header {
+    background: #e9ecef;
+    padding: 8px 12px;
+    border-bottom: 1px solid #dee2e6;
+    font-weight: bold;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .fake-btn {
+    display: inline-block;
+    background: #0d6efd;
+    color: #fff;
+    padding: 5px 10px;
+    border-radius: 4px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .fake-btn-sec {
+    display: inline-block;
+    background: #6c757d;
+    color: #fff;
+    padding: 5px 10px;
+    border-radius: 4px;
+    font-size: 12px;
+    margin-left: 6px;
+    cursor: pointer;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  th, td {
+    border: 1px solid #dee2e6;
+    padding: 7px 9px;
+    text-align: left;
+  }
+  th { background: #f1f3f5; }
+  .tag-green { background: #198754; color: #fff; padding: 2px 6px; border-radius: 3px; font-size: 11px; }
+  .tag-yellow { background: #ffc107; color: #fff; padding: 2px 6px; border-radius: 3px; font-size: 11px; } /* white on yellow low contrast */
+  .tag-red { background: #dc3545; color: #fff; padding: 2px 6px; border-radius: 3px; font-size: 11px; }
+
+  .form-box {
+    padding: 12px;
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    background: #f8f9fa;
+  }
+  .form-box input {
+    border: 1px solid #ced4da;
+    padding: 6px 8px;
+    border-radius: 3px;
+    font-size: 13px;
+    flex: 1;
+  }
+  .raw-msg { padding: 0 12px 10px; font-size: 12px; color: #e68585; min-height: 18px; }
+</style>
+</head>
+<body>
+  <div class="navbar">
+    <div class="brand">Meridian Telemetry Admin</div>
+    <div class="links">
+      <span>Dashboard</span>
+      <span>Traces</span>
+      <span>Costs</span>
+      <span>Settings</span>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <div class="alert-banner">提示：当前展示全部模型推理数据（暂无深色模式，配置写死在行内样式中）。</div>
+
+    <div class="row-cards">
+      <div class="bs-card">
+        <div class="lbl">P95 Latency</div>
+        <div class="num">348ms</div>
+        <div class="sub">Last 15 minutes</div>
+      </div>
+      <div class="bs-card">
+        <div class="lbl">Throughput</div>
+        <div class="num">14,820</div>
+        <div class="sub">tokens per sec</div>
+      </div>
+      <div class="bs-card">
+        <div class="lbl">Cost / 1M</div>
+        <div class="num">$1.84</div>
+        <div class="sub">Avg blended cost</div>
+      </div>
+      <div class="bs-card">
+        <div class="lbl">Errors</div>
+        <div class="num" style="color:#dc3545">1.4%</div>
+        <div class="sub">5xx timeout</div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">
+        <span>最近推理链路列表</span>
+        <div>
+          <div class="fake-btn" id="btn-export">导出表格</div>
+          <div class="fake-btn-sec" id="btn-refresh">刷新</div>
+        </div>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Endpoint</th>
+            <th>Model</th>
+            <th>TTFT</th>
+            <th>Total</th>
+            <th>Cost</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>tr_901a</td><td>/v1/agent/sql-copilot</td><td>Claude-3.7</td><td>312ms</td><td>1180ms</td><td>$0.0198</td><td><span class="tag-green">OK</span></td></tr>
+          <tr><td>tr_901b</td><td>/v1/rag/contract-diff</td><td>DeepSeek-R1</td><td>684ms</td><td>2140ms</td><td>$0.0086</td><td><span class="tag-yellow">WARN</span></td></tr>
+          <tr><td>tr_901c</td><td>/v1/agent/tool-call</td><td>Claude-3.7</td><td>940ms</td><td>2480ms</td><td>$0.0312</td><td><span class="tag-red">ERR</span></td></tr>
+          <tr><td>tr_901d</td><td>/v1/chat/triage</td><td>Gemini-2.5</td><td>185ms</td><td>610ms</td><td>$0.0021</td><td><span class="tag-green">OK</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header"><span>快速设置 P95 告警阈值</span></div>
+      <div class="form-box">
+        <input id="raw-ms" placeholder="输入毫秒阈值" />
+        <input id="raw-hook" placeholder="输入通知地址" />
+        <div class="fake-btn" id="raw-save">保存</div>
+      </div>
+      <div class="raw-msg" id="raw-msg"></div>
+    </div>
+  </div>
+<script>
+  document.getElementById("raw-save").addEventListener("click", function () {
+    document.getElementById("raw-msg").textContent = "已提交（无校验反馈与焦点提示）";
+  });
+  document.getElementById("btn-export").addEventListener("click", function () {
+    document.getElementById("raw-msg").textContent = "触发导出（div 伪按钮无法键盘 Tab 聚焦）";
+  });
+</script>
+</body>
+</html>
