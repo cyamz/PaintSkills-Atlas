@@ -1,0 +1,841 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>gpt-image 离线 4×2 精灵表播放器与双通道预检路由台</title>
+<style>
+  :root {
+    --bg: #f3f5f8;
+    --surface: #ffffff;
+    --surface-sub: #f8fafc;
+    --surface-inset: #edf1f6;
+    --ink: #111827;
+    --ink-2: #374151;
+    --ink-muted: #64748b;
+    --border: rgba(15, 23, 42, 0.11);
+    --border-strong: rgba(15, 23, 42, 0.22);
+    --teal: #0f766e;
+    --teal-soft: #f0fdfa;
+    --teal-border: rgba(15, 118, 110, 0.26);
+    --amber: #b45309;
+    --amber-soft: #fffbeb;
+    --amber-border: rgba(180, 83, 9, 0.28);
+    --danger: #b91c1c;
+    --danger-soft: #fef2f2;
+    --danger-border: rgba(185, 28, 28, 0.3);
+    --blue: #1d4ed8;
+    --blue-soft: #eff6ff;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "PingFang SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+    font-size: 12.5px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+    padding: 9px 14px 12px;
+  }
+
+  :focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+
+  .wrap {
+    max-width: 1240px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .topbar {
+    background: #131720;
+    color: #f8fafc;
+    border-radius: 12px;
+    padding: 9px 15px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .top-left h1 { font-size: 16px; font-weight: 700; letter-spacing: -0.01em; }
+  .top-left p { font-size: 12px; color: #94a3b8; margin-top: 2px; }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface-sub);
+    color: var(--ink-2);
+    white-space: nowrap;
+  }
+  .pill.free { background: rgba(16, 185, 129, 0.16); color: #6ee7b7; border-color: rgba(16, 185, 129, 0.35); }
+  .pill.warn-dark { background: rgba(245, 158, 11, 0.16); color: #fcd34d; border-color: rgba(245, 158, 11, 0.35); }
+  .pill.ok { background: var(--teal-soft); color: var(--teal); border-color: var(--teal-border); }
+  .pill.err { background: var(--danger-soft); color: var(--danger); border-color: var(--danger-border); }
+  .pill.blue { background: var(--blue-soft); color: var(--blue); border-color: rgba(29, 78, 216, 0.22); }
+
+  .disclosure-bar {
+    background: var(--amber-soft);
+    border: 1px solid var(--amber-border);
+    border-radius: 10px;
+    padding: 8px 14px;
+    font-size: 12px;
+    color: #78350f;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .main-grid {
+    display: grid;
+    grid-template-columns: 0.96fr 1.04fr;
+    gap: 12px;
+    align-items: start;
+  }
+
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 13px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--border);
+  }
+  .panel-head h2 { font-size: 13.5px; font-weight: 700; color: var(--ink); }
+
+  /* Left: Sprite Sheet Player */
+  .player-stage {
+    display: grid;
+    grid-template-columns: 176px 1fr;
+    gap: 10px;
+    align-items: center;
+  }
+
+  .preview-box {
+    width: 176px;
+    height: 176px;
+    border-radius: 10px;
+    border: 1px solid var(--border-strong);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .preview-box.bg-checker {
+    background-image: linear-gradient(45deg, #e2e8f0 25%, transparent 25%),
+      linear-gradient(-45deg, #e2e8f0 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, #e2e8f0 75%),
+      linear-gradient(-45deg, transparent 75%, #e2e8f0 75%);
+    background-size: 16px 16px;
+    background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+    background-color: #f8fafc;
+  }
+  .preview-box.bg-dark { background: #141824; }
+  .preview-box.bg-paper { background: #fbf9f4; }
+
+  #animCanvas {
+    width: 160px;
+    height: 160px;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+  }
+
+  .frame-hud {
+    position: absolute;
+    left: 6px;
+    top: 6px;
+    font-family: ui-monospace, Consolas, monospace;
+    font-size: 10.5px;
+    font-weight: 700;
+    background: rgba(17, 24, 39, 0.8);
+    color: #fff;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .player-ctrls {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .btn-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+
+  .btn {
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 5px 10px;
+    border-radius: 7px;
+    cursor: pointer;
+    transition: background-color 120ms ease;
+  }
+  .btn:hover { background: var(--surface-inset); }
+  .btn.active, .btn.primary {
+    background: var(--teal);
+    color: #fff;
+    border-color: var(--teal);
+  }
+  .btn.danger-pick[aria-pressed="true"] {
+    background: var(--danger);
+    color: #fff;
+    border-color: var(--danger);
+  }
+
+  .ctrl-meta {
+    background: var(--surface-sub);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 7px 9px;
+    font-family: ui-monospace, Consolas, monospace;
+    font-size: 11px;
+    color: var(--ink-2);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.55;
+  }
+
+  /* 4x2 Sprite Sheet Grid Inspector */
+  .sheet-wrap {
+    position: relative;
+    border: 1px solid var(--border-strong);
+    border-radius: 9px;
+    background: #141824;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .sheet-canvas-box {
+    position: relative;
+    width: 100%;
+    max-width: 440px;
+    margin: 0 auto;
+    aspect-ratio: 2 / 1;
+    cursor: pointer;
+    border-radius: 5px;
+    overflow: hidden;
+  }
+  #sheetCanvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+  }
+  .sheet-overlay {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    grid-template-rows: repeat(2, 1fr);
+  }
+  .cell-hit {
+    border: 1px dashed rgba(255, 255, 255, 0.22);
+    background: transparent;
+    cursor: pointer;
+    position: relative;
+    color: rgba(255, 255, 255, 0.72);
+    font-family: ui-monospace, Consolas, monospace;
+    font-size: 10px;
+    font-weight: 700;
+    display: flex;
+    align-items: flex-start;
+    justify-content: flex-start;
+    padding: 3px 5px;
+  }
+  .cell-hit.current {
+    border: 2px solid #2dd4bf;
+    background: rgba(45, 212, 191, 0.14);
+    color: #5eead4;
+  }
+
+  .cli-box {
+    background: #131720;
+    color: #e2e8f0;
+    border-radius: 8px;
+    padding: 9px 11px;
+    font-family: ui-monospace, Consolas, monospace;
+    font-size: 11px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    word-break: break-all;
+  }
+  .cli-box .kw { color: #5eead4; }
+  .cli-box .err-line { color: #fca5a5; }
+
+  /* Right: Preflight Router Table */
+  .preset-bar {
+    display: flex;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+  .preset-btn {
+    border: 1px solid var(--border);
+    background: var(--surface-sub);
+    color: var(--ink-2);
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 4px 8px;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  .preset-btn:hover { border-color: var(--border-strong); background: #fff; }
+  .preset-btn.sel { background: var(--blue-soft); color: var(--blue); border-color: rgba(29, 78, 216, 0.35); }
+
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .field label { font-size: 11px; font-weight: 700; color: var(--ink-muted); }
+  .field select {
+    height: 34px;
+    border: 1px solid var(--border-strong);
+    border-radius: 7px;
+    background: var(--surface-sub);
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 0 8px;
+  }
+
+  .verdict-card {
+    border-radius: 9px;
+    padding: 10px 12px;
+    border: 1px solid var(--teal-border);
+    background: var(--teal-soft);
+    color: #115e59;
+  }
+  .verdict-card.blocked {
+    border-color: var(--danger);
+    background: var(--danger-soft);
+    color: #7f1d1d;
+  }
+  .verdict-title {
+    font-size: 13px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 3px;
+  }
+  .verdict-body { font-size: 12px; line-height: 1.48; }
+
+  .route-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11.5px;
+    font-variant-numeric: tabular-nums;
+  }
+  .route-table th, .route-table td {
+    border-bottom: 1px solid var(--border);
+    padding: 6px 8px;
+    text-align: left;
+  }
+  .route-table th {
+    width: 130px;
+    color: var(--ink-muted);
+    font-weight: 600;
+    background: var(--surface-sub);
+  }
+  .route-table td { color: var(--ink); font-weight: 500; }
+  .mono { font-family: ui-monospace, Consolas, monospace; font-size: 11px; }
+
+  @media (max-width: 960px) {
+    .main-grid { grid-template-columns: 1fr; }
+    .player-stage { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="topbar">
+    <div class="top-left">
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:4px;">
+        <span class="pill free">PM-04 本地精灵表切帧 · 零 API 费用</span>
+        <span class="pill warn-dark">GI-05 离线参数预检 · 未触发外部付费调用</span>
+      </div>
+      <h1>gpt-image 离线 4×2 精灵表动画播放器与双通道路由预检台</h1>
+      <p>左侧实测零扣费离线 4×2 网格切帧与逐帧播放；右侧实测 OpenAI 直连与 OpenRouter 静帧通道的离线路由预检与 GI-02 防静默换轨红线。</p>
+    </div>
+  </header>
+
+  <div class="disclosure-bar" role="note">
+    <span><strong>真实执行边界说明：</strong>本页面全部操作 100% 离线运行，未配置也未调用外部 OpenAI 或 OpenRouter 收费生图接口；左侧 4×2 像素精灵表由本地画布实时绘制，右侧预检忠实复现命令行参数路由与遇错即停纪律。</span>
+    <span class="pill ok">按需查库 GI-01：仅加载 1 / 31 类图库</span>
+  </div>
+
+  <div class="main-grid">
+    <!-- LEFT: Offline 4x2 Sprite Sheet Slicer & Player (PM-04) -->
+    <section class="panel" aria-label="离线 4×2 精灵表动画播放器">
+      <div class="panel-head">
+        <h2>一、离线 4×2 精灵表切帧动画播放器（PM-04）</h2>
+        <span class="pill ok">免密钥 · 0 扣费</span>
+      </div>
+
+      <div class="player-stage">
+        <div class="preview-box bg-dark" id="previewBox">
+          <span class="frame-hud" id="frameHud">F1 / 8 · 8 FPS</span>
+          <canvas id="animCanvas" width="192" height="192"></canvas>
+        </div>
+
+        <div class="player-ctrls">
+          <div class="btn-row">
+            <button type="button" class="btn primary" id="btnPlayPause">暂停播放</button>
+            <button type="button" class="btn" id="btnPrev">上一帧</button>
+            <button type="button" class="btn" id="btnNext">下一帧</button>
+            <button type="button" class="btn" id="btnMode">循环模式</button>
+          </div>
+          <div class="btn-row">
+            <span style="font-size:11.5px;color:var(--ink-muted);font-weight:600;">帧率：</span>
+            <button type="button" class="btn" data-fps="4">4</button>
+            <button type="button" class="btn active" data-fps="8">8</button>
+            <button type="button" class="btn" data-fps="12">12</button>
+            <button type="button" class="btn" data-fps="16">16</button>
+          </div>
+          <div class="btn-row">
+            <span style="font-size:11.5px;color:var(--ink-muted);font-weight:600;">底板：</span>
+            <button type="button" class="btn active" data-bg="bg-dark">暗夜底</button>
+            <button type="button" class="btn" data-bg="bg-checker">透明格</button>
+            <button type="button" class="btn" data-bg="bg-paper">纸白底</button>
+          </div>
+          <div class="ctrl-meta" id="cropMeta">
+            帧号：Frame 1 / 8 (col=0, row=0)<br>
+            裁切框：x=0, y=0, w=64, h=64 (256×128)<br>
+            动作：提灯巡夜机偶 · 8 帧无缝步态循环
+          </div>
+        </div>
+      </div>
+
+      <div class="sheet-wrap">
+        <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;color:#cbd5e1;">
+          <span>4 列 × 2 行源精灵表（256×128 px · 点击任意格跳帧检查切边对齐）</span>
+          <span style="font-family:ui-monospace,Consolas,monospace;color:#5eead4;">cols=4 rows=2</span>
+        </div>
+        <div class="sheet-canvas-box">
+          <canvas id="sheetCanvas" width="256" height="128"></canvas>
+          <div class="sheet-overlay" id="sheetOverlay"></div>
+        </div>
+      </div>
+
+      <div class="cli-box" id="spriteCliBox"><span class="kw">$</span> gpt-image sprite-to-gif lantern-courier-4x2.png --cols 4 --rows 2 --fps 8 --out lantern-courier.gif --html-player
+# 离线本地执行：0 网络请求 · 0 密钥依赖 · 同步输出循环 GIF 与本地预览页</div>
+    </section>
+
+    <!-- RIGHT: Dual-Channel Dry-Run Preflight Router (GI-05 / GI-02 / PM-02 / PM-03) -->
+    <section class="panel" aria-label="双通道参数路由与离线预检表">
+      <div class="panel-head">
+        <h2>二、双通道参数路由与离线预检（--dry-run）</h2>
+        <span class="pill blue">GI-02 零静默换轨</span>
+      </div>
+
+      <div class="preset-bar" aria-label="典型路由场景快选">
+        <button type="button" class="preset-btn sel" data-preset="direct_poster">A. 2.6 直连中文海报（通过）</button>
+        <button type="button" class="preset-btn" data-preset="or_still">B. OpenRouter 3:4 静帧（通过）</button>
+        <button type="button" class="preset-btn" data-preset="or_mask_block">C. FLUX 蒙版重绘（GI-02 拦截）</button>
+        <button type="button" class="preset-btn" data-preset="missing_key">D. 缺密钥报错（禁换轨）</button>
+      </div>
+
+      <div class="form-grid">
+        <div class="field">
+          <label for="selModel">目标模型（绝不继承图库示例模型）</label>
+          <select id="selModel">
+            <option value="gpt-image-2.6-flare">gpt-image-2.6-flare（OpenAI 直连默认）</option>
+            <option value="gpt-image-2.5">gpt-image-2.5（OpenAI 直连）</option>
+            <option value="seedream-5.5">seedream-5.5（OpenRouter 静帧）</option>
+            <option value="flux-3.1-image">flux-3.1-image（OpenRouter 静帧）</option>
+            <option value="qwen-image-3-pro">qwen-image-3-pro（OpenRouter 静帧）</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="selTask">任务端点与产物形态</label>
+          <select id="selTask">
+            <option value="t2i">文生图静帧（PNG / WebP）</option>
+            <option value="edit">多图参考编辑（--input-image）</option>
+            <option value="mask">透明蒙版局部重绘（--mask）</option>
+            <option value="gif">原生多帧动图（--format gif）</option>
+            <option value="svg">可编辑矢量图形（--format svg）</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button type="button" class="btn danger-pick" id="btnToggleKey" aria-pressed="false">模拟对应通道 API Key 缺失 / 额度耗尽</button>
+        <span class="pill" id="launcherBadge">启动器探测：本地源码脚本优先</span>
+      </div>
+
+      <div class="verdict-card" id="verdictCard" role="status" aria-live="polite">
+        <div class="verdict-title">
+          <span id="verdictTitle">离线预检通过（退出码 0）</span>
+          <span class="pill ok" id="verdictPill">可授权执行</span>
+        </div>
+        <div class="verdict-body" id="verdictBody"></div>
+      </div>
+
+      <table class="route-table" aria-label="参数路由矩阵">
+        <tbody id="routeTbody"></tbody>
+      </table>
+
+      <div class="cli-box" id="dryRunCli"></div>
+    </section>
+  </div>
+</div>
+
+<script>
+(function () {
+  /* ===== 1. Procedural 4x2 Pixel-Art Sprite Sheet (8 distinct animation frames) ===== */
+  var sheetCanvas = document.getElementById("sheetCanvas");
+  var sctx = sheetCanvas.getContext("2d");
+  sctx.imageSmoothingEnabled = false;
+
+  var animCanvas = document.getElementById("animCanvas");
+  var actx = animCanvas.getContext("2d");
+  actx.imageSmoothingEnabled = false;
+
+  function px(ctx, ox, oy, x, y, w, h, color) {
+    ctx.fillStyle = color;
+    ctx.fillRect(ox + x * 2, oy + y * 2, w * 2, h * 2);
+  }
+
+  function drawCourierFrame(frameIdx) {
+    var col = frameIdx % 4;
+    var row = Math.floor(frameIdx / 4);
+    var ox = col * 64;
+    var oy = row * 64;
+    sctx.clearRect(ox, oy, 64, 64);
+
+    // 8-frame smooth walk cycle math
+    var phase = (frameIdx / 8) * Math.PI * 2;
+    var bob = Math.round(Math.sin(phase * 2) * 1.2);
+    var legL = Math.round(Math.sin(phase) * 3);
+    var legR = -legL;
+    var armSwing = Math.round(Math.cos(phase) * 2);
+    var glowR = frameIdx % 2 === 0 ? 1 : 0;
+
+    // Ground shadow
+    px(sctx, ox, oy, 9, 28, 14, 2, "rgba(0,0,0,0.35)");
+
+    // Back leg
+    px(sctx, ox, oy, 12 + legR, 23, 3, 5, "#475569");
+    px(sctx, ox, oy, 12 + legR, 27, 4, 2, "#1e293b");
+
+    // Front leg
+    px(sctx, ox, oy, 16 + legL, 23, 3, 5, "#64748b");
+    px(sctx, ox, oy, 16 + legL, 27, 4, 2, "#334155");
+
+    // Cape / scarf fluttering behind
+    var capeWave = Math.round(Math.sin(phase + 1) * 1.4);
+    px(sctx, ox, oy, 6, 15 + bob + capeWave, 5, 4, "#0d9488");
+    px(sctx, ox, oy, 4, 17 + bob + capeWave, 3, 3, "#14b8a6");
+
+    // Torso (brass & slate courier chassis)
+    px(sctx, ox, oy, 11, 14 + bob, 10, 9, "#334155");
+    px(sctx, ox, oy, 12, 15 + bob, 8, 7, "#475569");
+    px(sctx, ox, oy, 14, 16 + bob, 4, 4, "#f59e0b"); // chest badge
+    px(sctx, ox, oy, 15, 17 + bob, 2, 2, "#fef3c7");
+
+    // Head (rounded CRT helmet)
+    px(sctx, ox, oy, 10, 6 + bob, 12, 8, "#cbd5e1");
+    px(sctx, ox, oy, 11, 7 + bob, 10, 6, "#0f172a"); // visor
+    // Blinking expressive eyes on frame 6
+    if (frameIdx === 6) {
+      px(sctx, ox, oy, 13, 10 + bob, 2, 1, "#38bdf8");
+      px(sctx, ox, oy, 17, 10 + bob, 2, 1, "#38bdf8");
+    } else {
+      px(sctx, ox, oy, 13, 9 + bob, 2, 2, "#38bdf8");
+      px(sctx, ox, oy, 17, 9 + bob, 2, 2, "#38bdf8");
+    }
+
+    // Antenna bobbing
+    px(sctx, ox, oy, 15, 3 + bob, 2, 3, "#94a3b8");
+    px(sctx, ox, oy, 15, 2 + bob, 2, 1, frameIdx % 2 === 0 ? "#2dd4bf" : "#99f6e4");
+
+    // Arm holding swinging warm lantern
+    var lx = 22 + armSwing;
+    var ly = 15 + bob;
+    px(sctx, ox, oy, 20, 15 + bob, 3, 2, "#94a3b8");
+    // Lantern halo
+    px(sctx, ox, oy, lx - 1 - glowR, ly + 1 - glowR, 7 + glowR * 2, 7 + glowR * 2, "rgba(251, 191, 36, 0.24)");
+    // Lantern frame + core
+    px(sctx, ox, oy, lx + 1, ly, 3, 1, "#d97706");
+    px(sctx, ox, oy, lx, ly + 1, 5, 5, "#b45309");
+    px(sctx, ox, oy, lx + 1, ly + 2, 3, 3, "#fde68a");
+    px(sctx, ox, oy, lx + 2, ly + 3, 1, 1, "#ffffff");
+  }
+
+  for (var i = 0; i < 8; i++) drawCourierFrame(i);
+
+  var spriteState = {
+    frame: 0,
+    playing: true,
+    fps: 8,
+    pingpong: false,
+    dir: 1,
+    bg: "bg-dark"
+  };
+
+  // Build clickable 4x2 cell overlay
+  var overlay = document.getElementById("sheetOverlay");
+  for (var c = 0; c < 8; c++) {
+    (function (idx) {
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "cell-hit";
+      btn.textContent = "F" + (idx + 1);
+      btn.setAttribute("data-cell", String(idx));
+      btn.addEventListener("click", function () {
+        spriteState.frame = idx;
+        renderSpriteFrame();
+      });
+      overlay.appendChild(btn);
+    })(c);
+  }
+
+  function renderSpriteFrame() {
+    var f = spriteState.frame;
+    var col = f % 4;
+    var row = Math.floor(f / 4);
+    actx.clearRect(0, 0, 192, 192);
+    actx.imageSmoothingEnabled = false;
+    actx.drawImage(sheetCanvas, col * 64, row * 64, 64, 64, 0, 0, 192, 192);
+
+    document.getElementById("frameHud").textContent = "F" + (f + 1) + " / 8 · " + spriteState.fps + " FPS";
+    document.getElementById("cropMeta").innerHTML =
+      "帧号：Frame " + (f + 1) + " / 8 (col=" + col + ", row=" + row + ")<br>" +
+      "裁切框：x=" + (col * 64) + ", y=" + (row * 64) + ", w=64, h=64 (源图 256×128)<br>" +
+      "动作：提灯巡夜机偶 · " + (spriteState.pingpong ? "往返 Ping-Pong" : "8 帧无缝循环");
+
+    overlay.querySelectorAll(".cell-hit").forEach(function (el) {
+      el.classList.toggle("current", Number(el.getAttribute("data-cell")) === f);
+    });
+
+    document.getElementById("spriteCliBox").innerHTML =
+      '<span class="kw">$</span> gpt-image sprite-to-gif lantern-courier-4x2.png --cols 4 --rows 2 --fps ' + spriteState.fps +
+      (spriteState.pingpong ? " --ping-pong" : "") + ' --out lantern-courier.gif --html-player\n' +
+      '# 离线本地切帧完成：0 网络请求 · 0 密钥消耗 · 已绑定本地播放预览';
+  }
+
+  var timer = null;
+  function restartTimer() {
+    if (timer) clearInterval(timer);
+    if (!spriteState.playing) return;
+    timer = setInterval(function () {
+      if (spriteState.pingpong) {
+        spriteState.frame += spriteState.dir;
+        if (spriteState.frame >= 7) { spriteState.frame = 7; spriteState.dir = -1; }
+        else if (spriteState.frame <= 0) { spriteState.frame = 0; spriteState.dir = 1; }
+      } else {
+        spriteState.frame = (spriteState.frame + 1) % 8;
+      }
+      renderSpriteFrame();
+    }, Math.round(1000 / spriteState.fps));
+  }
+
+  document.getElementById("btnPlayPause").addEventListener("click", function () {
+    spriteState.playing = !spriteState.playing;
+    this.textContent = spriteState.playing ? "暂停播放" : "继续播放";
+    restartTimer();
+  });
+  document.getElementById("btnPrev").addEventListener("click", function () {
+    spriteState.frame = (spriteState.frame + 7) % 8;
+    renderSpriteFrame();
+  });
+  document.getElementById("btnNext").addEventListener("click", function () {
+    spriteState.frame = (spriteState.frame + 1) % 8;
+    renderSpriteFrame();
+  });
+  document.getElementById("btnMode").addEventListener("click", function () {
+    spriteState.pingpong = !spriteState.pingpong;
+    this.textContent = spriteState.pingpong ? "往返模式" : "循环模式";
+    renderSpriteFrame();
+  });
+  document.querySelectorAll("[data-fps]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      spriteState.fps = Number(b.getAttribute("data-fps"));
+      document.querySelectorAll("[data-fps]").forEach(function (x) { x.classList.toggle("active", x === b); });
+      renderSpriteFrame();
+      restartTimer();
+    });
+  });
+  document.querySelectorAll("[data-bg]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var bg = b.getAttribute("data-bg");
+      var box = document.getElementById("previewBox");
+      box.className = "preview-box " + bg;
+      document.querySelectorAll("[data-bg]").forEach(function (x) { x.classList.toggle("active", x === b); });
+    });
+  });
+
+  renderSpriteFrame();
+  restartTimer();
+
+  /* ===== 2. Dual-Channel Dry-Run Preflight Router (GI-05 / GI-02 / PM-02 / PM-03) ===== */
+  var MODELS = {
+    "gpt-image-2.6-flare": { provider: "OpenAI 直连", envKey: "OPENAI_API_KEY", direct: true, supportsSvgGif: true },
+    "gpt-image-2.5": { provider: "OpenAI 直连", envKey: "OPENAI_API_KEY", direct: true, supportsSvgGif: false },
+    "seedream-5.5": { provider: "OpenRouter 聚合静帧", envKey: "OPENROUTER_API_KEY", direct: false, supportsSvgGif: false },
+    "flux-3.1-image": { provider: "OpenRouter 聚合静帧", envKey: "OPENROUTER_API_KEY", direct: false, supportsSvgGif: false },
+    "qwen-image-3-pro": { provider: "OpenRouter 聚合静帧", envKey: "OPENROUTER_API_KEY", direct: false, supportsSvgGif: false }
+  };
+
+  var routeState = {
+    model: "gpt-image-2.6-flare",
+    task: "t2i",
+    missingKey: false
+  };
+
+  function evaluatePreflight() {
+    var m = MODELS[routeState.model];
+    var t = routeState.task;
+    var blocked = false;
+    var reason = "";
+    var exitCode = 0;
+    var endpoint = "";
+    var sizeParam = "";
+    var gallery = "";
+    var forbiddenNotes = "";
+
+    if (m.direct) {
+      sizeParam = "--size 1024x1536 --quality high（直连像素尺寸参数）";
+      if (t === "t2i") { endpoint = "POST /v1/images/generations"; gallery = "1 / 31：typography-and-posters（按需单类）"; }
+      else if (t === "edit") { endpoint = "POST /v1/images/edits（多图参考）"; gallery = "1 / 31：edit-endpoint-showcase（不传示例原图）"; }
+      else if (t === "mask") { endpoint = "POST /v1/images/edits（透明蒙版重绘）"; gallery = "1 / 31：product-and-food（保留用户蒙版）"; }
+      else if (t === "gif") { endpoint = "POST /v1/images/generations（原生 GIF）"; gallery = "1 / 31：cinematic-and-animation"; }
+      else if (t === "svg") { endpoint = "POST /v1/images/generations（可编辑 SVG）"; gallery = "1 / 31：brand-systems-and-identity"; }
+    } else {
+      endpoint = "POST openrouter.ai/api/v1/chat/completions（单提示词静帧）";
+      sizeParam = "--resolution 1K --aspect-ratio 3:4（禁传像素字面量）";
+      gallery = "1 / 31：typography-and-posters（仅迁移构图光影）";
+    }
+
+    if (!m.direct && t !== "t2i") {
+      blocked = true;
+      exitCode = 2;
+      reason = "GI-02 红线拦阻：" + routeState.model + " 走 OpenRouter 静帧通道，仅支持单提示词静态出图，不支持参考图、透明蒙版重绘、原生 GIF 或可编辑 SVG。规程严禁为了跑通而擅自丢弃用户输入图/蒙版，也严禁静默改走 OpenAI 直连计费账号；请向用户说明差异并征求改用直连模型许可。";
+      forbiddenNotes = "已拦截非法组合：禁止在 OpenRouter 传入 --input-image / --mask / --format gif|svg";
+    } else if (m.direct && !m.supportsSvgGif && (t === "gif" || t === "svg")) {
+      blocked = true;
+      exitCode = 2;
+      reason = "PM-04 能力不匹配：原生 GIF 动图与可编辑 SVG 仅支持 gpt-image-2.6-flare 直连，旧版 gpt-image-2.5 不支持；严禁静默升级模型扣费，请先取得用户确认后再切换至 2.6 Flare。";
+      forbiddenNotes = "已拦截：2.5 不支持 --format gif / svg";
+    } else if (routeState.missingKey) {
+      blocked = true;
+      exitCode = 3;
+      reason = "GI-02 / GI-03 遇错即停：未检测到有效 " + m.envKey + "（或额度耗尽）。规程严禁打印密钥原文、严禁擅自改写环境配置，也绝不允许静默切换到另一计费服务商重试。";
+      forbiddenNotes = "禁止回退至另一通道 · 禁止输出密钥原文";
+    } else {
+      reason = "离线预检通过：已独立锁定通道、端点与专属画幅参数；精确中文标题已用双引号包裹（PM-01），成图后须人工核查文字并禁止静默重跑（GI-04）。";
+      forbiddenNotes = m.direct
+        ? (t === "gif" || t === "svg" ? "直连 2.6 专属：已省略 --mask 与压缩参数" : "直连标准：默认省略输入保真参数，单次仅出 1 张")
+        : "聚合通道隔离：已剔除直连专用压缩/蒙版/审核参数，关闭自动回退";
+    }
+
+    var vc = document.getElementById("verdictCard");
+    vc.classList.toggle("blocked", blocked);
+    document.getElementById("verdictTitle").textContent = blocked
+      ? "预检拦阻 · 停止发起收费请求（退出码 " + exitCode + "）"
+      : "离线预检通过 · 路由已锁死（退出码 0）";
+    var vp = document.getElementById("verdictPill");
+    vp.className = "pill " + (blocked ? "err" : "ok");
+    vp.textContent = blocked ? "GI-02 零静默换轨" : "待用户授权执行";
+    document.getElementById("verdictBody").textContent = reason;
+
+    var rows = [
+      ["生效计费通道", m.provider + "（凭证变量：" + m.envKey + "）"],
+      ["解析 API 端点", endpoint],
+      ["画幅与参数规范", sizeParam],
+      ["按需图库加载", gallery],
+      ["通道风控核查", forbiddenNotes],
+      ["精确文案护栏", '中文逐字括双引号："山川茶事" / "冷泡系列"（PM-01）']
+    ];
+    document.getElementById("routeTbody").innerHTML = rows.map(function (r) {
+      return '<tr><th>' + r[0] + '</th><td class="mono">' + r[1] + '</td></tr>';
+    }).join("");
+
+    var extraFlag = t === "edit" ? " --input-image product.png"
+      : t === "mask" ? " --input-image product.png --mask mask.png"
+      : t === "gif" ? " --format gif"
+      : t === "svg" ? " --format svg"
+      : "";
+    var dimFlag = m.direct ? "--size 1024x1536 --quality high" : "--resolution 1K --aspect-ratio 3:4";
+    var cmd = '$ python scripts/generate.py --dry-run --model ' + routeState.model + ' ' + dimFlag + extraFlag + ' --prompt \'丝网复古海报，醒目中文标题 "山川茶事"\'';
+    var outLine = blocked
+      ? '\n<span class="err-line">[EXIT ' + exitCode + '] BLOCKED: 未触发任何外部网络请求，已中止并保留原始输入参数。</span>'
+      : '\n<span class="kw">[EXIT 0]</span> DRY-RUN OK -> provider=' + (m.direct ? "openai-direct" : "openrouter-still") + ' count=1 silent_fallback=false';
+    document.getElementById("dryRunCli").innerHTML = cmd + outLine;
+  }
+
+  document.getElementById("selModel").addEventListener("change", function () {
+    routeState.model = this.value;
+    evaluatePreflight();
+  });
+  document.getElementById("selTask").addEventListener("change", function () {
+    routeState.task = this.value;
+    evaluatePreflight();
+  });
+  document.getElementById("btnToggleKey").addEventListener("click", function () {
+    routeState.missingKey = !routeState.missingKey;
+    this.setAttribute("aria-pressed", String(routeState.missingKey));
+    evaluatePreflight();
+  });
+
+  var PRESETS = {
+    direct_poster: { model: "gpt-image-2.6-flare", task: "t2i", missingKey: false },
+    or_still: { model: "seedream-5.5", task: "t2i", missingKey: false },
+    or_mask_block: { model: "flux-3.1-image", task: "mask", missingKey: false },
+    missing_key: { model: "gpt-image-2.6-flare", task: "t2i", missingKey: true }
+  };
+
+  document.querySelectorAll("[data-preset]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var p = PRESETS[b.getAttribute("data-preset")];
+      routeState.model = p.model;
+      routeState.task = p.task;
+      routeState.missingKey = p.missingKey;
+      document.getElementById("selModel").value = p.model;
+      document.getElementById("selTask").value = p.task;
+      document.getElementById("btnToggleKey").setAttribute("aria-pressed", String(p.missingKey));
+      document.querySelectorAll("[data-preset]").forEach(function (x) { x.classList.toggle("sel", x === b); });
+      evaluatePreflight();
+    });
+  });
+
+  evaluatePreflight();
+})();
+</script>
+</body>
+</html>

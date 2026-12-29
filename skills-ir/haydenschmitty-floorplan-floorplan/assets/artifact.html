@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>木禾严选双仓工作区 — 交互式分层架构平面图</title>
+<style>
+  :root {
+    --ground: #f5f3ec;
+    --surface: #fbfaf6;
+    --panel: #ffffff;
+    --ink: #1a2129;
+    --muted: #5c6672;
+    --line: #d4cfc3;
+    --blueprint: #285680;
+    --blueprint-soft: #e6eff7;
+    --teal: #1d6f5c;
+    --teal-soft: #e3f2ed;
+    --danger: #b73524;
+    --danger-soft: #fceae7;
+    --warn: #9c5b0b;
+    --warn-soft: #fdf2de;
+    --mono: "Cascadia Code", Consolas, ui-monospace, monospace;
+    --sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--ground);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 13px;
+    line-height: 1.5;
+  }
+  .shell {
+    max-width: 1256px;
+    margin: 0 auto;
+    padding: 16px 20px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  /* Header Toolbar */
+  .topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding-bottom: 12px;
+    border-bottom: 2px solid var(--ink);
+  }
+  .title-block h1 {
+    margin: 0;
+    font-size: 19px;
+    letter-spacing: -0.015em;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .cov-pill {
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 2px 7px;
+    background: var(--teal-soft);
+    color: var(--teal);
+    border: 1px solid var(--teal);
+    font-weight: 700;
+  }
+  .subtitle {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 7px;
+  }
+  .seg {
+    display: inline-flex;
+    border: 1px solid var(--ink);
+    background: var(--panel);
+  }
+  .seg button {
+    border: 0;
+    background: transparent;
+    color: var(--ink);
+    padding: 5px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .seg button.active {
+    background: var(--ink);
+    color: #fff;
+  }
+  .tool-btn {
+    border: 1px solid var(--line);
+    background: var(--panel);
+    color: var(--ink);
+    padding: 5px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .tool-btn.active {
+    border-color: var(--blueprint);
+    background: var(--blueprint-soft);
+    color: var(--blueprint);
+  }
+  .tool-btn.alert-btn.active {
+    border-color: var(--danger);
+    background: var(--danger-soft);
+    color: var(--danger);
+  }
+
+  /* Tour Bar */
+  .tour-strip {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 9px 14px;
+    background: var(--blueprint-soft);
+    border: 1px solid var(--blueprint);
+    font-size: 12.5px;
+  }
+  .tour-strip.open { display: flex; }
+
+  /* Main Split: Floorplan Canvas + Inspector Panel */
+  .main-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.52fr) minmax(320px, 0.88fr);
+    gap: 14px;
+    align-items: stretch;
+  }
+
+  /* SVG Architectural Canvas */
+  .canvas-card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .canvas-legend {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 14px;
+    border-bottom: 1px solid var(--line);
+    background: var(--panel);
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+  .legend-items {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+  }
+  .dot-sw {
+    width: 9px;
+    height: 9px;
+    display: inline-block;
+    margin-right: 4px;
+    vertical-align: middle;
+  }
+  .svg-wrap {
+    flex: 1;
+    padding: 10px 12px;
+    background-image:
+      linear-gradient(to right, rgba(40, 86, 128, 0.06) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(40, 86, 128, 0.06) 1px, transparent 1px);
+    background-size: 24px 24px;
+  }
+  svg#floorSvg {
+    width: 100%;
+    height: auto;
+    display: block;
+    user-select: none;
+  }
+  .room-group { cursor: pointer; transition: opacity 160ms ease-out; }
+  .room-group .room-outer {
+    transition: stroke 160ms ease-out, stroke-width 160ms ease-out, fill 160ms ease-out;
+  }
+  .room-group:hover .room-outer { stroke: var(--blueprint); stroke-width: 2.2; }
+  .room-group.selected .room-outer {
+    stroke: var(--blueprint);
+    stroke-width: 2.8;
+    fill: #eef5fc;
+  }
+  .room-group.dimmed { opacity: 0.34; }
+  .edge-path {
+    fill: none;
+    stroke: #7a8694;
+    stroke-width: 1.7;
+    transition: stroke 160ms ease-out, opacity 160ms ease-out, stroke-width 160ms ease-out;
+  }
+  .edge-path.cross { stroke: var(--blueprint); }
+  .edge-path.active { stroke: var(--blueprint); stroke-width: 2.7; opacity: 1; }
+  .edge-path.dimmed { opacity: 0.16; }
+  .edge-lbl {
+    font-family: var(--mono);
+    font-size: 9.5px;
+    fill: #44505d;
+    transition: opacity 160ms ease-out;
+  }
+  .edge-lbl.dimmed { opacity: 0.2; }
+  .edge-lbl.active { fill: var(--blueprint); font-weight: 700; opacity: 1; }
+
+  /* Right Inspector Panel */
+  .inspector {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .panel-box {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    padding: 13px 15px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .insp-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--line);
+  }
+  .insp-title {
+    font-size: 15px;
+    font-weight: 700;
+    margin: 0;
+  }
+  .insp-path {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+  .insp-summary {
+    margin: 0;
+    font-size: 12.5px;
+    color: #2b333c;
+  }
+  .sub-label {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+    letter-spacing: 0.04em;
+    margin-bottom: 4px;
+  }
+  .item-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: 6px;
+  }
+  .item-row {
+    padding: 7px 9px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    font-size: 12px;
+  }
+  .item-row-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    font-weight: 700;
+  }
+  .item-row p {
+    margin: 3px 0 0;
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+  .tag-ok, .tag-stub, .tag-recent, .tag-high, .tag-blind {
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 1px 5px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .tag-ok { background: var(--teal-soft); color: var(--teal); }
+  .tag-stub { background: var(--warn-soft); color: var(--warn); }
+  .tag-recent { background: var(--blueprint-soft); color: var(--blueprint); }
+  .tag-high { background: var(--danger-soft); color: var(--danger); }
+  .tag-blind { background: #eee8fb; color: #5b3296; }
+
+  .alert-item {
+    width: 100%;
+    text-align: left;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--danger);
+    padding: 8px 10px;
+    cursor: pointer;
+    font-family: inherit;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .alert-item.warn-border { border-left-color: var(--warn); }
+  .alert-item.blind-border { border-left-color: #6b42a8; }
+  .alert-item:hover { background: #f2f5f9; }
+  .alert-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .alert-loc {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    color: var(--muted);
+  }
+
+  .edge-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .edge-pill {
+    font-size: 11px;
+    padding: 3px 8px;
+    background: var(--blueprint-soft);
+    color: var(--blueprint);
+    border: 1px solid rgba(40, 86, 128, 0.25);
+  }
+
+  @media (max-width: 980px) {
+    .main-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="topbar">
+    <div class="title-block">
+      <h1>
+        木禾严选 · 双仓商城工作区架构平面图
+        <span class="cov-pill">覆盖率 96% · 115 文件 · 6 顶层房间</span>
+      </h1>
+      <div class="subtitle">点击任意房间查看白话业务职责、跨层接口连线、占位代码实况与脱敏健康告警（离线单页，零外网依赖）</div>
+    </div>
+    <div class="toolbar">
+      <div class="seg" role="group" aria-label="读者视角">
+        <button type="button" class="active" data-mode="plain">白话业务视角</button>
+        <button type="button" data-mode="dev">研发路径视角</button>
+      </div>
+      <button type="button" class="tool-btn alert-btn" id="btnFilterAlert">仅高亮告警房间</button>
+      <button type="button" class="tool-btn" id="btnFilterRecent">高亮近 3 日改动</button>
+      <button type="button" class="tool-btn" id="btnTour">新手 4 站导览</button>
+    </div>
+  </header>
+
+  <div class="tour-strip" id="tourStrip">
+    <span id="tourText"><strong>导览第 1/4 站：</strong>顾客打开商城前台浏览商品并提交购物车，请求跨仓进入订单服务。</span>
+    <div style="display:flex;gap:6px;">
+      <button type="button" class="tool-btn" id="btnTourNext">下一站 →</button>
+      <button type="button" class="tool-btn" id="btnTourClose">退出导览</button>
+    </div>
+  </div>
+
+  <div class="main-grid">
+    <!-- Left Architectural Layered Floorplan SVG -->
+    <section class="canvas-card">
+      <div class="canvas-legend">
+        <div class="legend-items">
+          <span><i class="dot-sw" style="background:#285680"></i>跨层接口调用</span>
+          <span><i class="dot-sw" style="background:#b73524"></i>高危安全告警（2）</span>
+          <span><i class="dot-sw" style="background:#9c5b0b"></i>占位未完工标注（1）</span>
+          <span><i class="dot-sw" style="background:#6b42a8"></i>检查盲区提示（1）</span>
+        </div>
+        <span style="font-family:var(--mono);">未归属代码：4%（≤ 10% 达标）</span>
+      </div>
+      <div class="svg-wrap">
+        <svg id="floorSvg" viewBox="0 0 760 550" aria-label="双仓商城分层架构平面图">
+          <defs>
+            <marker id="arrBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M0 1 L10 5 L0 9 Z" fill="#285680"/>
+            </marker>
+            <marker id="arrMuted" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M0 1 L10 5 L0 9 Z" fill="#7a8694"/>
+            </marker>
+          </defs>
+
+          <!-- Architectural Layer Zones -->
+          <rect x="14" y="12" width="732" height="114" fill="rgba(255,255,255,0.58)" stroke="#ccc6b8" stroke-dasharray="5 4"/>
+          <text x="26" y="29" fill="#5c6672" font-size="10.5" font-weight="700" font-family="monospace">LAYER 01 · 顾客触达层（storefront-web）</text>
+
+          <rect x="14" y="146" width="732" height="136" fill="rgba(255,255,255,0.58)" stroke="#ccc6b8" stroke-dasharray="5 4"/>
+          <text x="26" y="163" fill="#5c6672" font-size="10.5" font-weight="700" font-family="monospace">LAYER 02 · 核心业务服务层（commerce-api）</text>
+
+          <rect x="14" y="302" width="732" height="112" fill="rgba(255,255,255,0.58)" stroke="#ccc6b8" stroke-dasharray="5 4"/>
+          <text x="26" y="319" fill="#5c6672" font-size="10.5" font-weight="700" font-family="monospace">LAYER 03 · 后台任务与独立测试层</text>
+
+          <rect x="14" y="432" width="732" height="106" fill="rgba(236,232,223,0.72)" stroke="#b8b1a3"/>
+          <text x="26" y="449" fill="#5c6672" font-size="10.5" font-weight="700" font-family="monospace">LAYER 04 · 外部服务与数据存储（External）</text>
+
+          <!-- Cross-Layer Edges (routed cleanly through architectural corridors, zero box overlap) -->
+          <g id="edgesLayer">
+            <path class="edge-path cross" data-from="web" data-to="orders" d="M265 112 V140 H205 V176" marker-end="url(#arrBlue)"/>
+            <text class="edge-lbl" data-from="web" data-to="orders" x="108" y="137">POST /api/orders</text>
+
+            <path class="edge-path cross" data-from="web" data-to="catalog" d="M475 112 V140 H545 V176" marker-end="url(#arrBlue)"/>
+            <text class="edge-lbl" data-from="web" data-to="catalog" x="556" y="137">GET /api/catalog</text>
+
+            <path class="edge-path cross" data-from="orders" data-to="catalog" d="M352 224 H406" marker-end="url(#arrBlue)"/>
+            <text class="edge-lbl" data-from="orders" data-to="catalog" x="364" y="216">锁库存</text>
+
+            <path class="edge-path cross" data-from="orders" data-to="external" d="M312 268 V292 H379 V462" marker-end="url(#arrBlue)"/>
+            <text class="edge-lbl" data-from="orders" data-to="external" x="386" y="425">Stripe / SQL</text>
+
+            <path class="edge-path" data-from="workers" data-to="orders" d="M180 332 V268" marker-end="url(#arrMuted)"/>
+            <text class="edge-lbl" data-from="workers" data-to="orders" x="188" y="294">夜间对账回写</text>
+
+            <path class="edge-path cross" data-from="workers" data-to="external" d="M180 400 V462" marker-end="url(#arrBlue)"/>
+            <text class="edge-lbl" data-from="workers" data-to="external" x="188" y="425">邮件与账单库</text>
+
+            <path class="edge-path" data-from="tests" data-to="catalog" d="M526 332 V268" marker-end="url(#arrMuted)"/>
+            <text class="edge-lbl" data-from="tests" data-to="catalog" x="534" y="294">端到端冒烟验证</text>
+
+            <path class="edge-path cross" data-from="catalog" data-to="external" d="M684 268 V462" marker-end="url(#arrBlue)"/>
+            <text class="edge-lbl" data-from="catalog" data-to="external" x="614" y="425">商品主库读写</text>
+          </g>
+
+          <!-- Architectural Rooms (6 Top-Level Business Units) -->
+          <!-- Room 1: Storefront Web -->
+          <g class="room-group" data-room="web" data-alert="true" data-recent="true">
+            <rect class="room-outer" x="165" y="40" width="430" height="72" rx="4" fill="#ffffff" stroke="#1a2129" stroke-width="1.8"/>
+            <rect x="170" y="45" width="420" height="62" rx="2" fill="none" stroke="#d4cfc3" stroke-width="1"/>
+            <text class="room-title" x="184" y="70" fill="#1a2129" font-size="14" font-weight="700">商城前台页面</text>
+            <text class="room-sub" x="184" y="90" fill="#5c6672" font-size="11.5">顾客选品、加购与发起结账 · 38 文件</text>
+            <rect x="466" y="54" width="114" height="20" rx="2" fill="#fceae7" stroke="#b73524"/>
+            <text x="523" y="68" text-anchor="middle" fill="#b73524" font-size="10.5" font-weight="700">高危：前端密钥</text>
+            <rect x="514" y="80" width="66" height="18" rx="2" fill="#e6eff7"/>
+            <text x="547" y="93" text-anchor="middle" fill="#285680" font-size="10" font-weight="700">近3日改动</text>
+          </g>
+
+          <!-- Room 2: Orders Service -->
+          <g class="room-group selected" data-room="orders" data-alert="true" data-recent="true">
+            <rect class="room-outer" x="48" y="176" width="304" height="92" rx="4" fill="#ffffff" stroke="#1a2129" stroke-width="1.8"/>
+            <rect x="53" y="181" width="294" height="82" rx="2" fill="none" stroke="#d4cfc3" stroke-width="1"/>
+            <text class="room-title" x="66" y="206" fill="#1a2129" font-size="14" font-weight="700">交易与订单服务</text>
+            <text class="room-sub" x="66" y="226" fill="#5c6672" font-size="11.5">建单、收款回调、取消与退款 · 29 文件</text>
+            <rect x="66" y="238" width="118" height="20" rx="2" fill="#fceae7" stroke="#b73524"/>
+            <text x="125" y="252" text-anchor="middle" fill="#b73524" font-size="10.5" font-weight="700">高危：缺鉴权接口</text>
+            <rect x="192" y="238" width="104" height="20" rx="2" fill="#fdf2de" stroke="#9c5b0b"/>
+            <text x="244" y="252" text-anchor="middle" fill="#9c5b0b" font-size="10.5" font-weight="700">退款占位未完工</text>
+          </g>
+
+          <!-- Room 3: Catalog Service -->
+          <g class="room-group" data-room="catalog" data-alert="false" data-recent="true">
+            <rect class="room-outer" x="406" y="176" width="316" height="92" rx="4" fill="#ffffff" stroke="#1a2129" stroke-width="1.8"/>
+            <rect x="411" y="181" width="306" height="82" rx="2" fill="none" stroke="#d4cfc3" stroke-width="1"/>
+            <text class="room-title" x="424" y="206" fill="#1a2129" font-size="14" font-weight="700">商品与库存中心</text>
+            <text class="room-sub" x="424" y="226" fill="#5c6672" font-size="11.5">维护商品目录、标价与实时扣减 · 21 文件</text>
+            <rect x="424" y="238" width="90" height="20" rx="2" fill="#e3f2ed" stroke="#1d6f5c"/>
+            <text x="469" y="252" text-anchor="middle" fill="#1d6f5c" font-size="10.5" font-weight="700">巡检零告警</text>
+            <rect x="522" y="238" width="74" height="20" rx="2" fill="#e6eff7"/>
+            <text x="559" y="252" text-anchor="middle" fill="#285680" font-size="10" font-weight="700">近3日改动</text>
+          </g>
+
+          <!-- Room 4: Nightly Workers -->
+          <g class="room-group" data-room="workers" data-alert="true" data-recent="false">
+            <rect class="room-outer" x="48" y="332" width="304" height="68" rx="4" fill="#ffffff" stroke="#1a2129" stroke-width="1.8"/>
+            <text class="room-title" x="66" y="358" fill="#1a2129" font-size="13.5" font-weight="700">夜间对账与通知任务</text>
+            <text class="room-sub" x="66" y="378" fill="#5c6672" font-size="11">定时核对支付流水与发邮件 · 9 文件</text>
+            <rect x="244" y="346" width="96" height="20" rx="2" fill="#eee8fb" stroke="#6b42a8"/>
+            <text x="292" y="360" text-anchor="middle" fill="#5b3296" font-size="10.5" font-weight="700">! 检查盲区</text>
+          </g>
+
+          <!-- Room 5: Tests -->
+          <g class="room-group" data-room="tests" data-alert="false" data-recent="false">
+            <rect class="room-outer" x="406" y="332" width="240" height="68" rx="4" fill="#ffffff" stroke="#1a2129" stroke-width="1.8"/>
+            <text class="room-title" x="424" y="358" fill="#1a2129" font-size="13.5" font-weight="700">自动化回归测试集</text>
+            <text class="room-sub" x="424" y="378" fill="#5c6672" font-size="11">独立隔离验证建单与扣库存 · 18 文件</text>
+          </g>
+
+          <!-- Room 6: External Services -->
+          <g class="room-group" data-room="external" data-alert="false" data-recent="false">
+            <rect class="room-outer" x="48" y="462" width="674" height="62" rx="4" fill="#ffffff" stroke="#1a2129" stroke-width="1.8"/>
+            <text class="room-title" x="66" y="489" fill="#1a2129" font-size="13.5" font-weight="700">外部支付网关 · 主数据库 · 邮件发送服务</text>
+            <text class="room-sub" x="66" y="509" fill="#5c6672" font-size="11">Stripe 收款通道 / PostgreSQL 业务库 / SMTP 事务邮件（独立外部边界）</text>
+          </g>
+        </svg>
+      </div>
+    </section>
+
+    <!-- Right Room Inspector & Health Alerts -->
+    <aside class="inspector">
+      <div class="panel-box" id="roomInspector">
+        <div class="insp-head">
+          <div>
+            <h2 class="insp-title" id="inspTitle">交易与订单服务</h2>
+            <div class="insp-path" id="inspPath">commerce-api/src/orders · 29 文件</div>
+          </div>
+          <span class="tag-ok" id="inspBadge">100% 白话说明</span>
+        </div>
+        <p class="insp-summary" id="inspSummary"></p>
+        <div>
+          <div class="sub-label">跨层上下游连线</div>
+          <div class="edge-pills" id="inspEdges"></div>
+        </div>
+        <div>
+          <div class="sub-label">核心文件与接口实况（对照源码如实标注）</div>
+          <ul class="item-list" id="inspItems"></ul>
+        </div>
+      </div>
+
+      <div class="panel-box">
+        <div class="insp-head" style="padding-bottom:6px;">
+          <div>
+            <h2 class="insp-title" style="font-size:14px;">健康巡检与检查盲区（点击定位房间）</h2>
+            <div class="insp-path">TRUTH-01 密钥零回显 · HEALTH-01 必报盲区</div>
+          </div>
+          <span class="tag-high">2 高危 · 1 盲区</span>
+        </div>
+        <div style="display:grid;gap:7px;" id="alertList">
+          <button type="button" class="alert-item" data-jump="orders">
+            <div class="alert-top"><span>未鉴权订单取消写接口</span><span class="tag-high">高危</span></div>
+            <div class="alert-loc">server/routes/orders.ts:142 · POST /api/orders/cancel 缺少登录校验</div>
+          </button>
+          <button type="button" class="alert-item" data-jump="web">
+            <div class="alert-top"><span>前端构建暴露支付签名变量</span><span class="tag-high">高危</span></div>
+            <div class="alert-loc">web/src/lib/pay.ts:18 · 含 VITE_ 前缀变量（已脱敏，零明文输出）</div>
+          </button>
+          <button type="button" class="alert-item warn-border" data-jump="orders">
+            <div class="alert-top"><span>退款接口为占位空实现</span><span class="tag-stub">未完工</span></div>
+            <div class="alert-loc">server/routes/refund.ts:31 · 仅返回固定成功文本，未连支付通道</div>
+          </button>
+          <button type="button" class="alert-item blind-border" data-jump="workers">
+            <div class="alert-top"><span>检查盲区：未识别队列入口</span><span class="tag-blind">! 盲区</span></div>
+            <div class="alert-loc">workers/reconcile.py · 非路由型脚本需人工复核权限</div>
+          </button>
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script>
+  const ROOMS = {
+    web: {
+      plainTitle: "商城前台页面",
+      devTitle: "storefront-web/src",
+      path: "storefront-web/src · 38 文件 · 覆盖率 97%",
+      summary: "面向顾客的在线店铺界面，负责展示在售商品、维护本地购物车并向后台订单服务发起结账请求。",
+      edges: ["出 → 交易与订单服务 (POST /api/orders)", "出 → 商品与库存中心 (GET /api/catalog)"],
+      items: [
+        { name: "结账提交页（CheckoutPage）", tag: "近3日改动", cls: "tag-recent", desc: "收集收货地址并向订单服务提交结算单，已接入表单防重提交。" },
+        { name: "支付签名工具（src/lib/pay.ts:18）", tag: "高危告警", cls: "tag-high", desc: "读取了带前端暴露前缀的签名环境变量，建议立即迁回服务端签发。" },
+        { name: "商品详情页（ProductView）", tag: "已上线", cls: "tag-ok", desc: "拉取商品与库存中心实时余量，缺货时自动置灰购买按钮。" }
+      ]
+    },
+    orders: {
+      plainTitle: "交易与订单服务",
+      devTitle: "commerce-api/src/orders",
+      path: "commerce-api/src/orders · 29 文件 · 覆盖率 96%",
+      summary: "承接所有下单与收款状态流转的核心业务单元，负责校验商品库存、生成支付单并接收外部支付结果。",
+      edges: ["入 ← 商城前台页面", "入 ← 夜间对账任务", "出 → 商品与库存中心 (锁库存)", "出 → Stripe 与主库"],
+      items: [
+        { name: "POST /api/orders/create", tag: "已上线", cls: "tag-ok", desc: "核验登录态后锁定商品库存并写入待支付订单记录。" },
+        { name: "POST /api/orders/cancel（L142）", tag: "高危告警", cls: "tag-high", desc: "当前未校验当前登录用户是否为订单本人，存在越权取消风险。" },
+        { name: "POST /api/orders/refund（L31）", tag: "占位未完工", cls: "tag-stub", desc: "实查源码当前仅返回固定确认信息，尚未调用外部支付原路退款。" }
+      ]
+    },
+    catalog: {
+      plainTitle: "商品与库存中心",
+      devTitle: "commerce-api/src/catalog",
+      path: "commerce-api/src/catalog · 21 文件 · 覆盖率 100%",
+      summary: "管理全部在售商品图文、规格价格与实时可售库存，对外提供只读列表查询并对订单服务提供原子锁库。",
+      edges: ["入 ← 商城前台页面", "入 ← 交易与订单服务", "入 ← 回归测试集", "出 → 主数据库"],
+      items: [
+        { name: "GET /api/catalog/items", tag: "已上线", cls: "tag-ok", desc: "按类目分页返回上架商品与实时库存状态。" },
+        { name: "库存原子扣减服务（reserveStock）", tag: "近3日改动", cls: "tag-recent", desc: "使用数据库条件更新防止高并发超卖，巡检无告警。" }
+      ]
+    },
+    workers: {
+      plainTitle: "夜间对账与通知任务",
+      devTitle: "commerce-api/workers",
+      path: "commerce-api/workers · 9 文件 · 含 1 项检查盲区",
+      summary: "凌晨定时核对外部支付渠道与本地订单账目差异，并在发货后触发邮件通知。",
+      edges: ["出 → 交易与订单服务 (账目回写)", "出 → 邮件服务与主库"],
+      items: [
+        { name: "夜间对账脚本（reconcile.py）", tag: "! 检查盲区", cls: "tag-blind", desc: "通过消息队列触发而非标准接口路由，静态巡检已标明未覆盖该入口。" },
+        { name: "发货邮件发送器（mailer.mjs）", tag: "已上线", cls: "tag-ok", desc: "读取已发货订单并经外部邮件服务投递物流单号。" }
+      ]
+    },
+    tests: {
+      plainTitle: "自动化回归测试集",
+      devTitle: "tests/e2e & integration",
+      path: "tests/ · 18 文件 · 独立业务边界",
+      summary: "独立于生产代码的自动化验证套件，在每次上线前跑通下单、锁库存与目录查询核心路径。",
+      edges: ["出 → 商品与库存中心 (冒烟验证)"],
+      items: [
+        { name: "库存并发防超卖用例", tag: "已上线", cls: "tag-ok", desc: "模拟 20 路并发锁库请求，核验剩余库存不跌破零。" },
+        { name: "取消接口权限回归（待补）", tag: "占位未完工", cls: "tag-stub", desc: "尚未覆盖未登录调用取消接口的越权断言。" }
+      ]
+    },
+    external: {
+      plainTitle: "外部支付与数据库",
+      devTitle: "external-services",
+      path: "外部依赖层 · 3 项受管服务",
+      summary: "工作区之外的受管基础设施：负责真实扣款结算、持久化订单商品数据及投递事务通知邮件。",
+      edges: ["入 ← 交易与订单服务", "入 ← 商品与库存中心", "入 ← 夜间对账任务"],
+      items: [
+        { name: "Stripe 支付网关", tag: "外部依赖", cls: "tag-ok", desc: "承载线上银行卡收款与异步状态回调。" },
+        { name: "PostgreSQL 主业务库", tag: "外部依赖", cls: "tag-ok", desc: "存放订单主表、商品目录与库存流水。" }
+      ]
+    }
+  };
+
+  const TOUR_STEPS = [
+    { room: "web", text: "<strong>导览第 1/4 站（商城前台）：</strong>顾客在浏览器挑完商品后提交结算单；顺便注意右上角红标提示有一处前端敏感变量待迁回服务端。" },
+    { room: "orders", text: "<strong>导览第 2/4 站（交易与订单服务）：</strong>核心下单中枢，既调库存中心锁货又连外部支付；此处如实标出取消接口缺鉴权与退款接口尚属占位。" },
+    { room: "catalog", text: "<strong>导览第 3/4 站（商品与库存中心）：</strong>近三日刚升级防超卖原子扣减，巡检零告警，是当前最稳健的业务单元。" },
+    { room: "workers", text: "<strong>导览第 4/4 站（夜间对账任务）：</strong>负责凌晨核对流水；紫色感叹号诚实提示队列脚本属于静态扫描盲区，避免虚假安全感。" }
+  ];
+
+  let activeRoom = "orders";
+  let viewMode = "plain";
+  let filterAlert = false;
+  let filterRecent = false;
+  let tourActive = false;
+  let tourIdx = 0;
+
+  function updateView() {
+    const r = ROOMS[activeRoom];
+    document.getElementById("inspTitle").textContent = viewMode === "plain" ? r.plainTitle : r.devTitle;
+    document.getElementById("inspPath").textContent = r.path;
+    document.getElementById("inspSummary").textContent = r.summary;
+    document.getElementById("inspEdges").innerHTML = r.edges.map(e => `<span class="edge-pill">${e}</span>`).join("");
+    document.getElementById("inspItems").innerHTML = r.items.map(it => `
+      <li class="item-row">
+        <div class="item-row-top"><span>${it.name}</span><span class="${it.cls}">${it.tag}</span></div>
+        <p>${it.desc}</p>
+      </li>
+    `).join("");
+
+    document.querySelectorAll(".room-group").forEach(g => {
+      const id = g.dataset.room;
+      const titleEl = g.querySelector(".room-title");
+      titleEl.textContent = viewMode === "plain" ? ROOMS[id].plainTitle : ROOMS[id].devTitle;
+      g.classList.toggle("selected", id === activeRoom);
+      let dim = false;
+      if (filterAlert && g.dataset.alert !== "true") dim = true;
+      if (filterRecent && g.dataset.recent !== "true") dim = true;
+      g.classList.toggle("dimmed", dim);
+    });
+
+    document.querySelectorAll(".edge-path, .edge-lbl").forEach(el => {
+      const connected = el.dataset.from === activeRoom || el.dataset.to === activeRoom;
+      el.classList.toggle("active", connected);
+      el.classList.toggle("dimmed", !connected);
+    });
+  }
+
+  document.querySelectorAll(".room-group").forEach(g => {
+    g.addEventListener("click", () => {
+      activeRoom = g.dataset.room;
+      updateView();
+    });
+  });
+
+  document.querySelectorAll("[data-jump]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      activeRoom = btn.dataset.jump;
+      updateView();
+    });
+  });
+
+  document.querySelectorAll("[data-mode]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("[data-mode]").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      viewMode = btn.dataset.mode;
+      updateView();
+    });
+  });
+
+  document.getElementById("btnFilterAlert").addEventListener("click", (e) => {
+    filterAlert = !filterAlert;
+    e.currentTarget.classList.toggle("active", filterAlert);
+    updateView();
+  });
+
+  document.getElementById("btnFilterRecent").addEventListener("click", (e) => {
+    filterRecent = !filterRecent;
+    e.currentTarget.classList.toggle("active", filterRecent);
+    updateView();
+  });
+
+  function showTourStep(idx) {
+    tourIdx = idx % TOUR_STEPS.length;
+    const step = TOUR_STEPS[tourIdx];
+    activeRoom = step.room;
+    document.getElementById("tourText").innerHTML = step.text;
+    document.getElementById("tourStrip").classList.add("open");
+    updateView();
+  }
+
+  document.getElementById("btnTour").addEventListener("click", (e) => {
+    tourActive = !tourActive;
+    e.currentTarget.classList.toggle("active", tourActive);
+    if (tourActive) showTourStep(0);
+    else document.getElementById("tourStrip").classList.remove("open");
+  });
+  document.getElementById("btnTourNext").addEventListener("click", () => showTourStep(tourIdx + 1));
+  document.getElementById("btnTourClose").addEventListener("click", () => {
+    tourActive = false;
+    document.getElementById("btnTour").classList.remove("active");
+    document.getElementById("tourStrip").classList.remove("open");
+  });
+
+  updateView();
+</script>
+</body>
+</html>

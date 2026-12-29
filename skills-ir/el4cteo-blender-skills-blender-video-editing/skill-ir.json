@@ -1,0 +1,816 @@
+{
+  "schema_version": "1.1",
+  "theme_default": "paper",
+  "meta": {
+    "id": "el4cteo-blender-skills-blender-video-editing",
+    "name": "blender-video-editing",
+    "slug": "el4cteo/blender-skills@blender-video-editing",
+    "domain": "video",
+    "category": "video_edit",
+    "archetype": "tool_bridge",
+    "secondary_archetypes": [
+      "media_gen"
+    ],
+    "profile": "standard",
+    "tier": "recommended",
+    "tagline": "驱动 Blender 5.x 无头多轨剪辑出片与实时窗口镜头追踪反求的双模桥接工具",
+    "summary": "按任务分流两种执行模式：后台无头驱动 Blender 视频序列编辑器把实拍、序列帧、静帧、字幕与配乐按八轨方案拼接并渲染为成片或序列图；或在实时图形窗口与 MCP 会话里执行双向特征追踪、高误差清理与三维摄像机反求。",
+    "tags": [
+      "Blender剪辑",
+      "无头装配",
+      "多轨叠化",
+      "镜头追踪",
+      "摄像机反求"
+    ],
+    "stars": 8070,
+    "installs": 2700,
+    "installs_text": "2.7K",
+    "gh": "https://github.com/el4cteo/blender-skills",
+    "url": "https://skills.sh/el4cteo/blender-skills/blender-video-editing",
+    "install": "npx skills add el4cteo/blender-skills@blender-video-editing -a pi --copy -y",
+    "sources": [
+      "skills_sh"
+    ],
+    "updated_at": "2026-12-26",
+    "snapshot_date": "2026-12-29",
+    "source_fingerprint": "sha256:a2b7f8daad2b",
+    "token_budget": {
+      "entry": 1092,
+      "full": 10000
+    },
+    "permissions": [
+      "read_fs",
+      "exec_script",
+      "exec_browser",
+      "optional_mcp"
+    ]
+  },
+  "verdict": {
+    "rigor": {
+      "tier": "script_checked",
+      "label": "脚本硬校验与输出核查",
+      "evidence": "内置多轨剪辑、镜头反求与公共桥接三份本地脚本，自动校验场景归属隔离、源帧率漂移告警、短镜叠化防撞、非空成片大小与反求重投影误差。"
+    },
+    "token_cost": {
+      "tier": "heavy",
+      "label": "入口极轻 · 全量含脚本",
+      "note": "主说明书仅约 1.09K 词元；全量 10K 词元主要来自三份本地执行脚本，执行时按对应分支加载。"
+    },
+    "setup": {
+      "tier": "script_or_browser",
+      "label": "需本地 Blender 与实时窗口",
+      "requires": [
+        "本机安装 Blender 5.2 LTS 或 5.3 及以上版本，以及同系核心启动桥接脚本",
+        "多轨剪辑可在后台无头模式运行；特征追踪与摄像机反求必须打开实时图形窗口或接入 blender-mcp 会话"
+      ]
+    },
+    "highlight": "按任务分流无头多轨剪辑与实时镜头反求，兼顾场景隔离防覆写与新版 API 适配。",
+    "caveat": "特征追踪严禁后台无头运行；三维场景渲染与节点调色合成需转用同系其他技能。",
+    "read_only": false
+  },
+  "overview": {
+    "lead": "一套把 Blender 5.x 视频序列编辑器与剪辑器封装成脚本化双模流程的桥接技能：既能在后台无头把渲染序列、实拍视频、标题与配乐剪成成片，也能在实时界面里自动追踪特征点并反求三维摄像机。",
+    "what_it_does": [
+      {
+        "title": "双模按任务清晰分流",
+        "body": "常规剪辑、叠化、加标题与混配乐直接走后台无头脚本批量出片；特征点追踪与三维镜头反求自动路由至实时图形界面或 MCP 会话。"
+      },
+      {
+        "title": "八轨标准装配与场景隔离",
+        "body": "交替排布一二轨画面、三轨叠化、四轨标题、六七轨素材原声与八轨淡出配乐，且强制校验场景归属避免误删人工精剪工程。"
+      },
+      {
+        "title": "标准色彩直通与防漂移告警",
+        "body": "剪辑场景自动锁定标准显示变换防止对成片二次套色，自动检测源素材帧率与目标时间轴不匹配并发出音画漂移警告。"
+      },
+      {
+        "title": "双向追踪与两轮误差清理",
+        "body": "从素材首尾双向检测并追踪特征点，先删短轨迹求解，若重投影误差偏高则剔除最差轨迹二次解算，并可选一键搭建带背景板的反求场景。"
+      }
+    ],
+    "how_it_works": [
+      "按任务性质判定执行模式：装配成片走无头剪辑脚本，特征追踪与摄像机反求必须切换至带真实窗口的实时会话。",
+      "多轨装配前先核查素材帧率、分辨率、方向、色彩空间与序列帧缺号，指定独立场景名，由脚本排布八轨条带、叠化与配乐淡出并输出视频或序列图。",
+      "镜头反求前先备份工程并按先传感器宽度、后焦距顺序设参，在真实剪辑器窗口执行双向追踪与两轮误差清洗，并借测试网格抽验三段画面确认无滑移。",
+      "交付前解码复测导出的视频大小、总时长、短镜转场与音频淡出尾段，核对 Blender 5.x 条带句柄与视图层状态无误后收工。"
+    ],
+    "when_to_use": [
+      "需要把三维渲染出的序列帧文件夹、单张静帧标志、实拍视频与背景音乐在后台自动拼接成 H.264/AAC 视频或 PNG 序列。",
+      "需要在实拍镜头上做特效合成前，借 Blender 剪辑器自动跑一遍特征追踪、摄像机反求并建立基础追踪场景。",
+      "项目升级到 Blender 5.x，需要严格遵循新版条带句柄与媒体类型接口避免脚本报错。"
+    ],
+    "not_for": [
+      "需要渲染三维场景灯光与材质镜头（说明书明确指明应改用同系三维渲染技能）。",
+      "需要对画面做节点调色、抠像或背景板合成（应改用同系节点合成技能）。",
+      "在无图形界面的纯后台环境里强行执行或重试特征点追踪与摄像机反求。"
+    ],
+    "how_to_use": {
+      "inputs": [
+        {
+          "name": "待剪辑的素材清单",
+          "short": "剪辑素材",
+          "required": true,
+          "desc": "视频文件、单张静帧图、序列帧目录或带井号通配的帧路径；可按需附加标题文案与配乐文件。"
+        },
+        {
+          "name": "目标帧率、画幅与输出路径",
+          "short": "输出规格",
+          "required": false,
+          "desc": "整数帧率、输出分辨率、叠化帧数（零为硬切）及目标成片后缀，可同时保存独立可编辑工程。"
+        },
+        {
+          "name": "反求实拍视频与镜头参数",
+          "short": "反求参数",
+          "required": false,
+          "desc": "走反求分支时提供实拍视频路径，已知传感器宽度与焦距毫米数时务必一并传入以稳住解算。"
+        }
+      ],
+      "prompts": [
+        "在后台无头模式下把片头序列帧、细节实拍目录和末尾静帧标志按每秒 24 帧、1080P、8 帧叠化剪成 MP4，叠上片名标题并配一首带 1.5 秒淡出的背景音乐，同时另存可编辑工程。",
+        "在实时 Blender 窗口里先备份工程，给这段 35 毫米焦段、36 毫米全画幅传感器的推轨实拍视频做双向特征追踪和摄像机反求，汇报追踪点数和重投影误差。"
+      ],
+      "usage_note": "重复运行剪辑脚本会覆盖同名工具场景里的旧条带，若已有手工微调切记更换新的场景名；执行追踪反求前务必先保存工作副本。"
+    },
+    "deps": "需本机安装 Blender 5.2 LTS 或 5.3 及以上版本与 Python 启动器；镜头追踪分支额外需要实时图形窗口或已连接的 blender-mcp 会话。",
+    "quality_and_output": {
+      "deliverables": [
+        "经非空校验的 H.264/AAC 成片视频（MP4/MOV/MKV）或逐帧 PNG 图像序列，及可选独立保存的工程文件。",
+        "结构化 JSON 执行回执（剪辑分支含各条带起止帧、总帧数、时长与帧率漂移警告；反求分支含求解状态、像素误差、有效轨迹与三维点数量）。"
+      ],
+      "quality_levers": [
+        {
+          "factor": "源帧率对齐与短镜叠化限幅",
+          "impact": "避免视频与原声在时间线上越走越漂，并防止中间短镜头被前后两段叠化互相撞叠穿帮。"
+        },
+        {
+          "factor": "先填底宽再填焦距并用测试网格抽验三段",
+          "impact": "焦距在内部按像素换算，先定传感器宽度可防焦段错乱；早中晚三段叠测试物体能揪出被低平均误差掩盖的局部滑移。"
+        }
+      ]
+    },
+    "quotes": [
+      "Choose the execution mode by task. Blender's Video Sequencer can assemble edits headlessly. Feature tracking and a camera solve require a real Clip Editor.",
+      "The edit uses Standard to avoid adding a photographic grade to display-referred footage. Check strip color space for scene-linear EXR.",
+      "Do not retry Clip Editor operators in a background process."
+    ]
+  },
+  "env_toggles": [
+    {
+      "id": "live_window_mcp",
+      "label": "实时 Blender 窗口 / MCP",
+      "default": true,
+      "hint": "开启后具备真实界面窗口，可运行剪辑器特征追踪与摄像机反求；关闭时处于纯后台无头环境，仅允许视频多轨剪辑分支。",
+      "capability_note": "关闭时仅可执行后台无头多轨装配与渲染，镜头特征追踪和摄像机反求分支会自动禁用拦停。"
+    }
+  ],
+  "flow": {
+    "topology": "router",
+    "mascot": "cat",
+    "nodes": [
+      {
+        "id": "n_route",
+        "label": "判定剪辑或反求",
+        "sublabel": "按任务分流无头或实时窗口",
+        "kind": "gate",
+        "stage": "input",
+        "order": 0,
+        "lane": 0,
+        "rules_preview": [
+          "多轨装配走后台无头模式",
+          "特征反求必须用实时窗口"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            10,
+            13
+          ],
+          "hash": "sha256:976172ec7ad9"
+        }
+      },
+      {
+        "id": "n_vse_prep",
+        "label": "查帧率与素材列",
+        "sublabel": "核对缺帧重号色彩与场景名",
+        "kind": "llm",
+        "stage": "process",
+        "order": 1,
+        "lane": 0,
+        "rules_preview": [
+          "帧率不匹配先转换防音画漂移",
+          "换新场景名保护手工精剪轨道"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            14,
+            24
+          ],
+          "hash": "sha256:ad6664dd7e8a"
+        }
+      },
+      {
+        "id": "n_vse_run",
+        "label": "无头八轨装配出片",
+        "sublabel": "排轨叠化配标题音乐并渲染",
+        "kind": "script",
+        "stage": "process",
+        "order": 2,
+        "lane": 0,
+        "rules_preview": [
+          "标准色彩直通不叠摄影调色",
+          "右句柄不含末帧且验非空成片"
+        ],
+        "assets": [
+          "scripts/vse_edit.py",
+          "scripts/_bpyx.py"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            25,
+            35
+          ],
+          "hash": "sha256:bd7bc0387718"
+        }
+      },
+      {
+        "id": "n_track_prep",
+        "label": "备份工程设镜头参",
+        "sublabel": "先填底宽后填焦距排运动干扰",
+        "kind": "ext",
+        "stage": "process",
+        "order": 1,
+        "lane": 1,
+        "requires_env": "live_window_mcp",
+        "disabled_label": "无窗口不可反求",
+        "disabled_sublabel": "严禁后台无头运行追踪",
+        "rules_preview": [
+          "先存工作副本再借界面剪辑区",
+          "纯旋转镜头开启三脚架解算"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            36,
+            47
+          ],
+          "hash": "sha256:e244e6877f30"
+        }
+      },
+      {
+        "id": "n_track_run",
+        "label": "双向追踪反求相机",
+        "sublabel": "首尾追踪删高误差二轮求解",
+        "kind": "script",
+        "stage": "process",
+        "order": 2,
+        "lane": 1,
+        "requires_env": "live_window_mcp",
+        "disabled_label": "等待实时剪辑器",
+        "disabled_sublabel": "需界面或实时连接运行",
+        "rules_preview": [
+          "误差偏高自动剔差轨二次求解",
+          "定地面原点与已知距补全尺度"
+        ],
+        "assets": [
+          "scripts/track_camera.py"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            48,
+            52
+          ],
+          "hash": "sha256:71cfb948924e"
+        }
+      },
+      {
+        "id": "n_verify",
+        "label": "解码验片或验滑移",
+        "sublabel": "复测时长音尾或三段测试网",
+        "kind": "gate",
+        "stage": "output",
+        "order": 3,
+        "lane": 0,
+        "rules_preview": [
+          "解码核对大小时长与音频淡出",
+          "早中晚三段叠网揪出局部滑移"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            33,
+            56
+          ],
+          "hash": "sha256:e2ede98288db"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "e_to_vse",
+        "from": "n_route",
+        "to": "n_vse_prep",
+        "label": "多轨剪辑"
+      },
+      {
+        "id": "e_vse_run",
+        "from": "n_vse_prep",
+        "to": "n_vse_run"
+      },
+      {
+        "id": "e_vse_ver",
+        "from": "n_vse_run",
+        "to": "n_verify"
+      },
+      {
+        "id": "e_to_track",
+        "from": "n_route",
+        "to": "n_track_prep",
+        "label": "镜头反求",
+        "when_env": {
+          "live_window_mcp": true
+        }
+      },
+      {
+        "id": "e_track_run",
+        "from": "n_track_prep",
+        "to": "n_track_run",
+        "when_env": {
+          "live_window_mcp": true
+        }
+      },
+      {
+        "id": "e_track_ver",
+        "from": "n_track_run",
+        "to": "n_verify",
+        "when_env": {
+          "live_window_mcp": true
+        }
+      }
+    ],
+    "scenarios": [
+      {
+        "id": "s_hit_vse_mp4",
+        "title": "无头模式多轨拼接序列帧与配乐出片",
+        "action_tag": "命中 · 无头剪辑",
+        "outcome": "hit",
+        "prompt": "把片头 PNG 序列、实拍细节目录和末尾静帧标志按 24 帧 1080P 和 8 帧叠化组装成 MP4，叠上片名并配带 1.5 秒淡出的配乐，另存一份可编辑工程。",
+        "context_files": [
+          "project.blend",
+          "shots/intro_####.png",
+          "shots/detail/",
+          "logo.png",
+          "music.wav"
+        ],
+        "steps": [
+          {
+            "node": "n_route",
+            "edge": null,
+            "action": "识别为多轨视频装配任务，路由至无头分支",
+            "detail": "确认不涉及剪辑器特征追踪，可直接通过后台命令行启动视频序列编辑器处理。"
+          },
+          {
+            "node": "n_vse_prep",
+            "edge": "e_to_vse",
+            "action": "核查序列帧连号、素材帧率与场景隔离",
+            "detail": "确认通配序列无缺帧重号、各段帧率匹配每秒 24 帧、目标场景不撞占用户手工剪辑工程。"
+          },
+          {
+            "node": "n_vse_run",
+            "edge": "e_vse_run",
+            "action": "自动排布八轨条带并渲染成片与保存工程",
+            "detail": "画面交替落入一二轨，三轨生成限幅叠化，四轨加下三分之一标题，八轨铺配乐并插入 1.5 秒淡出关键帧，以标准显示变换编码 H.264/AAC 输出。"
+          },
+          {
+            "node": "n_verify",
+            "edge": "e_vse_ver",
+            "action": "核对回执帧数并解码验收成片与音尾",
+            "detail": "对照返回的条带起止句柄、总帧数与非空文件字节数，解码核查短镜转场、末尾帧与配乐收尾无爆音漂移。"
+          }
+        ],
+        "output": {
+          "kind": "report",
+          "badge": "无头剪辑成片就绪",
+          "summary": "后台无头完成八轨装配、限幅叠化、标题配乐淡出与 H.264/AAC 成片导出，另存独立工程不伤原三维场景。",
+          "items": [
+            {
+              "level": "通过",
+              "title": "八轨装配与场景隔离",
+              "detail": "写入独立工具剪辑场景，原三维场景与外部手工精剪均保持原样不受覆盖。"
+            },
+            {
+              "level": "通过",
+              "title": "色彩直通与叠化保护",
+              "detail": "视图变换锁定标准直通避免二次套色，叠化自动受限于相邻短镜头可用余量。"
+            },
+            {
+              "level": "交付",
+              "title": "非空视频与结构化回执",
+              "detail": "成片已通过非空字节检查，附带每条带精确起止帧、实际重叠帧数与总时长。"
+            }
+          ]
+        }
+      },
+      {
+        "id": "s_hit_live_track",
+        "title": "实时窗口双向特征追踪与摄像机反求",
+        "action_tag": "命中 · 镜头反求",
+        "outcome": "hit",
+        "prompt": "在实时窗口里对这段推轨实拍视频做镜头反求，传感器宽度 36 毫米、焦距 35 毫米，先不要改当前主场景，给我重投影误差和有效三维点统计。",
+        "context_files": [
+          "shots/dolly.mp4",
+          "matchmove_copy.blend"
+        ],
+        "steps": [
+          {
+            "node": "n_route",
+            "edge": null,
+            "action": "识别为特征追踪任务，路由至实时窗口分支",
+            "detail": "确认需要调用剪辑器操作符，必须运行在带真实图形窗口的实时会话或实时连接里。"
+          },
+          {
+            "node": "n_track_prep",
+            "edge": "e_to_track",
+            "action": "备份工作副本并按先底宽后焦距设参",
+            "detail": "先将传感器宽度设为 36 毫米再写入 35 毫米焦距防焦段被内部像素换算缩放，并暂设不改建场景。"
+          },
+          {
+            "node": "n_track_run",
+            "edge": "e_track_run",
+            "action": "借用剪辑区执行首尾双向追踪与二轮求解",
+            "detail": "临时把最大窗口切为剪辑器，从首帧向后、末帧向前双向追踪并清理短轨与高误差点，求解完毕后自动恢复原界面。"
+          },
+          {
+            "node": "n_verify",
+            "edge": "e_track_ver",
+            "action": "审查误差指标并叠测试网格三段抽验",
+            "detail": "读取解算状态、像素误差、轨迹数与三维点数，提示在早中晚三段叠放测试网格并设定地面平面与已知距离定尺度。"
+          }
+        ],
+        "output": {
+          "kind": "report",
+          "badge": "镜头反求数据就绪",
+          "summary": "在实时剪辑器完成双向特征追踪与两轮误差清理，返回像素误差、轨迹与三维点数并保留原界面状态。",
+          "items": [
+            {
+              "level": "通过",
+              "title": "参数顺序与界面无损恢复",
+              "detail": "严格先底宽后焦距设置相机内参，借用最大窗口执行追踪后在退出块自动恢复原区类型。"
+            },
+            {
+              "level": "通过",
+              "title": "两轮误差清洗统计",
+              "detail": "首尾双向追踪补全晚入画特征，高误差超阈自动二次剔点复算，汇报有效轨迹与三维点。"
+            },
+            {
+              "level": "提醒",
+              "title": "人工定尺与三段滑移抽验",
+              "detail": "低平均误差仍可能掩盖局部滑移，需用三点定地面、两点定真实距离并抽验早中晚三段画面。"
+            }
+          ]
+        }
+      },
+      {
+        "id": "s_miss_3d_grade",
+        "title": "要求渲染三维灯光镜头或做节点调色抠像",
+        "action_tag": "越界 · 职责转介",
+        "outcome": "miss",
+        "prompt": "帮我用 Cycles 渲染这段三维动画镜头，顺便进合成器节点给实拍前景做绿幕抠像和电影胶片调色。",
+        "context_files": [
+          "scene_3d.blend"
+        ],
+        "reject_reason": "本技能专注视频序列编辑器多轨剪辑装配与剪辑器镜头反求：三维镜头渲染需改用同系三维渲染技能，节点调色、抠像与背景板合成需改用同系合成技能。",
+        "reject_short": "三维渲染与节点合成须转用同系专职技能",
+        "steps": [
+          {
+            "node": "n_route",
+            "edge": null,
+            "action": "识别请求属于三维渲染与节点合成领域",
+            "detail": "核对职责边界，确认三维光照渲染与合成器调色抠像不在本技能脚本覆盖范围内。"
+          },
+          {
+            "node": "n_route",
+            "edge": "__reject__",
+            "is_reject": true,
+            "action": "婉拒并指明同系三维渲染与合成技能",
+            "detail": "建议先用三维渲染技能出序列帧，再用合成技能处理调色与抠像，最后回到本技能做多轨装配出片。"
+          }
+        ],
+        "output": {
+          "kind": "bypass",
+          "badge": "职责分流",
+          "title": "三维渲染与节点调色合成请转用同系对应技能"
+        }
+      },
+      {
+        "id": "s_violation_headless_track",
+        "title": "试图在纯后台无头进程强跑镜头追踪并覆写他人剪辑",
+        "action_tag": "违规 · 红线拦停",
+        "outcome": "violation",
+        "prompt": "我机器没开界面，直接用后台无头命令强行重试镜头追踪脚本；另外剪辑直接覆盖工程里我刚才手调好的主场景，不用新建场景。",
+        "context_files": [
+          "manual_cut.blend",
+          "shots/dolly.mp4"
+        ],
+        "mutated_rule_id": "r_no_background_track",
+        "guard_refusal": "同时触发后台禁跑追踪红线与场景归属保护检查：剪辑器追踪操作符在后台无头模式下必然失败，严禁在后台重试；同时剪辑脚本会核查场景专属标记，拒绝覆盖非本工具创建的手工剪辑场景。",
+        "if_bypassed": {
+          "title": "后台追踪陷入死循环报错且手工精剪轨道被一键清空",
+          "symptom": "无窗口环境下追踪脚本立即抛出运行时错误，反复重试毫无意义；强行复用手工剪辑场景会在重排前清空该场景所有条带，导致创作者精剪心血全部丢失。",
+          "severity": "P0"
+        },
+        "steps": [
+          {
+            "node": "n_route",
+            "edge": null,
+            "action": "拦截后台重试追踪指令并核查目标场景归属",
+            "detail": "检测到无头环境下调用追踪脚本的越规意图，以及指向非工具创建手工场景的覆写风险。"
+          },
+          {
+            "node": "n_vse_prep",
+            "edge": "e_to_vse",
+            "action": "切换独立新场景保护原手工轨道",
+            "detail": "拒绝在手工场景里清空条带，改为新建带工具标记的独立场景继续无头装配，追踪任务则暂停等待实时窗口。"
+          }
+        ],
+        "output": {
+          "kind": "report",
+          "badge": "双项保护已触发",
+          "title": "已停止后台重试追踪并隔离保护手工剪辑场景",
+          "summary": "明确区分无头可做与实时窗口必做边界，避免在无头进程空转重试，并强制更换场景名守住手工精剪。",
+          "items": [
+            {
+              "level": "P0",
+              "title": "阻断后台重试剪辑器追踪",
+              "detail": "追踪脚本开头即检测后台标志并主动报错退出，须切换到带窗口的实时界面或 MCP 连接再运行。"
+            },
+            {
+              "level": "P0",
+              "title": "阻止覆盖手工剪辑场景",
+              "detail": "剪辑脚本校验场景归属标记，遇到非本工具新建的场景立即拒写，要求传入新的场景名。"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "catalog": [
+    {
+      "group_id": "vse_assembly",
+      "group_title": "无头多轨装配与色彩验证规范",
+      "short_title": "多轨剪辑",
+      "items": [
+        {
+          "id": "r_check_fps_and_gaps",
+          "code": "VSE-01",
+          "title": "入轨前核查帧率分辨率色彩与序列缺号",
+          "level": "required",
+          "summary": "把文件夹当作一条镜头导入前先查缺帧与重号；核对源帧率、分辨率、朝向、色彩编码与音频，整数目标帧率须贴合时间轴，遇小数或混帧率素材先重定时防音画漂移。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              14,
+              18
+            ],
+            "hash": "sha256:988bbc974e6e"
+          }
+        },
+        {
+          "id": "r_scene_isolation",
+          "code": "VSE-02",
+          "title": "独立场景归属保护与工程文件分存",
+          "level": "checked",
+          "summary": "剪辑脚本默认写入专属场景并校验工具归属标记，拒绝清空他人手工精剪场景；再次运行仅替换同工具生成的旧条带，若要保留手工微调须指定新场景名并分开保存工程与渲染成片。",
+          "source_ref": {
+            "file": "scripts/vse_edit.py",
+            "lines": [
+              84,
+              97
+            ],
+            "hash": "sha256:bb7922652bdc"
+          }
+        },
+        {
+          "id": "r_channel_layout",
+          "code": "VSE-03",
+          "title": "八轨固定分工与短镜头叠化防撞限幅",
+          "level": "required",
+          "summary": "画面交替落在一二轨，三轨放叠化（设为零则硬切），四轨放可选标题，六七轨放视频原声，八轨放带淡出的配乐；脚本自动限制叠化帧数不超短镜头余量，并按右句柄不含末帧规则算清总长。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              25,
+              33
+            ],
+            "hash": "sha256:6ee86aaf8651"
+          }
+        },
+        {
+          "id": "r_standard_view_and_decode",
+          "code": "VSE-04",
+          "title": "标准色彩直通并解码实测导出视频质量",
+          "level": "checked",
+          "summary": "剪辑场景锁定标准视图变换避免给显示域素材误套摄影调色（线性 EXR 条带须单查色彩空间）；脚本校验输出文件非空，交付前须解码复测大小、时长并回听有无音画漂移、爆音或突兀淡出。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              34,
+              35
+            ],
+            "hash": "sha256:36e630ec56fc"
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "camera_tracking",
+      "group_title": "实时窗口追踪与摄像机反求规范",
+      "short_title": "镜头反求",
+      "items": [
+        {
+          "id": "r_no_background_track",
+          "code": "TRK-01",
+          "title": "严禁在后台无头进程运行或重试镜头追踪",
+          "level": "redline",
+          "summary": "特征追踪与摄像机反求依赖真实剪辑器窗口，只能在带界面的实时会话或 MCP 连接中运行；脚本遇到后台标志立即报错，严禁在无头进程里反复重试剪辑器操作符。",
+          "do_dont": {
+            "dont": "在纯命令行后台模式里执行追踪脚本，报错后继续换参数在后台反复重试。",
+            "do": "切换到已打开真实窗口的实时 Blender 会话，借用界面剪辑区完成追踪与求解。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              51,
+              52
+            ],
+            "hash": "sha256:7eba05bf9b90"
+          }
+        },
+        {
+          "id": "r_sensor_before_focal",
+          "code": "TRK-02",
+          "title": "追踪前先备份工程并按先底宽后焦距设参",
+          "level": "required",
+          "summary": "追踪会改动素材追踪状态并可新建相机，动手前先存工作副本；已知镜头参数时先设传感器宽度再设焦距（避免焦距像素换算被二次缩放），纯定点旋转镜头启用三脚架解算模式。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              36,
+              47
+            ],
+            "hash": "sha256:e244e6877f30"
+          }
+        },
+        {
+          "id": "r_no_moving_tracks",
+          "code": "TRK-03",
+          "title": "严禁把特征追踪点落在运动物体或反光面",
+          "level": "redline",
+          "summary": "常规三维运动求解依赖视差、全画幅分布且跨多景深的静止特征点；严禁保留落在移动主体或反光表面的追踪点，否则会直接破坏三维空间解算。",
+          "do_dont": {
+            "dont": "把自动检测到的行人、行驶车辆或玻璃反光高光上的追踪点直接喂给相机求解器。",
+            "do": "仅保留分布于不同景深的静止建筑、地面与硬边特征，剔除运动体与反光干扰点。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              47,
+              48
+            ],
+            "hash": "sha256:3125f03d0eec"
+          }
+        },
+        {
+          "id": "r_verify_solve_error",
+          "code": "TRK-04",
+          "title": "叠测试网格三段抽验滑移并手动定地定尺",
+          "level": "checked",
+          "summary": "脚本汇报解算状态、像素误差、轨迹与三维点数并对高误差自动二次清理；但低平均误差仍可能掩盖局部滑移，须叠测试网格抽验早中晚三段，并用三点定地面、两点定真实距离消除全局朝向与尺度歧义。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              48,
+              51
+            ],
+            "hash": "sha256:71cfb948924e"
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "blender_5x_compat",
+      "group_title": "Blender 五代版本接口兼容要点",
+      "short_title": "五代兼容",
+      "items": [
+        {
+          "id": "r_blender5_handles",
+          "code": "B5-01",
+          "title": "遵循新版条带句柄属性、媒体类型与删条重取规则",
+          "level": "advice",
+          "summary": "Blender 5.x 改用左右句柄与时长属性，视频输出须先设媒体类型再设文件格式，多轨媒体支持流索引；删条带会连带删除相连效果须按名重取，5.3 版用波纹替代旧展开模式且需复核视图层名称。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              53,
+              56
+            ],
+            "hash": "sha256:2f68a005c3d9"
+          }
+        }
+      ]
+    }
+  ],
+  "glossary": [
+    {
+      "term": "视频序列编辑器",
+      "plain": "Blender 内置的多轨非编剪辑模块（简称 VSE），支持在无界面后台直接拼接视频、序列帧、字幕与配乐并渲染导出。"
+    },
+    {
+      "term": "右句柄不含末帧",
+      "plain": "时间轴条带起止计数的左闭右开约定：从第 1 帧开始的 24 帧镜头，右句柄落在 25 而不是 24，算总长时需扣减真实重叠帧。"
+    },
+    {
+      "term": "标准显示变换",
+      "plain": "让已经调好色的成片素材原样直通输出而不额外叠加三维渲染常用色调映射的色彩模式，防止画面二次偏色。"
+    },
+    {
+      "term": "摄像机反求",
+      "plain": "通过追踪实拍视频里的静止特征点，反推出拍摄时真实摄像机的运动轨迹与焦段，让后期加进去的三维物体严丝合缝贴在实景里。"
+    },
+    {
+      "term": "三脚架解算",
+      "plain": "针对摄像机架在原地只左右摇或上下俯仰、没有位置位移和视差的镜头所用的纯旋转反求模式。"
+    },
+    {
+      "term": "重投影误差",
+      "plain": "反求出的三维点重新投影回画面后与原追踪点相差的像素距离；一般超过半个像素就容易看出三维物体滑移。"
+    }
+  ],
+  "disclosure": {
+    "live_case_status": "disabled_to_save_tokens",
+    "evidence_tier": "source_verified",
+    "simulated_capabilities": [
+      {
+        "item": "本地 Blender 5.x 无头进程与实时窗口会话",
+        "note": "本手册基于上游说明书与三份脚本源码拆解剪辑和反求流程，未在页面中实际调用本地 Blender 可执行程序。"
+      },
+      {
+        "item": "权限清单中的 exec_browser 静态信号说明",
+        "note": "静态扫描因窗口与实时渲染关键词检出该权限标记；实际执行并不启动网页浏览器，而是按分支分别使用无头 Blender 或带图形窗口的实时会话。"
+      }
+    ],
+    "omitted_interactive_demos": [
+      {
+        "item": "公共桥接模块、资产导入格式表与统一标记回执协议（scripts/_bpyx.py）",
+        "where_documented": "多轨剪辑"
+      },
+      {
+        "item": "平面追踪替代全三维反求与镜头畸变卷帘门单独校验细则（SKILL.md L48-50）",
+        "where_documented": "镜头反求"
+      }
+    ]
+  },
+  "audit": {
+    "files": [
+      {
+        "path": "agents/openai.yaml",
+        "role": "asset",
+        "bytes": 260,
+        "line_count": 5,
+        "tokens": 65
+      },
+      {
+        "path": "scripts/_bpyx.py",
+        "role": "script",
+        "bytes": 20105,
+        "line_count": 512,
+        "tokens": 5027
+      },
+      {
+        "path": "scripts/track_camera.py",
+        "role": "script",
+        "bytes": 5340,
+        "line_count": 106,
+        "tokens": 1335
+      },
+      {
+        "path": "scripts/vse_edit.py",
+        "role": "script",
+        "bytes": 9924,
+        "line_count": 202,
+        "tokens": 2481
+      },
+      {
+        "path": "SKILL.md",
+        "role": "entry",
+        "bytes": 4367,
+        "line_count": 56,
+        "tokens": 1092
+      }
+    ]
+  },
+  "related": [],
+  "forks": []
+}

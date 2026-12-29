@@ -1,0 +1,997 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Tracegrid 标志设计 — 第六阶段灰度方案确认板</title>
+<style>
+  :root {
+    --paper: #f6f5f0;
+    --surface: #ffffff;
+    --surface-2: #efede6;
+    --ink: #0f1114;
+    --muted: #5b616b;
+    --line: #dad6cb;
+    --line-strong: #171a1f;
+    --accent: #0f1114;
+    --ok: #1b6b46;
+    --ok-bg: #e7f4ed;
+    --warn: #8a4b08;
+    --warn-bg: #fdf1df;
+    --mono: "Cascadia Code", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+    --sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  .board {
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 14px 22px 18px;
+  }
+  .topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 14px;
+    border-bottom: 2px solid var(--ink);
+  }
+  .brand-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .stage-line {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .gate-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #c77b10;
+    display: inline-block;
+  }
+  .gate-dot.approved { background: var(--ok); }
+  h1 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .seg {
+    display: inline-flex;
+    border: 1px solid var(--ink);
+    background: var(--surface);
+  }
+  .seg button {
+    border: 0;
+    background: transparent;
+    color: var(--ink);
+    padding: 6px 11px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: var(--sans);
+  }
+  .seg button.active {
+    background: var(--ink);
+    color: #fff;
+  }
+  .toggle-btn {
+    border: 1px solid var(--line-strong);
+    background: var(--surface);
+    color: var(--ink);
+    padding: 6px 11px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: var(--sans);
+  }
+  .toggle-btn.active {
+    background: var(--ink);
+    color: #fff;
+  }
+  .spec-strip {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px 16px;
+    padding: 9px 0;
+    border-bottom: 1px solid var(--line);
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+  .spec-strip strong { color: var(--ink); font-weight: 600; }
+
+  /* 3-Direction Board */
+  .concepts-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    margin-top: 16px;
+  }
+  .concept-card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    display: flex;
+    flex-direction: column;
+    transition: border-color 160ms ease-out;
+  }
+  .concept-card.selected {
+    border: 2px solid var(--ink);
+  }
+  .card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--line);
+    background: var(--surface-2);
+  }
+  .card-title {
+    font-size: 13px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .rec-tag {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 1px 6px;
+    background: var(--ink);
+    color: #fff;
+  }
+  .type-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  /* Large Mark Stage */
+  .stage-box {
+    position: relative;
+    height: 144px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #ffffff;
+    border-bottom: 1px solid var(--line);
+    transition: background-color 160ms ease-out;
+    overflow: hidden;
+  }
+  .board.dark-polarity .stage-box,
+  .board.dark-polarity .lockup-box,
+  .board.dark-polarity .scale-cell-stage {
+    background: #101215;
+    color: #f6f5f0;
+  }
+  .board.dark-polarity .logo-svg {
+    color: #f6f5f0;
+  }
+  .logo-svg {
+    color: #0d0f12;
+    display: block;
+    shape-rendering: geometricPrecision;
+  }
+  .grid-overlay {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0;
+    background-image:
+      linear-gradient(to right, rgba(210, 56, 36, 0.14) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(210, 56, 36, 0.14) 1px, transparent 1px);
+    background-size: 16px 16px;
+    background-position: center center;
+  }
+  .board.show-grid .grid-overlay { opacity: 1; }
+  .coord-corner {
+    position: absolute;
+    left: 10px;
+    top: 8px;
+    font-family: var(--mono);
+    font-size: 10px;
+    color: #8b9099;
+  }
+  .coord-corner.right { left: auto; right: 10px; }
+
+  /* Lockup Row */
+  .lockup-box {
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 14px;
+    background: #faf9f6;
+    border-bottom: 1px solid var(--line);
+    transition: background-color 160ms ease-out;
+  }
+
+  /* True Size Scale Test */
+  .scale-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    border-bottom: 1px solid var(--line);
+  }
+  .scale-cell {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    border-right: 1px solid var(--line);
+  }
+  .scale-cell:last-child { border-right: 0; }
+  .scale-cell-stage {
+    width: 100%;
+    height: 68px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #ffffff;
+    transition: background-color 160ms ease-out;
+  }
+  .scale-meta {
+    width: 100%;
+    text-align: center;
+    padding: 4px 0;
+    font-family: var(--mono);
+    font-size: 10.5px;
+    color: var(--muted);
+    background: var(--surface-2);
+    border-top: 1px solid var(--line);
+  }
+
+  /* Concept Footer */
+  .card-body {
+    padding: 12px 14px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    flex: 1;
+    justify-content: space-between;
+  }
+  .concept-desc {
+    margin: 0;
+    font-size: 12.5px;
+    color: #2b3038;
+  }
+  .card-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .pick-btn {
+    border: 1px solid var(--ink);
+    background: var(--surface);
+    color: var(--ink);
+    padding: 6px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: var(--sans);
+  }
+  .concept-card.selected .pick-btn {
+    background: var(--ink);
+    color: #fff;
+  }
+  .ratio-note {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--ok);
+  }
+
+  /* Lower Audit & Checkpoint Dock */
+  .dock {
+    margin-top: 12px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+  }
+  .dock-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    border-bottom: 1px solid var(--line);
+    background: var(--surface-2);
+  }
+  .dock-tab {
+    border: 0;
+    border-right: 1px solid var(--line);
+    background: transparent;
+    padding: 9px 16px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--muted);
+    cursor: pointer;
+    font-family: var(--sans);
+  }
+  .dock-tab.active {
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: inset 0 -2px 0 var(--ink);
+  }
+  .dock-panel {
+    display: none;
+    padding: 12px 16px;
+  }
+  .dock-panel.active { display: block; }
+
+  .audit-grid {
+    display: grid;
+    grid-template-columns: 1.15fr 1fr;
+    gap: 18px;
+  }
+  .audit-metrics {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .metric-box {
+    border: 1px solid var(--line);
+    padding: 8px 10px;
+    background: var(--paper);
+  }
+  .metric-k {
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .metric-v {
+    font-family: var(--mono);
+    font-size: 15px;
+    font-weight: 700;
+    margin-top: 2px;
+  }
+  .metric-v.pass { color: var(--ok); }
+  .check-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: 6px;
+  }
+  .check-list li {
+    font-size: 12.5px;
+    display: flex;
+    gap: 8px;
+    align-items: baseline;
+  }
+  .chk-badge {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    padding: 1px 5px;
+    background: var(--ok-bg);
+    color: var(--ok);
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+
+  /* Shelf Comparison */
+  .shelf-box {
+    border: 1px solid var(--line);
+    padding: 12px 14px;
+    background: var(--paper);
+  }
+  .shelf-title {
+    font-size: 12px;
+    font-weight: 700;
+    margin-bottom: 10px;
+    display: flex;
+    justify-content: space-between;
+  }
+  .shelf-row {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+  }
+  .shelf-tile {
+    background: #fff;
+    border: 1px solid var(--line);
+    padding: 10px 6px 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+  .shelf-tile.ours {
+    border: 2px solid var(--ink);
+  }
+  .shelf-tile span {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+  }
+  .shelf-tile.ours span { color: var(--ink); font-weight: 700; }
+
+  /* 10-to-3 Cliché Ban Table */
+  .ban-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .ban-chip {
+    font-size: 12px;
+    padding: 3px 9px;
+    border: 1px solid #d7b6b2;
+    background: #fbf1ef;
+    color: #8c261b;
+    text-decoration: line-through;
+  }
+  .shortlist-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+  .idea-row {
+    font-size: 12px;
+    padding: 7px 10px;
+    border: 1px solid var(--line);
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    background: var(--paper);
+  }
+  .idea-row.kept {
+    border-color: var(--ink);
+    background: #fff;
+    font-weight: 600;
+  }
+  .idea-tag {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    flex-shrink: 0;
+    color: var(--muted);
+  }
+  .idea-row.kept .idea-tag { color: var(--ok); font-weight: 700; }
+
+  /* Stage 6 Gate Approval */
+  .gate-panel {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .gate-copy { max-width: 720px; }
+  .gate-copy h3 { margin: 0 0 4px; font-size: 14px; }
+  .gate-copy p { margin: 0; font-size: 12.5px; color: var(--muted); }
+  .gate-cta {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .approve-btn {
+    border: 1px solid var(--ink);
+    background: var(--ink);
+    color: #fff;
+    padding: 9px 16px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: var(--sans);
+  }
+  .approve-btn.approved {
+    background: var(--ok);
+    border-color: var(--ok);
+  }
+  .kit-preview {
+    margin-top: 12px;
+    padding: 10px 12px;
+    border: 1px dashed var(--line-strong);
+    background: var(--paper);
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    font-size: 12px;
+  }
+  .kit-item {
+    padding: 6px 8px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    color: var(--muted);
+  }
+  .kit-preview.unlocked .kit-item {
+    color: var(--ink);
+    border-color: var(--ok);
+    background: var(--ok-bg);
+  }
+
+  @media (max-width: 960px) {
+    .concepts-grid, .audit-grid, .shortlist-grid, .kit-preview {
+      grid-template-columns: 1fr;
+    }
+    .audit-metrics { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+<div class="board" id="board">
+  <header class="topbar">
+    <div class="brand-meta">
+      <div class="stage-line">
+        <span class="gate-dot" id="gateDot"></span>
+        <span id="gateStatusText">STAGE 06 · 灰度方案确认闸门（未拍板前暂不构建全套彩色套件）</span>
+      </div>
+      <h1>Tracegrid 品牌标志灰度概念板 · 三套异构纯路径矢量</h1>
+    </div>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="极性切换">
+        <button type="button" class="active" data-polarity="light">纸白正显</button>
+        <button type="button" data-polarity="dark">墨黑反白</button>
+      </div>
+      <button type="button" class="toggle-btn" id="gridBtn">256 网格线</button>
+    </div>
+  </header>
+
+  <div class="spec-strip">
+    <span>品牌名：<strong>Tracegrid</strong>（开发者分布式日志与链路追踪工具）</span>
+    <span>气质词：<strong>冷静 · 精密 · 工程秩序</strong></span>
+    <span>工艺底线：<strong>256×256 纯路径 · 零活字 · 零滤镜 · 零位图</strong></span>
+    <span>最小细节占比：<strong>≥ 1/12（远高于 1/48 红线）</strong></span>
+  </div>
+
+  <!-- 3-Direction Pure-Vector Concept Board -->
+  <section class="concepts-grid" id="conceptsGrid">
+    <!-- Direction A -->
+    <article class="concept-card selected" data-concept="A">
+      <div class="card-head">
+        <span class="card-title">方向 A · 坐标裂隙 <span class="rec-tag">首推</span></span>
+        <span class="type-label">抽象几何标</span>
+      </div>
+      <div class="stage-box">
+        <div class="grid-overlay"></div>
+        <span class="coord-corner">256×256</span>
+        <span class="coord-corner right">evenodd</span>
+        <svg class="logo-svg" width="114" height="114" viewBox="0 0 256 256" fill="none" aria-label="方向 A 标志图形">
+          <!-- Outer precision grid block with carved T-corridor & diagonal trace cut (pure path, evenodd) -->
+          <path fill="currentColor" fill-rule="evenodd" d="M24 24 H232 V232 H24 Z M56 56 V92 H110 V200 H146 V92 H200 V56 Z M168 134 H200 V200 H168 Z" />
+          <path fill="currentColor" d="M56 124 H88 V156 H56 Z M56 172 H88 V200 H56 Z" />
+        </svg>
+      </div>
+      <div class="lockup-box">
+        <svg class="logo-svg" width="236" height="34" viewBox="0 0 620 88" fill="none" aria-label="方向 A 横排锁排">
+          <g transform="translate(4, 6) scale(0.296)">
+            <path fill="currentColor" fill-rule="evenodd" d="M24 24 H232 V232 H24 Z M56 56 V92 H110 V200 H146 V92 H200 V56 Z M168 134 H200 V200 H168 Z" />
+            <path fill="currentColor" d="M56 124 H88 V156 H56 Z M56 172 H88 V200 H56 Z" />
+          </g>
+          <g class="wordmark-slot" transform="translate(106, 21)"></g>
+        </svg>
+      </div>
+      <div class="scale-row">
+        <div class="scale-cell">
+          <div class="scale-cell-stage">
+            <svg class="logo-svg" width="64" height="64" viewBox="0 0 256 256" fill="none">
+              <path fill="currentColor" fill-rule="evenodd" d="M24 24 H232 V232 H24 Z M56 56 V92 H110 V200 H146 V92 H200 V56 Z M168 134 H200 V200 H168 Z" />
+              <path fill="currentColor" d="M56 124 H88 V156 H56 Z M56 172 H88 V200 H56 Z" />
+            </svg>
+          </div>
+          <div class="scale-meta">64px · 应用标</div>
+        </div>
+        <div class="scale-cell">
+          <div class="scale-cell-stage">
+            <svg class="logo-svg" width="32" height="32" viewBox="0 0 256 256" fill="none">
+              <path fill="currentColor" fill-rule="evenodd" d="M24 24 H232 V232 H24 Z M56 56 V92 H110 V200 H146 V92 H200 V56 Z M168 134 H200 V200 H168 Z" />
+              <path fill="currentColor" d="M56 124 H88 V156 H56 Z M56 172 H88 V200 H56 Z" />
+            </svg>
+          </div>
+          <div class="scale-meta">32px · 工具栏</div>
+        </div>
+        <div class="scale-cell">
+          <div class="scale-cell-stage">
+            <svg class="logo-svg" width="16" height="16" viewBox="0 0 256 256" fill="none">
+              <path fill="currentColor" fill-rule="evenodd" d="M24 24 H232 V232 H24 Z M56 56 V92 H110 V200 H146 V92 H200 V56 Z M168 134 H200 V200 H168 Z" />
+              <path fill="currentColor" d="M56 124 H88 V156 H56 Z M56 172 H88 V200 H56 Z" />
+            </svg>
+          </div>
+          <div class="scale-meta">16px · 标签页</div>
+        </div>
+      </div>
+      <div class="card-body">
+        <p class="concept-desc">在实心正交栅格内用负空间镂空出居中 T 形通道与右侧追踪定位槽，16 像素下依然稳固锐利，无行业放大镜或终端套路。</p>
+        <div class="card-actions">
+          <button type="button" class="pick-btn" data-pick="A">当前查看：方向 A</button>
+          <span class="ratio-note">最小槽宽 32u · 达标</span>
+        </div>
+      </div>
+    </article>
+
+    <!-- Direction B -->
+    <article class="concept-card" data-concept="B">
+      <div class="card-head">
+        <span class="card-title">方向 B · 互锁轨环</span>
+        <span class="type-label">字母组合标</span>
+      </div>
+      <div class="stage-box">
+        <div class="grid-overlay"></div>
+        <span class="coord-corner">256×256</span>
+        <span class="coord-corner right">monogram</span>
+        <svg class="logo-svg" width="114" height="114" viewBox="0 0 256 256" fill="none" aria-label="方向 B 标志图形">
+          <!-- Interlocking T + G precision chamfered path -->
+          <path fill="currentColor" d="M28 32 H228 V68 H146 V188 H110 V68 H28 Z" />
+          <path fill="currentColor" d="M28 96 H64 V188 H192 V146 H162 V114 H228 V224 H56 L28 196 Z" />
+        </svg>
+      </div>
+      <div class="lockup-box">
+        <svg class="logo-svg" width="236" height="34" viewBox="0 0 620 88" fill="none" aria-label="方向 B 横排锁排">
+          <g transform="translate(4, 6) scale(0.296)">
+            <path fill="currentColor" d="M28 32 H228 V68 H146 V188 H110 V68 H28 Z" />
+            <path fill="currentColor" d="M28 96 H64 V188 H192 V146 H162 V114 H228 V224 H56 L28 196 Z" />
+          </g>
+          <g class="wordmark-slot" transform="translate(106, 21)"></g>
+        </svg>
+      </div>
+      <div class="scale-row">
+        <div class="scale-cell">
+          <div class="scale-cell-stage">
+            <svg class="logo-svg" width="64" height="64" viewBox="0 0 256 256" fill="none">
+              <path fill="currentColor" d="M28 32 H228 V68 H146 V188 H110 V68 H28 Z" />
+              <path fill="currentColor" d="M28 96 H64 V188 H192 V146 H162 V114 H228 V224 H56 L28 196 Z" />
+            </svg>
+          </div>
+          <div class="scale-meta">64px · 应用标</div>
+        </div>
+        <div class="scale-cell">
+          <div class="scale-cell-stage">
+            <svg class="logo-svg" width="32" height="32" viewBox="0 0 256 256" fill="none">
+              <path fill="currentColor" d="M28 32 H228 V68 H146 V188 H110 V68 H28 Z" />
+              <path fill="currentColor" d="M28 96 H64 V188 H192 V146 H162 V114 H228 V224 H56 L28 196 Z" />
+            </svg>
+          </div>
+          <div class="scale-meta">32px · 工具栏</div>
+        </div>
+        <div class="scale-cell">
+          <div class="scale-cell-stage">
+            <svg class="logo-svg" width="16" height="16" viewBox="0 0 256 256" fill="none">
+              <path fill="currentColor" d="M28 32 H228 V68 H146 V188 H110 V68 H28 Z" />
+              <path fill="currentColor" d="M28 96 H64 V188 H192 V146 H162 V114 H228 V224 H56 L28 196 Z" />
+            </svg>
+          </div>
+          <div class="scale-meta">16px · 标签页</div>
+        </div>
+      </div>
+      <div class="card-body">
+        <p class="concept-desc">将 T 竖干嵌进等厚倒角 G 型回流槽，一次传达首字母与调用链回溯语义；笔画等宽 36u，反白及极小图标不粘连。</p>
+        <div class="card-actions">
+          <button type="button" class="pick-btn" data-pick="B">切换查看：方向 B</button>
+          <span class="ratio-note">最小缝宽 28u · 达标</span>
+        </div>
+      </div>
+    </article>
+
+    <!-- Direction C -->
+    <article class="concept-card" data-concept="C">
+      <div class="card-head">
+        <span class="card-title">方向 C · 切口字标</span>
+        <span class="type-label">定制路径字标</span>
+      </div>
+      <div class="stage-box">
+        <div class="grid-overlay"></div>
+        <span class="coord-corner">520×92</span>
+        <span class="coord-corner right">path-type</span>
+        <svg class="logo-svg" width="290" height="58" viewBox="0 0 520 92" fill="none" aria-label="方向 C 定制路径字标">
+          <!-- Bespoke architectural notch accent bar + pure path TRACEGRID -->
+          <path fill="currentColor" d="M8 10 H72 L60 22 H8 Z" />
+          <g class="wordmark-slot-c" transform="translate(8, 30)"></g>
+          <path fill="currentColor" d="M448 76 H512 V86 H438 Z" />
+        </svg>
+      </div>
+      <div class="lockup-box">
+        <svg class="logo-svg" width="236" height="34" viewBox="0 0 620 88" fill="none" aria-label="方向 C 紧凑锁排">
+          <g transform="translate(4, 10) scale(0.265)">
+            <!-- Compact square datum emblem for C -->
+            <path fill="currentColor" d="M24 24 H232 V62 H166 L132 96 H24 Z" />
+            <path fill="currentColor" d="M24 128 H120 L154 94 H232 V232 H24 V194 H194 V132 H170 L136 166 H24 Z" />
+          </g>
+          <g class="wordmark-slot" transform="translate(106, 21)"></g>
+        </svg>
+      </div>
+      <div class="scale-row">
+        <div class="scale-cell">
+          <div class="scale-cell-stage">
+            <svg class="logo-svg" width="64" height="64" viewBox="0 0 256 256" fill="none">
+              <path fill="currentColor" d="M24 24 H232 V62 H166 L132 96 H24 Z" />
+              <path fill="currentColor" d="M24 128 H120 L154 94 H232 V232 H24 V194 H194 V132 H170 L136 166 H24 Z" />
+            </svg>
+          </div>
+          <div class="scale-meta">64px · 简版标</div>
+        </div>
+        <div class="scale-cell">
+          <div class="scale-cell-stage">
+            <svg class="logo-svg" width="32" height="32" viewBox="0 0 256 256" fill="none">
+              <path fill="currentColor" d="M24 24 H232 V62 H166 L132 96 H24 Z" />
+              <path fill="currentColor" d="M24 128 H120 L154 94 H232 V232 H24 V194 H194 V132 H170 L136 166 H24 Z" />
+            </svg>
+          </div>
+          <div class="scale-meta">32px · 简版标</div>
+        </div>
+        <div class="scale-cell">
+          <div class="scale-cell-stage">
+            <svg class="logo-svg" width="16" height="16" viewBox="0 0 256 256" fill="none">
+              <path fill="currentColor" d="M24 24 H232 V62 H166 L132 96 H24 Z" />
+              <path fill="currentColor" d="M24 128 H120 L154 94 H232 V232 H24 V194 H194 V132 H170 L136 166 H24 Z" />
+            </svg>
+          </div>
+          <div class="scale-meta">16px · 标签页</div>
+        </div>
+      </div>
+      <div class="card-body">
+        <p class="concept-desc">全路径手构定制字标作为主形象，首尾以 45° 斜切标尺锚定；极小尺寸自动切至同源斜槽简版标，零活字字体依赖。</p>
+        <div class="card-actions">
+          <button type="button" class="pick-btn" data-pick="C">切换查看：方向 C</button>
+          <span class="ratio-note">纯路径字标 · 达标</span>
+        </div>
+      </div>
+    </article>
+  </section>
+
+  <!-- Lower Interactive Audit & Gate Dock -->
+  <section class="dock">
+    <div class="dock-tabs" role="tablist">
+      <button type="button" class="dock-tab active" data-tab="audit">实图工艺审计与货架对比</button>
+      <button type="button" class="dock-tab" data-tab="shortlist">10 进 3 避坑筛选记录</button>
+      <button type="button" class="dock-tab" data-tab="gate">第六阶段拍板闸门</button>
+    </div>
+
+    <div class="dock-panel active" id="panel-audit">
+      <div class="audit-grid">
+        <div>
+          <div class="audit-metrics">
+            <div class="metric-box">
+              <div class="metric-k">活字节点 &lt;text&gt;</div>
+              <div class="metric-v pass" id="mTextCount">0</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-k">滤镜/遮罩/位图</div>
+              <div class="metric-v pass" id="mFilterCount">0</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-k">路径元素总数</div>
+              <div class="metric-v" id="mPathCount">—</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-k">16px 辨识复审</div>
+              <div class="metric-v pass">2 轮通过</div>
+            </div>
+          </div>
+          <ul class="check-list" id="auditChecklist">
+            <li><span class="chk-badge">SVG-01</span> <span>全部标志与字标均为纯几何路径，脱离系统字体依赖且零滤镜阴影。</span></li>
+            <li><span class="chk-badge">CRAFT-01</span> <span id="opticalNote">方向 A 镂空槽宽 32u（占宽 1/8），16px 下折算约 2 整像素，无糊边断墨。</span></li>
+            <li><span class="chk-badge">QA-01</span> <span>已完成纸白/墨黑反白、180° 倒置防误读与同类日志工具货架并排检验。</span></li>
+          </ul>
+        </div>
+        <div class="shelf-box">
+          <div class="shelf-title">
+            <span>同类开发者日志工具单色货架并排测试（44px 等尺）</span>
+            <span style="font-family:var(--mono);color:var(--muted);" id="shelfActiveName">选中：方向 A</span>
+          </div>
+          <div class="shelf-row">
+            <div class="shelf-tile">
+              <svg width="40" height="40" viewBox="0 0 64 64" fill="none" style="color:#6c727d">
+                <path fill="currentColor" fill-rule="evenodd" d="M26 10a16 16 0 1 0 10.2 28.3L50 52l4-4-13.7-13.8A16 16 0 0 0 26 10Zm0 6a10 10 0 1 1 0 20 10 10 0 0 1 0-20Z"/>
+              </svg>
+              <span>竞品甲（套路）</span>
+            </div>
+            <div class="shelf-tile">
+              <svg width="40" height="40" viewBox="0 0 64 64" fill="none" style="color:#6c727d">
+                <path fill="currentColor" fill-rule="evenodd" d="M10 12h44v40H10V12Zm6 6v28h32V18H16Zm5 6 8 8-8 8 3 3 11-11-11-11-3 3Zm14 14h10v4H35v-4Z"/>
+              </svg>
+              <span>竞品乙（套路）</span>
+            </div>
+            <div class="shelf-tile ours" id="shelfOurs">
+              <div id="shelfOurSvg"></div>
+              <span id="shelfOurLabel">Tracegrid · A</span>
+            </div>
+            <div class="shelf-tile">
+              <svg width="40" height="40" viewBox="0 0 64 64" fill="none" style="color:#6c727d">
+                <path fill="currentColor" d="M12 46h8V26h-8v20Zm12 0h8V14h-8v32Zm12 0h8V32h-8v14Zm12 0h8V20h-8v26Z"/>
+              </svg>
+              <span>竞品丙（通用）</span>
+            </div>
+            <div class="shelf-tile">
+              <svg width="40" height="40" viewBox="0 0 64 64" fill="none" style="color:#6c727d">
+                <path fill="currentColor" fill-rule="evenodd" d="M32 10 54 22v20L32 54 10 42V22L32 10Zm0 7L17 25v14l15 8 15-8V25l-15-8Z"/>
+              </svg>
+              <span>竞品丁（泛化）</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="dock-panel" id="panel-shortlist">
+      <div class="ban-strip">
+        <span class="ban-chip">禁用套路 1：放大镜找日志</span>
+        <span class="ban-chip">禁用套路 2：圆角方框里的终端提示符</span>
+        <span class="ban-chip">禁用套路 3：卷轴文档加折线</span>
+        <span class="ban-chip">禁用套路 4：紫蓝渐变盾牌加发光</span>
+      </div>
+      <div class="shortlist-grid">
+        <div class="idea-row kept"><span>01. 正交栅格负空间切出居中 T 通道与定位槽</span><span class="idea-tag">入选 · 方向 A</span></div>
+        <div class="idea-row kept"><span>02. 等厚倒角 T/G 互锁回流轨环字母组合</span><span class="idea-tag">入选 · 方向 B</span></div>
+        <div class="idea-row kept"><span>03. 45° 斜切标尺锚定全路径几何字标</span><span class="idea-tag">入选 · 方向 C</span></div>
+        <div class="idea-row"><span>04. 三行错位像素瀑布流矩阵</span><span class="idea-tag">淘汰 · 16px 易糊</span></div>
+        <div class="idea-row"><span>05. 十字准星套圆形雷达扫描</span><span class="idea-tag">淘汰 · 撞安全软件</span></div>
+        <div class="idea-row"><span>06. 折纸阶梯状时间线箭头</span><span class="idea-tag">淘汰 · 轮廓细碎</span></div>
+        <div class="idea-row"><span>07. 六边形蜂窝拆出单格高亮</span><span class="idea-tag">淘汰 · 泛云原生味</span></div>
+        <div class="idea-row"><span>08. 双括号夹住中心栅格点</span><span class="idea-tag">淘汰 · 辨识度偏弱</span></div>
+      </div>
+    </div>
+
+    <div class="dock-panel" id="panel-gate">
+      <div class="gate-panel">
+        <div class="gate-copy">
+          <h3 id="gateHeading">当前停步于第六阶段：请确认唯一方向后再启动第七阶段套件</h3>
+          <p id="gateSub">依据 GATE-01 红线，本板刻意保持 100% 黑白纯矢量，未提前制作多色变体、行业展示板与网页图标集，防止在图形未拍板前被配色干扰判断。</p>
+        </div>
+        <div class="gate-cta">
+          <button type="button" class="approve-btn" id="approveBtn">确认选定「方向 A」，解锁第七阶段计划</button>
+        </div>
+      </div>
+      <div class="kit-preview" id="kitPreview">
+        <div class="kit-item">1. 主色 / 反白 / 单色终稿 SVG</div>
+        <div class="kit-item">2. 横竖锁排与安全留白标尺</div>
+        <div class="kit-item">3. 网页 / 桌面全套尺寸图标</div>
+        <div class="kit-item">4. 终端与文档页实景单页规范</div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+  // Pure geometric vector path definitions for TRACEGRID wordmark (ZERO <text> nodes)
+  const GLYPHS = {
+    T: "M0 0 H40 V10 H25 V46 H15 V10 H0 Z",
+    R: "M0 0 H34 L42 8 V22 L34 30 H27 L42 46 H29 L16 30 H10 V46 H0 Z M10 9 V21 H29 L32 18 V12 L29 9 Z",
+    A: "M14 0 H28 L42 46 H31 L28 36 H14 L11 46 H0 Z M16 27 H26 L21 10 Z",
+    C: "M10 0 H40 V10 H14 L10 14 V32 L14 36 H40 V46 H10 L0 36 V10 Z",
+    E: "M0 0 H38 V10 H10 V18 H33 V28 H10 V36 H38 V46 H0 Z",
+    G: "M10 0 H42 V10 H14 L10 14 V32 L14 36 H32 V27 H21 V18 H42 V46 H10 L0 36 V10 Z",
+    I: "M0 0 H11 V46 H0 Z",
+    D: "M0 0 H30 L42 12 V34 L30 46 H0 Z M10 10 V36 H26 L32 30 V16 L26 10 Z"
+  };
+
+  function buildWordmark(container, letters, gap) {
+    let x = 0;
+    const widths = { T: 40, R: 42, A: 42, C: 40, E: 38, G: 42, I: 11, D: 42 };
+    const ns = "http://www.w3.org/2000/svg";
+    for (const ch of letters) {
+      const p = document.createElementNS(ns, "path");
+      p.setAttribute("d", GLYPHS[ch]);
+      p.setAttribute("fill", "currentColor");
+      p.setAttribute("fill-rule", "evenodd");
+      p.setAttribute("transform", `translate(${x}, 0)`);
+      container.appendChild(p);
+      x += (widths[ch] || 40) + gap;
+    }
+  }
+
+  document.querySelectorAll(".wordmark-slot").forEach(slot => {
+    buildWordmark(slot, "TRACEGRID", 14);
+  });
+  document.querySelectorAll(".wordmark-slot-c").forEach(slot => {
+    buildWordmark(slot, "TRACEGRID", 16);
+  });
+
+  const OPTICAL_NOTES = {
+    A: "方向 A 镂空槽宽 32u（占宽 1/8），16px 下折算约 2 整像素，无糊边断墨；正方形重心与右侧切口视觉平衡。",
+    B: "方向 B 笔画统一 36u、内隙 28u，45° 左下倒角削弱呆板方框感，旋转 180° 后不与常见通用字母撞形。",
+    C: "方向 C 全路径手构字标确保跨平台零缺字，小尺寸自动切换斜槽简版标，保留 45° 工程切口家族基因。"
+  };
+
+  const SHELF_SVGS = {
+    A: `<svg width="40" height="40" viewBox="0 0 256 256" fill="none" style="color:#0f1114"><path fill="currentColor" fill-rule="evenodd" d="M24 24 H232 V232 H24 Z M56 56 V92 H110 V200 H146 V92 H200 V56 Z M168 134 H200 V200 H168 Z"/><path fill="currentColor" d="M56 124 H88 V156 H56 Z M56 172 H88 V200 H56 Z"/></svg>`,
+    B: `<svg width="40" height="40" viewBox="0 0 256 256" fill="none" style="color:#0f1114"><path fill="currentColor" d="M28 32 H228 V68 H146 V188 H110 V68 H28 Z"/><path fill="currentColor" d="M28 96 H64 V188 H192 V146 H162 V114 H228 V224 H56 L28 196 Z"/></svg>`,
+    C: `<svg width="40" height="40" viewBox="0 0 256 256" fill="none" style="color:#0f1114"><path fill="currentColor" d="M24 24 H232 V62 H166 L132 96 H24 Z"/><path fill="currentColor" d="M24 128 H120 L154 94 H232 V232 H24 V194 H194 V132 H170 L136 166 H24 Z"/></svg>`
+  };
+
+  let activeConcept = "A";
+  let approved = false;
+
+  function runRealSvgDomAudit() {
+    const logoSvgs = document.querySelectorAll(".logo-svg");
+    let texts = 0, filters = 0, paths = 0;
+    logoSvgs.forEach(svg => {
+      texts += svg.querySelectorAll("text, tspan").length;
+      filters += svg.querySelectorAll("filter, mask, image, feGaussianBlur, feDropShadow").length;
+      paths += svg.querySelectorAll("path").length;
+    });
+    document.getElementById("mTextCount").textContent = String(texts);
+    document.getElementById("mFilterCount").textContent = String(filters);
+    document.getElementById("mPathCount").textContent = String(paths);
+  }
+
+  function selectConcept(code) {
+    activeConcept = code;
+    document.querySelectorAll(".concept-card").forEach(card => {
+      const isMe = card.dataset.concept === code;
+      card.classList.toggle("selected", isMe);
+      const btn = card.querySelector(".pick-btn");
+      btn.textContent = isMe ? `当前查看：方向 ${code}` : `切换查看：方向 ${card.dataset.concept}`;
+    });
+    document.getElementById("opticalNote").textContent = OPTICAL_NOTES[code];
+    document.getElementById("shelfActiveName").textContent = `选中：方向 ${code}`;
+    document.getElementById("shelfOurSvg").innerHTML = SHELF_SVGS[code];
+    document.getElementById("shelfOurLabel").textContent = `Tracegrid · ${code}`;
+    if (!approved) {
+      document.getElementById("approveBtn").textContent = `确认选定「方向 ${code}」，解锁第七阶段计划`;
+    }
+  }
+
+  document.querySelectorAll("[data-pick]").forEach(btn => {
+    btn.addEventListener("click", () => selectConcept(btn.dataset.pick));
+  });
+
+  document.querySelectorAll("[data-polarity]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("[data-polarity]").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      document.getElementById("board").classList.toggle("dark-polarity", btn.dataset.polarity === "dark");
+    });
+  });
+
+  document.getElementById("gridBtn").addEventListener("click", (e) => {
+    e.currentTarget.classList.toggle("active");
+    document.getElementById("board").classList.toggle("show-grid");
+  });
+
+  document.querySelectorAll(".dock-tab").forEach(tab => {
+    tab.addEventListener("click", () => {
+      document.querySelectorAll(".dock-tab").forEach(t => t.classList.remove("active"));
+      document.querySelectorAll(".dock-panel").forEach(p => p.classList.remove("active"));
+      tab.classList.add("active");
+      document.getElementById(`panel-${tab.dataset.tab}`).classList.add("active");
+    });
+  });
+
+  document.getElementById("approveBtn").addEventListener("click", (e) => {
+    approved = !approved;
+    const btn = e.currentTarget;
+    const dot = document.getElementById("gateDot");
+    const status = document.getElementById("gateStatusText");
+    const kit = document.getElementById("kitPreview");
+    if (approved) {
+      btn.classList.add("approved");
+      btn.textContent = `已拍板方向 ${activeConcept}（点击撤回重选）`;
+      dot.classList.add("approved");
+      status.textContent = `STAGE 06 已通过 · 锁定方向 ${activeConcept}，可进入第七阶段全套套件构建`;
+      document.getElementById("gateHeading").textContent = `闸门已放行：按方向 ${activeConcept} 启动第七阶段品牌套件交付`;
+      kit.classList.add("unlocked");
+    } else {
+      btn.classList.remove("approved");
+      btn.textContent = `确认选定「方向 ${activeConcept}」，解锁第七阶段计划`;
+      dot.classList.remove("approved");
+      status.textContent = "STAGE 06 · 灰度方案确认闸门（未拍板前暂不构建全套彩色套件）";
+      document.getElementById("gateHeading").textContent = "当前停步于第六阶段：请确认唯一方向后再启动第七阶段套件";
+      kit.classList.remove("unlocked");
+    }
+  });
+
+  selectConcept("A");
+  runRealSvgDomAudit();
+</script>
+</body>
+</html>

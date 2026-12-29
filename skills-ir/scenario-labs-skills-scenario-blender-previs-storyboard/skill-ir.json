@@ -1,0 +1,875 @@
+{
+  "schema_version": "1.1",
+  "theme_default": "paper",
+  "meta": {
+    "id": "scenario-labs-skills-scenario-blender-previs-storyboard",
+    "design_id": "scenario-labs-skills-scenario-blender-previs-storyboard",
+    "name": "scenario-blender-previs-storyboard",
+    "slug": "scenario-labs/skills@scenario-blender-previs-storyboard",
+    "tagline": "基于 Blender 5.2 与动画工作室工法的 3D 预演、机位布局与动态故事板流水线",
+    "summary": "融合多位一线动画导演与故事板画师实操技法，借助内置预演脚本与自动审计门禁，将剧本拆解为单事实信息节拍，经剧场版与电影版双轮推演，输出缩略印样、平面图与动态故事板成片。",
+    "archetype": "workflow_sop",
+    "secondary_archetypes": [
+      "media_gen",
+      "tool_bridge"
+    ],
+    "domain": "video",
+    "category": "video_storyboard",
+    "tier": "recommended",
+    "profile": "standard",
+    "stars": 6184,
+    "installs": 2300,
+    "installs_text": "2.3K",
+    "gh": "https://github.com/scenario-labs/skills",
+    "repo_url": "https://github.com/scenario-labs/skills",
+    "url": "https://skills.sh/scenario-labs/skills/scenario-blender-previs-storyboard",
+    "install": "npx skills add scenario-labs/skills@scenario-blender-previs-storyboard -a pi --copy -y",
+    "sources": [
+      "skills_sh"
+    ],
+    "updated_at": "2026-12-29",
+    "snapshot_date": "2026-12-29",
+    "tags": [
+      "3D预演",
+      "动态故事板",
+      "Blender",
+      "镜头语言",
+      "自动化审计"
+    ],
+    "token_budget": {
+      "entry": 5039,
+      "full": 40242
+    },
+    "permissions": [
+      "read_fs",
+      "exec_script",
+      "exec_browser",
+      "optional_mcp"
+    ],
+    "source_fingerprint": "sha256:a7e8ae56629c"
+  },
+  "verdict": {
+    "rigor": {
+      "tier": "verified_loop",
+      "label": "脚本与视觉双检闭环",
+      "evidence": "内置大型预演与审计脚本，自动核验节拍完整、越轴、射线遮挡、常值插值与成本红线，再配缩略印样与成片抽帧人工复核"
+    },
+    "token_cost": {
+      "tier": "heavy",
+      "label": "全量偏重 · 按需查阅参考",
+      "note": "入口主文件约五千字码，附带四份长篇技法参考与千行级预演脚本，全量约四万字码"
+    },
+    "setup": {
+      "tier": "external_service",
+      "label": "需本机软件、脚本与可选 MCP",
+      "requires": [
+        "本机安装 Blender 5.2 及以上（支持无头命令行运行）",
+        "配套基础技能 scenario-blender-expert 与 ffmpeg 媒体检查",
+        "可选 Scenario MCP（缺失配套技能时自动拉取）"
+      ]
+    },
+    "highlight": "把电影导演级预演文法编成可机检的九步门禁流水线与动态故事板工具集。",
+    "caveat": "重依赖本机三维软件与配套专家技能，不适合直接生成喂给视频模型的彩模垫片。",
+    "read_only": false
+  },
+  "overview": {
+    "lead": "一套面向导演与剪辑审片的三维预演和动态故事板生产系统：用最低成本的工作台灰模、十帧阶梯摆姿与自动化机位审计，在投入高昂动画与灯光之前把叙事节奏和镜头情绪验明白。",
+    "what_it_does": [
+      {
+        "title": "先拆信息节拍再排剧场与电影两版",
+        "body": "强制每行写清一个信息节拍，先用单台固定机位拍剧场版验表演，再展开电影分镜并控制成片约为剧场版两倍时长。"
+      },
+      {
+        "title": "十帧阶梯摆姿与作弊前全员打键",
+        "body": "把每镜当作十帧故事板静帧处理并强制常值插值，允许为镜头作弊放大道具或浮空站位，但必须先打全员关键帧保住邻镜不穿帮。"
+      },
+      {
+        "title": "可量化机检叠加缩略印样复核",
+        "body": "脚本自动审计越轴、射线遮挡、景别误差、非眼平机位意图、不透明遮幅与成本违规，再打开缩略印样、平面图与成片抽帧查死角。"
+      },
+      {
+        "title": "静帧进剪辑定节奏且版本永不覆盖",
+        "body": "仅在运镜本身即叙事时启用实时动态镜，其余一律出静帧在序列编辑器里做推镜与定拍，迭代新开成对场景与版本号零覆盖。"
+      }
+    ],
+    "how_it_works": [
+      "将剧本拆成按序号排列的单事实信息节拍表，校验镜表无漏拍、重拍或乱序，并先锁死画幅比例与帧率。",
+      "用真实尺度灰模搭建场景与脚底原点人偶，跑一轮单机位固定剧场版并验证全员头脚入画且表演节奏成立。",
+      "绘制含动作轴线与行进方向的平面图，规划电影镜头表、十帧常值摆姿、眼平基准与焦段比选，并把每台摄像机绑到时间轴标记。",
+      "运行自动化机位与成本审计，打开缩略印样与平面图肉眼排雷遮挡和剪影死角，无误后输出静帧与双版动态故事板成片。"
+    ],
+    "when_to_use": [
+      "需要把文字剧本或创意构思快速落成可供导演与剪辑审片的 Blender 3D 预演与动态故事板。",
+      "团队反复在机位高低、焦段选择、一百八十度轴线或剪辑节奏上返工，想靠低成本灰模静帧先定局。",
+      "需要处理二维油性铅笔与三维场景混合故事板，或在 Blender 新版本无头渲染、序列编辑器剪辑中避开接口陷阱。"
+    ],
+    "not_for": [
+      "需要做供视频生成模型（如 Seedance）读取的饱和色块引导垫片，应改用专用块模引导技能重建。",
+      "已进入精修角色绑定、最终角色动画表演或精细材质氛围布光阶段。"
+    ],
+    "how_to_use": {
+      "inputs": [
+        {
+          "name": "故事剧本或分场梗概",
+          "short": "剧本梗概",
+          "required": true,
+          "desc": "交代角色、核心道具、空间关系与关键情节转折的文本。"
+        },
+        {
+          "name": "画幅、时长预算与导演风格偏好",
+          "short": "规格与风格",
+          "required": false,
+          "desc": "未指定时默认高清宽屏每秒二十四帧、先剧场后电影双轮推进，每节拍约一点六至一点九秒。"
+        }
+      ],
+      "prompts": [
+        "把“疲惫店主背对货架，小机器人偷拿零食被回头发现后装成玩具”的剧本做成完整 Blender 预演，输出剧场版、电影版缩略印样、平面图和双版动态故事板。",
+        "检查当前预演工程的越轴、前景遮挡与非眼平机位意图，并针对关键镜头做 35mm 与 60mm 等大焦段比选。"
+      ],
+      "usage_note": "自动化机检能抓出越轴、漏键和成本越线，但构图遮挡、动作可读性与喜剧节奏仍必须打开生成的缩略印样和成片亲自目视确认。"
+    },
+    "deps": "依赖本机可命令行运行的 Blender 5.2 及以上版本、配套基础技能与媒体探测工具；可选连通 Scenario MCP 补拉缺失配套技能。",
+    "quality_and_output": {
+      "deliverables": [
+        "带节拍映射、焦段、机位高度与叙事意图的完整镜头表，以及标注轴线与走位路径的俯视平面图。",
+        "带镜头参数压字的缩略印样、焦段比选图、干净版与信息烧录版动态故事板视频及递增版本号工程文件。"
+      ],
+      "quality_levers": [
+        {
+          "factor": "机检门禁叠加肉眼复核缩略印样",
+          "impact": "实战复盘显示机检抓越轴与比例，唯有打开缩略印样才能揪出开门挡人、柜台挡主观视角与俯拍遮手臂等隐蔽穿帮。"
+        },
+        {
+          "factor": "静帧驱动剪辑与成本红线管控",
+          "impact": "不给普通镜头加动画、氛围灯或复杂绑定，能把预演速度提数倍并防止镜头运动干扰剪辑定拍。"
+        }
+      ]
+    },
+    "quotes": []
+  },
+  "flow": {
+    "topology": "loop",
+    "mascot": "cat",
+    "nodes": [
+      {
+        "id": "beats",
+        "label": "拆节拍定规格",
+        "sublabel": "单事实节拍并锁画幅时长",
+        "kind": "llm",
+        "stage": "input",
+        "order": 0,
+        "lane": 0,
+        "rules_preview": [
+          "每行单一信息节拍防遗漏",
+          "先锁画幅帧率与行进方向"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            31,
+            74
+          ],
+          "hash": "sha256:ff651b0499df"
+        },
+        "assets": [
+          "SKILL.md",
+          "references/expert-notes.md",
+          "references/sources.md"
+        ]
+      },
+      {
+        "id": "stage",
+        "label": "灰模剧场试演",
+        "sublabel": "实尺道具四关节人偶验戏",
+        "kind": "script",
+        "stage": "process",
+        "order": 1,
+        "lane": 0,
+        "rules_preview": [
+          "工作台灰模配单一主角亮色",
+          "固定机位囊括动作最远极值"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            75,
+            84
+          ],
+          "hash": "sha256:43183a292d9f"
+        },
+        "assets": [
+          "references/procedures.md",
+          "scripts/bx_previs.py"
+        ]
+      },
+      {
+        "id": "block",
+        "label": "十帧阶梯摆姿",
+        "sublabel": "常值插值且作弊前全打键",
+        "kind": "script",
+        "stage": "process",
+        "order": 2,
+        "lane": 0,
+        "rules_preview": [
+          "每镜十帧强制常值关键帧",
+          "镜头作弊改位前先锁全员键"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            85,
+            89
+          ],
+          "hash": "sha256:f90223c8bb59"
+        },
+        "assets": [
+          "references/procedures.md"
+        ]
+      },
+      {
+        "id": "cam",
+        "label": "布镜绑标记",
+        "sublabel": "眼平基准焦段比选不透明遮",
+        "kind": "script",
+        "stage": "process",
+        "order": 2,
+        "lane": 1,
+        "rules_preview": [
+          "非眼平机位须写清情绪意图",
+          "每台机位绑标记并设纯黑遮幅"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            90,
+            140
+          ],
+          "hash": "sha256:d881ce620fd1"
+        },
+        "assets": [
+          "references/expert-notes.md"
+        ]
+      },
+      {
+        "id": "audit",
+        "label": "机检加看印样",
+        "sublabel": "越轴遮挡成本与缩略图复核",
+        "kind": "gate",
+        "stage": "process",
+        "order": 3,
+        "lane": 0,
+        "rules_preview": [
+          "自动查轴线射线遮挡与常值",
+          "必开印样与平面图查肉眼盲区"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            141,
+            170
+          ],
+          "hash": "sha256:874e27ccd61b"
+        },
+        "assets": [
+          "references/critique.md",
+          "scripts/bx_previs.py"
+        ]
+      },
+      {
+        "id": "edit",
+        "label": "剪双版动态板",
+        "sublabel": "静帧定拍推镜与版本号交付",
+        "kind": "script",
+        "stage": "output",
+        "order": 4,
+        "lane": 0,
+        "rules_preview": [
+          "多机位覆盖用软切勿挪关键帧",
+          "输出干净与烧录双版零覆盖"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            95,
+            102
+          ],
+          "hash": "sha256:48ac9ae21449"
+        },
+        "assets": [
+          "references/procedures.md"
+        ]
+      }
+    ],
+    "edges": [
+      {
+        "id": "e_bt_st",
+        "from": "beats",
+        "to": "stage",
+        "label": ""
+      },
+      {
+        "id": "e_st_bl",
+        "from": "stage",
+        "to": "block",
+        "label": ""
+      },
+      {
+        "id": "e_bl_cm",
+        "from": "block",
+        "to": "cam",
+        "label": ""
+      },
+      {
+        "id": "e_cm_au",
+        "from": "cam",
+        "to": "audit",
+        "label": ""
+      },
+      {
+        "id": "e_au_bl",
+        "from": "audit",
+        "to": "block",
+        "label": "检出返修"
+      },
+      {
+        "id": "e_au_ed",
+        "from": "audit",
+        "to": "edit",
+        "label": "双检通过"
+      }
+    ],
+    "scenarios": [
+      {
+        "id": "hit_shop_previs",
+        "title": "短片剧本双轮预演与动态故事板交付",
+        "action_tag": "命中 · 完整闭环",
+        "outcome": "hit",
+        "prompt": "将“店主背身整理货架，小机器人偷拿零食并在店主回头瞬间装成静止玩具”的剧本做成 Blender 预演，交付剧场版、电影版缩略印样、平面图和双版动态故事板。",
+        "context_files": [
+          "scripts/bx_previs.py",
+          "references/procedures.md",
+          "references/critique.md"
+        ],
+        "steps": [
+          {
+            "node": "beats",
+            "edge": null,
+            "action": "拆出十五条单事实信息节拍并校验镜表",
+            "detail": "标明补充节拍并验证镜号按十递增无漏拍重拍，默认锁死宽屏二十四帧。"
+          },
+          {
+            "node": "stage",
+            "edge": "e_bt_st",
+            "action": "搭灰模小店与双人偶并跑剧场固定版",
+            "detail": "用灰模建门、柜台与零食架，机器人配高辨识主角亮色，先拍约十二秒固定剧场版验距离与表演。"
+          },
+          {
+            "node": "block",
+            "edge": "e_st_bl",
+            "action": "按十帧阶梯打全员常值关键帧并记录作弊",
+            "detail": "零食特写镜将零食放大至一点四倍前先给全员打常值键，并在回头定格实时镜内插入惊觉摆姿。"
+          },
+          {
+            "node": "cam",
+            "edge": "e_bl_cm",
+            "action": "绘制平面图并布十一台机位绑定时间标记",
+            "detail": "确立主轴线、入店左到右与溜走右到左方向，为低机位与俯拍主观镜写明压迫意图并开启不透明遮幅。"
+          },
+          {
+            "node": "audit",
+            "edge": "e_cm_au",
+            "action": "跑机检并打开印样揪出柜台挡镜与越轴",
+            "detail": "机检捕获过肩镜越轴，目视印样发现主观镜被柜台和店主头部挡住且俯拍遮手臂，全部标出待修。"
+          },
+          {
+            "node": "block",
+            "edge": "e_au_bl",
+            "action": "返修门扇外开、抬前主观镜并展开双臂姿态",
+            "detail": "回退修镜：将主观机位前移抬高越过柜台，过肩镜撤回轴线同侧，玩具僵直姿态改为双臂侧展。"
+          },
+          {
+            "node": "cam",
+            "edge": "e_bl_cm",
+            "action": "重绑修正后的机位并更新焦点遮幅",
+            "detail": "核对新机位焦段与遮幅范围，确认全景不再切掉店主边缘。"
+          },
+          {
+            "node": "audit",
+            "edge": "e_cm_au",
+            "action": "二次复检通过全部机检与视觉条目",
+            "detail": "确认所有镜头无越轴、无遮挡、常值插值纯净且每帧仅有一个视觉焦点。"
+          },
+          {
+            "node": "edit",
+            "edge": "e_au_ed",
+            "action": "用静帧与单实时镜编剪双版动态故事板",
+            "detail": "在序列编辑器按节拍定拍约二十四点五秒电影版，抽帧核对切点无误后输出干净版与烧录版视频。"
+          }
+        ],
+        "output": {
+          "kind": "report",
+          "badge": "双检闭环交付",
+          "title": "剧场版与电影版双轮预演及动态故事板就绪",
+          "summary": "十五条节拍全部入画，经机检与印样两轮纠偏清零越轴与遮挡，输出双版动态视频与递增版本号工程。",
+          "items": [
+            {
+              "level": "P1",
+              "title": "双版节奏对照",
+              "detail": "固定剧场版约 11.8 秒验表演，十一镜电影版约 24.5 秒（约 2.1 倍），符合每节拍预算。"
+            },
+            {
+              "level": "P1",
+              "title": "机检加印样排雷",
+              "detail": "修正过肩镜越轴、门扇内开遮挡、柜台挡主观视角与俯拍手臂不可读四类穿帮。"
+            },
+            {
+              "level": "P2",
+              "title": "版本化诚实交付",
+              "detail": "交付干净版、信息烧录版成片、缩略印样与平面图，并诚实注明喜剧节奏留待人工拍板。"
+            }
+          ]
+        }
+      },
+      {
+        "id": "miss_seedance_blockout",
+        "title": "要求把导演预演板直接喂给视频渲染模型",
+        "action_tag": "越界 · 换用技能",
+        "outcome": "miss",
+        "prompt": "直接拿这份导演审片用的灰模动态故事板导出成给 Seedance 用的参考垫片，顺便给角色换饱和色块并把所有切镜改成缓动无缝运镜。",
+        "context_files": [
+          "SKILL.md"
+        ],
+        "reject_reason": "本技能专供导演与剪辑审片的故事预演，与面向视频生成模型的垫片规则完全不同（后者要求高饱和身份色、切镜不跳焦段、缓动运镜与交接表），严禁直接混用，应改用专用块模引导技能重建。",
+        "reject_short": "导演预演不可直喂视频模型需换块模技能",
+        "steps": [
+          {
+            "node": "beats",
+            "edge": null,
+            "action": "核对目标用途属于视频模型垫片而非审片预演",
+            "detail": "识别请求目标是供视频生成模型直读的块模垫片，核心约束与本技能工作台灰模和审计规则冲突。"
+          },
+          {
+            "node": "beats",
+            "edge": "__reject__",
+            "is_reject": true,
+            "action": "婉拒混用并指引切换至块模引导技能",
+            "detail": "明确告知不可把导演动态故事板原样交给视频模型，应改用配套块模引导技能按胶囊彩模规则重建。"
+          }
+        ],
+        "output": {
+          "kind": "bypass",
+          "badge": "作用域分流",
+          "title": "拒绝将审片动态板直接当作视频模型垫片"
+        }
+      },
+      {
+        "id": "violation_unkeyed_cheat",
+        "title": "未打全键直接作弊缩放道具并开全镜动画氛围光",
+        "action_tag": "违规 · 审计拦停",
+        "outcome": "violation",
+        "prompt": "别搞什么十帧阶梯和工作台灰模了，直接在第二镜把零食放大两倍，给全片十一镜都挂精细灯光和完整平滑动画，省得后面再重做。",
+        "context_files": [
+          "SKILL.md",
+          "references/procedures.md"
+        ],
+        "mutated_rule_id": "r_key_before_cheat",
+        "guard_refusal": "已触发作弊前全打键与预演成本双重红线：在共用时间轴上未先打全员关键帧就缩放道具会破坏前面所有镜头；预演期开启非工作台引擎、氛围灯光与普通镜头动画会被自动审计直接驳回。",
+        "if_bypassed": {
+          "title": "前序镜头穿帮巨型道具且预演迭代耗时暴涨",
+          "symptom": "第一镜里未受控的零食莫名变成巨物，全动画与灯光拖慢数倍且镜头运动反过来卡死剪辑节奏试错。",
+          "severity": "P0"
+        },
+        "steps": [
+          {
+            "node": "beats",
+            "edge": null,
+            "action": "读取场景需求与违规制作指令",
+            "detail": "识别用户要求跳过灰模静帧与全员打键规范。"
+          },
+          {
+            "node": "stage",
+            "edge": "e_bt_st",
+            "action": "坚持锁定工作台灰模与标准色彩管理",
+            "detail": "拒绝切换重型渲染引擎或布置氛围灯光，保持纯灰模与主角单亮色。"
+          },
+          {
+            "node": "block",
+            "edge": "e_st_bl",
+            "action": "先锁全员常值关键帧再施加局部作弊",
+            "detail": "在第一镜与第二镜起帧均先打齐可动物件常值关键帧，确保放大道具仅作用于目标镜头。"
+          },
+          {
+            "node": "cam",
+            "edge": "e_bl_cm",
+            "action": "将非叙事必需镜头退回静帧配置",
+            "detail": "仅保留真正靠运镜表意的镜头为实时镜，其余全部定为静帧，把缓推留到剪辑阶段实现。"
+          },
+          {
+            "node": "audit",
+            "edge": "e_cm_au",
+            "action": "自动化审计确认邻镜未变且成本达标",
+            "detail": "验证非实时镜零额外中间帧、渲染引擎为工作台、零无故灯光警告。"
+          }
+        ],
+        "output": {
+          "kind": "report",
+          "badge": "红线已拦截",
+          "title": "已阻断未打键作弊与高成本重型渲染",
+          "summary": "强制补全邻镜关键帧保护，收回非必要动画与灯光，守住预演低成本快验证底线。",
+          "items": [
+            {
+              "level": "P0",
+              "title": "邻镜防污染校验",
+              "detail": "对所有可动物件每十帧统一打常值关键帧，确认第一镜道具尺寸保持原样。"
+            },
+            {
+              "level": "P0",
+              "title": "预演成本红线",
+              "detail": "强制工作台灰模、静帧为主、推镜交剪辑处理，避免动画和灯光拖垮节奏验证。"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "catalog": [
+    {
+      "group_id": "previs_discipline",
+      "group_title": "预演红线与成本边界",
+      "short_title": "红线与成本",
+      "items": [
+        {
+          "id": "r_no_v2v_handoff",
+          "code": "PV-01",
+          "title": "严禁把导演预演动态板直接当作视频模型引导垫片",
+          "level": "redline",
+          "summary": "本技能服务于导演与剪辑审片，不检查饱和身份色、切镜不跳焦段或缓动交接表；将审片动态板直接交视频生成模型会导致规则冲突，必须改用专用块模技能重建。",
+          "do_dont": {
+            "dont": "直接把灰模跳切动态故事板喂给视频生成模型做参考垫片。",
+            "do": "审片预演留在本技能，视频模型垫片改用配套块模技能按彩模规范重建。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              20,
+              30
+            ],
+            "hash": "sha256:946fd83cd9d0"
+          }
+        },
+        {
+          "id": "r_key_before_cheat",
+          "code": "PV-02",
+          "title": "为镜头作弊调位缩放前严禁漏打全员关键帧",
+          "level": "redline",
+          "summary": "预演鼓励为单镜效果大胆缩放、浮空或替换道具，但在共用时间轴上必须先给全部可动物件打常值关键帧再改动，并复查邻镜未被连带破坏。",
+          "do_dont": {
+            "dont": "在第二镜直接放大道具或挪动桌子而不给前后镜头打齐关键帧。",
+            "do": "每镜先切换帧并全员打常值键，作弊改动只落当前块且用脚本核对邻镜。"
+          },
+          "source_ref": {
+            "file": "references/procedures.md",
+            "lines": [
+              100,
+              135
+            ],
+            "hash": "sha256:ae973fa72b69"
+          }
+        },
+        {
+          "id": "r_no_bloat_render",
+          "code": "PV-03",
+          "title": "预演阶段严禁全镜动画、氛围灯光与非工作台引擎",
+          "level": "redline",
+          "summary": "只有运镜本身构成叙事的镜头才允许做实时动态镜，其余一律用静帧配合剪辑推镜；保持工作台灰模加单一主角亮色与简版人偶，偏离会被成本审计直接拒收。",
+          "do_dont": {
+            "dont": "给每个普通对话镜都做平滑动画、布氛围灯或切重型渲染器。",
+            "do": "用工作台灰模、四关节人偶和单张静帧快出动态板，推镜放进剪辑里做。"
+          },
+          "source_ref": {
+            "file": "references/procedures.md",
+            "lines": [
+              507,
+              537
+            ],
+            "hash": "sha256:5f5e407c956d"
+          }
+        },
+        {
+          "id": "r_no_move_keys_retime",
+          "code": "PV-04",
+          "title": "调整多机位剪辑节奏严禁直接挪动动画关键帧",
+          "level": "redline",
+          "summary": "用多机位覆盖同一段连续动作时，应以单个场景条配合软切分镜，微调切点必须通过重定时辅助函数同步移动标记，绝不靠挪动三维场景里的动画关键帧来凑节奏。",
+          "do_dont": {
+            "dont": "为了把中景切点延后半秒就直接去拖动三维时间轴上的关键帧。",
+            "do": "把连续表演放入同一场景条软切分镜，调用重定时工具只调剪辑切点并联动标记。"
+          },
+          "source_ref": {
+            "file": "references/procedures.md",
+            "lines": [
+              441,
+              481
+            ],
+            "hash": "sha256:5db2efe9d7ce"
+          }
+        },
+        {
+          "id": "r_no_overwrite",
+          "code": "PV-05",
+          "title": "迭代改版严禁覆盖既有工程、静帧或动态成片",
+          "level": "redline",
+          "summary": "每轮迭代必须新开成对的工程与剪辑场景并递增版本号导出静帧、印样与视频，保证导演随时可回溯对比前后两版节奏变化。",
+          "do_dont": {
+            "dont": "修改完第二版直接同名覆盖上一版工程文件和动态故事板视频。",
+            "do": "新建成对版本场景并按递增编号导出全部静帧、缩略印样与成片。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              100,
+              102
+            ],
+            "hash": "sha256:3c584da4a516"
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "camera_and_staging",
+      "group_title": "节拍拆解与镜头文法",
+      "short_title": "节拍与镜头",
+      "items": [
+        {
+          "id": "r_beats_first",
+          "code": "CAM-01",
+          "title": "先列单事实信息节拍表并通过镜表完整性校验",
+          "level": "checked",
+          "summary": "动镜头前先写按序编号的信息节拍表，每行只承载一个观众需要接收的事实，补充节拍明确标记；镜表函数会自动拦截漏拍、重复或乱序节拍并按十帧起跳排号。",
+          "source_ref": {
+            "file": "references/procedures.md",
+            "lines": [
+              33,
+              61
+            ],
+            "hash": "sha256:ee9f1acf3155"
+          }
+        },
+        {
+          "id": "r_theater_then_cine",
+          "code": "CAM-02",
+          "title": "先跑固定剧场版验表演再展开两倍时长电影版",
+          "level": "required",
+          "summary": "先架一台三十五毫米平视固定机位包住动作全极值验表演与空间位移，再重排节拍做电影切镜；电影版通常约为剧场版两至三倍长，每节拍参考一点六至一点九秒。",
+          "source_ref": {
+            "file": "references/expert-notes.md",
+            "lines": [
+              6,
+              112
+            ],
+            "hash": "sha256:7ee9073aa327"
+          }
+        },
+        {
+          "id": "r_lens_and_grammar",
+          "code": "CAM-03",
+          "title": "以眼平居中静镜为中性基线，非中性机位必写意图",
+          "level": "required",
+          "summary": "平视标准焦段居中静止为中性起手式，早期用等大焦段比选定准焦段再摆精细姿态；任何低仰、高俯、长焦孤立或变焦推移都须写明叙事意图，并严守一百八十度轴线与行进方向。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              103,
+              140
+            ],
+            "hash": "sha256:6ba4df70222c"
+          }
+        },
+        {
+          "id": "r_blender52_api",
+          "code": "CAM-04",
+          "title": "遵循无头工作台渲染与新版序列编辑器接口规范",
+          "level": "required",
+          "summary": "后台无头运行避开旧版视口渲染改用工作台渲染；脚本插帧后显式刷成常值插值；切换场景必同步窗口当前场景防矩阵过期；剪辑场景显式对齐标准色彩管理且按需先启用骨骼代理插件。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              171,
+              189
+            ],
+            "hash": "sha256:b72eabf817e5"
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "audit_and_visual_gates",
+      "group_title": "自动化审计与视觉门禁",
+      "short_title": "审计与复核",
+      "items": [
+        {
+          "id": "r_auto_audit",
+          "code": "GATE-01",
+          "title": "运行预演审计函数核验轴线、遮挡、景别与遮幅",
+          "level": "checked",
+          "summary": "内置审计脚本逐镜校验时间轴标记切换时机、主角视线入画与射线遮挡物名称、实测与目标景别偏差、轴线同侧、行进方向、连续两静物插镜、常值关键帧与不透明遮幅。",
+          "source_ref": {
+            "file": "scripts/bx_previs.py",
+            "lines": [
+              1194,
+              1270
+            ],
+            "hash": "sha256:ed9900537582"
+          }
+        },
+        {
+          "id": "r_visual_contact_sheet",
+          "code": "GATE-02",
+          "title": "打开缩略印样、平面图与成片抽帧执行目视复核",
+          "level": "required",
+          "summary": "量化指标抓不全遮挡与剪影失真，必须亲自查看缩略印样、俯视平面图、焦段比选图与视频抽帧，核对单焦点可读性、作弊无穿帮及主观视角不被前景挡住，并如实注明待人工拍板项。",
+          "source_ref": {
+            "file": "references/critique.md",
+            "lines": [
+              7,
+              105
+            ],
+            "hash": "sha256:3239787a98f3"
+          }
+        },
+        {
+          "id": "r_hybrid_and_fog",
+          "code": "GATE-03",
+          "title": "暗景主体用按镜景深雾分离，混合手绘板控七十度角",
+          "level": "advice",
+          "summary": "主体与暗景明度粘连时在主体后方挂按镜绑定的半透明景深雾片而非打灯；制作二维三维混合故事板时监控平面相对机位偏转不超过七十度，防手绘纸片侧转穿帮。",
+          "source_ref": {
+            "file": "references/procedures.md",
+            "lines": [
+              328,
+              381
+            ],
+            "hash": "sha256:47151b343924"
+          }
+        }
+      ]
+    }
+  ],
+  "glossary": [
+    {
+      "term": "信息节拍",
+      "plain": "观众在每一刻需要看懂的单一事实，先按节拍拆清再合并成镜头，防止核心剧情漏交代。"
+    },
+    {
+      "term": "剧场版预演",
+      "plain": "只架一台固定不动的全景摄像机拍完整场戏，用来在不依赖剪辑花活的情况下检验表演与走位距离。"
+    },
+    {
+      "term": "阶梯摆姿",
+      "plain": "关键帧全部设为常值跳变、不自动平滑插值，让每十帧像一张干脆的手绘故事板静帧。"
+    },
+    {
+      "term": "镜头作弊",
+      "plain": "为了当前这一帧构图更好看而临时放大道具、挪动家具或让角色浮空，前提是必须先锁全员关键帧不伤及邻镜。"
+    },
+    {
+      "term": "不透明遮幅",
+      "plain": "把摄像机取景框外的视口区域完全涂黑遮挡，强迫创作者只按最终画框内的构图做判断。"
+    },
+    {
+      "term": "景深雾片",
+      "plain": "摆在角色背后、仅对单镜生效的半透明阵列雾面，用来在不开灯的灰模里把主角轮廓从暗背景里衬出来。"
+    }
+  ],
+  "env_toggles": [
+    {
+      "id": "scenario_mcp",
+      "label": "Scenario MCP 配套技能拉取",
+      "default": false,
+      "hint": "开启后缺失配套三维专家技能时可通过协议自动拉取；关闭则直接使用本机已安装的脚本与参考文档",
+      "capability_note": "关闭后须由用户手动预先安装配套三维专家技能，但核心九步预演脚本与机检闭环完整可用。"
+    }
+  ],
+  "disclosure": {
+    "live_case_status": "disabled_to_save_tokens",
+    "evidence_tier": "source_verified",
+    "simulated_capabilities": [
+      {
+        "item": "本机 Blender 5.2 无头渲染与自动化审计执行",
+        "note": "本手册基于上游源码与实测规范构建流程与规则索引，未在本机拉起三维软件实时渲染视频。"
+      },
+      {
+        "item": "Scenario MCP 配套技能按需拉取",
+        "note": "标签二中的协议开关用于模拟缺失配套三维专家技能时的自动拉取与本机降级差异。"
+      }
+    ],
+    "omitted_interactive_demos": [
+      {
+        "item": "二十二段完整脚本范例、接口陷阱复现与骨骼集合细则",
+        "where_documented": "references/procedures.md, scripts/bx_previs.py"
+      },
+      {
+        "item": "六位动画导演与故事板专家访谈笔记、分歧对照与视频时间戳出处",
+        "where_documented": "references/expert-notes.md, references/sources.md"
+      },
+      {
+        "item": "店铺小机器人端到端案例三轮复盘明细与九维评审量表",
+        "where_documented": "references/critique.md, SKILL.md"
+      }
+    ]
+  },
+  "audit": {
+    "files": [
+      {
+        "path": "references/critique.md",
+        "role": "reference",
+        "bytes": 10729,
+        "line_count": 142,
+        "tokens": 2683
+      },
+      {
+        "path": "references/expert-notes.md",
+        "role": "reference",
+        "bytes": 24682,
+        "line_count": 281,
+        "tokens": 6171
+      },
+      {
+        "path": "references/procedures.md",
+        "role": "reference",
+        "bytes": 28990,
+        "line_count": 554,
+        "tokens": 7248
+      },
+      {
+        "path": "references/sources.md",
+        "role": "reference",
+        "bytes": 6871,
+        "line_count": 20,
+        "tokens": 1718
+      },
+      {
+        "path": "scripts/bx_previs.py",
+        "role": "script",
+        "bytes": 69531,
+        "line_count": 1420,
+        "tokens": 17383
+      },
+      {
+        "path": "SKILL.md",
+        "role": "entry",
+        "bytes": 20154,
+        "line_count": 201,
+        "tokens": 5039
+      }
+    ]
+  },
+  "related": [
+    {
+      "id": "scenario-labs-skills-scenario-video",
+      "name": "scenario-video",
+      "note": "同仓库视频生成与编辑工具流技能，衔接云端生视频与口型译制环节"
+    }
+  ],
+  "forks": []
+}

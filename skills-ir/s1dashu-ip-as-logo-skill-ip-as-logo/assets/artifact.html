@@ -1,0 +1,1018 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>ip-as-logo 生图前提案门禁与六槽位路由工作台 · 墨匣笔记</title>
+<style>
+  :root {
+    --bg: #f5f3ee;
+    --surface: #ffffff;
+    --surface-sub: #faf8f4;
+    --surface-inset: #eeebe3;
+    --ink: #181715;
+    --ink-2: #4a463f;
+    --ink-muted: #767066;
+    --border: rgba(24, 23, 21, 0.11);
+    --border-strong: rgba(24, 23, 21, 0.22);
+    --accent: #1e3a5f;
+    --accent-soft: #e9eff7;
+    --warn: #b45309;
+    --warn-bg: #fef7ec;
+    --warn-border: rgba(180, 83, 9, 0.28);
+    --danger: #b91c1c;
+    --danger-bg: #fef2f2;
+    --danger-border: rgba(185, 28, 28, 0.28);
+    --ok: #166534;
+    --ok-bg: #f0fdf4;
+    --ok-border: rgba(22, 101, 52, 0.25);
+    --r-lg: 14px;
+    --r-md: 10px;
+    --r-sm: 6px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+    font-size: 12.5px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+    padding: 10px 16px 12px;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .board {
+    max-width: 1220px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+
+  /* Honest Gate Topbar */
+  .topbar {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r-lg);
+    padding: 9px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .brand-head {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .brand-kicker {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface-sub);
+    color: var(--ink-2);
+    white-space: nowrap;
+  }
+  .pill.gate { background: var(--warn-bg); color: var(--warn); border-color: var(--warn-border); }
+  .pill.ok { background: var(--ok-bg); color: var(--ok); border-color: var(--ok-border); }
+  .pill.redline { background: var(--danger-bg); color: var(--danger); border-color: var(--danger-border); }
+  .pill.accent { background: var(--accent-soft); color: var(--accent); border-color: rgba(30, 58, 95, 0.22); }
+
+  .brand-head h1 {
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: var(--ink);
+  }
+
+  .brand-head p {
+    font-size: 12px;
+    color: var(--ink-muted);
+  }
+
+  .controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .seg {
+    display: inline-flex;
+    background: var(--surface-inset);
+    padding: 3px;
+    border-radius: 9px;
+    border: 1px solid var(--border);
+    gap: 2px;
+  }
+
+  .seg button {
+    border: none;
+    background: transparent;
+    color: var(--ink-2);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    padding: 5px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background-color 140ms ease, color 140ms ease;
+  }
+
+  .seg button[aria-pressed="true"] {
+    background: var(--surface);
+    color: var(--ink);
+    font-weight: 600;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+  }
+
+  .btn-guard {
+    border: 1px solid var(--danger-border);
+    background: var(--danger-bg);
+    color: var(--danger);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 11px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background-color 140ms ease;
+  }
+  .btn-guard:hover { background: #fee2e2; }
+  .btn-guard[aria-pressed="true"] { background: var(--danger); color: #fff; }
+
+  /* Honest Disclosure Strip */
+  .honest-strip {
+    background: var(--warn-bg);
+    border: 1px solid var(--warn-border);
+    border-radius: var(--r-md);
+    padding: 8px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 12px;
+    color: #7c3a06;
+  }
+  .honest-strip strong { color: #5c2802; }
+
+  /* WF-03 Redline Block Alert */
+  .redline-alert {
+    display: none;
+    background: var(--danger-bg);
+    border: 1.5px solid var(--danger);
+    border-radius: var(--r-md);
+    padding: 12px 16px;
+    color: #7f1d1d;
+    gap: 12px;
+    align-items: flex-start;
+    justify-content: space-between;
+  }
+  .redline-alert.show { display: flex; }
+  .redline-alert h3 { font-size: 13px; color: var(--danger); margin-bottom: 3px; }
+  .redline-alert p { font-size: 12px; line-height: 1.5; }
+  .redline-alert button {
+    flex-shrink: 0;
+    border: 1px solid var(--danger-border);
+    background: #fff;
+    color: var(--danger);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 5px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+
+  /* Section 1: Three Direction Proposals */
+  .section-label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 6px;
+  }
+  .section-label h2 {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink);
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .section-label .meta {
+    font-size: 11px;
+    color: var(--ink-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .dir-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+
+  .dir-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r-lg);
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    transition: border-color 140ms ease;
+  }
+  .dir-card.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+
+  .dir-top {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  /* Honest Square Blueprint Frame (NOT a fake generated logo) */
+  .wireframe-box {
+    width: 74px;
+    height: 74px;
+    flex-shrink: 0;
+    position: relative;
+    border: 1.5px solid var(--border-strong);
+    background: var(--wf-bg, #dce7f5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+  .wireframe-box::after {
+    content: "1:1 直角满幅";
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    font-size: 8px;
+    font-weight: 700;
+    padding: 1px 3px;
+    background: rgba(255, 255, 255, 0.85);
+    color: #181715;
+  }
+  .wireframe-crop {
+    position: absolute;
+    inset: 5px;
+    border: 1px dashed rgba(24, 23, 21, 0.38);
+    pointer-events: none;
+  }
+  .wireframe-badge {
+    position: absolute;
+    bottom: 2px;
+    left: 2px;
+    font-size: 8px;
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    background: rgba(24, 23, 21, 0.78);
+    color: #fff;
+    padding: 1px 4px;
+  }
+  .wireframe-zone {
+    width: 56px;
+    height: 56px;
+    border: 1.5px solid rgba(255, 255, 255, 0.7);
+    background: var(--wf-primary, #1e3a5f);
+    position: absolute;
+    left: -4px;
+    bottom: -4px;
+    border-top-right-radius: 22px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--wf-secondary, #fff);
+    font-size: 9px;
+    font-weight: 700;
+    text-align: center;
+    line-height: 1.15;
+    padding: 4px;
+  }
+  .wireframe-box.icon-mode .wireframe-zone {
+    left: 11px;
+    bottom: 11px;
+    width: 52px;
+    height: 52px;
+    border-radius: 14px;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.45), 0 4px 10px rgba(0,0,0,0.18);
+  }
+
+  .dir-info { flex: 1; min-width: 0; }
+  .dir-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .dir-code {
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--accent);
+  }
+  .dir-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--ink);
+    margin-top: 1px;
+  }
+  .dir-reason {
+    font-size: 11.5px;
+    color: var(--ink-2);
+    margin-top: 3px;
+    line-height: 1.45;
+  }
+
+  .swatches {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    padding-top: 6px;
+    border-top: 1px dashed var(--border);
+  }
+  .sw-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    color: var(--ink-2);
+    background: var(--surface-sub);
+    border: 1px solid var(--border);
+    padding: 2px 6px;
+    border-radius: 5px;
+  }
+  .sw-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+    border: 1px solid rgba(0, 0, 0, 0.16);
+  }
+
+  .dir-specs {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--ink-muted);
+    background: var(--surface-sub);
+    padding: 5px 8px;
+    border-radius: 6px;
+  }
+
+  /* Section 2: 6-Slot Prompt & Routing Matrix */
+  .matrix-split {
+    display: grid;
+    grid-template-columns: 1.05fr 0.95fr;
+    gap: 12px;
+    align-items: start;
+  }
+
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r-lg);
+    padding: 12px 14px;
+  }
+
+  .slots-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-top: 8px;
+  }
+
+  .slot-btn {
+    text-align: left;
+    border: 1px solid var(--border);
+    background: var(--surface-sub);
+    border-radius: var(--r-md);
+    padding: 9px 10px;
+    cursor: pointer;
+    font-family: inherit;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    transition: border-color 140ms ease, background-color 140ms ease;
+  }
+  .slot-btn:hover { background: #fff; border-color: var(--border-strong); }
+  .slot-btn[aria-selected="true"] {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    box-shadow: inset 0 0 0 1px var(--accent);
+  }
+
+  .slot-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+  }
+  .slot-id {
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .slot-track {
+    font-size: 10px;
+    font-weight: 600;
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: rgba(24, 23, 21, 0.07);
+    color: var(--ink-2);
+  }
+  .slot-name {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .slot-sub {
+    font-size: 11px;
+    color: var(--ink-muted);
+    line-height: 1.35;
+  }
+  .slot-bar {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: 2px;
+  }
+  .slot-chip {
+    height: 6px;
+    flex: 1;
+    border-radius: 2px;
+    border: 1px solid rgba(0,0,0,0.1);
+  }
+
+  /* Inspector Right Column */
+  .inspector-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  .inspector-title {
+    font-size: 14px;
+    font-weight: 700;
+  }
+  .inspector-actions {
+    display: flex;
+    gap: 6px;
+  }
+  .btn-sm {
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 4px 9px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background-color 140ms ease;
+  }
+  .btn-sm:hover { background: var(--surface-inset); }
+  .btn-sm.primary {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+  }
+  .btn-sm.primary:hover { background: #162c49; }
+
+  .checks-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 9px 0;
+  }
+
+  .prompt-label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--ink-2);
+    margin: 8px 0 4px;
+  }
+
+  .prompt-box {
+    background: #17181c;
+    color: #e6e8ee;
+    border-radius: 8px;
+    padding: 8px 11px;
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: 11px;
+    line-height: 1.48;
+    white-space: pre-wrap;
+    word-break: break-word;
+    max-height: 132px;
+    overflow-y: auto;
+  }
+  .prompt-box.neg {
+    background: #23191b;
+    color: #fecaca;
+    border: 1px solid rgba(248, 113, 113, 0.32);
+    max-height: 78px;
+  }
+
+  .meta-kv {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+    margin-top: 9px;
+  }
+  .kv-cell {
+    background: var(--surface-sub);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 6px 8px;
+  }
+  .kv-cell dt {
+    font-size: 10.5px;
+    color: var(--ink-muted);
+  }
+  .kv-cell dd {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .footer-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    font-size: 11.5px;
+    color: var(--ink-muted);
+    padding: 2px 4px;
+  }
+
+  @media (max-width: 900px) {
+    .dir-grid { grid-template-columns: 1fr; }
+    .matrix-split { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="board">
+  <header class="topbar">
+    <div class="brand-head">
+      <div class="brand-kicker">
+        <span class="pill gate">WF-02 提案待批门禁</span>
+        <span class="pill accent">对象：墨匣笔记（本地优先知识库）</span>
+        <span class="pill ok">单轮 6 张独立 1:1 满幅直角方图</span>
+      </div>
+      <h1>品牌图标生图前提案与六槽位路由工作台</h1>
+      <p>先审定 3 条产品隐喻方向与 6 槽位提示词参数，获批后再由顶级生图模型并发单轮出图（原样交付、零筛选重试）。</p>
+    </div>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="视觉风格轨道">
+        <button type="button" data-style="mascot" aria-pressed="true">风格一 · 极简吉祥物</button>
+        <button type="button" data-style="icon" aria-pressed="false">风格二 · 轻拟物图标</button>
+        <button type="button" data-style="pair" aria-pressed="false">双风格配对</button>
+      </div>
+      <div class="seg" role="group" aria-label="模型反向约束路由">
+        <button type="button" data-route="inline" aria-pressed="true">现代指令模型</button>
+        <button type="button" data-route="legacy" aria-pressed="false">旧式反向参数</button>
+      </div>
+      <button type="button" class="btn-guard" id="btnNoModel" aria-pressed="false">模拟无顶级模型（WF-03）</button>
+    </div>
+  </header>
+
+  <div class="honest-strip" role="note">
+    <span><strong>真实执行边界说明：</strong>当前处于离线提案与路由校验阶段，未调用外部付费生图接口（GPT Image 2 / Seedance 5.0 Pro / Nano Banana）。下方线框仅为 1:1 构图占幅示意，绝不输出矢量代码顶替成图。</span>
+    <span class="pill" id="batchQuotaPill">近白主体占比：1/3（符合 ≤1/3 约束）</span>
+  </div>
+
+  <div class="redline-alert" id="wf03Alert" role="alert">
+    <div>
+      <h3>WF-03 红线已拦截：缺少顶级生图模型，禁止降级为矢量代码兜底</h3>
+      <p>当前环境未检测到 GPT Image 2、Seedance 5.0 Pro 或 Nano Banana 生图工具。规程严禁手写 SVG 矢量图形冒充品牌候选图，也禁止静默换用低端模型。请先启用推荐生图服务凭证，或明确授权替代图像模型并确认接受画质差异。</p>
+    </div>
+    <button type="button" id="btnDismissAlert">恢复顶级模型配置</button>
+  </div>
+
+  <!-- Section 1: 3 Directions -->
+  <section aria-label="三方向创意提案">
+    <div class="section-label">
+      <h2>一、三方向产品隐喻提案（WF-02 获批前零生图）</h2>
+      <span class="meta" id="dirMeta">3 方向 × 2 独立变体 = 6 张满幅 1536×1536 PNG（零拼图、零圆角遮罩）</span>
+    </div>
+    <div class="dir-grid" id="dirGrid"></div>
+  </section>
+
+  <!-- Section 2: 6-Slot Matrix + Prompt & Redline Inspector -->
+  <section class="matrix-split" aria-label="六槽位并发提示词与路由矩阵">
+    <div class="panel">
+      <div class="section-label" style="margin-bottom:4px;">
+        <h2>二、六槽位 1:1 并发任务矩阵（WF-04 / WF-05）</h2>
+        <span class="meta">点击任一槽位核查提示词与约束路由</span>
+      </div>
+      <p style="font-size:11.5px;color:var(--ink-muted);">6 次独立并发请求，逐张输出尖锐直角满幅方图；生成完毕原样编号汇总，禁止私下淘汰、打分或自动重绘。</p>
+      <div class="slots-grid" id="slotsGrid" role="listbox" aria-label="六张候选槽位"></div>
+    </div>
+
+    <div class="panel" aria-live="polite">
+      <div class="inspector-head">
+        <div>
+          <div style="font-size:11px;color:var(--ink-muted);" id="inspMeta">槽位 A1 · 方向 A · 风格一极简吉祥物</div>
+          <div class="inspector-title" id="inspTitle">角鸮守匣 · 静默凝视变体</div>
+        </div>
+        <div class="inspector-actions">
+          <button type="button" class="btn-sm" id="btnCopyPrompt">复制提示词</button>
+          <button type="button" class="btn-sm primary" id="btnApproveBatch">标记提案已批准</button>
+        </div>
+      </div>
+
+      <div class="checks-row" id="checksRow"></div>
+
+      <div class="prompt-label">
+        <span>主提示词（发送至生图模型）</span>
+        <span id="routeBadge" style="color:var(--accent);font-weight:600;">约束路由：主提示词末尾内联</span>
+      </div>
+      <pre class="prompt-box" id="mainPromptBox"></pre>
+
+      <div id="negSection" hidden>
+        <div class="prompt-label">
+          <span>独立反向参数 negative_prompt（已从主提示词剔除重复行）</span>
+          <span style="color:var(--danger);font-weight:600;">ST-04 防双通道重复</span>
+        </div>
+        <pre class="prompt-box neg" id="negPromptBox"></pre>
+      </div>
+
+      <dl class="meta-kv" id="metaKv"></dl>
+    </div>
+  </section>
+
+  <footer class="footer-bar">
+    <span>遵循规程：WF-01 只读勘察 · WF-02 先提案后生图 · WF-03 禁 SVG 兜底 · WF-04 满幅直角单图 · WF-05 单轮原样交付 · ST-03 吉祥物禁标志词</span>
+    <span id="statusToast" style="color:var(--ok);font-weight:600;">状态：等待用户确认三方向提案</span>
+  </footer>
+</div>
+
+<script>
+(function () {
+  var DIRECTIONS = [
+    {
+      key: "A",
+      name: "角鸮守匣",
+      metaphor: "夜间离线深度思考与本地守护",
+      reason: "对应开发者深夜本地整理代码笔记的安静专注感，单对耳羽构成极简高辨识剪影。",
+      relation: "同色系（墨靛蓝家族）",
+      nearWhite: false,
+      palette: [
+        { role: "角色主色", hex: "#1E3A5F", name: "深靛蓝" },
+        { role: "次色/五官", hex: "#5B82B2", name: "雾青蓝" },
+        { role: "实底背景", hex: "#DCE7F5", name: "晴纸蓝" }
+      ],
+      mascotSpec: "5 个几何大块 · 仅留耳羽特征 · 左下角探出 90%",
+      iconSpec: "斜切靛蓝瓷面匣体 · 柔光顶射 · 单道边缘高光"
+    },
+    {
+      key: "B",
+      name: "赤狐折耳",
+      metaphor: "毫秒级本地全文检索与敏锐串联",
+      reason: "折角耳廓与克制眼神呼应极速检索而不喧闹的产品气质，32 像素缩略图一眼可辨。",
+      relation: "中性映色（暖陶底 + 暖炭体）",
+      nearWhite: false,
+      palette: [
+        { role: "角色主色", hex: "#23201E", name: "暖炭墨" },
+        { role: "次色/五官", hex: "#F4EDE2", name: "温纸白" },
+        { role: "实底背景", hex: "#D95F39", name: "暖陶橙" }
+      ],
+      mascotSpec: "6 个钝角大块 · 仅留折耳轮廓 · 左下角探出 88%",
+      iconSpec: "暖陶橙满幅底 · 炭黑斜切索引卡叠层 · 柔和漫反射"
+    },
+    {
+      key: "C",
+      name: "圆石仓鼠",
+      metaphor: "轻巧打包归档与离线零焦虑存储",
+      reason: "圆润镇纸般厚重轮廓传递离线归档的稳妥安全感；本方向使用唯一一组近白主体，严控全批不超过 1/3。",
+      relation: "克制对比（青石底 + 米白体）",
+      nearWhite: true,
+      palette: [
+        { role: "角色主色", hex: "#F3EFE6", name: "温润米白" },
+        { role: "次色/五官", hex: "#1D2220", name: "深石墨" },
+        { role: "实底背景", hex: "#2A5C55", name: "青石绿" }
+      ],
+      mascotSpec: "4 个浑厚大块 · 圆耳微探 · 左下角探出 92%",
+      iconSpec: "青石绿实底 · 磨砂米白磁吸盒体 · 局部高对比微阴影"
+    }
+  ];
+
+  var SLOTS = [
+    {
+      id: "A1", dir: "A", variant: "变体 1 · 稳重探出", pairTrack: "mascot",
+      compositionMascot: "左下角直立探出，占幅 90%",
+      compositionIcon: "正面微仰 12° 陶瓷折匣",
+      mascotCore: "Full-bleed 1:1 square image with sharp corners on a solid flat pale-sky paper background (#DCE7F5). A minimalist personified horned owl character rising upright from the bottom-left corner, filling 90% of the frame. Built from 5 bold rounded geometric masses with one single continuous silhouette and only subtle tufted ears as species cue. Strictly 3 semantic colors: deep indigo body (#1E3A5F), muted slate-blue inner brow and eyes (#5B82B2), and flat pale-sky background (#DCE7F5). Soft matte paper-clay surface with barely perceptible ambient volume, calm attentive gaze looking slightly right, crystal clear at 32px.",
+      iconCore: "Full-bleed 1:1 square luminous tactile 2.5D object study with sharp corners on a solid deep-indigo backdrop (#1E3A5F). A single dominant translucent slate-glass inkbox tilted gently forward with an owl-ear clasp silhouette, soft broad directional studio key light from upper-left, gentle internal color bounce (#DCE7F5), subtle frosted translucency, and one crisp hairline specular rim highlight along the top bevel. Clean silhouette readable at 32px."
+    },
+    {
+      id: "A2", dir: "A", variant: "变体 2 · 侧目微倾", pairTrack: "icon",
+      compositionMascot: "左下角微倾 8° 探出，占幅 88%",
+      compositionIcon: "斜切 3/4 透叠墨匣层",
+      mascotCore: "Full-bleed 1:1 square image with sharp corners on a solid flat pale-sky background (#DCE7F5). A minimalist personified horned owl character leaning gently inward from the bottom-left edge, filling 88% of the square frame. Constructed from 6 chunky obtuse-angled shapes merging into one continuous outer silhouette. Strictly 3 semantic colors: deep indigo plumage mass (#1E3A5F), misty steel-blue beak and eyes (#5B82B2), and flat pale-sky ground (#DCE7F5). Matte tactile finish, serene quiet expression, balanced negative space on the upper-right.",
+      iconCore: "Full-bleed 1:1 square contemporary light-skeuomorphic object on a solid muted-cobalt canvas (#274973) with sharp square corners. Two softly overlapping translucent frosted archive cards tucked inside a dark indigo slate sleeve, warm subtle ambient shadow between layers, soft wide studio diffusion, and a single razor-fine edge highlight. One dominant bold gesture legible at tiny sizes."
+    },
+    {
+      id: "B1", dir: "B", variant: "变体 1 · 折耳前望", pairTrack: "mascot",
+      compositionMascot: "左下角直立探出，占幅 88%",
+      compositionIcon: "柿陶实底炭黑索引片",
+      mascotCore: "Full-bleed 1:1 square image with sharp corners on a solid flat terracotta-orange background (#D95F39). A minimalist personified fox character rising cleanly from the bottom-left corner, occupying 88% of the square canvas. Built from 5 heavy simple geometric blocks forming a unified bold silhouette, retaining only one crisp folded-ear cue. Strictly 3 semantic colors: warm charcoal-ink body (#23201E), warm off-white eyes and ear accent (#F4EDE2), and flat terracotta background (#D95F39). Smooth matte surface with minimal tonal falloff, sharp alert posture.",
+      iconCore: "Full-bleed 1:1 square soft-volumetric 2.5D object on a solid terracotta background (#D95F39) with sharp square corners. A smooth matte-charcoal diagonal index folio resting beneath a translucent cream bookmark tab, broad soft top-left studio light, faint warm bounce reflection on the dark bevel, and one delicate specular rim line. Bold unmistakable outline at 32px."
+    },
+    {
+      id: "B2", dir: "B", variant: "变体 2 · 贴边回眸", pairTrack: "icon",
+      compositionMascot: "左侧偏下大特写探出，占幅 92%",
+      compositionIcon: "暖陶底双层折角指针",
+      mascotCore: "Full-bleed 1:1 square image with sharp corners on a solid flat warm-terracotta ground (#D95F39). A minimalist personified fox head and shoulder rising from the bottom-left border, filling 92% of the frame with a single heavy continuous silhouette made of 6 simplified geometric volumes. Strictly 3 semantic colors: warm charcoal body (#23201E), cream-paper face marks (#F4EDE2), and flat terracotta ground (#D95F39). Quiet tactile matte finish, ultra-clean edges without fine fur strands.",
+      iconCore: "Full-bleed 1:1 square refined tactile 2.5D icon artwork on a solid warm-terracotta square field (#D95F39) with sharp corners. A single sculptural folded-corner charcoal stone plaque casting a soft controlled shadow onto a translucent parchment tab, soft directional lighting, faint warm bounce, and a crisp hairline highlight along the fold."
+    },
+    {
+      id: "C1", dir: "C", variant: "变体 1 · 圆润坐镇", pairTrack: "mascot",
+      compositionMascot: "左下角敦实探出，占幅 92%",
+      compositionIcon: "青石底磨砂磁吸圆匣",
+      mascotCore: "Full-bleed 1:1 square image with sharp corners on a solid flat deep-jade background (#2A5C55). A minimalist personified pebble-hamster character emerging from the bottom-left corner, filling 92% of the square frame. Composed of 4 thick smooth geometric masses forming one continuous pebble silhouette with two tiny rounded ears. Strictly 3 semantic colors: warm ivory-paper body (#F3EFE6), deep graphite eyes and nose (#1D2220), and flat deep-jade background (#2A5C55). Subtle matte ceramic softness, calm friendly stillness.",
+      iconCore: "Full-bleed 1:1 square contemporary soft-3D object on a solid deep-jade background (#2A5C55) with sharp corners. A rounded matte-ivory ceramic vault pebble split horizontally by a sleek recessed graphite seam glowing faintly with cool reflection, soft diffused directional light, gentle translucency along the lid, and a single fine edge highlight."
+    },
+    {
+      id: "C2", dir: "C", variant: "变体 2 · 侧身藏匣", pairTrack: "icon",
+      compositionMascot: "左下角半身圆弧探出，占幅 86%",
+      compositionIcon: "青石绿双叠圆角玉片",
+      mascotCore: "Full-bleed 1:1 square image with sharp corners on a solid flat deep-jade canvas (#2A5C55). A minimalist personified pebble-hamster peeking calmly from the bottom-left corner, occupying 86% of the frame. Strictly 5 bold obtuse geometric forms merging into one continuous outer silhouette. Strictly 3 semantic colors: warm ivory body (#F3EFE6), deep graphite eyes (#1D2220), and flat deep-jade background (#2A5C55). Flat-matte tactile surface, zero clutter, unmistakable silhouette at 32px.",
+      iconCore: "Full-bleed 1:1 square light-skeuomorphic 2.5D artwork on a solid deep-jade field (#2A5C55) with sharp square corners. Two stacked translucent frosted-ivory rounded capsules anchored by a deep graphite lock-pin, wide soft illumination, subtle green color bounce under the bevel, and one clean specular rim stroke."
+    }
+  ];
+
+  var NEG_TEXT = "rounded corners, squircle mask, tile frame, phone mockup, grid collage, multi-panel, drop shadow frame, glossy plastic toy, 3D render noise, thin outlines, text, watermark, extra colors, busy background";
+  var FORBIDDEN_MASCOT_WORDS = /\b(logo|brand\s*mark|app\s*icon|vector\s*badge|emblem)\b/i;
+
+  var state = {
+    style: "mascot",   // mascot | icon | pair
+    route: "inline",   // inline | legacy
+    selectedSlot: "A1",
+    approved: false,
+    noModel: false
+  };
+
+  function effectiveTrack(slot) {
+    if (state.style === "pair") return slot.pairTrack;
+    return state.style;
+  }
+
+  function buildPrompt(slot) {
+    var track = effectiveTrack(slot);
+    var core = track === "mascot" ? slot.mascotCore : slot.iconCore;
+    if (state.route === "inline") {
+      return {
+        main: core + "\n\nConstraints: Avoid " + NEG_TEXT + ".",
+        neg: ""
+      };
+    }
+    return {
+      main: core,
+      neg: NEG_TEXT
+    };
+  }
+
+  function renderDirections() {
+    var grid = document.getElementById("dirGrid");
+    var activeDir = SLOTS.find(function (s) { return s.id === state.selectedSlot; }).dir;
+    var isIcon = state.style === "icon";
+    grid.innerHTML = DIRECTIONS.map(function (d) {
+      var bg = d.palette[2].hex;
+      var pri = d.palette[0].hex;
+      var sec = d.palette[1].hex;
+      var specText = state.style === "mascot"
+        ? d.mascotSpec
+        : state.style === "icon"
+          ? d.iconSpec
+          : "1 张吉祥物 + 1 张轻拟物图标";
+      var zoneLabel = isIcon ? "主导姿态\n柔光塑形" : "左下探出\n85-95%";
+      return (
+        '<article class="dir-card' + (d.key === activeDir ? " selected" : "") + '" data-dir="' + d.key + '">' +
+          '<div class="dir-top">' +
+            '<div class="wireframe-box' + (isIcon ? " icon-mode" : "") + '" style="--wf-bg:' + bg + ';--wf-primary:' + pri + ';--wf-secondary:' + sec + '">' +
+              '<div class="wireframe-crop"></div>' +
+              '<div class="wireframe-zone">' + zoneLabel.replace("\n", "<br>") + '</div>' +
+              '<span class="wireframe-badge">占幅框·非成图</span>' +
+            '</div>' +
+            '<div class="dir-info">' +
+              '<div class="dir-head">' +
+                '<span class="dir-code">方向 ' + d.key + ' · 2 槽位</span>' +
+                '<span class="pill">' + d.relation.split("（")[0] + '</span>' +
+              '</div>' +
+              '<div class="dir-title">' + d.name + '</div>' +
+              '<p class="dir-reason">' + d.reason + '</p>' +
+            '</div>' +
+          '</div>' +
+          '<div class="swatches">' +
+            d.palette.map(function (c) {
+              return '<span class="sw-item"><span class="sw-dot" style="background:' + c.hex + '"></span>' + c.role + ' ' + c.name + '</span>';
+            }).join("") +
+          '</div>' +
+          '<div class="dir-specs">' +
+            '<span>' + specText + '</span>' +
+            '<span>' + (d.nearWhite ? "近白主体（限 1/3）" : "深/彩主体") + '</span>' +
+          '</div>' +
+        '</article>'
+      );
+    }).join("");
+  }
+
+  function renderSlots() {
+    var grid = document.getElementById("slotsGrid");
+    grid.innerHTML = SLOTS.map(function (s) {
+      var d = DIRECTIONS.find(function (x) { return x.key === s.dir; });
+      var track = effectiveTrack(s);
+      var trackLabel = track === "mascot" ? "风格一·吉祥物" : "风格二·轻拟物";
+      var comp = track === "mascot" ? s.compositionMascot : s.compositionIcon;
+      var selected = s.id === state.selectedSlot;
+      return (
+        '<button type="button" class="slot-btn" role="option" aria-selected="' + selected + '" data-slot="' + s.id + '">' +
+          '<div class="slot-head">' +
+            '<span class="slot-id">' + s.id + '</span>' +
+            '<span class="slot-track">' + trackLabel + '</span>' +
+          '</div>' +
+          '<div class="slot-name">' + d.name + ' · ' + s.variant.split("·")[1].trim() + '</div>' +
+          '<div class="slot-sub">' + comp + '</div>' +
+          '<div class="slot-bar">' +
+            d.palette.map(function (c) {
+              return '<span class="slot-chip" style="background:' + c.hex + '" title="' + c.role + ' ' + c.hex + '"></span>';
+            }).join("") +
+          '</div>' +
+        '</button>'
+      );
+    }).join("");
+
+    grid.querySelectorAll(".slot-btn").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        state.selectedSlot = btn.getAttribute("data-slot");
+        renderAll();
+      });
+    });
+  }
+
+  function renderInspector() {
+    var slot = SLOTS.find(function (s) { return s.id === state.selectedSlot; });
+    var dir = DIRECTIONS.find(function (d) { return d.key === slot.dir; });
+    var track = effectiveTrack(slot);
+    var built = buildPrompt(slot);
+    var hasLogoWord = track === "mascot" && FORBIDDEN_MASCOT_WORDS.test(built.main);
+
+    document.getElementById("inspMeta").textContent =
+      "槽位 " + slot.id + " · 方向 " + dir.key + " · " + (track === "mascot" ? "风格一（极简人物化吉祥物）" : "风格二（轻拟物 2.5D 应用图标）");
+    document.getElementById("inspTitle").textContent = dir.name + "（" + slot.variant + "）";
+
+    var checks = [
+      { cls: "ok", text: "WF-04 满幅直角 1:1 独立图" },
+      { cls: "ok", text: "WF-05 单轮直出不筛选" },
+      track === "mascot"
+        ? { cls: hasLogoWord ? "redline" : "ok", text: hasLogoWord ? "ST-03 检出禁词" : "ST-03 零标志类触发词 ✓" }
+        : { cls: "accent", text: "ST-05 柔光体积与单道边缘高光" },
+      { cls: "accent", text: state.route === "inline" ? "ST-04 内联约束模式" : "ST-04 独立反向参数模式" }
+    ];
+    document.getElementById("checksRow").innerHTML = checks.map(function (c) {
+      return '<span class="pill ' + c.cls + '">' + c.text + '</span>';
+    }).join("");
+
+    document.getElementById("routeBadge").textContent =
+      state.route === "inline" ? "约束路由：主提示词末尾内联（GPT Image 2 / Nano Banana）" : "约束路由：拆入独立 negative_prompt（已去重）";
+    document.getElementById("mainPromptBox").textContent = built.main;
+
+    var negSec = document.getElementById("negSection");
+    if (state.route === "legacy") {
+      negSec.hidden = false;
+      document.getElementById("negPromptBox").textContent = built.neg;
+    } else {
+      negSec.hidden = true;
+    }
+
+    var kvs = [
+      { k: "目标输出规格", v: "1536×1536 PNG · 直角满幅（无圆角）" },
+      { k: "色彩关系（ST-02）", v: dir.relation },
+      { k: "构图参数", v: track === "mascot" ? slot.compositionMascot : slot.compositionIcon },
+      { k: "首选生图档次（WF-03）", v: state.noModel ? "已阻断：缺少顶级生图模型" : "GPT Image 2 / Seedance 5.0 Pro" }
+    ];
+    document.getElementById("metaKv").innerHTML = kvs.map(function (row) {
+      return '<div class="kv-cell"><dt>' + row.k + '</dt><dd>' + row.v + '</dd></div>';
+    }).join("");
+  }
+
+  function renderAll() {
+    document.querySelectorAll("[data-style]").forEach(function (b) {
+      b.setAttribute("aria-pressed", String(b.getAttribute("data-style") === state.style));
+    });
+    document.querySelectorAll("[data-route]").forEach(function (b) {
+      b.setAttribute("aria-pressed", String(b.getAttribute("data-route") === state.route));
+    });
+    var btnNoModel = document.getElementById("btnNoModel");
+    btnNoModel.setAttribute("aria-pressed", String(state.noModel));
+    document.getElementById("wf03Alert").classList.toggle("show", state.noModel);
+
+    var btnApprove = document.getElementById("btnApproveBatch");
+    if (state.noModel) {
+      btnApprove.textContent = "生图已暂停（WF-03）";
+      btnApprove.disabled = true;
+    } else if (state.approved) {
+      btnApprove.textContent = "提案已批 · 可并发调用 6 图";
+      btnApprove.disabled = false;
+    } else {
+      btnApprove.textContent = "标记提案已批准";
+      btnApprove.disabled = false;
+    }
+
+    renderDirections();
+    renderSlots();
+    renderInspector();
+  }
+
+  document.querySelectorAll("[data-style]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      state.style = b.getAttribute("data-style");
+      renderAll();
+    });
+  });
+
+  document.querySelectorAll("[data-route]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      state.route = b.getAttribute("data-route");
+      renderAll();
+    });
+  });
+
+  document.getElementById("btnNoModel").addEventListener("click", function () {
+    state.noModel = !state.noModel;
+    document.getElementById("statusToast").textContent = state.noModel
+      ? "WF-03 红线触发：已阻止降级矢量代码，等待配置顶级生图模型"
+      : "已恢复顶级生图模型路由配置";
+    renderAll();
+  });
+
+  document.getElementById("btnDismissAlert").addEventListener("click", function () {
+    state.noModel = false;
+    document.getElementById("statusToast").textContent = "已恢复顶级生图模型路由配置";
+    renderAll();
+  });
+
+  document.getElementById("btnApproveBatch").addEventListener("click", function () {
+    state.approved = !state.approved;
+    document.getElementById("statusToast").textContent = state.approved
+      ? "提案门禁已通过（模拟）：6 槽位提示词已锁定，离线演示不发起外部付费 API 请求"
+      : "已退回待批门禁状态";
+    renderAll();
+  });
+
+  document.getElementById("btnCopyPrompt").addEventListener("click", function () {
+    var slot = SLOTS.find(function (s) { return s.id === state.selectedSlot; });
+    var built = buildPrompt(slot);
+    var full = built.neg ? built.main + "\n\n[negative_prompt]\n" + built.neg : built.main;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(full).catch(function () {});
+      } else {
+        var ta = document.createElement("textarea");
+        ta.value = full;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+      }
+    } catch (e) { /* sandbox fallback */ }
+    document.getElementById("statusToast").textContent = "已复制槽位 " + slot.id + " 提示词（" + (state.route === "inline" ? "内联约束模式" : "独立反向参数模式") + "）";
+  });
+
+  renderAll();
+})();
+</script>
+</body>
+</html>

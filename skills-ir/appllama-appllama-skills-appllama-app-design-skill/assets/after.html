@@ -1,0 +1,902 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>晨序 Dawn · iOS 原生语义层级、连续圆角与单向门导航实测</title>
+<style>
+  :root {
+    --studio-bg: #eef0f4;
+    --studio-card: #ffffff;
+    --studio-border: rgba(15, 23, 42, 0.1);
+    /* iOS Semantic Tokens — Light (MB-05) */
+    --sys-bg: #f2f2f7;
+    --sys-elevated: #ffffff;
+    --sys-fill: rgba(120, 120, 128, 0.12);
+    --sys-label: #000000;
+    --sys-label-2: rgba(60, 60, 67, 0.68);
+    --sys-label-3: rgba(60, 60, 67, 0.42);
+    --sys-sep: rgba(60, 60, 67, 0.16);
+    /* Single disciplined accent color (MB-04) */
+    --accent: #007aff;
+    --accent-soft: rgba(0, 122, 255, 0.11);
+    --accent-ink: #ffffff;
+    --danger: #ff3b30;
+    --danger-soft: rgba(255, 59, 48, 0.11);
+    --ok: #34c759;
+    /* Locked continuous corner radius scale (MB-04 / MB-05) */
+    --r-ctrl: 12px;
+    --r-card: 16px;
+    --r-sheet: 22px;
+    --type-scale: 1;
+  }
+
+  body.theme-dark {
+    --studio-bg: #121316;
+    --studio-card: #1c1d22;
+    --studio-border: rgba(255, 255, 255, 0.1);
+    /* iOS Semantic Tokens — Dark (zero white flash, authentic elevated surfaces) */
+    --sys-bg: #000000;
+    --sys-elevated: #1c1c1e;
+    --sys-fill: rgba(120, 120, 128, 0.28);
+    --sys-label: #ffffff;
+    --sys-label-2: rgba(235, 235, 245, 0.68);
+    --sys-label-3: rgba(235, 235, 245, 0.42);
+    --sys-sep: rgba(84, 84, 88, 0.48);
+    --accent: #0a84ff;
+    --accent-soft: rgba(10, 132, 255, 0.18);
+    --danger: #ff453a;
+    --danger-soft: rgba(255, 69, 58, 0.18);
+    --ok: #30d158;
+  }
+
+  body.large-type {
+    --type-scale: 1.16;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    min-height: 100vh;
+    background: var(--studio-bg);
+    color: var(--sys-label);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 14px 18px;
+    transition: background-color 180ms ease-out;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .studio {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    max-width: 1120px;
+    width: 100%;
+    justify-content: center;
+  }
+
+  /* 390x844 iPhone Pro Device Frame (scaled neatly to fit 1280x800 cleanly) */
+  .device {
+    width: 390px;
+    height: 764px;
+    background: #141416;
+    border-radius: 50px;
+    padding: 10px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.24), inset 0 0 0 1.5px rgba(255, 255, 255, 0.16);
+    flex-shrink: 0;
+    position: relative;
+  }
+
+  .screen {
+    width: 100%;
+    height: 100%;
+    border-radius: 40px;
+    background: var(--sys-bg);
+    color: var(--sys-label);
+    overflow: hidden;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    transition: background-color 180ms ease-out, color 180ms ease-out;
+  }
+
+  /* Authentic iOS Status Bar + Dynamic Island (54px safe-area top) */
+  .safe-top {
+    height: 54px;
+    flex-shrink: 0;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 26px 0;
+    font-size: 13px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    z-index: 10;
+  }
+  .island {
+    position: absolute;
+    top: 11px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 118px;
+    height: 32px;
+    border-radius: 20px;
+    background: #000000;
+  }
+  .status-icons {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  /* Navigation Bar cleanly BELOW safe-top */
+  .nav-bar {
+    height: 44px;
+    flex-shrink: 0;
+    padding: 0 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .nav-btn {
+    min-width: 44px;
+    min-height: 44px;
+    border: none;
+    background: transparent;
+    color: var(--accent);
+    font-family: inherit;
+    font-size: calc(15px * var(--type-scale));
+    font-weight: 500;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+  }
+  .nav-btn.muted { color: var(--sys-label-2); font-size: calc(14px * var(--type-scale)); }
+  .nav-title {
+    font-size: calc(16px * var(--type-scale));
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    text-align: center;
+  }
+
+  /* Stepper dots for onboarding */
+  .step-dots {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+  .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    background: var(--sys-fill);
+    transition: width 180ms ease-out, background-color 180ms ease-out;
+  }
+  .dot.active { width: 20px; background: var(--accent); }
+
+  /* Screen Scroll Body */
+  .content {
+    flex: 1;
+    overflow-y: auto;
+    padding: 6px 20px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .hero-icon {
+    width: 54px;
+    height: 54px;
+    border-radius: 14px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .screen-h1 {
+    font-size: calc(24px * var(--type-scale));
+    font-weight: 700;
+    line-height: 1.22;
+    letter-spacing: -0.02em;
+  }
+  .screen-sub {
+    font-size: calc(14px * var(--type-scale));
+    color: var(--sys-label-2);
+    line-height: 1.48;
+  }
+
+  /* Grouped iOS Cards with continuous radius */
+  .ios-group {
+    background: var(--sys-elevated);
+    border-radius: var(--r-card);
+    overflow: hidden;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  }
+  .ios-row {
+    min-height: 50px;
+    padding: 11px 15px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    position: relative;
+  }
+  .ios-row + .ios-row::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 52px;
+    right: 0;
+    height: 0.5px;
+    background: var(--sys-sep);
+  }
+  .ios-row-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+  }
+  .row-ico {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .row-title {
+    font-size: calc(14.5px * var(--type-scale));
+    font-weight: 600;
+    line-height: 1.3;
+  }
+  .row-desc {
+    font-size: calc(12px * var(--type-scale));
+    color: var(--sys-label-2);
+    margin-top: 1px;
+  }
+
+  /* Native iOS Segmented Control */
+  .ios-seg {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    background: var(--sys-fill);
+    border-radius: 10px;
+    padding: 2px;
+  }
+  .ios-seg button {
+    min-height: 32px;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--sys-label-2);
+    font-family: inherit;
+    font-size: calc(13px * var(--type-scale));
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 150ms ease-out, color 150ms ease-out;
+  }
+  .ios-seg button[aria-pressed="true"] {
+    background: var(--sys-elevated);
+    color: var(--sys-label);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  }
+
+  /* Plan Cards */
+  .plans {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .plan-opt {
+    width: 100%;
+    text-align: left;
+    border: 1.5px solid var(--sys-sep);
+    background: var(--sys-elevated);
+    border-radius: var(--r-card);
+    padding: 13px 15px;
+    cursor: pointer;
+    font-family: inherit;
+    color: var(--sys-label);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    transition: border-color 150ms ease-out, background-color 150ms ease-out;
+  }
+  .plan-opt[aria-checked="true"] {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+  .plan-radio {
+    width: 22px;
+    height: 22px;
+    border-radius: 999px;
+    border: 2px solid var(--sys-label-3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .plan-opt[aria-checked="true"] .plan-radio {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: #fff;
+  }
+  .plan-tag {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--accent);
+    background: var(--accent-soft);
+    padding: 1px 7px;
+    border-radius: 6px;
+    margin-left: 6px;
+  }
+  .plan-price {
+    font-size: calc(18px * var(--type-scale));
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+  .plan-unit {
+    font-size: 11.5px;
+    color: var(--sys-label-2);
+    font-variant-numeric: tabular-nums;
+    display: block;
+  }
+
+  /* Authentic iOS Native Switch (51x31pt geometry) */
+  .ios-switch {
+    width: 51px;
+    height: 31px;
+    border-radius: 999px;
+    border: none;
+    background: var(--sys-fill);
+    position: relative;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background-color 180ms ease-out;
+  }
+  .ios-switch[aria-checked="true"] { background: var(--ok); }
+  .ios-switch::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 27px;
+    height: 27px;
+    border-radius: 999px;
+    background: #ffffff;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+    transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .ios-switch[aria-checked="true"]::after { transform: translateX(20px); }
+
+  /* Skeleton & Inline Error States (MB-04 full state completeness) */
+  .skel-card {
+    background: var(--sys-elevated);
+    border-radius: var(--r-card);
+    padding: 14px 15px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .skel-bar {
+    height: 14px;
+    border-radius: 6px;
+    background: var(--sys-fill);
+    animation: pulse 1.2s ease-in-out infinite;
+  }
+  @keyframes pulse { 0%, 100% { opacity: 0.45; } 50% { opacity: 0.9; } }
+  @media (prefers-reduced-motion: reduce) { .skel-bar { animation: none; } }
+
+  .inline-err {
+    background: var(--danger-soft);
+    border: 1px solid rgba(255, 59, 48, 0.28);
+    border-radius: var(--r-ctrl);
+    padding: 10px 12px;
+    color: var(--danger);
+    font-size: calc(12.5px * var(--type-scale));
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .inline-err button {
+    border: none;
+    background: var(--danger);
+    color: #fff;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 5px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  /* Safe-Area Bottom Footer (strictly clears 34px Home Indicator!) */
+  .safe-bottom {
+    flex-shrink: 0;
+    padding: 10px 20px 28px;
+    background: var(--sys-bg);
+    border-top: 0.5px solid var(--sys-sep);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .primary-cta {
+    width: 100%;
+    min-height: 50px;
+    border: none;
+    border-radius: var(--r-ctrl);
+    background: var(--accent);
+    color: var(--accent-ink);
+    font-family: inherit;
+    font-size: calc(16px * var(--type-scale));
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity 150ms ease-out, transform 120ms ease-out;
+  }
+  .primary-cta:active { transform: scale(0.985); opacity: 0.92; }
+  .fine-print {
+    text-align: center;
+    font-size: 11px;
+    color: var(--sys-label-3);
+  }
+
+  .home-indicator {
+    position: absolute;
+    bottom: 8px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 134px;
+    height: 5px;
+    border-radius: 999px;
+    background: var(--sys-label);
+    opacity: 0.3;
+    pointer-events: none;
+  }
+
+  /* Native Bottom Tab Bar on Home screen */
+  .tab-bar {
+    flex-shrink: 0;
+    padding: 8px 16px 26px;
+    background: var(--sys-elevated);
+    border-top: 0.5px solid var(--sys-sep);
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    text-align: center;
+  }
+  .tab-item {
+    border: none;
+    background: transparent;
+    color: var(--sys-label-3);
+    font-family: inherit;
+    font-size: 10.5px;
+    font-weight: 600;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    cursor: pointer;
+  }
+  .tab-item.active { color: var(--accent); }
+
+  /* Right Simulator Verification Rail (desktop view) */
+  .sim-rail {
+    width: 410px;
+    background: var(--studio-card);
+    border: 1px solid var(--studio-border);
+    border-radius: 16px;
+    padding: 16px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 13px;
+    color: var(--sys-label);
+  }
+  .rail-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .rail-head h2 { font-size: 15px; font-weight: 700; }
+  .rail-pill {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .rail-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .rail-label {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--sys-label-2);
+  }
+  .btn-strip {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .r-btn {
+    border: 1px solid var(--sys-sep);
+    background: var(--sys-bg);
+    color: var(--sys-label);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background-color 140ms ease, border-color 140ms ease;
+  }
+  .r-btn[aria-pressed="true"] {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+  }
+  .stack-box {
+    background: var(--sys-bg);
+    border: 1px solid var(--sys-sep);
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-family: ui-monospace, Consolas, monospace;
+    font-size: 11.5px;
+    line-height: 1.5;
+  }
+  .check-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 7px;
+  }
+  .chk {
+    background: var(--sys-bg);
+    border: 1px solid var(--sys-sep);
+    border-radius: 9px;
+    padding: 7px 9px;
+    font-size: 11.5px;
+  }
+  .chk strong { display: block; color: var(--accent); font-size: 11px; margin-bottom: 1px; }
+
+  @media (max-width: 680px) {
+    body { padding: 0; background: var(--sys-bg); }
+    .sim-rail { display: none; }
+    .device { width: 100vw; height: 100dvh; border-radius: 0; padding: 0; box-shadow: none; background: transparent; }
+    .screen { border-radius: 0; }
+  }
+</style>
+</head>
+<body>
+<div class="studio">
+  <!-- 390x844 Authentic Mobile Viewport -->
+  <div class="device" aria-label="390x844 iOS 移动端界面">
+    <div class="screen" id="mobileScreen">
+      <!-- Top Safe Area (54px) -->
+      <div class="safe-top">
+        <span>9:41</span>
+        <div class="island" aria-hidden="true"></div>
+        <div class="status-icons" aria-hidden="true">
+          <svg width="16" height="11" viewBox="0 0 16 11" fill="currentColor"><rect x="0" y="7" width="3" height="4" rx="1"/><rect x="4.5" y="4.5" width="3" height="6.5" rx="1"/><rect x="9" y="2" width="3" height="9" rx="1"/><rect x="13.5" y="0" width="2.5" height="11" rx="1"/></svg>
+          <svg width="22" height="11" viewBox="0 0 22 11" fill="none"><rect x="0.75" y="0.75" width="18.5" height="9.5" rx="2.5" stroke="currentColor" stroke-width="1.2"/><rect x="2.5" y="2.5" width="14" height="6" rx="1.2" fill="currentColor"/><rect x="20" y="3.5" width="1.8" height="4" rx="0.8" fill="currentColor"/></svg>
+        </div>
+      </div>
+
+      <!-- Dynamic Screen Host -->
+      <div id="screenHost" style="flex:1;display:flex;flex-direction:column;min-height:0;"></div>
+
+      <!-- Home Indicator -->
+      <div class="home-indicator" aria-hidden="true"></div>
+    </div>
+  </div>
+
+  <!-- Interactive Simulator Verification Rail (Desktop 1280x800 showcase) -->
+  <aside class="sim-rail" aria-label="模拟器验收控制台">
+    <div class="rail-head">
+      <h2>原生移动界面模拟器验收台</h2>
+      <span class="rail-pill">390×844 · 60fps</span>
+    </div>
+
+    <div class="rail-group">
+      <div class="rail-label">1. 语义双主题切换（MB-05 · 零白闪即时切换）</div>
+      <div class="btn-strip">
+        <button type="button" class="r-btn" data-theme="light" aria-pressed="true">浅色语义色</button>
+        <button type="button" class="r-btn" data-theme="dark" aria-pressed="false">深色语义色</button>
+        <button type="button" class="r-btn" id="btnLargeType" aria-pressed="false">超大字号检查</button>
+      </div>
+    </div>
+
+    <div class="rail-group">
+      <div class="rail-label">2. 交互路径与单向门路由验证（MB-02）</div>
+      <div class="btn-strip">
+        <button type="button" class="r-btn" data-step="onboarding" aria-pressed="false">步骤 1 · 首次引导</button>
+        <button type="button" class="r-btn" data-step="paywall" aria-pressed="true">步骤 2 · 订阅付费墙</button>
+        <button type="button" class="r-btn" data-step="home" aria-pressed="false">步骤 3 · 单向门首页</button>
+      </div>
+    </div>
+
+    <div class="rail-group">
+      <div class="rail-label">3. 全状态覆盖实测（MB-04 · 骨架 / 错态 / 正常）</div>
+      <div class="btn-strip">
+        <button type="button" class="r-btn" data-pstate="ready" aria-pressed="true">正常方案态</button>
+        <button type="button" class="r-btn" data-pstate="loading" aria-pressed="false">拉取骨架态</button>
+        <button type="button" class="r-btn" data-pstate="error" aria-pressed="false">支付内联错态</button>
+      </div>
+    </div>
+
+    <div class="rail-group">
+      <div class="rail-label">Expo Router 实时历史栈（Stack.Protected）</div>
+      <div class="stack-box" id="routerStackBox"></div>
+    </div>
+
+    <div class="check-grid">
+      <div class="chk"><strong>安全区对齐</strong>顶部 54pt 避让灵动岛，底部 34pt 避让指示条</div>
+      <div class="chk"><strong>单一强调色</strong>仅用系统蓝 + 单灰阶，控件零表情符号</div>
+      <div class="chk"><strong>连续圆角尺</strong>控件 12px · 卡片 16px · 原生 51×31 开关</div>
+      <div class="chk"><strong>单向门清栈</strong>订阅后执行 replace，侧滑永不退回付费墙</div>
+    </div>
+  </aside>
+</div>
+
+<script>
+(function () {
+  var state = {
+    theme: "light",
+    largeType: false,
+    step: "paywall", // onboarding | paywall | home
+    payState: "ready", // ready | loading | error
+    plan: "annual", // annual | monthly
+    reminder: true,
+    goal: "deepwork",
+    backProbeMsg: ""
+  };
+
+  var ICONS = {
+    sun: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>',
+    clock: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+    shield: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/></svg>',
+    cloud: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>',
+    bell: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>',
+    check: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>',
+    today: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>',
+    chart: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>',
+    gear: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09c-.66 0-1.25.4-1.51 1z"/></svg>'
+  };
+
+  function renderOnboarding() {
+    var goals = [
+      { id: "deepwork", t: "每日 90 分钟深度专注", d: "屏蔽干扰，稳定推进核心任务" },
+      { id: "sleep", t: "规律作息与晚间复盘", d: "在固定时段收束屏幕时间" },
+      { id: "read", t: "持续阅读与笔记沉淀", d: "建立无压力的每日微习惯" }
+    ];
+    return (
+      '<div class="nav-bar">' +
+        '<span style="width:44px"></span>' +
+        '<div class="step-dots" aria-label="引导进度 2 / 3"><span class="dot"></span><span class="dot active"></span><span class="dot"></span></div>' +
+        '<button type="button" class="nav-btn muted" id="btnSkipOb">跳过</button>' +
+      '</div>' +
+      '<div class="content">' +
+        '<div class="hero-icon" aria-hidden="true">' + ICONS.sun + '</div>' +
+        '<div><h1 class="screen-h1">建立你的日常节律</h1><p class="screen-sub" style="margin-top:5px;">选择一项最想先稳住的习惯，晨序会为你生成安静克制的每日节奏。</p></div>' +
+        '<div class="plans">' +
+          goals.map(function (g) {
+            var on = state.goal === g.id;
+            return '<button type="button" class="plan-opt" role="radio" aria-checked="' + on + '" data-goal="' + g.id + '">' +
+              '<div><div class="row-title">' + g.t + '</div><div class="row-desc">' + g.d + '</div></div>' +
+              '<span class="plan-radio">' + (on ? ICONS.check : "") + '</span>' +
+            '</button>';
+          }).join("") +
+        '</div>' +
+      '</div>' +
+      '<div class="safe-bottom">' +
+        '<button type="button" class="primary-cta" id="btnToPaywall">继续</button>' +
+        '<div class="fine-print">随时可在「设置」中调整专注目标</div>' +
+      '</div>'
+    );
+  }
+
+  function renderPaywall() {
+    var plansHtml = "";
+    if (state.payState === "loading") {
+      plansHtml =
+        '<div class="skel-card" aria-label="正在拉取订阅方案">' +
+          '<div class="skel-bar" style="width:48%;"></div>' +
+          '<div class="skel-bar" style="width:76%;height:11px;"></div>' +
+        '</div>' +
+        '<div class="skel-card">' +
+          '<div class="skel-bar" style="width:42%;"></div>' +
+          '<div class="skel-bar" style="width:68%;height:11px;"></div>' +
+        '</div>';
+    } else {
+      plansHtml =
+        (state.payState === "error"
+          ? '<div class="inline-err" role="alert"><span>App Store 暂未响应，未产生任何扣款。</span><button type="button" id="btnRetryPay">重试</button></div>'
+          : '') +
+        '<div class="plans" role="radiogroup" aria-label="订阅周期选择">' +
+          '<button type="button" class="plan-opt" role="radio" aria-checked="' + (state.plan === "annual") + '" data-plan="annual">' +
+            '<div style="display:flex;align-items:center;gap:11px;">' +
+              '<span class="plan-radio">' + (state.plan === "annual" ? ICONS.check : "") + '</span>' +
+              '<div><div class="row-title">按年订阅<span class="plan-tag">省 42%</span></div><div class="row-desc">含 7 天免费试用 · 折合 ¥16.50 / 月</div></div>' +
+            '</div>' +
+            '<div class="plan-price">¥198<span class="plan-unit">/ 年</span></div>' +
+          '</button>' +
+          '<button type="button" class="plan-opt" role="radio" aria-checked="' + (state.plan === "monthly") + '" data-plan="monthly">' +
+            '<div style="display:flex;align-items:center;gap:11px;">' +
+              '<span class="plan-radio">' + (state.plan === "monthly" ? ICONS.check : "") + '</span>' +
+              '<div><div class="row-title">按月订阅</div><div class="row-desc">按月续费 · 随时在系统订阅取消</div></div>' +
+            '</div>' +
+            '<div class="plan-price">¥28<span class="plan-unit">/ 月</span></div>' +
+          '</button>' +
+        '</div>';
+    }
+
+    return (
+      '<div class="nav-bar">' +
+        '<button type="button" class="nav-btn" id="btnBackOb">‹ 引导</button>' +
+        '<div class="nav-title">晨序 Pro</div>' +
+        '<button type="button" class="nav-btn muted" id="btnRestore">恢复</button>' +
+      '</div>' +
+      '<div class="content">' +
+        '<div>' +
+          '<h1 class="screen-h1">7 天免费试用全部专注工具</h1>' +
+          '<p class="screen-sub" style="margin-top:4px;">安静无广告，支持离线本地记录与全设备端到端同步。</p>' +
+        '</div>' +
+        '<div class="ios-group">' +
+          '<div class="ios-row"><div class="ios-row-left"><span class="row-ico">' + ICONS.clock + '</span><div><div class="row-title">无限习惯轨道与节律统计</div><div class="row-desc">按周/月查看完成趋势，零弹窗打扰</div></div></div></div>' +
+          '<div class="ios-row"><div class="ios-row-left"><span class="row-ico">' + ICONS.cloud + '</span><div><div class="row-title">iCloud 静默同步与小组件</div><div class="row-desc">锁屏与主屏实时更新当日进度</div></div></div></div>' +
+          '<div class="ios-row"><div class="ios-row-left"><span class="row-ico">' + ICONS.shield + '</span><div><div class="row-title">到期前自动提醒，取消零门槛</div><div class="row-desc">所有订阅均走系统原生账单管理</div></div></div></div>' +
+        '</div>' +
+        plansHtml +
+        '<div class="ios-group">' +
+          '<div class="ios-row">' +
+            '<div class="ios-row-left"><span class="row-ico">' + ICONS.bell + '</span><div><div class="row-title">试用结束前 2 天提醒</div><div class="row-desc">通过系统本地通知准时提示</div></div></div>' +
+            '<button type="button" class="ios-switch" role="switch" aria-checked="' + state.reminder + '" aria-label="试用结束前 2 天提醒" id="nativeSwitch"></button>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="safe-bottom">' +
+        '<button type="button" class="primary-cta" id="btnStartTrial" ' + (state.payState === "loading" ? "disabled style='opacity:0.5'" : "") + '>' +
+          (state.plan === "annual" ? "开启 7 天免费试用（随后 ¥198/年）" : "订阅月度方案（¥28/月）") +
+        '</button>' +
+        '<div class="fine-print">试用期内免费取消 · 通过 Apple ID 账单安全结算</div>' +
+      '</div>'
+    );
+  }
+
+  function renderHome() {
+    return (
+      '<div class="nav-bar">' +
+        '<span style="width:44px"></span>' +
+        '<div class="nav-title">今日节律</div>' +
+        '<button type="button" class="nav-btn muted" id="btnProbeBack" title="测试单向门返回拦截">试侧滑</button>' +
+      '</div>' +
+      '<div class="content">' +
+        '<div>' +
+          '<div style="font-size:12px;font-weight:600;color:var(--accent);">单向门已完成 · 历史栈已清空</div>' +
+          '<h1 class="screen-h1" style="margin-top:2px;">上午好，专注已就绪</h1>' +
+        '</div>' +
+        (state.backProbeMsg
+          ? '<div class="ios-group" style="border:1px solid var(--accent);"><div class="ios-row"><div class="row-desc" style="color:var(--sys-label);">' + state.backProbeMsg + '</div></div></div>'
+          : '') +
+        '<div class="ios-group">' +
+          '<div class="ios-row"><div class="ios-row-left"><span class="row-ico">' + ICONS.clock + '</span><div><div class="row-title">深度专注 90 分钟</div><div class="row-desc">今日 09:30 – 11:00 · 待开始</div></div></div><span style="font-size:12px;font-weight:600;color:var(--accent);font-variant-numeric:tabular-nums;">0 / 90m</span></div>' +
+          '<div class="ios-row"><div class="ios-row-left"><span class="row-ico">' + ICONS.sun + '</span><div><div class="row-title">晚间 10 分钟复盘</div><div class="row-desc">今日 21:30 · 已排程</div></div></div><span style="font-size:12px;color:var(--sys-label-2);">未到时</span></div>' +
+          '<div class="ios-row"><div class="ios-row-left"><span class="row-ico">' + ICONS.shield + '</span><div><div class="row-title">晨序 Pro 试用生效中</div><div class="row-desc">第 5 天自动通知 · 系统订阅可随时退订</div></div></div><span style="font-size:12px;color:var(--ok);font-weight:600;">已激活</span></div>' +
+        '</div>' +
+      '</div>' +
+      '<nav class="tab-bar" aria-label="原生底部标签栏">' +
+        '<button type="button" class="tab-item active">' + ICONS.today + '<span>今日</span></button>' +
+        '<button type="button" class="tab-item">' + ICONS.chart + '<span>趋势</span></button>' +
+        '<button type="button" class="tab-item">' + ICONS.gear + '<span>设置</span></button>' +
+      '</nav>'
+    );
+  }
+
+  function render() {
+    document.body.classList.toggle("theme-dark", state.theme === "dark");
+    document.body.classList.toggle("large-type", state.largeType);
+
+    var host = document.getElementById("screenHost");
+    if (state.step === "onboarding") host.innerHTML = renderOnboarding();
+    else if (state.step === "paywall") host.innerHTML = renderPaywall();
+    else host.innerHTML = renderHome();
+
+    // Wire mobile events
+    host.querySelectorAll("[data-goal]").forEach(function (b) {
+      b.addEventListener("click", function () { state.goal = b.getAttribute("data-goal"); render(); });
+    });
+    host.querySelectorAll("[data-plan]").forEach(function (b) {
+      b.addEventListener("click", function () { state.plan = b.getAttribute("data-plan"); render(); });
+    });
+    var btnToPay = document.getElementById("btnToPaywall");
+    if (btnToPay) btnToPay.addEventListener("click", function () { state.step = "paywall"; render(); });
+    var btnSkip = document.getElementById("btnSkipOb");
+    if (btnSkip) btnSkip.addEventListener("click", function () { state.step = "paywall"; render(); });
+    var btnBackOb = document.getElementById("btnBackOb");
+    if (btnBackOb) btnBackOb.addEventListener("click", function () { state.step = "onboarding"; render(); });
+    var sw = document.getElementById("nativeSwitch");
+    if (sw) sw.addEventListener("click", function () { state.reminder = !state.reminder; render(); });
+    var btnRetry = document.getElementById("btnRetryPay");
+    if (btnRetry) btnRetry.addEventListener("click", function () { state.payState = "ready"; render(); });
+    var btnStart = document.getElementById("btnStartTrial");
+    if (btnStart) btnStart.addEventListener("click", function () {
+      state.step = "home";
+      state.backProbeMsg = "";
+      render();
+    });
+    var btnProbe = document.getElementById("btnProbeBack");
+    if (btnProbe) btnProbe.addEventListener("click", function () {
+      state.backProbeMsg = "MB-02 单向门生效：路由栈仅剩 [\"/(tabs)/today\"]，侧滑或硬件返回不会退回引导页或已付付费墙。";
+      render();
+    });
+
+    // Update desktop rail controls & stack view
+    document.querySelectorAll("[data-theme]").forEach(function (b) {
+      b.setAttribute("aria-pressed", String(b.getAttribute("data-theme") === state.theme));
+    });
+    document.getElementById("btnLargeType").setAttribute("aria-pressed", String(state.largeType));
+    document.querySelectorAll("[data-step]").forEach(function (b) {
+      b.setAttribute("aria-pressed", String(b.getAttribute("data-step") === state.step));
+    });
+    document.querySelectorAll("[data-pstate]").forEach(function (b) {
+      b.setAttribute("aria-pressed", String(b.getAttribute("data-pstate") === state.payState));
+    });
+
+    var stackText = state.step === "onboarding"
+      ? 'stack = ["/(auth)/onboarding"]\n保护态：等待用户完成引导'
+      : state.step === "paywall"
+        ? 'stack = ["/(auth)/onboarding", "/(auth)/paywall"]\n动作预览：订阅成功将执行 router.replace("/(tabs)/today")'
+        : 'stack = ["/(tabs)/today"]  ✓ 历史栈已清空\nStack.Protected guard={isSubscribed}：返回手势不会退回付费墙';
+    document.getElementById("routerStackBox").textContent = stackText;
+  }
+
+  document.querySelectorAll("[data-theme]").forEach(function (b) {
+    b.addEventListener("click", function () { state.theme = b.getAttribute("data-theme"); render(); });
+  });
+  document.getElementById("btnLargeType").addEventListener("click", function () {
+    state.largeType = !state.largeType;
+    render();
+  });
+  document.querySelectorAll("[data-step]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      state.step = b.getAttribute("data-step");
+      state.backProbeMsg = "";
+      render();
+    });
+  });
+  document.querySelectorAll("[data-pstate]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      state.step = "paywall";
+      state.payState = b.getAttribute("data-pstate");
+      render();
+    });
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

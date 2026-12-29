@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>极简纸感独立志海报 — 离线提示词编译、变化配方与参考拆解工坊</title>
+<style>
+  :root {
+    --ground: #eeece6;
+    --panel: #faf9f5;
+    --ink: #171717;
+    --muted: #605d56;
+    --line: #d6d1c6;
+    --ok: #196b47;
+    --ok-soft: #e6f3ec;
+    --accent: #f04a1a;
+    --mono: "Cascadia Code", Consolas, ui-monospace, monospace;
+    --sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
+    --serif: "Songti SC", "STSong", Georgia, serif;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--ground);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 13.5px;
+    line-height: 1.54;
+  }
+  .studio {
+    max-width: 1248px;
+    margin: 0 auto;
+    padding: 18px 22px 26px;
+  }
+  .topbar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding-bottom: 12px;
+    border-bottom: 1.5px solid var(--ink);
+  }
+  .topbar h1 {
+    margin: 0;
+    font-family: var(--serif);
+    font-size: 20px;
+    font-weight: 700;
+  }
+  .mode-note {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+  .offline-pill {
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 4px 10px;
+    background: var(--panel);
+    border: 1px solid var(--ink);
+    font-weight: 700;
+  }
+
+  /* Main 2-column gallery studio */
+  .grid {
+    margin-top: 16px;
+    display: grid;
+    grid-template-columns: 452px minmax(0, 1fr);
+    gap: 18px;
+    align-items: start;
+  }
+
+  /* Left Poster + Dual-Scale Strip */
+  .poster-col {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .recipe-switcher {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    border: 1px solid var(--ink);
+    background: var(--panel);
+  }
+  .recipe-switcher button {
+    border: 0;
+    border-right: 1px solid var(--line);
+    background: transparent;
+    padding: 7px 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .recipe-switcher button:last-child { border-right: 0; }
+  .recipe-switcher button.active {
+    background: var(--ink);
+    color: #fff;
+  }
+
+  .stage-row {
+    display: grid;
+    grid-template-columns: 1fr 122px;
+    gap: 12px;
+    align-items: start;
+  }
+  /* Full-bleed flat-scan 3:5 zine poster (NO mockup border, NO 3D shadow — SYS-01) */
+  .poster-frame {
+    width: 100%;
+    aspect-ratio: 3 / 5;
+    position: relative;
+    overflow: hidden;
+    border: 1px solid #d1cbc0;
+    background: #f3efe6;
+  }
+  .poster-frame svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  /* Dual-Scale QA Sidebar */
+  .thumb-col {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .thumb-card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    padding: 8px;
+  }
+  .thumb-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+    margin-bottom: 6px;
+    font-weight: 700;
+  }
+  .thumb-stage {
+    width: 100%;
+    aspect-ratio: 3 / 5;
+    border: 1px solid #d1cbc0;
+    overflow: hidden;
+  }
+  .thumb-stage svg { width: 100%; height: 100%; display: block; }
+  .stat-mini {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    padding: 8px 9px;
+    display: grid;
+    gap: 6px;
+    font-size: 11.5px;
+  }
+  .stat-line {
+    display: flex;
+    justify-content: space-between;
+    font-variant-numeric: tabular-nums;
+  }
+  .stat-line strong { font-family: var(--mono); }
+  .swatch-dot {
+    width: 11px;
+    height: 11px;
+    display: inline-block;
+    vertical-align: middle;
+    margin-right: 4px;
+    border: 1px solid rgba(0,0,0,0.2);
+  }
+
+  /* Right Compiler & Reference-Analysis Panel */
+  .right-col {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    display: flex;
+    flex-direction: column;
+  }
+  .tabs {
+    display: flex;
+    border-bottom: 1px solid var(--line);
+    background: #f1eee7;
+  }
+  .tab-btn {
+    border: 0;
+    border-right: 1px solid var(--line);
+    background: transparent;
+    padding: 10px 15px;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--muted);
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .tab-btn.active {
+    background: var(--panel);
+    color: var(--ink);
+    box-shadow: inset 0 -2px 0 var(--ink);
+  }
+  .tab-body {
+    display: none;
+    padding: 16px 18px;
+  }
+  .tab-body.active { display: block; }
+
+  /* 4-Stage Compiled Prompt Card */
+  .recipe-bar {
+    padding: 8px 11px;
+    background: #f3f0e8;
+    border: 1px solid var(--line);
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: #2c2925;
+    margin-bottom: 12px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .para-list {
+    display: grid;
+    gap: 10px;
+  }
+  .para-card {
+    padding: 11px 13px;
+    background: #ffffff;
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--ink);
+  }
+  .para-card.p-chroma { border-left-color: var(--accent); }
+  .para-card.p-neg { border-left-color: #8c2f1f; }
+  .para-meta {
+    display: flex;
+    justify-content: space-between;
+    font-family: var(--mono);
+    font-size: 10.5px;
+    color: var(--muted);
+    margin-bottom: 4px;
+    font-weight: 700;
+  }
+  .para-text {
+    margin: 0;
+    font-size: 12.5px;
+    color: #23211e;
+    line-height: 1.62;
+  }
+  .copy-row {
+    margin-top: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .copy-btn {
+    border: 1px solid var(--ink);
+    background: var(--ink);
+    color: #fff;
+    padding: 7px 14px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+  }
+
+  /* Reference Analysis Mode (ANA-01 / REF-01) */
+  .ana-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .ana-box {
+    background: #fff;
+    border: 1px solid var(--line);
+    padding: 11px 13px;
+  }
+  .ana-box h3 {
+    margin: 0 0 6px;
+    font-size: 13px;
+    display: flex;
+    justify-content: space-between;
+  }
+  .ana-box ul {
+    margin: 0;
+    padding-left: 16px;
+    display: grid;
+    gap: 5px;
+    font-size: 12px;
+    color: #322f2a;
+  }
+  .residue-box {
+    margin-top: 12px;
+    padding: 11px 13px;
+    background: #fbf1ef;
+    border: 1px solid #d9b2ab;
+    font-size: 12px;
+    color: #7c2418;
+  }
+
+  /* Quality Gate & Photo Contract */
+  .qa-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: 8px;
+  }
+  .qa-item {
+    background: #fff;
+    border: 1px solid var(--line);
+    padding: 9px 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 10px;
+    font-size: 12.5px;
+  }
+  .qa-pass {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    padding: 1px 6px;
+    background: var(--ok-soft);
+    color: var(--ok);
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+
+  @media (max-width: 960px) {
+    .grid, .ana-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="studio">
+  <header class="topbar">
+    <div>
+      <h1>诗性纸感独立志海报 · 离线提示词编译与参考拆解工坊</h1>
+      <div class="mode-note">3:5 竖幅满帧平扫纸面 · 79%–83% 高留白 · 单一隐喻事件 · 单一高纯主色 · 切换三套变化语法验证 VAR-01</div>
+    </div>
+    <span class="offline-pill">离线纯词与构图模式 · 零外网生图冒称</span>
+  </header>
+
+  <div class="grid">
+    <!-- Left: Interactive 3:5 Poster + Real Dual-Scale Thumbnail -->
+    <section class="poster-col">
+      <div class="recipe-switcher" role="tablist" aria-label="变化语法配方">
+        <button type="button" class="active" data-recipe="soda">配方 A · 偏轴单物</button>
+        <button type="button" data-recipe="book">配方 B · 双联裁片</button>
+        <button type="button" data-recipe="wind">配方 C · 大字配重</button>
+      </div>
+
+      <div class="stage-row">
+        <div class="poster-frame" id="mainPoster"></div>
+        <div class="thumb-col">
+          <div class="thumb-card">
+            <div class="thumb-label">QA-01 缩略图复核</div>
+            <div class="thumb-stage" id="thumbPoster"></div>
+          </div>
+          <div class="stat-mini">
+            <div class="stat-line"><span>纸面留白</span><strong id="stWhite">83%</strong></div>
+            <div class="stat-line"><span>主色占比</span><strong id="stChroma">1.9%</strong></div>
+            <div class="stat-line"><span>唯一主色</span><strong id="stColorName"><i class="swatch-dot" style="background:#f04a1a"></i>橘红</strong></div>
+            <div class="stat-line"><span>缩略可见</span><strong style="color:var(--ok);">PASS</strong></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right: 4-Stage Compiled Prompt + Reference Analysis + Dual-Scale QA -->
+    <section class="right-col">
+      <div class="tabs" role="tablist">
+        <button type="button" class="tab-btn active" data-tab="prompt">四段实词提示词卡</button>
+        <button type="button" class="tab-btn" data-tab="analysis">参考图拆解与去残留</button>
+        <button type="button" class="tab-btn" data-tab="qa">双尺度质检与边界声明</button>
+      </div>
+
+      <!-- Tab 1: 4-Paragraph Compiled Prompt Card -->
+      <div class="tab-body active" id="tab-prompt">
+        <div class="recipe-bar">
+          <span id="recipeLine">配方记录：偏轴左下浮游 × 实物压扫载体 × 贴边竖排微句 × 橘红高纯主色 × 孔版颗粒</span>
+          <span style="color:var(--ok);font-weight:700;">COMP-01 十项字段压入四段</span>
+        </div>
+        <div class="para-list" id="paraHost"></div>
+        <div class="copy-row">
+          <span style="font-size:11.5px;color:var(--muted);" id="copyStatus">全段采用可渲染实词，严禁“整体低饱和浅灰”稀释高纯主色（COLOR-01）。</span>
+          <button type="button" class="copy-btn" id="btnCopy">复制当前四段提示词</button>
+        </div>
+      </div>
+
+      <!-- Tab 2: Offline Reference-Analysis Mode -->
+      <div class="tab-body" id="tab-analysis">
+        <div class="ana-grid">
+          <div class="ana-box">
+            <h3>客观实查证据（非主观猜测） <span style="font-family:var(--mono);font-size:10.5px;color:var(--muted);">ANA-01</span></h3>
+            <ul>
+              <li><strong>画幅比例：</strong>竖幅 3:5（1200×2000 实测元数据），满帧纸面无白边无样机立体阴影。</li>
+              <li><strong>留白面积：</strong>约 78%–86% 为做旧哑光纸底，仅一处占幅 12%–20% 的单一视觉事件簇。</li>
+              <li><strong>色彩结构：</strong>纸底与黑白拼贴呈低反差灰度，唯独主色载体保持高饱和纯色（占全幅约 1.8%）。</li>
+              <li><strong>照明印痕：</strong>正交平扫漫射光，带轻微孔版印刷油墨颗粒与纸张纤维微斑。</li>
+            </ul>
+          </div>
+          <div class="ana-box">
+            <h3>固定骨架 vs 十类可变轴 <span style="font-family:var(--mono);font-size:10.5px;color:var(--muted);">VAR-01</span></h3>
+            <ul>
+              <li><strong>跨样本固定：</strong>3:5 纸感平扫、70%–90% 留白、单一隐喻事件、单一高纯主色、反商业大字报。</li>
+              <li><strong>版式家族轴：</strong>在偏轴浮游、双联面板、撕纸裁片、大字主导、边角配重等 10 类间强制切换。</li>
+              <li><strong>载体形态轴：</strong>实物俯扫、原图裁片、压印墨迹、大字色块轮换，杜绝居中方图配蓝点套路。</li>
+              <li><strong>置信度声明：</strong>单张样本偶然元素仅作变量记录，不夸大成整族铁律。</li>
+            </ul>
+          </div>
+        </div>
+        <div class="residue-box">
+          <strong>REF-01 严禁复用的样本残留黑名单（已彻底剥离）：</strong>
+          已隔离参考海报中的原英文展览标题、具体城市与日期落款、右下角机构印章水印及居中原构图坐标；新生成配方仅继承纸感留白文法，主体与布局 100% 重构。
+        </div>
+      </div>
+
+      <!-- Tab 3: Dual-Scale QA & Offline Honesty -->
+      <div class="tab-body" id="tab-qa">
+        <ul class="qa-list">
+          <li class="qa-item">
+            <span><strong>留白与单事件核验（SYS-01）：</strong>三套配方纸面留白均落在 79%–83% 区间，整幅只放一个聚焦隐喻簇，无多余装饰图标。</span>
+            <span class="qa-pass">PASS</span>
+          </li>
+          <li class="qa-item">
+            <span><strong>全图 + 缩略图双尺度主色检查（QA-01 / COLOR-01）：</strong>在左侧 112px 缩略图窗口下，橘红瓶盖、钴蓝借书卡与翠绿印字均一眼可辨，未被灰调措辞洗淡。</span>
+            <span class="qa-pass">PASS</span>
+          </li>
+          <li class="qa-item">
+            <span><strong>反商业广告漂移核验：</strong>零大字报促销层级、零 3D 样机阴影、零品牌标识与行动按钮，稳居微编辑独立志气质。</span>
+            <span class="qa-pass">PASS</span>
+          </li>
+          <li class="qa-item">
+            <span><strong>照片保真与单参数传图契约（PHOTO-01）：</strong>涉及用户人物/物品照片时锁定高保真原图裁切，单选一种传图参数直传实图，严禁脱离原图口头重绘。</span>
+            <span class="qa-pass">契约就绪</span>
+          </li>
+          <li class="qa-item">
+            <span><strong>离线模式边界披露：</strong>本页运行于离线纯提示词编译、矢量纸感排版预览与参考拆解模式，未调用外部栅格生图模型，绝不冒称已出 AI 位图成片。</span>
+            <span class="qa-pass">诚实披露</span>
+          </li>
+        </ul>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+  const RECIPES = {
+    soda: {
+      accent: "#f04a1a",
+      colorName: "橘红",
+      white: "83%",
+      chroma: "1.9%",
+      recipeLine: "配方 A：偏轴左下浮游 × 实物俯扫瓶盖 × 贴边竖排短句 × 橘红高纯主色 × 孔版微粒",
+      svg: `
+        <svg viewBox="0 0 360 600" fill="none" aria-label="配方 A：夏末未开橘子汽水瓶盖独立志海报">
+          <rect width="360" height="600" fill="#f2ede2"/>
+          <!-- Subtle flat-scan archival paper fibers (no frame, no 3D mockup shadow) -->
+          <g fill="#cfc7b7" opacity="0.55">
+            <circle cx="48" cy="72" r="1.1"/><circle cx="286" cy="118" r="1.3"/><circle cx="192" cy="240" r="0.9"/>
+            <circle cx="312" cy="364" r="1.1"/><circle cx="74" cy="512" r="1.2"/><circle cx="242" cy="542" r="0.9"/>
+            <circle cx="144" cy="96" r="0.8"/><circle cx="268" cy="442" r="1.1"/>
+          </g>
+          <!-- Faint horizontal archival fold scan line -->
+          <line x1="0" y1="302" x2="360" y2="302" stroke="#dfd8ca" stroke-width="0.9"/>
+
+          <!-- Single visual metaphor event: off-axis lower-left serrated orange soda cap (16% cluster) -->
+          <g transform="translate(88, 378)">
+            <!-- Delicate monochrome photocopy ring impression slightly offset (risograph misregistration) -->
+            <circle cx="4" cy="4" r="46" fill="none" stroke="#2c2a27" stroke-width="1.2" stroke-dasharray="3 3" opacity="0.45"/>
+            <!-- 18-tooth crimped metal bottle cap silhouette in vivid unmuted vermilion-orange -->
+            <path fill="#f04a1a" d="M0,-47 L7,-41 L16,-45 L21,-36 L30,-38 L32,-28 L41,-27 L39,-17 L47,-13 L42,-4 L47,5 L39,11 L41,21 L32,23 L30,33 L21,31 L16,40 L7,36 L0,43 L-7,36 L-16,40 L-21,31 L-30,33 L-32,23 L-41,21 L-39,11 L-47,5 L-42,-4 L-47,-13 L-39,-17 L-41,-27 L-32,-28 L-30,-38 L-21,-36 L-16,-45 L-7,-41 Z"/>
+            <!-- Inner flat-scanned cap recess + crisp un-opened seal line -->
+            <circle cx="0" cy="-2" r="30" fill="#f2ede2" opacity="0.18"/>
+            <circle cx="0" cy="-2" r="28" fill="none" stroke="#f2ede2" stroke-width="1.6"/>
+            <line x1="-18" y1="-2" x2="18" y2="-2" stroke="#f2ede2" stroke-width="1.5"/>
+          </g>
+
+          <!-- Tight edge-hugging micro-editorial typography (zero promo hierarchy) -->
+          <text x="316" y="64" text-anchor="end" fill="#1d1b18" font-family="Songti SC, Georgia, serif" font-size="16" letter-spacing="4">夏末未启</text>
+          <text x="316" y="84" text-anchor="end" fill="#7a746a" font-family="monospace" font-size="9.5" letter-spacing="1.5">ISSUE 09 · FLAT SCAN</text>
+          <text x="42" y="458" fill="#f04a1a" font-family="monospace" font-size="9.5" font-weight="700" letter-spacing="1.2">ORANGE SODA · SEALED</text>
+        </svg>
+      `,
+      paragraphs: [
+        { tag: "段落 1 · 画幅、纸感与高留白构图", cls: "", text: "一张 3:5 竖幅满帧平扫纸面海报，通体呈现微黄做旧再生棉纸的细腻纤维与柔和漫射扫光，画面四周不加边框、不呈立体样机阴影。整幅保留约 83% 的开阔空白纸面，将唯一视觉事件偏置落于左下象限，右上缘留出大面积呼吸空间。" },
+        { tag: "段落 2 · 单一隐喻与实物焦点载体", cls: "", text: "核心视觉隐喻为「夏末最后一个尚未撬开的橘子汽水瓶盖」：左下区放置一枚正交俯扫的锯齿金属瓶盖剪影，外圈带一毫米轻微错位的黑白炭墨网点套印痕，模拟独立刊物孔版印刷的手工套色质感，画面其余处不添多余水珠或装饰符号。" },
+        { tag: "段落 3 · 唯一高纯主色载体与微编辑排版", cls: "p-chroma", text: "全图仅纸底与套印线条维持低反差灰度，唯一高纯度饱和橘红直接由瓶盖实体与下方极短注记承担，约占整幅面积 1.9%，确保在缩略图尺度下依然一眼可见。右上贴边以细宋衬线轻落四字短句「夏末未启」与极克制刊号索引，保持杂志附录般冷静秩序。" },
+        { tag: "段落 4 · 反商业漂移精准避坑", cls: "p-neg", text: "严禁出现饮料瓶棚拍高光、促销大字标题、品牌商标、立体阴影卡片、满屏泡泡插画或多余彩色圆点；避免使用笼统的淡灰低饱和修饰词削弱橘红主体。" }
+      ]
+    },
+    book: {
+      accent: "#1a4bff",
+      colorName: "钴蓝",
+      white: "81%",
+      chroma: "2.1%",
+      recipeLine: "配方 B：双联窄栏对位 × 旧书借阅卡裁片 × 右上斜行诗句 × 钴蓝高纯主色 × 橡胶印章痕",
+      svg: `
+        <svg viewBox="0 0 360 600" fill="none" aria-label="配方 B：梅雨季旧书店借书卡独立志海报">
+          <rect width="360" height="600" fill="#efeee9"/>
+          <g fill="#c9c6be" opacity="0.5">
+            <circle cx="62" cy="96" r="1"/><circle cx="300" cy="480" r="1.2"/><circle cx="118" cy="410" r="1"/>
+            <circle cx="240" cy="140" r="0.9"/><circle cx="180" cy="520" r="1.1"/>
+          </g>
+          <!-- Dual narrow editorial panel alignment (off-center upper-right) -->
+          <g transform="translate(184, 128)">
+            <!-- Monochrome scanned book-pocket slip -->
+            <rect x="0" y="0" width="96" height="148" fill="#e2dfd7" stroke="#2a2926" stroke-width="1"/>
+            <line x1="12" y1="26" x2="84" y2="26" stroke="#2a2926" stroke-width="0.9"/>
+            <line x1="12" y1="48" x2="84" y2="48" stroke="#99948b" stroke-width="0.8"/>
+            <line x1="12" y1="70" x2="84" y2="70" stroke="#99948b" stroke-width="0.8"/>
+            <line x1="12" y1="92" x2="84" y2="92" stroke="#99948b" stroke-width="0.8"/>
+            <!-- Single vivid cobalt-blue rubber stamp bar carrying the sole high-chroma accent -->
+            <rect x="-18" y="88" width="112" height="24" fill="#1a4bff" transform="rotate(-6 38 100)"/>
+            <text x="38" y="104" text-anchor="middle" fill="#efeee9" font-family="monospace" font-size="10.5" font-weight="700" transform="rotate(-6 38 100)">RETURN · JUNE</text>
+          </g>
+          <!-- Paired quiet counter-weight hairline & short phrase -->
+          <line x1="48" y1="496" x2="152" y2="496" stroke="#1a4bff" stroke-width="1.8"/>
+          <text x="48" y="484" fill="#181818" font-family="Songti SC, Georgia, serif" font-size="15.5" letter-spacing="3">雨停归还</text>
+          <text x="48" y="514" fill="#706d66" font-family="monospace" font-size="9.5">SECOND-HAND ARCHIVE · 3:5</text>
+        </svg>
+      `,
+      paragraphs: [
+        { tag: "段落 1 · 画幅、纸感与双联留白构图", cls: "", text: "一张 3:5 竖幅冷灰白旧书纸面平扫海报，全幅满出血无外框，保留约 81% 的开阔哑光留白。版式切换为双联斜角对位：右上象限放置单一裁片主体，左下缘用一道纤细横线配重，彻底脱离居中构图套路。" },
+        { tag: "段落 2 · 单一隐喻与旧纸裁片载体", cls: "", text: "以旧书店纸质借阅卡作为唯一可见隐喻，纸卡呈低反差黑白扫描影调并留有铅笔格线；一枚略微倾斜 6° 的纯色橡胶归还印章横跨卡面边缘，制造真实图书馆档案翻印触感。" },
+        { tag: "段落 3 · 唯一高纯钴蓝与极简排版", cls: "p-chroma", text: "全图仅由倾斜印章矩形块与左下配重细线承载唯一高饱和钴蓝色（占幅约 2.1%），鲜明锐利不被纸底吃色；左下轻落四字宋体短句「雨停归还」与单行编目字样，克制留白。" },
+        { tag: "段落 4 · 反抄袭与反广告约束", cls: "p-neg", text: "严禁复刻参考样本中的旧书店商标、原展览日期或水印，严禁出现书架全景摄影、咖啡杯堆砌、大号宣传语及任何渐变立体特效。" }
+      ]
+    },
+    wind: {
+      accent: "#009958",
+      colorName: "翠绿",
+      white: "79%",
+      chroma: "2.4%",
+      recipeLine: "配方 C：大字主导边角配重 × 孔版叠印字块 × 底边邮戳微片 × 翠绿高纯主色 × 粗纹棉纸",
+      svg: `
+        <svg viewBox="0 0 360 600" fill="none" aria-label="配方 C：午后过堂风孔版大字独立志海报">
+          <rect width="360" height="600" fill="#f4f1e8"/>
+          <g fill="#ccc6b8" opacity="0.52">
+            <circle cx="82" cy="142" r="1.2"/><circle cx="290" cy="288" r="1"/><circle cx="136" cy="466" r="1.1"/>
+          </g>
+          <!-- Typography-led focal cluster upper-left in vivid risograph emerald green -->
+          <g transform="translate(46, 98)">
+            <text x="4" y="88" fill="#1c1b18" opacity="0.16" font-family="Songti SC, Georgia, serif" font-size="94" font-weight="700">风</text>
+            <text x="0" y="84" fill="#009958" font-family="Songti SC, Georgia, serif" font-size="94" font-weight="700">风</text>
+            <text x="98" y="84" fill="#009958" font-family="Songti SC, Georgia, serif" font-size="94" font-weight="700">过</text>
+            <line x1="2" y1="108" x2="188" y2="108" stroke="#1c1b18" stroke-width="1.2"/>
+            <text x="2" y="128" fill="#5e5a52" font-family="monospace" font-size="10" letter-spacing="1.8">EMPTY ROOM · 15:20</text>
+          </g>
+          <!-- Tiny monochrome postmark corner counterweight bottom-right -->
+          <g transform="translate(262, 504)">
+            <rect width="54" height="54" fill="none" stroke="#2c2a27" stroke-width="1" stroke-dasharray="3 2"/>
+            <circle cx="27" cy="27" r="16" fill="none" stroke="#2c2a27" stroke-width="1.1"/>
+            <path d="M12 27 Q27 20 42 27" stroke="#009958" stroke-width="1.5" fill="none"/>
+          </g>
+        </svg>
+      `,
+      paragraphs: [
+        { tag: "段落 1 · 画幅、纸感与大字主导版式", cls: "", text: "一张 3:5 竖幅温暖粗纹水彩纸平扫海报，满帧无边框无阴影，全幅维持约 79% 的纯净留白。主动切换为大字主导加对角微物配重格局，将视觉重心锚定在左上象限，中下部留作大面积静止空气。" },
+        { tag: "段落 2 · 单一隐喻与孔版套印字块", cls: "", text: "以「空房间里掠过的一阵午后风」为单一诗性意象，用两个大幅衬线汉字「风过」作为主体载体，字背带 3 像素微偏移浅炭灰套印残影，右下底角仅配一枚极小黑白波浪邮戳作为视觉锚点。" },
+        { tag: "段落 3 · 唯一高纯孔版翠绿与占比控制", cls: "p-chroma", text: "高饱和孔版印刷翠绿色直接落在「风过」主字与底角细微风痕曲线上，约占全幅 2.4%，在纸面与黑白线稿衬托下于缩略图尺寸依然清晰锋利；辅助时间戳一行紧贴细线下沿。" },
+        { tag: "段落 4 · 反商业漂移精准避坑", cls: "p-neg", text: "严禁生成写实飘动窗帘摄影、风景插画、多色渐变字体、电商海报边框或任何无关装饰圆点与图标。" }
+      ]
+    }
+  };
+
+  let curRecipe = "soda";
+
+  function renderRecipe(key) {
+    curRecipe = key;
+    const r = RECIPES[key];
+    document.documentElement.style.setProperty("--accent", r.accent);
+    document.getElementById("mainPoster").innerHTML = r.svg;
+    document.getElementById("thumbPoster").innerHTML = r.svg;
+    document.getElementById("stWhite").textContent = r.white;
+    document.getElementById("stChroma").textContent = r.chroma;
+    document.getElementById("stColorName").innerHTML = `<i class="swatch-dot" style="background:${r.accent}"></i>${r.colorName}`;
+    document.getElementById("recipeLine").textContent = r.recipeLine;
+    document.getElementById("paraHost").innerHTML = r.paragraphs.map(p => `
+      <div class="para-card ${p.cls}">
+        <div class="para-meta"><span>${p.tag}</span><span>纯实词 · 无字段标签</span></div>
+        <p class="para-text">${p.text}</p>
+      </div>
+    `).join("");
+  }
+
+  document.querySelectorAll("[data-recipe]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("[data-recipe]").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      renderRecipe(btn.dataset.recipe);
+    });
+  });
+
+  document.querySelectorAll(".tab-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      document.querySelectorAll(".tab-body").forEach(p => p.classList.remove("active"));
+      btn.classList.add("active");
+      document.getElementById(`tab-${btn.dataset.tab}`).classList.add("active");
+    });
+  });
+
+  document.getElementById("btnCopy").addEventListener("click", () => {
+    const text = RECIPES[curRecipe].paragraphs.map(p => p.text).join("\n\n");
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).catch(() => {});
+    }
+    document.getElementById("copyStatus").textContent = "已复制四段完整实词提示词（可直接粘贴至任意生图工具）。";
+  });
+
+  renderRecipe("soda");
+</script>
+</body>
+</html>

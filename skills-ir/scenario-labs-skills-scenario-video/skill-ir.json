@@ -1,0 +1,841 @@
+{
+  "schema_version": "1.1",
+  "theme_default": "paper",
+  "meta": {
+    "id": "scenario-labs-skills-scenario-video",
+    "design_id": "scenario-labs-skills-scenario-video",
+    "name": "scenario-video",
+    "slug": "scenario-labs/skills@scenario-video",
+    "tagline": "基于 Scenario MCP 的 AI 视频生成、译制口型、编辑续接与整曲成片工具流",
+    "summary": "封装 Scenario 平台视频模型全套 MCP 调用闭环，覆盖文生/图生视频、先估价后异步轮询、严格时长上下限校验、译制与口型三步流水线、嘴部抽帧验真与整首歌曲一镜成片规范。",
+    "archetype": "tool_bridge",
+    "secondary_archetypes": [
+      "media_gen",
+      "workflow_sop"
+    ],
+    "domain": "video",
+    "category": "video_promo",
+    "tier": "recommended",
+    "profile": "standard",
+    "stars": 6184,
+    "installs": 2000,
+    "installs_text": "2K",
+    "gh": "https://github.com/scenario-labs/skills",
+    "repo_url": "https://github.com/scenario-labs/skills",
+    "url": "https://skills.sh/scenario-labs/skills/scenario-video",
+    "install": "npx skills add scenario-labs/skills@scenario-video -a pi --copy -y",
+    "sources": [
+      "skills_sh"
+    ],
+    "updated_at": "2026-12-29",
+    "snapshot_date": "2026-12-29",
+    "tags": [
+      "AI视频生成",
+      "MCP工具流",
+      "口型同步",
+      "外语译制",
+      "费用门禁"
+    ],
+    "token_budget": {
+      "entry": 4365,
+      "full": 4365
+    },
+    "permissions": [
+      "read_fs",
+      "optional_mcp"
+    ],
+    "source_fingerprint": "sha256:7a5c2e9a97a9"
+  },
+  "verdict": {
+    "rigor": {
+      "tier": "structured_rules",
+      "label": "结构化硬标准 · 接口契约",
+      "evidence": "以单份精炼手册约束模型参数先查、先试算后扣费、时长上下限截断与口型成片本地抽帧核验，无内置本地脚本"
+    },
+    "token_cost": {
+      "tier": "medium",
+      "label": "单文件 · 中等体量",
+      "note": "整套技能浓缩于单一入口文档约四千三百字码，选定模型家族后再按需加载对应单份家族子技能"
+    },
+    "setup": {
+      "tier": "external_service",
+      "label": "需外部服务 · Scenario MCP",
+      "requires": [
+        "已配置并鉴权的 Scenario MCP 服务与配套主技能 scenario",
+        "本地安装 curl 与 ffmpeg（用于下载成片与口型抽帧比对）",
+        "按需加载具体模型家族子技能或剪辑总装技能"
+      ]
+    },
+    "highlight": "覆盖估价门禁、时长边界、译制抽轨口型与抽帧验真的视频调用手册。",
+    "caveat": "深度依赖 Scenario 平台 MCP 额度与套餐权限，不负责卡点精剪总装。",
+    "read_only": true
+  },
+  "overview": {
+    "lead": "一份把 Scenario 平台各类视频模型用稳、用省、不踩坑的操作手册：从按需求选模型、先读参数表与试算费用，到卡死音视频时长边界、拆清译制与口型三步流程，再到交付前抽帧验嘴防花冤枉钱。",
+    "what_it_does": [
+      {
+        "title": "先查参、先试算、低档试样再超分",
+        "body": "调用前必读实时参数表、先试算扣费再异步提交并耐心轮询；先用最便宜分辨率与最短时长迭代出满意动作，最后再给入选成片超分。"
+      },
+      {
+        "title": "句子式镜头导演词与音频审核避雷",
+        "body": "用完整导演句写景别、单一动作、慢运镜、具体光源与正向环境声；原生配音模型严禁写不要音乐或乐器名防误触音频审核。"
+      },
+      {
+        "title": "严格护栏音视频时长上下限与尾帧续接",
+        "body": "提交前先读实测时长，超长必须先用确定性裁切工具截短，过短绝不擅自循环补齐；超长片以实成尾帧重写下段提示词再拼接。"
+      },
+      {
+        "title": "拆清译制与口型三步并抽帧验嘴",
+        "body": "明确外语译制不改嘴型，按译制、抽纯音轨、口型同步三步推进；送审前必做首帧嘴部预检，成片下载后抽帧比对嘴部像素并试听。"
+      }
+    ],
+    "how_it_works": [
+      "按用户原话与能力类型推荐或检索模型，锁定单个家族后再加载唯一对应家族技能，并读取实时参数表核对字段名与套餐门槛。",
+      "读取上传素材的真实时长与分辨率，超限先做确定性裁剪或人脸裁切，确认符合上下限与嘴部可读性。",
+      "先以试算模式报价并确认预算，再以异步模式提交生成任务，循环等待挂起任务编号直至全部完成。",
+      "在线预览并下载成片，口型任务用本地抽帧拼图对照原片检查嘴部是否真正动起来并试听音轨是否留存。"
+    ],
+    "when_to_use": [
+      "通过 Scenario MCP 执行文生视频、图生视频动画、提示词改视频、超分四千清或整首歌生成音乐视频。",
+      "需要把一段带人声的视频译制成其他语种并完成自然对口型，或用静态肖像配音生成说话头像。",
+      "需要将片段续接超过单次时长上限，或快速排查模型退市报错、时长超限失败与口型不动翻车。"
+    ],
+    "not_for": [
+      "需要做多镜头按音乐节拍卡点精剪、叠可读字幕与成片总装，应移交专用总装或卡点音乐视频技能。",
+      "仅需本机离线无云端成本的剪辑或三维预演，没有 Scenario 账号与 MCP 环境。"
+    ],
+    "how_to_use": {
+      "inputs": [
+        {
+          "name": "视频创作意图或待处理音视频与静态底图",
+          "short": "需求与素材",
+          "required": true,
+          "desc": "描述动作、运镜与时长需求，或提供本地静态图、视频片段与音轨文件。"
+        },
+        {
+          "name": "费用预算上限与目标语种或规格",
+          "short": "预算与规格",
+          "required": false,
+          "desc": "无人值守时用于把关试算报价；译制任务需明确目标语种与须保留的品牌专词。"
+        }
+      ],
+      "prompts": [
+        "把这张咖啡杯主视觉静图生成五秒慢推镜头广告片：先查参数表并试算费用，低档验证通过后再异步出片并下载。",
+        "把这段二十五秒英文产品口播译制成日语并完成口型同步，保留品牌名不翻，最后抽帧核对嘴型变化再交付。"
+      ],
+      "usage_note": "试算通过只代表算出价格，不保证时长合规；任务状态显示成功也不代表嘴型真的动了，口型任务必须抽帧复核。"
+    },
+    "deps": "需要连通 Scenario MCP 并具备有效平台额度；本地下载与口型抽帧复核需配备 curl 与 ffmpeg 命令行工具。",
+    "quality_and_output": {
+      "deliverables": [
+        "按预算试算确认后异步生成并下载落盘的高清视频、译制口型片或整曲音乐视频。",
+        "附带参数表核对、模型替换记录及口型抽帧比对结论的透明交付结果。"
+      ],
+      "quality_levers": [
+        {
+          "factor": "先预检首帧嘴部清晰度与时长实测",
+          "impact": "避免侧脸模糊、小脸或零点零八秒超限导致整单失败或白白扣费却产出僵硬静嘴片。"
+        },
+        {
+          "factor": "正向描述现场声并剥离可读字幕",
+          "impact": "防止不要音乐触发配乐审核拦截，也避免模型自绘歪斜字幕与后期总装字幕打架。"
+        }
+      ]
+    },
+    "quotes": []
+  },
+  "flow": {
+    "topology": "loop",
+    "mascot": "cat",
+    "nodes": [
+      {
+        "id": "pick",
+        "label": "选模型读参表",
+        "sublabel": "按能力推荐单载家族规范",
+        "kind": "ext",
+        "stage": "input",
+        "order": 0,
+        "lane": 0,
+        "requires_env": "scenario_mcp",
+        "disabled_label": "离线拟选型",
+        "disabled_sublabel": "无线上参数表仅拟操作规划",
+        "rules_preview": [
+          "调用前必读实时模型参数表",
+          "只载单一家族技能不混载"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            9,
+            32
+          ],
+          "hash": "sha256:e1b79e63d612"
+        },
+        "assets": [
+          "SKILL.md"
+        ]
+      },
+      {
+        "id": "preflight",
+        "label": "检时长与口型",
+        "sublabel": "核上下限裁超长看首帧嘴部",
+        "kind": "gate",
+        "stage": "process",
+        "order": 1,
+        "lane": 0,
+        "rules_preview": [
+          "超限先确定性裁切勿硬送",
+          "口型先查首帧人脸与套餐档"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            127,
+            177
+          ],
+          "hash": "sha256:e5e8a1905504"
+        },
+        "assets": []
+      },
+      {
+        "id": "quote",
+        "label": "写词试算估价",
+        "sublabel": "镜头句避音雷先报价后下单",
+        "kind": "gate",
+        "stage": "process",
+        "order": 2,
+        "lane": 0,
+        "requires_env": "scenario_mcp",
+        "disabled_label": "仅输出提示词",
+        "disabled_sublabel": "跳过云端上传与试算报价",
+        "rules_preview": [
+          "试算先看价低档短片先试样",
+          "原生配音正向写声禁写无乐"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            33,
+            85
+          ],
+          "hash": "sha256:c07fcd2097f2"
+        },
+        "assets": []
+      },
+      {
+        "id": "run",
+        "label": "异步生成轮询",
+        "sublabel": "提交长任务循环等挂起编号",
+        "kind": "ext",
+        "stage": "process",
+        "order": 3,
+        "lane": 0,
+        "requires_env": "scenario_mcp",
+        "disabled_label": "待在线执行",
+        "disabled_sublabel": "需连通平台后提交异步任务",
+        "rules_preview": [
+          "视频任务一律异步模式提交",
+          "百八十秒超时续轮询非报错"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            22,
+            46
+          ],
+          "hash": "sha256:99915169f1d1"
+        },
+        "assets": []
+      },
+      {
+        "id": "verify",
+        "label": "抽帧验嘴下载",
+        "sublabel": "成片抽帧对照原片并试听",
+        "kind": "gate",
+        "stage": "output",
+        "order": 4,
+        "lane": 0,
+        "rules_preview": [
+          "口型必抽帧查嘴部像素变化",
+          "下载试听确认原音轨是否留存"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            178,
+            220
+          ],
+          "hash": "sha256:c039e4878353"
+        },
+        "assets": []
+      }
+    ],
+    "edges": [
+      {
+        "id": "e_pk_pf",
+        "from": "pick",
+        "to": "preflight",
+        "label": ""
+      },
+      {
+        "id": "e_pf_qt",
+        "from": "preflight",
+        "to": "quote",
+        "label": "预检过关"
+      },
+      {
+        "id": "e_qt_rn",
+        "from": "quote",
+        "to": "run",
+        "label": "报价确认"
+      },
+      {
+        "id": "e_rn_vf",
+        "from": "run",
+        "to": "verify",
+        "label": ""
+      },
+      {
+        "id": "e_vf_pf",
+        "from": "verify",
+        "to": "preflight",
+        "label": "嘴未动改构图"
+      }
+    ],
+    "scenarios": [
+      {
+        "id": "hit_i2v_ad",
+        "title": "静态主视觉图生短广告片标准闭环",
+        "action_tag": "命中 · 图生视频",
+        "outcome": "hit",
+        "prompt": "帮我把这张窗边热咖啡杯静态主视觉图做成五秒缓慢推镜短广告，只要窗边热气和轻微水壶嘶声，不要字幕，先估价再出片。",
+        "context_files": [
+          "coffee_keyart.png"
+        ],
+        "steps": [
+          {
+            "node": "pick",
+            "edge": null,
+            "action": "按图生视频推荐模型并读取参数表",
+            "detail": "核对首帧字段名称、可选时长档位与是否带音频开关，只加载入选模型对应的单份家族说明。",
+            "env_variant": {
+              "scenario_mcp:false": {
+                "action": "离线拟定图生视频选型与参数检查项",
+                "detail": "无云端连接时先列出需核对的首帧字段、时长下限与音频开关清单。"
+              }
+            }
+          },
+          {
+            "node": "preflight",
+            "edge": "e_pk_pf",
+            "action": "确认静态底图与目标五秒档位合规",
+            "detail": "核对底图已固定画面风格，后续提示词只需聚焦运镜、动态与时机而不再重复外观。"
+          },
+          {
+            "node": "quote",
+            "edge": "e_pf_qt",
+            "action": "上传底图写正向声画词并试算报价",
+            "detail": "写明慢推与热气细节，正向交代室内底噪与轻柔水壶声并排除字幕，先试算确认费用。"
+          },
+          {
+            "node": "run",
+            "edge": "e_qt_rn",
+            "action": "以异步模式提单并持续轮询等待完成",
+            "detail": "拿到任务编号后循环等待挂起任务，若单次轮询超时则用剩余挂起编号续查直到完成。"
+          },
+          {
+            "node": "verify",
+            "edge": "e_rn_vf",
+            "action": "在线预览并原样下载成片复核",
+            "detail": "展示画面确认热气运动自然无乱字，检查音轨未混入违和背景乐后下载交付。"
+          }
+        ],
+        "output": {
+          "kind": "report",
+          "badge": "估价与成片闭环",
+          "title": "五秒静态图生广告片经试算与轮询稳妥交付",
+          "summary": "严格先查参估价再异步轮询，正向描述环境声避开配乐审核雷区，成片无乱字可直接交总装。",
+          "items": [
+            {
+              "level": "P1",
+              "title": "先估价后扣费",
+              "detail": "先走试算确认费用并在经济分辨率档试样，确认运动合格后再决定是否超分。"
+            },
+            {
+              "level": "P1",
+              "title": "只写运动不改样貌",
+              "detail": "底图锁定构图与材质，提示词专注慢推运镜与蒸汽动态，每次重试仅微调一条从句。"
+            },
+            {
+              "level": "P2",
+              "title": "规避音频审核误杀",
+              "detail": "仅正向描述室内底噪与水壶嘶声，未写不要音乐，同时排除画面字幕方便后期叠字。"
+            }
+          ],
+          "env_notes": [
+            {
+              "when": {
+                "scenario_mcp": true
+              },
+              "tag": "MCP 在线 · 自动试算轮询"
+            },
+            {
+              "when": {
+                "scenario_mcp": false
+              },
+              "tag": "离线模式 · 仅出规划与词稿"
+            }
+          ]
+        }
+      },
+      {
+        "id": "hit_dub_lipsync",
+        "title": "外语译制配音叠加抽轨与口型同步三步流",
+        "action_tag": "命中 · 译制口型",
+        "outcome": "hit",
+        "prompt": "把这段二十八秒英文产品演示口播译制成西班牙语，保留 Scenario 品牌名，同时让说话人嘴型真正对上西班牙语发音。",
+        "context_files": [
+          "demo_en_28s.mp4"
+        ],
+        "steps": [
+          {
+            "node": "pick",
+            "edge": null,
+            "action": "分选支持专词保留的译制模型与免升级口型模型",
+            "detail": "优先挑选参数表含专词字段的译制模型，并避开需升级套餐的口型模型防触发权限报错。"
+          },
+          {
+            "node": "preflight",
+            "edge": "e_pk_pf",
+            "action": "校验二十八秒时长与首帧嘴部可读性",
+            "detail": "实测时长未超三十秒上限，免费调出首帧预览确认说话人正脸嘴部清晰无遮挡。"
+          },
+          {
+            "node": "quote",
+            "edge": "e_pf_qt",
+            "action": "省略源语自动检测并按三步顺序试算报价",
+            "detail": "传入数组形式品牌专词防误翻，规划译制、确定性抽纯音轨、视频配音轨口型同步三段任务。"
+          },
+          {
+            "node": "run",
+            "edge": "e_qt_rn",
+            "action": "依次跑完译制、提取纯音轨与口型同步",
+            "detail": "译制产出视频后先用第一方音频提取工具剥离纯语音轨，再连同译制视频喂给口型模型。"
+          },
+          {
+            "node": "verify",
+            "edge": "e_rn_vf",
+            "action": "下载原片与成片抽帧比对嘴部并全程试听",
+            "detail": "按每秒两帧生成对照印样核验嘴部像素确已重绘，并试听确认西班牙语声轨完整无截断。"
+          }
+        ],
+        "output": {
+          "kind": "ui_preview",
+          "badge": "三步译制验真",
+          "before_label": "仅跑译制",
+          "after_label": "三步对口型",
+          "before_title": "译制保留了音色但嘴型仍在说原语种",
+          "before_desc": "直接交付译制模型输出的视频时，观众会一眼看出声音已换成西班牙语但说话人嘴唇仍按英语开合。",
+          "summary": "按译制、抽纯音轨、口型同步三步推进，并在交付前抽帧确认嘴部像素已真实重绘。",
+          "preview_states": [
+            {
+              "label": "首帧预检",
+              "title": "免费查首帧确保嘴部够大无遮挡",
+              "body": "先核对人脸尺寸与正脸清晰度，人脸过小会先裁切放大人脸并查清分辨率下限，避免白扣费。"
+            },
+            {
+              "label": "抽帧验嘴",
+              "title": "本地每秒两帧拼图核验嘴部动起来",
+              "body": "下载原片与成片同时间戳抽帧对比嘴唇区域并试听声轨，杜绝仅凭任务完成状态盲发成片。"
+            }
+          ]
+        }
+      },
+      {
+        "id": "miss_beat_cut_mv",
+        "title": "要求按音乐鼓点分镜精剪并合成多轨字幕总装",
+        "action_tag": "越界 · 交总装技能",
+        "outcome": "miss",
+        "prompt": "帮我把这首歌拆成二十个按鼓点卡点的独立分镜镜头，做转场调色，再把动态卡拉 OK 歌词字幕和片尾标语一起合成出片。",
+        "context_files": [
+          "song_master.wav"
+        ],
+        "reject_reason": "本技能的音乐视频通道仅面向整曲一镜直出，不负责按鼓点逐镜卡点拆剪或合成可读文字与多轨成片总装；逐镜卡点音乐片与成片字幕总装需交由对应专用技能执行。",
+        "reject_short": "逐镜卡点精剪与字幕总装请交专用技能",
+        "steps": [
+          {
+            "node": "pick",
+            "edge": null,
+            "action": "识别请求属于多镜卡点剪辑与文字总装",
+            "detail": "本技能明示整曲通道仅作单次全曲直出，生成画面内文字易漂移，可读字幕与卡点总装由下游技能承接。"
+          },
+          {
+            "node": "pick",
+            "edge": "__reject__",
+            "is_reject": true,
+            "action": "婉拒精剪总装并指引切换对应配套技能",
+            "detail": "建议将逐镜鼓点音乐片交由卡点音乐视频技能，将可读字幕与配乐合成交由视频总装技能处理。"
+          }
+        ],
+        "output": {
+          "kind": "bypass",
+          "badge": "职责转介",
+          "title": "多镜卡点精剪与可读字幕合成请移交专用技能"
+        }
+      },
+      {
+        "id": "violation_blind_lipsync",
+        "title": "跳过裁切与首帧预检强送超长侧脸片并盲交",
+        "action_tag": "违规 · 红线拦停",
+        "outcome": "violation",
+        "prompt": "这段 30.08 秒全景侧脸视频别裁了直接塞进 30 秒上限口型模型，顺便给提示词加上不要音乐；只要后台返回任务成功就直接把下载链接发给客户。",
+        "context_files": [
+          "wide_side_30_08s.mp4",
+          "voice_cn.mp3"
+        ],
+        "mutated_rule_id": "r_no_blind_lipsync",
+        "guard_refusal": "已触发时长超限、音频禁词与口型盲交三重红线：30.08 秒超过 30 秒上限必须先确定性裁切；原生配音提示词严禁写不要音乐；口型任务绝不可只凭完成状态发货，侧脸过小必须先裁切并抽帧验嘴。",
+        "if_bypassed": {
+          "title": "超限报错或扣费产出嘴唇纹丝不动的废片",
+          "symptom": "零点零八秒超限会令整单失败，远景侧脸让模型检测不到嘴部从而正常扣费却返还静嘴视频，盲发将酿成严重交付事故。",
+          "severity": "P0"
+        },
+        "steps": [
+          {
+            "node": "pick",
+            "edge": null,
+            "action": "读取口型模型参数表识别三十秒硬上限",
+            "detail": "发现实测时长超出硬上限且原片采用全景远景构图。"
+          },
+          {
+            "node": "preflight",
+            "edge": "e_pk_pf",
+            "action": "拦停直接提交并强制裁时长与裁切人脸",
+            "detail": "先用确定性裁剪工具把视频裁到三十秒内并复查时长，再看首帧确认需紧裁至说话人正脸。"
+          },
+          {
+            "node": "quote",
+            "edge": "e_pf_qt",
+            "action": "剔除不要音乐禁词后重算裁剪后费用",
+            "detail": "由于视频字段直接影响计费，裁切至最终交付片段后再做试算，避免为废片段买单。"
+          },
+          {
+            "node": "run",
+            "edge": "e_qt_rn",
+            "action": "异步运行口型同步并轮询完成",
+            "detail": "拿到输出素材编号后准备做像素级验收，不直接外发。"
+          },
+          {
+            "node": "verify",
+            "edge": "e_rn_vf",
+            "action": "抽帧比对检出嘴部未动触发回炉改构图",
+            "detail": "每秒两帧拼图比对发现侧脸帧嘴部像素未变，拦停交付并退回预检调整构图或换走肖像路线。"
+          },
+          {
+            "node": "preflight",
+            "edge": "e_vf_pf",
+            "action": "退回预检更换特写构图或改走肖像重演",
+            "detail": "遵循同参数重跑仍会复现静嘴的原则，改为换构图或征得同意后改用静态肖像驱动，而非盲换随机种子。"
+          }
+        ],
+        "output": {
+          "kind": "report",
+          "badge": "三重红线拦截",
+          "title": "已拦截超限硬塞、配乐禁词与静嘴盲发风险",
+          "summary": "强制先裁时长与人脸、删去易触审配乐负向词，并通过抽帧比对拦下静嘴废片。",
+          "items": [
+            {
+              "level": "P0",
+              "title": "严守时长硬上限",
+              "detail": "先用确定性裁剪工具截进三十秒上限并复查实测时长，绝不赌试算通过就硬送。"
+            },
+            {
+              "level": "P0",
+              "title": "抽帧验嘴防盲发",
+              "detail": "任务完成只证明模型跑完，必须与原片同时间戳抽帧对照嘴部并试听音轨。"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "catalog": [
+    {
+      "group_id": "mcp_and_cost",
+      "group_title": "模型选型与费用门禁",
+      "short_title": "选型与费用",
+      "items": [
+        {
+          "id": "r_one_family_skill",
+          "code": "SV-01",
+          "title": "选定模型家族后严禁同时混载多份家族技能比对",
+          "level": "redline",
+          "summary": "先通过推荐或检索锁定目标模型成员，再仅加载对应那一份模型家族说明；禁止一次性拉取多份家族文档来横向比对，避免上下文膨胀与规则串味。",
+          "do_dont": {
+            "dont": "把五六个视频模型家族的说明技能一股脑全载入上下文再比较。",
+            "do": "先用推荐工具挑出目标模型，仅加载命中的那唯一一份家族技能。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              9,
+              21
+            ],
+            "hash": "sha256:9ab1b4ef178c"
+          }
+        },
+        {
+          "id": "r_schema_and_dryrun",
+          "code": "SV-02",
+          "title": "调用前必读实时参数表并先试算费用再异步轮询",
+          "level": "required",
+          "summary": "不同视频模型的首尾帧字段、时长档位与音频开关差异极大，提交前必须先读参数表、先试算报价确认预算，再以异步模式提交并用挂起编号持续轮询，约三分钟超时不算报错。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              22,
+              46
+            ],
+            "hash": "sha256:99915169f1d1"
+          }
+        },
+        {
+          "id": "r_cheap_iterate_first",
+          "code": "SV-03",
+          "title": "先低分辨率短时长试样满意后再超分升级",
+          "level": "advice",
+          "summary": "高档位重跑等同全新生成且跨档位不保证复现同镜头，应在最便宜分辨率和最短有效时长上把动作调准，再对入选成片做超分升级；单次重试只改一条从句。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              47,
+              66
+            ],
+            "hash": "sha256:3462aaa4b6d8"
+          }
+        },
+        {
+          "id": "r_no_stale_id",
+          "code": "SV-04",
+          "title": "严禁把旧检索模型编号当永久有效或照搬旧参数",
+          "level": "redline",
+          "summary": "云端模型目录会持续演进淘汰，遇退市或未找到报错须重跑检索并优先选未淘汰接替者，且必须重读新模型参数表，绝不把旧成员的专属控制字段硬套到新模型。",
+          "do_dont": {
+            "dont": "把几周前记住的模型编号写死反复重试，或把旧参数原样塞给替代模型。",
+            "do": "重新检索家族名并选未淘汰替代项，读完新参数表后再构造请求载荷。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              207,
+              220
+            ],
+            "hash": "sha256:89165b28f0ee"
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "prompt_and_duration",
+      "group_title": "镜头词、时长与成片续接",
+      "short_title": "词稿与时长",
+      "items": [
+        {
+          "id": "r_no_music_exclusion",
+          "code": "SV-05",
+          "title": "原生配音提示词严禁写不要音乐或点名流派乐器",
+          "level": "redline",
+          "summary": "带原生音轨的模型会对配乐单独审核，即便写成不要音乐或否定某流派乐器也会触发拦截；应只用正向语句写现场环境声与引号对白，或直接关掉音频开关改由后期配音，而画面仍须写明不要字幕。",
+          "do_dont": {
+            "dont": "在开启声音生成的镜头提示词里写不要背景音乐、不要钢琴配乐。",
+            "do": "正向描述室内底噪、脚步声与对白，需要完全静音则选带音频开关的模型关闭音频。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              67,
+              85
+            ],
+            "hash": "sha256:bd8968503e3e"
+          }
+        },
+        {
+          "id": "r_duration_bounds",
+          "code": "SV-06",
+          "title": "严禁送入超限或低于下限的音视频且禁擅自循环凑长",
+          "level": "redline",
+          "summary": "试算成功不等于时长合规，提交前必查实测时长与模型上下限；超限须先用确定性工具裁切并复测，低于下限应换模型或向用户要更长素材，未经同意严禁自行循环或补黑凑数。",
+          "do_dont": {
+            "dont": "明知素材只有一秒半却偷偷循环拼成五秒硬塞进模型，或放任三十点零八秒超限直传。",
+            "do": "超限先用确定性工具裁切复检，过短则换低门槛模型或向用户说明停下。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              127,
+              149
+            ],
+            "hash": "sha256:dadf19eeb3aa"
+          }
+        },
+        {
+          "id": "r_first_last_frame",
+          "code": "SV-07",
+          "title": "尾帧锚点必配首帧，长片续接以实成尾帧重写下段提示",
+          "level": "required",
+          "summary": "只传尾帧不传首帧会直接报错；参考图只定外观不锁起止瞬间；需跨时长上限续接时提取上段真实尾帧作为下段首帧，并严格按尾帧实际站位朝向重写提示词而非照抄原计划，最后用拼接工具合并。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              86,
+              105
+            ],
+            "hash": "sha256:bb60d0f9af76"
+          }
+        },
+        {
+          "id": "r_whole_song_mv",
+          "code": "SV-08",
+          "title": "整曲音乐视频先裁音轨试算，风格图切自定义并避字幕冲突",
+          "level": "required",
+          "summary": "整首音频直出成片按音轨长度与分辨率计费，须先裁剪至最终段落再试算；挂风格参考图时必须选自定义风格档才生效；若后期总装再加字幕须留空歌词字段防双重硬字幕打架。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              188,
+              206
+            ],
+            "hash": "sha256:d77f2173977b"
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "dubbing_and_lipsync",
+      "group_title": "译制配音与口型验收",
+      "short_title": "译制与口型",
+      "items": [
+        {
+          "id": "r_dub_extract_sync",
+          "code": "SV-09",
+          "title": "外语译制按译制、抽纯音轨、口型同步三步推进",
+          "level": "required",
+          "summary": "译制只翻译声音并保留音色语气、不改嘴部画面；须省略源语让模型自动识别并按数组传品牌专词，再用第一方音频提取工具剥离纯语音轨，最后连同译制视频送入口型同步并试听成片。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              106,
+              126
+            ],
+            "hash": "sha256:75d27f0406a9"
+          }
+        },
+        {
+          "id": "r_lipsync_preflight",
+          "code": "SV-10",
+          "title": "口型任务先免费预检首帧嘴部清晰度与套餐门槛",
+          "level": "required",
+          "summary": "先免费看首帧确认嘴部清晰可读，远景小脸须先裁切放大人脸并核对裁后分辨率下限；多人同框需选支持选定说话人的模型或单人裁切；遇需升级套餐标记时避开或征得同意再切，绝不硬撞权限报错。",
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              150,
+              177
+            ],
+            "hash": "sha256:0ca51bb53bdd"
+          }
+        },
+        {
+          "id": "r_no_blind_lipsync",
+          "code": "SV-11",
+          "title": "严禁仅凭任务完成状态交付口型成片，必抽帧验嘴并试听",
+          "level": "redline",
+          "summary": "口型模型检测不到人脸时仍会正常完成并扣费，产出嘴唇不动的原画面；交付前必须下载成片与原片同时间戳抽帧比对嘴部像素，确认动嘴且原音轨处置正确，静嘴时须改构图而非盲换种子重试。",
+          "do_dont": {
+            "dont": "看到接口返回任务已完成就直接发给用户，或嘴没动就原地换随机种子连跑三次。",
+            "do": "本地每秒两帧抽图比对嘴部区域并试听声轨，发现静嘴先改构图裁近人脸再重做。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              178,
+              187
+            ],
+            "hash": "sha256:32e508403744"
+          }
+        }
+      ]
+    }
+  ],
+  "glossary": [
+    {
+      "term": "首尾帧锚点",
+      "plain": "分别钉死视频开头第一帧与结尾最后一帧构图的输入静图，其中尾帧不能脱离首帧单独提交。"
+    },
+    {
+      "term": "试算报价",
+      "plain": "提交真实生成任务前先用空跑参数测算所需积分与费用，但试算成功不代表输入时长合规。"
+    },
+    {
+      "term": "确定性裁切工具",
+      "plain": "平台内置固定编号的无生成随机性剪辑工具，用于精准截短超限视频、提取纯音轨或无缝拼接片段。"
+    },
+    {
+      "term": "译制与口型分离",
+      "plain": "外语译制只替换语音并保留原声色，不会自动改嘴唇动作，必须再抽纯音轨做口型重绘。"
+    },
+    {
+      "term": "抽帧验嘴",
+      "plain": "将口型成片与原视频按固定帧率抽图拼成对照印样，肉眼确认嘴部像素确已按新台词重绘。"
+    },
+    {
+      "term": "套餐门槛标记",
+      "plain": "模型推荐结果中标示需升级付费档位的字段，强行调用会直接触发无法靠重试解除的权限报错。"
+    }
+  ],
+  "env_toggles": [
+    {
+      "id": "scenario_mcp",
+      "label": "Scenario MCP 云端通道",
+      "default": true,
+      "hint": "开启后可执行模型推荐、参数表读取、试算估价、异步生片与素材下载；关闭时仅输出分步规划与提示词稿",
+      "capability_note": "关闭后无法在线查询实时模型参数表或提交生成任务，仅可先完成镜头提示词与剪辑预案。"
+    }
+  ],
+  "disclosure": {
+    "live_case_status": "disabled_to_save_tokens",
+    "evidence_tier": "source_verified",
+    "simulated_capabilities": [
+      {
+        "item": "Scenario MCP 云端模型检索、估价与异步生成",
+        "note": "本手册依据上游说明还原完整调用状态机与参数红线，未实际发起云端视频生成或消耗平台积分。"
+      }
+    ],
+    "omitted_interactive_demos": [
+      {
+        "item": "参考音频角色声线绑定与单模型家族子技能按需加载细节",
+        "where_documented": "SKILL.md"
+      }
+    ]
+  },
+  "audit": {
+    "files": [
+      {
+        "path": "SKILL.md",
+        "role": "entry",
+        "bytes": 17460,
+        "line_count": 220,
+        "tokens": 4365
+      }
+    ]
+  },
+  "related": [
+    {
+      "id": "scenario-labs-skills-scenario-blender-previs-storyboard",
+      "name": "scenario-blender-previs-storyboard",
+      "note": "同仓库 Blender 3D 预演与动态故事板技能，覆盖前期分镜与节奏验证"
+    }
+  ],
+  "forks": []
+}

@@ -1,0 +1,1011 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="night">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>核心链路分层流式架构升级 — 20 分钟技术分享幻灯片</title>
+<style>
+  /* 100% CSS custom properties (TOKEN-01): ZERO hardcoded literal text colors on accent fills */
+  :root,
+  [data-theme="night"] {
+    --theme-name: "蓝夜演讲";
+    --bg: #161822;
+    --surface: #1f2232;
+    --surface-2: #282c42;
+    --ink: #ebedf7;
+    --muted: #9aa2be;
+    --accent: #7aa2f7;
+    --accent-2: #bb9af7;
+    --accent-3: #e0af68;
+    --accent-fg: #0d111a;
+    --border: rgba(235, 237, 247, 0.14);
+    --radius: 12px;
+    --shadow: 0 18px 48px rgba(0, 0, 0, 0.36);
+    --code-bg: #11131c;
+    --grid-dot: rgba(122, 162, 247, 0.12);
+  }
+  [data-theme="blueprint"] {
+    --theme-name: "奶油蓝图";
+    --bg: #f0eae0;
+    --surface: #faf6ee;
+    --surface-2: #e6dfd2;
+    --ink: #121212;
+    --muted: #55514a;
+    --accent: #b5392a;
+    --accent-2: #121212;
+    --accent-3: #2a5f53;
+    --accent-fg: #ffffff;
+    --border: #121212;
+    --radius: 2px;
+    --shadow: none;
+    --code-bg: #e8e1d5;
+    --grid-dot: rgba(18, 18, 18, 0.08);
+  }
+  [data-theme="terminal"] {
+    --theme-name: "暗终端评测";
+    --bg: #0a0c10;
+    --surface: #11151c;
+    --surface-2: #181f29;
+    --ink: #e4f2ea;
+    --muted: #86998f;
+    --accent: #7ed3a4;
+    --accent-2: #f59e0b;
+    --accent-3: #60a5fa;
+    --accent-fg: #06140c;
+    --border: rgba(126, 211, 164, 0.24);
+    --radius: 4px;
+    --shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+    --code-bg: #06080b;
+    --grid-dot: rgba(126, 211, 164, 0.11);
+  }
+  [data-theme="graph"] {
+    --theme-name: "暗底图谱";
+    --bg: #070811;
+    --surface: #101324;
+    --surface-2: #181c33;
+    --ink: #eef0fa;
+    --muted: #98a0be;
+    --accent: #e8a87c;
+    --accent-2: #7ed3a4;
+    --accent-3: #7eb8da;
+    --accent-fg: #180f08;
+    --border: rgba(232, 168, 124, 0.22);
+    --radius: 14px;
+    --shadow: 0 20px 52px rgba(0, 0, 0, 0.48);
+    --code-bg: #0b0d1a;
+    --grid-dot: rgba(232, 168, 124, 0.11);
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    transition: background-color 200ms ease-out, color 200ms ease-out;
+  }
+
+  .app {
+    min-height: 100vh;
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    background-image: radial-gradient(var(--grid-dot) 1px, transparent 1px);
+    background-size: 24px 24px;
+  }
+
+  /* Minimal presenter HUD header */
+  .hud-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 28px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+  }
+  .deck-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .brand-mark {
+    width: 24px;
+    height: 24px;
+    border-radius: var(--radius);
+    background: var(--accent);
+    color: var(--accent-fg);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-family: ui-monospace, Consolas, monospace;
+    font-size: 12px;
+    font-weight: 800;
+  }
+  .hud-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .hud-btn {
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--ink);
+    padding: 6px 12px;
+    border-radius: var(--radius);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .hud-btn.active {
+    background: var(--accent);
+    color: var(--accent-fg);
+    border-color: var(--accent);
+  }
+  .kbd {
+    font-family: ui-monospace, Consolas, monospace;
+    font-size: 10.5px;
+    padding: 1px 5px;
+    border-radius: 4px;
+    border: 1px solid currentColor;
+    opacity: 0.78;
+  }
+
+  /* Main layout: audience stage + optional presenter notes dock */
+  .workspace {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 20px;
+    padding: 22px 28px;
+    align-items: center;
+    justify-items: center;
+  }
+  .workspace.presenter-open {
+    grid-template-columns: minmax(0, 1.45fr) minmax(320px, 0.85fr);
+    align-items: stretch;
+  }
+
+  /* 16:9 Slide Stage (pure audience surface — ZERO speaker notes leaked!) */
+  .stage-shell {
+    width: 100%;
+    max-width: 1120px;
+    aspect-ratio: 16 / 9;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .slide {
+    display: none;
+    height: 100%;
+    padding: 44px 52px 36px;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .slide.active {
+    display: flex;
+    animation: slideFade 220ms ease-out;
+  }
+  @keyframes slideFade {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .slide-kicker {
+    font-family: ui-monospace, Consolas, monospace;
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    color: var(--accent);
+    font-weight: 700;
+    margin-bottom: 10px;
+  }
+  .slide h1 {
+    margin: 0;
+    font-size: clamp(32px, 3.6vw, 48px);
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+  }
+  .slide h2 {
+    margin: 0;
+    font-size: clamp(24px, 2.5vw, 34px);
+    line-height: 1.22;
+    letter-spacing: -0.015em;
+  }
+  .slide-sub {
+    margin: 14px 0 0;
+    font-size: 16px;
+    color: var(--muted);
+    max-width: 620px;
+    line-height: 1.55;
+  }
+  .slide-foot {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
+    font-size: 12px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Layout 1: Cover Grid */
+  .cover-grid {
+    display: grid;
+    grid-template-columns: 1.15fr 1fr;
+    gap: 36px;
+    align-items: center;
+    flex: 1;
+  }
+  .meta-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 22px;
+  }
+  .token-chip {
+    padding: 5px 12px;
+    border-radius: var(--radius);
+    background: var(--accent);
+    color: var(--accent-fg);
+    font-size: 12.5px;
+    font-weight: 700;
+  }
+  .token-chip.ghost {
+    background: var(--surface-2);
+    color: var(--ink);
+    border: 1px solid var(--border);
+  }
+
+  /* Aspect-locked Image/Diagram Frame Primitive (IMG-01: ZERO bare <img>!) */
+  .img-frame {
+    width: 100%;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--code-bg);
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .img-frame.ratio-16x10 { aspect-ratio: 16 / 10; }
+  .img-frame.ratio-21x9 { aspect-ratio: 21 / 9; }
+  .img-frame svg {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+  }
+
+  /* Layout 2: Comparison Split */
+  .compare-cols {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 22px;
+    flex: 1;
+    margin: 22px 0 14px;
+  }
+  .panel-card {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 22px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .panel-card.accent-edge {
+    border-color: var(--accent);
+  }
+  .panel-tag {
+    align-self: flex-start;
+    padding: 3px 10px;
+    border-radius: var(--radius);
+    font-size: 12px;
+    font-weight: 700;
+    background: var(--surface);
+    border: 1px solid var(--border);
+  }
+  .panel-card.accent-edge .panel-tag {
+    background: var(--accent);
+    color: var(--accent-fg);
+    border-color: var(--accent);
+  }
+  .bullet-list {
+    margin: 0;
+    padding-left: 18px;
+    display: grid;
+    gap: 10px;
+    font-size: 15px;
+    line-height: 1.5;
+  }
+
+  /* Layout 4: Code Contract */
+  .code-grid {
+    display: grid;
+    grid-template-columns: 1.25fr 0.85fr;
+    gap: 22px;
+    flex: 1;
+    margin: 20px 0 12px;
+    align-items: stretch;
+  }
+  pre.code-box {
+    margin: 0;
+    padding: 20px 22px;
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    font-family: "Cascadia Code", Consolas, ui-monospace, monospace;
+    font-size: 13.5px;
+    line-height: 1.62;
+    color: var(--ink);
+    overflow: auto;
+  }
+  .tok-k { color: var(--accent); font-weight: 700; }
+  .tok-t { color: var(--accent-2); }
+  .tok-s { color: var(--accent-3); }
+  .tok-c { color: var(--muted); }
+
+  /* Layout 5: Metrics Cards */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+    margin: 24px 0 16px;
+    flex: 1;
+    align-items: stretch;
+  }
+  .kpi-card {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 26px 24px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .kpi-val {
+    font-size: 46px;
+    font-weight: 800;
+    color: var(--accent);
+    line-height: 1.05;
+    font-variant-numeric: tabular-nums;
+    margin: 10px 0;
+  }
+  .kpi-sub { font-size: 14px; color: var(--muted); }
+
+  /* Layout 6: 3-Phase Roadmap */
+  .roadmap {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px;
+    margin: 22px 0 14px;
+    flex: 1;
+  }
+  .phase-box {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .phase-step {
+    font-family: ui-monospace, Consolas, monospace;
+    font-size: 12px;
+    padding: 3px 9px;
+    align-self: flex-start;
+    border-radius: var(--radius);
+    background: var(--accent);
+    color: var(--accent-fg);
+    font-weight: 700;
+  }
+
+  /* Presenter Notes Dock (Hidden by default; shown on S key — NOTES-01 & TALK-01) */
+  .presenter-dock {
+    display: none;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px 18px;
+    flex-direction: column;
+    gap: 12px;
+    height: 100%;
+    max-height: 630px;
+    overflow: auto;
+  }
+  .workspace.presenter-open .presenter-dock { display: flex; }
+  .p-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+    font-size: 12.5px;
+    font-weight: 700;
+  }
+  .timer-box {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: ui-monospace, Consolas, monospace;
+    font-variant-numeric: tabular-nums;
+    font-size: 15px;
+    color: var(--accent);
+  }
+  .notes-script {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    font-size: 14px;
+    line-height: 1.72;
+    flex: 1;
+  }
+  .notes-script p { margin: 0 0 10px; }
+  .notes-script p:last-child { margin-bottom: 0; }
+  .notes-script .transition-cue {
+    padding-top: 8px;
+    border-top: 1px dashed var(--border);
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .next-preview {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 10px 12px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .next-preview strong { display: block; color: var(--ink); margin-top: 3px; font-size: 13px; }
+
+  /* Footer Nav Bar */
+  .nav-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 28px 14px;
+    border-top: 1px solid var(--border);
+    background: var(--surface);
+    gap: 12px;
+  }
+  .dots {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .dot-btn {
+    width: 28px;
+    height: 6px;
+    border-radius: 99px;
+    border: 0;
+    background: var(--border);
+    cursor: pointer;
+    padding: 0;
+  }
+  .dot-btn.active { background: var(--accent); width: 42px; }
+  .nav-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  /* Overview Grid Modal (O key) */
+  .overview-modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    background: rgba(6, 8, 14, 0.84);
+    padding: 36px;
+    overflow: auto;
+  }
+  .overview-modal.open { display: block; }
+  .overview-inner {
+    max-width: 1120px;
+    margin: 0 auto;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 22px 24px;
+  }
+  .overview-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+    margin-top: 16px;
+  }
+  .thumb-card {
+    text-align: left;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    color: var(--ink);
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .thumb-card.active { border: 2px solid var(--accent); }
+  .thumb-num { font-family: ui-monospace, Consolas, monospace; font-size: 11px; color: var(--accent); font-weight: 700; }
+  .thumb-title { font-size: 14px; font-weight: 700; margin: 5px 0 4px; }
+  .thumb-layout { font-size: 11.5px; color: var(--muted); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .slide.active { animation: none; }
+    * { transition: none !important; }
+  }
+  @media (max-width: 960px) {
+    .workspace.presenter-open, .cover-grid, .compare-cols, .code-grid, .kpi-grid, .roadmap, .overview-grid {
+      grid-template-columns: 1fr;
+    }
+    .stage-shell { aspect-ratio: auto; min-height: 460px; }
+    .slide { padding: 24px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="hud-bar">
+    <div class="deck-brand">
+      <span class="brand-mark">A2</span>
+      <span>核心链路架构升级 · 20 分钟研发分享</span>
+      <span style="color:var(--muted);font-weight:500;" id="themeBadge">主题：蓝夜演讲</span>
+    </div>
+    <div class="hud-actions">
+      <button type="button" class="hud-btn" id="btnTheme">切换主题 <span class="kbd">T</span></button>
+      <button type="button" class="hud-btn" id="btnOverview">总览 <span class="kbd">O</span></button>
+      <button type="button" class="hud-btn" id="btnPresenter">演讲者提词 <span class="kbd">S</span></button>
+    </div>
+  </header>
+
+  <main class="workspace" id="workspace">
+    <!-- Audience Slide Stage: strictly clean audience content only -->
+    <div class="stage-shell" id="stageShell">
+      <!-- Slide 1: Cover -->
+      <section class="slide active" data-title="从单体事件总线到分层流式架构" data-layout="封面双栏 · 架构拓扑图框">
+        <div class="cover-grid">
+          <div>
+            <div class="slide-kicker">ARCHITECTURE REVIEW · 20 MIN TALK</div>
+            <h1>从单体事件总线到<br/>分层流式架构</h1>
+            <p class="slide-sub">拆解订单履约链路的 480ms 尾延迟瓶颈，用零停机双写与分区背压把峰值吞吐提升至 3.4 倍。</p>
+            <div class="meta-pills">
+              <span class="token-chip">纯变量主题 · 零硬编码色</span>
+              <span class="token-chip ghost">6 页不重样版式</span>
+              <span class="token-chip ghost">隐式讲稿隔离</span>
+            </div>
+          </div>
+          <div class="img-frame ratio-16x10">
+            <svg viewBox="0 0 460 288" fill="none" aria-label="分层流式架构概览图">
+              <rect x="14" y="18" width="114" height="58" rx="8" fill="var(--surface-2)" stroke="var(--border)" stroke-width="1.5"/>
+              <text x="71" y="45" text-anchor="middle" fill="var(--ink)" font-size="13" font-weight="700">网关接入层</text>
+              <text x="71" y="63" text-anchor="middle" fill="var(--muted)" font-size="10.5">幂等校验 · 限流</text>
+
+              <rect x="172" y="18" width="118" height="58" rx="8" fill="var(--accent)" stroke="var(--accent)"/>
+              <text x="231" y="45" text-anchor="middle" fill="var(--accent-fg)" font-size="13" font-weight="700">分区流式总线</text>
+              <text x="231" y="63" text-anchor="middle" fill="var(--accent-fg)" font-size="10.5" opacity="0.86">背压控制 · 顺序键</text>
+
+              <rect x="334" y="18" width="112" height="58" rx="8" fill="var(--surface-2)" stroke="var(--border)" stroke-width="1.5"/>
+              <text x="390" y="45" text-anchor="middle" fill="var(--ink)" font-size="13" font-weight="700">独立消费域</text>
+              <text x="390" y="63" text-anchor="middle" fill="var(--muted)" font-size="10.5">账务 / 库存 / 通知</text>
+
+              <path d="M128 47 H172 M290 47 H334" stroke="var(--accent)" stroke-width="2.2"/>
+              <polygon points="172,47 164,42 164,52" fill="var(--accent)"/>
+              <polygon points="334,47 326,42 326,52" fill="var(--accent)"/>
+
+              <!-- 3 isolated stream lanes -->
+              <rect x="14" y="114" width="432" height="44" rx="8" fill="var(--surface)" stroke="var(--border)"/>
+              <rect x="26" y="126" width="84" height="20" rx="4" fill="var(--accent)"/>
+              <text x="68" y="140" text-anchor="middle" fill="var(--accent-fg)" font-size="11" font-weight="700">主干核心轨</text>
+              <text x="128" y="140" fill="var(--ink)" font-size="12">扣减与成单 · P99 62ms · 严禁慢任务闯入</text>
+
+              <rect x="14" y="170" width="432" height="44" rx="8" fill="var(--surface)" stroke="var(--border)"/>
+              <rect x="26" y="182" width="84" height="20" rx="4" fill="var(--accent-2)"/>
+              <text x="68" y="196" text-anchor="middle" fill="var(--accent-fg)" font-size="11" font-weight="700">异步补偿轨</text>
+              <text x="128" y="196" fill="var(--ink)" font-size="12">发票与积分 · 指数退避重试 · 死信自动归档</text>
+
+              <rect x="14" y="226" width="432" height="44" rx="8" fill="var(--surface)" stroke="var(--border)"/>
+              <rect x="26" y="238" width="84" height="20" rx="4" fill="var(--accent-3)"/>
+              <text x="68" y="252" text-anchor="middle" fill="var(--accent-fg)" font-size="11" font-weight="700">观测回放轨</text>
+              <text x="128" y="252" fill="var(--ink)" font-size="12">全量事件快照 · 任意时间点无损重放排障</text>
+            </svg>
+          </div>
+        </div>
+        <div class="slide-foot">
+          <span>平台基础架构组 · 2026 Q4 技术评审</span>
+          <span>01 / 06</span>
+        </div>
+      </section>
+
+      <!-- Slide 2: Before vs After Diagnosis -->
+      <section class="slide" data-title="旧单体总线为何在峰值出现雪崩" data-layout="双栏诊断对比页">
+        <div>
+          <div class="slide-kicker">01 · PROBLEM DIAGNOSIS</div>
+          <h2>旧单体事件总线为何在晚高峰出现雪崩</h2>
+        </div>
+        <div class="compare-cols">
+          <div class="panel-card">
+            <span class="panel-tag">升级前：共享全局总线</span>
+            <ul class="bullet-list">
+              <li><strong>快慢业务混排一条队列</strong>：邮件导出与核心扣库存争抢同一消费线程池。</li>
+              <li><strong>缺少背压反馈机制</strong>：下游慢查询导致内存积压，触发容器循环重启。</li>
+              <li><strong>故障影响面不可控</strong>：单个非关键订阅超时拖垮整条支付回调链路。</li>
+            </ul>
+          </div>
+          <div class="panel-card accent-edge">
+            <span class="panel-tag">升级后：三轨隔离流式总线</span>
+            <ul class="bullet-list">
+              <li><strong>按延迟预算物理分轨</strong>：主干订单、异步补偿与观测回放彻底解耦。</li>
+              <li><strong>令牌桶背压前置到入口</strong>：消费水位超 75% 自动降级非核心批任务。</li>
+              <li><strong>分区顺序键防并发覆盖</strong>：同订单事件严格串行，跨订单全并发消费。</li>
+            </ul>
+          </div>
+        </div>
+        <div class="slide-foot">
+          <span>线上故障复盘证据 · 2026-10 峰值压测</span>
+          <span>02 / 06</span>
+        </div>
+      </section>
+
+      <!-- Slide 3: Full-Width Architecture Diagram inside .img-frame -->
+      <section class="slide" data-title="三轨分层数据流与背压边界" data-layout="单幅图框原语页（零裸放图片）">
+        <div>
+          <div class="slide-kicker">02 · SYSTEM TOPOLOGY</div>
+          <h2>三轨分层数据流与背压保护边界</h2>
+        </div>
+        <div class="img-frame ratio-21x9" style="margin:18px 0 12px;flex:1;">
+          <svg viewBox="0 0 880 340" fill="none" aria-label="三轨分层数据流完整架构图">
+            <!-- Producer -->
+            <rect x="20" y="112" width="136" height="116" rx="10" fill="var(--surface-2)" stroke="var(--border)" stroke-width="1.5"/>
+            <text x="88" y="154" text-anchor="middle" fill="var(--ink)" font-size="15" font-weight="700">交易网关</text>
+            <text x="88" y="178" text-anchor="middle" fill="var(--muted)" font-size="12">写入本地事务表</text>
+            <text x="88" y="198" text-anchor="middle" fill="var(--accent)" font-size="11.5" font-weight="700">零双写丢失</text>
+
+            <!-- Router -->
+            <rect x="210" y="96" width="154" height="148" rx="10" fill="var(--accent)"/>
+            <text x="287" y="146" text-anchor="middle" fill="var(--accent-fg)" font-size="16" font-weight="800">分级路由器</text>
+            <text x="287" y="172" text-anchor="middle" fill="var(--accent-fg)" font-size="12" opacity="0.9">按 order_id 哈希分区</text>
+            <text x="287" y="196" text-anchor="middle" fill="var(--accent-fg)" font-size="12" opacity="0.9">读取水位动态背压</text>
+
+            <!-- Lanes -->
+            <rect x="434" y="26" width="224" height="80" rx="8" fill="var(--surface-2)" stroke="var(--accent)" stroke-width="1.8"/>
+            <text x="454" y="56" fill="var(--accent)" font-size="13" font-weight="700">L1 核心履约流（SLA &lt; 80ms）</text>
+            <text x="454" y="82" fill="var(--ink)" font-size="12.5">库存锁单 · 支付核销 · 状态机推进</text>
+
+            <rect x="434" y="130" width="224" height="80" rx="8" fill="var(--surface-2)" stroke="var(--border)" stroke-width="1.5"/>
+            <text x="454" y="160" fill="var(--accent-2)" font-size="13" font-weight="700">L2 异步外围流（可削峰）</text>
+            <text x="454" y="186" fill="var(--ink)" font-size="12.5">电子发票 · 会员积分 · 短信推送</text>
+
+            <rect x="434" y="234" width="224" height="80" rx="8" fill="var(--surface-2)" stroke="var(--border)" stroke-width="1.5"/>
+            <text x="454" y="264" fill="var(--accent-3)" font-size="13" font-weight="700">L3 审计回放流（冷归档）</text>
+            <text x="454" y="290" fill="var(--ink)" font-size="12.5">行为快照 · 压测流量录制 · 对账</text>
+
+            <!-- Guard -->
+            <rect x="716" y="74" width="144" height="192" rx="10" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5"/>
+            <text x="788" y="122" text-anchor="middle" fill="var(--ink)" font-size="15" font-weight="700">水位观测站</text>
+            <text x="788" y="152" text-anchor="middle" fill="var(--muted)" font-size="12">积压 &gt; 75% 触发</text>
+            <text x="788" y="176" text-anchor="middle" fill="var(--accent)" font-size="12.5" font-weight="700">暂停 L2 批处理</text>
+            <text x="788" y="206" text-anchor="middle" fill="var(--muted)" font-size="12">优先保 L1 主链路</text>
+            <text x="788" y="232" text-anchor="middle" fill="var(--accent-2)" font-size="12" font-weight="700">死信自动隔离</text>
+
+            <!-- Arrows -->
+            <path d="M156 170 H210" stroke="var(--accent)" stroke-width="2.5"/>
+            <path d="M364 140 L434 66 M364 170 H434 M364 200 L434 274" stroke="var(--accent)" stroke-width="2"/>
+            <path d="M658 66 L716 128 M658 170 H716 M658 274 L716 212" stroke="var(--muted)" stroke-width="1.6" stroke-dasharray="5 4"/>
+          </svg>
+        </div>
+        <div class="slide-foot">
+          <span>图框原语等比留白防裁切 · 全部配色继承主题变量</span>
+          <span>03 / 06</span>
+        </div>
+      </section>
+
+      <!-- Slide 4: Code Contract -->
+      <section class="slide" data-title="分区顺序键与消费幂等契约" data-layout="代码契约与要点双栏页">
+        <div>
+          <div class="slide-kicker">03 · CONSUMER CONTRACT</div>
+          <h2>统一分区键与消费幂等契约，彻底消除并发覆盖</h2>
+        </div>
+        <div class="code-grid">
+          <pre class="code-box"><span class="tok-k">export interface</span> <span class="tok-t">StreamEnvelope</span>&lt;T&gt; {
+  <span class="tok-k">readonly</span> eventId: <span class="tok-t">string</span>;        <span class="tok-c">// 全局幂等去重键</span>
+  <span class="tok-k">readonly</span> partitionKey: <span class="tok-t">string</span>;   <span class="tok-c">// 同订单严格保序</span>
+  <span class="tok-k">readonly</span> lane: <span class="tok-s">"L1_CORE"</span> | <span class="tok-s">"L2_ASYNC"</span> | <span class="tok-s">"L3_AUDIT"</span>;
+  <span class="tok-k">readonly</span> deadlineMs: <span class="tok-t">number</span>;     <span class="tok-c">// 超预算直接转死信</span>
+  <span class="tok-k">readonly</span> payload: T;
+}
+
+<span class="tok-k">export async function</span> handleOrderEvent(env: <span class="tok-t">StreamEnvelope</span>&lt;<span class="tok-t">OrderPaid</span>&gt;) {
+  <span class="tok-k">if</span> (<span class="tok-k">await</span> dedupStore.seen(env.eventId)) <span class="tok-k">return</span> <span class="tok-s">"SKIPPED"</span>;
+  <span class="tok-k">return await</span> fulfillWithBudget(env.payload, env.deadlineMs);
+}</pre>
+          <div class="panel-card">
+            <span class="panel-tag">三条上线红线</span>
+            <ul class="bullet-list">
+              <li><strong>入口强制带幂等键</strong>：重放任意历史片段绝不产生重复扣款。</li>
+              <li><strong>显式超时预算</strong>：超过单轨截止耗时立刻转入补偿死信。</li>
+              <li><strong>强类型分轨声明</strong>：编译期拦下把慢任务塞进核心主干轨。</li>
+            </ul>
+          </div>
+        </div>
+        <div class="slide-foot">
+          <span>所有新接入微服务统一复用此契约包</span>
+          <span>04 / 06</span>
+        </div>
+      </section>
+
+      <!-- Slide 5: Metrics Impact -->
+      <section class="slide" data-title="全链路压测与线上实测收益" data-layout="三卡核心指标页">
+        <div>
+          <div class="slide-kicker">04 · PRODUCTION BENCHMARK</div>
+          <h2>灰度 14 天全量切流后的线上实测收益</h2>
+        </div>
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div style="font-size:14px;font-weight:700;">核心成单 P99 延迟</div>
+            <div class="kpi-val">62 ms</div>
+            <div class="kpi-sub">较升级前 480 ms 下降 87%，晚高峰彻底平滑无尖刺。</div>
+          </div>
+          <div class="kpi-card">
+            <div style="font-size:14px;font-weight:700;">峰值稳态吞吐能力</div>
+            <div class="kpi-val">3.4 ×</div>
+            <div class="kpi-sub">同等计算资源下从 2,100 笔/秒提升至 7,150 笔/秒。</div>
+          </div>
+          <div class="kpi-card">
+            <div style="font-size:14px;font-weight:700;">双写切换数据丢失</div>
+            <div class="kpi-val">0 笔</div>
+            <div class="kpi-sub">14 天双跑自动对账校验 1.8 亿条事件实现零差异。</div>
+          </div>
+        </div>
+        <div class="slide-foot">
+          <span>生产集群实测窗口 · 连续 14 天零告警回滚</span>
+          <span>05 / 06</span>
+        </div>
+      </section>
+
+      <!-- Slide 6: 3-Phase Rollout -->
+      <section class="slide" data-title="零停机三阶段迁徙与下一步" data-layout="三阶段路线收束页">
+        <div>
+          <div class="slide-kicker">05 · ROLLOUT &amp; NEXT</div>
+          <h2>零停机三阶段迁移回顾与下季度演进</h2>
+        </div>
+        <div class="roadmap">
+          <div class="phase-box">
+            <span class="phase-step">WEEK 1–2 · 影子双写</span>
+            <strong style="font-size:17px;">只读旁路对账验证</strong>
+            <p style="margin:0;color:var(--muted);font-size:14px;line-height:1.55;">保留旧总线主写，新流式轨只做异步镜像并逐笔比对最终状态。</p>
+          </div>
+          <div class="phase-box">
+            <span class="phase-step">WEEK 3–4 · 按商户灰度</span>
+            <strong style="font-size:17px;">1% → 20% → 100% 切流</strong>
+            <p style="margin:0;color:var(--muted);font-size:14px;line-height:1.55;">按商户尾号逐档切换消费主权，支持 30 秒内一键回退旧总线。</p>
+          </div>
+          <div class="phase-box">
+            <span class="phase-step">NEXT · 多活灾备</span>
+            <strong style="font-size:17px;">跨可用区事件镜像</strong>
+            <p style="margin:0;color:var(--muted);font-size:14px;line-height:1.55;">下季度基于 L3 回放轨补齐异地冷备演练，欢迎现场交流细节。</p>
+          </div>
+        </div>
+        <div class="slide-foot">
+          <span>谢谢聆听 · 欢迎进入 5 分钟现场问答</span>
+          <span>06 / 06</span>
+        </div>
+      </section>
+    </div>
+
+    <!-- Speaker Notes Teleprompter Dock (Strictly hidden unless toggled via S — NOTES-01) -->
+    <aside class="presenter-dock" id="presenterDock" aria-label="演讲者提词工作台">
+      <div class="p-head">
+        <span>演讲者提词模式（观众屏不可见）</span>
+        <div class="timer-box">
+          <span id="timerText">00:00</span>
+          <button type="button" class="hud-btn" id="btnTimerToggle" style="padding:3px 8px;font-size:11px;">暂停</button>
+          <button type="button" class="hud-btn" id="btnTimerReset" style="padding:3px 8px;font-size:11px;">重置 <span class="kbd">R</span></button>
+        </div>
+      </div>
+      <div class="notes-script" id="notesScript"></div>
+      <div class="next-preview">
+        <span>下一页预告</span>
+        <strong id="nextSlideTitle">—</strong>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="nav-bar">
+    <div style="font-size:12px;color:var(--muted);" id="slideStatus">第 1 / 6 页 · 键盘 ← / → 翻页 · T 换肤 · O 总览 · S 演讲者提词</div>
+    <div class="dots" id="dotsHost"></div>
+    <div class="nav-controls">
+      <button type="button" class="hud-btn" id="btnPrev">← 上一页</button>
+      <button type="button" class="hud-btn" id="btnNext">下一页 →</button>
+    </div>
+  </footer>
+</div>
+
+<!-- Overview Modal (O key) -->
+<div class="overview-modal" id="overviewModal" role="dialog" aria-modal="true" aria-label="全本幻灯片总览">
+  <div class="overview-inner">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <strong style="font-size:16px;">幻灯片总览（6 页 · 核查版式与标题裁切）</strong>
+      <button type="button" class="hud-btn" id="btnCloseOverview">关闭 <span class="kbd">Esc</span></button>
+    </div>
+    <div class="overview-grid" id="overviewGrid"></div>
+  </div>
+</div>
+
+<script>
+  const THEMES = [
+    { id: "night", name: "蓝夜演讲" },
+    { id: "blueprint", name: "奶油蓝图" },
+    { id: "terminal", name: "暗终端评测" },
+    { id: "graph", name: "暗底图谱" }
+  ];
+
+  // Spoken presenter cue scripts: 150-220 spoken words per slide, bold cues + standalone transition paragraph (TALK-01)
+  const SPEAKER_NOTES = [
+    {
+      body: [
+        "大家好，今天用 <strong>20 分钟</strong>跟大家复盘一件我们上个月刚啃下来的硬骨头：把用了四年的单体事件总线，平顺升级成<strong>三轨分层流式架构</strong>。",
+        "先抛一个大家最直观的体感：国庆大促前晚高峰，成单延迟一度飙到 <strong>480 毫秒</strong>，升级之后稳稳压回 <strong>62 毫秒</strong>，而且整个切换过程没停一秒服。"
+      ],
+      transition: "那旧系统到底卡在哪里？我们翻到下一页，看当时最要命的三个现场病根。"
+    },
+    {
+      body: [
+        "复盘日志时我们发现，根本原因不是机器不够，而是<strong>快慢业务挤在同一条车道里</strong>。每当运营批量导出账单或发营销短信，核心扣库存线程就被堵死。",
+        "更麻烦的是老队列没有<strong>背压反馈</strong>，下游数据库一抖，上游照样拼命灌流量，直接把消费节点内存打爆。"
+      ],
+      transition: "搞清楚病根之后，我们用一张架构图来看看新方案是怎么把快慢车道彻底隔开的。"
+    },
+    {
+      body: [
+        "大家看屏幕中间这三根水平轨道：<strong>L1 主干核心轨</strong>只跑扣减和成单，延迟预算卡死在 80 毫秒内；发票和积分全部挪到 <strong>L2 异步外围轨</strong>。",
+        "最右边这个<strong>水位观测站</strong>是关键：一旦积压超过 75%，系统自动先给 L2 踩刹车，确保 L1 永远畅通无阻。"
+      ],
+      transition: "分轨只是骨架，要保证并发切流不出脏数据，我们还立了一条铁契约——看下一页代码。"
+    },
+    {
+      body: [
+        "这段接口定义看着只有十几行，却是上线零故障的护身符。我们要求每个事件必须带<strong>全局幂等键 eventId</strong>，以及按订单号计算的<strong>顺序分区键</strong>。",
+        "这样哪怕网络抖动重投三次，或者我们要从 L3 回放昨天的数据排障，消费端都能自然跳过重复事件，绝不会多扣一分钱。"
+      ],
+      transition: "规矩立好了，实际跑在生产集群里到底值不值这四周投入？看灰度 14 天的真实数字。"
+    },
+    {
+      body: [
+        "这三个数字全部取自连续 14 天的线上监控，没有水分：核心成单 <strong>P99 从 480ms 降到 62ms</strong>，同等机器配置下吞吐拉高了 <strong>3.4 倍</strong>。",
+        "最让我放心的是最右边这个 <strong>0 笔差异</strong>——1.8 亿条双跑对账事件全量对齐，验证了本地事务表加幂等契约的可靠性。"
+      ],
+      transition: "最后用一分钟回顾一下我们怎么做到零停机切换，顺便聊聊下季度的多活计划。"
+    },
+    {
+      body: [
+        "整个上线我们严格拆成三步走：前两周只跑<strong>影子双写</strong>不切主权；第三四周按商户尾号 <strong>1%、20%、100%</strong> 放量，每档都留好 30 秒一键回退开关。",
+        "下季度我们会顺着 <strong>L3 回放轨</strong>把跨可用区冷备补齐。我的分享先到这里，剩下 5 分钟交给大家自由提问！"
+      ],
+      transition: "收尾提示：留在当前页承接问答，如有人问代码细节可按 O 跳回第 4 页。"
+    }
+  ];
+
+  const slides = [...document.querySelectorAll(".slide")];
+  const dotsHost = document.getElementById("dotsHost");
+  const overviewGrid = document.getElementById("overviewGrid");
+  let cur = 0;
+  let themeIdx = 0;
+  let presenterOn = false;
+  let timerSec = 0;
+  let timerRunning = true;
+
+  slides.forEach((s, i) => {
+    const dot = document.createElement("button");
+    dot.type = "button";
+    dot.className = "dot-btn" + (i === 0 ? " active" : "");
+    dot.setAttribute("aria-label", `跳转第 ${i + 1} 页`);
+    dot.addEventListener("click", () => goTo(i));
+    dotsHost.appendChild(dot);
+
+    const card = document.createElement("button");
+    card.type = "button";
+    card.className = "thumb-card" + (i === 0 ? " active" : "");
+    card.innerHTML = `<div class="thumb-num">SLIDE 0${i + 1}</div><div class="thumb-title">${s.dataset.title}</div><div class="thumb-layout">${s.dataset.layout}</div>`;
+    card.addEventListener("click", () => {
+      goTo(i);
+      closeOverview();
+    });
+    overviewGrid.appendChild(card);
+  });
+
+  function renderNotes() {
+    const note = SPEAKER_NOTES[cur];
+    const host = document.getElementById("notesScript");
+    host.innerHTML = note.body.map(p => `<p>${p}</p>`).join("") + `<p class="transition-cue">过渡句：${note.transition}</p>`;
+    const nextEl = slides[cur + 1];
+    document.getElementById("nextSlideTitle").textContent = nextEl ? `0${cur + 2} · ${nextEl.dataset.title}` : "已是最后一页（问答收束）";
+  }
+
+  function goTo(idx) {
+    cur = Math.max(0, Math.min(slides.length - 1, idx));
+    slides.forEach((s, i) => s.classList.toggle("active", i === cur));
+    [...dotsHost.children].forEach((d, i) => d.classList.toggle("active", i === cur));
+    [...overviewGrid.children].forEach((c, i) => c.classList.toggle("active", i === cur));
+    document.getElementById("slideStatus").textContent = `第 ${cur + 1} / ${slides.length} 页 · ${slides[cur].dataset.layout}`;
+    renderNotes();
+  }
+
+  function cycleTheme() {
+    themeIdx = (themeIdx + 1) % THEMES.length;
+    const t = THEMES[themeIdx];
+    document.documentElement.setAttribute("data-theme", t.id);
+    document.getElementById("themeBadge").textContent = `主题：${t.name}`;
+  }
+
+  function togglePresenter() {
+    presenterOn = !presenterOn;
+    document.getElementById("workspace").classList.toggle("presenter-open", presenterOn);
+    document.getElementById("btnPresenter").classList.toggle("active", presenterOn);
+  }
+
+  function toggleOverview() {
+    document.getElementById("overviewModal").classList.toggle("open");
+  }
+  function closeOverview() {
+    document.getElementById("overviewModal").classList.remove("open");
+  }
+
+  document.getElementById("btnPrev").addEventListener("click", () => goTo(cur - 1));
+  document.getElementById("btnNext").addEventListener("click", () => goTo(cur + 1));
+  document.getElementById("btnTheme").addEventListener("click", cycleTheme);
+  document.getElementById("btnPresenter").addEventListener("click", togglePresenter);
+  document.getElementById("btnOverview").addEventListener("click", toggleOverview);
+  document.getElementById("btnCloseOverview").addEventListener("click", closeOverview);
+
+  document.getElementById("btnTimerToggle").addEventListener("click", (e) => {
+    timerRunning = !timerRunning;
+    e.currentTarget.textContent = timerRunning ? "暂停" : "继续";
+  });
+  document.getElementById("btnTimerReset").addEventListener("click", () => {
+    timerSec = 0;
+    updateTimer();
+  });
+
+  function updateTimer() {
+    const m = String(Math.floor(timerSec / 60)).padStart(2, "0");
+    const s = String(timerSec % 60).padStart(2, "0");
+    document.getElementById("timerText").textContent = `${m}:${s}`;
+  }
+  setInterval(() => {
+    if (presenterOn && timerRunning) {
+      timerSec++;
+      updateTimer();
+    }
+  }, 1000);
+
+  window.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowRight" || e.key === " ") { e.preventDefault(); goTo(cur + 1); }
+    else if (e.key === "ArrowLeft") { e.preventDefault(); goTo(cur - 1); }
+    else if (e.key === "t" || e.key === "T") { cycleTheme(); }
+    else if (e.key === "s" || e.key === "S") { togglePresenter(); }
+    else if (e.key === "o" || e.key === "O") { toggleOverview(); }
+    else if (e.key === "r" || e.key === "R") { timerSec = 0; updateTimer(); }
+    else if (e.key === "Escape") { closeOverview(); }
+  });
+
+  goTo(0);
+</script>
+</body>
+</html>

@@ -201,6 +201,7 @@ const res = await buildGallery(join(repoRoot, "skills-ir"), join(repoRoot, "site
   catalogEntries,
   starsByRepo,
   themeOverride: "paper",
+  siteUrl: "https://cyamz.top/PaintSkills-Atlas/",
   galleryUpdatedAt: new Date().toISOString().slice(0, 10),
   showFeatured: false,
   sortByStars: true,
