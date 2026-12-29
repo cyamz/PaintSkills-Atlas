@@ -85,20 +85,29 @@ const RELEVANT_RE = /(video|motion|remotion|hyperframes|ffmpeg|manim|storyboard|
 const NOISE_NAME_RE = /^(mcp-builder|skill-creator|find-skills|pdf|docx|xlsx|internal-comms|doc-coauthoring|slack-gif-creator|webapp-testing|vercel-react-best-practices|vercel-composition-patterns|vercel-react-native-skills|next-best-practices|supabase|postgres|stripe|docker|kubernetes|terraform|security-review|tdd|git-commit|code-review|pr-review|deploy-to-vercel|claude-api|gemini-api-dev|gemini-api-cli|gemini-embeddings-rag|gemini-live-api-dev|genie-4-live-world|fix-dependabot|pr-name|update-version|make-pr|find-unplanned-issues|merge|release|checkout|formatting|issue|pr|pr-ready|version|add-bug|add-cli-option|add-new-package|update-chrome-binaries-test-region|update-stars|upgrade-caniuse|upgrade-mediabunny|upload-r2|deprecate-api|writing-tests|writing-docs|v5-breaking-changes|vercel|flake|nullable-new-params|issue-management|skill-locations|studio-config-option-lifecycle|update-from-upstream-main|homepage-video-assets|web-renderer-test|docs|docs-demo|player-example|add-expert|studio-css-reset|academy-guide)$/i;
 const NOISE_REPO_RE = /^(remotion-dev\/remotion)$/i;
 
-function inferDomainCategory(repo, skillName, text, fallbackDomain = "video", fallbackCategory = "video_code") {
+function inferDomainCategory(repo, skillName, text, fallbackDomain = "video", fallbackCategory = "video_promo") {
   const hay = `${repo} ${skillName} ${text || ""}`.toLowerCase();
   if (/^taste$/i.test(skillName)) return { domain: "design", category: "taste" };
-  if (/(sound-design|foley|music-supervision|scoring|video2srt|subtitle|srt|music-mv|audio-craft|sfx|bgm|real-sound|sound-effects|openscreen-sound|remotion-captions|game-audio)/.test(hay)) {
+  if (/(sound-design|foley|music-supervision|scoring|video2srt|subtitle|srt|music-mv|audio-craft|sfx|bgm|real-sound|sound-effects|openscreen-sound|remotion-captions|game-audio|acestep)/.test(hay)) {
     return { domain: "video", category: "video_audio" };
   }
-  if (/(storyboard|motion-prompt|scripting-and-storyboarding|drama-skills|shot-list|camera-move|seedance)/.test(hay)) {
+  if (/(storyboard|motion-prompt|scripting-and-storyboarding|drama-skills|shot-list|camera-move|seedance|novel-storyboard|novel-art|short-drama)/.test(hay)) {
     return { domain: "video", category: "video_storyboard" };
   }
-  if (/(video-use|ffmpeg|chatcut|video-shotcraft|onetake|guizang-product-video|video-editing|videocut|reel-export|brand-launch-video|product-launch|promo|reverse-any-video|media-use|website-to-hyperframes|video-production|video-processing|video-creator|video-editor)/.test(hay)) {
-    return { domain: "video", category: "video_promo" };
+  if (/(video-use|ffmpeg|chatcut|video-editing|videocut|auto-editor|cut-silences|cut-mistakes|edit-video|capcut-edit|openfilm|media-use|qwen-edit|reel-export|blender-video-editing)/.test(hay)) {
+    return { domain: "video", category: "video_edit" };
   }
-  if (/(remotion|hyperframes|manim|explainroo|wallstreet-explainer|anything2explainer|knowledge-video|code-video|mg-video|mg-styles|dashi-animation|huashu-art-motion|huashu-motion|lemo-opuscar|xilo-opus-video|bang-motion|motionmaxxing|map-motion|vibe-motion|ff-tracking|gtrk-mg|motiongit|motion-graphics|animation-video|video)/.test(hay)) {
-    return { domain: "video", category: "video_code" };
+  if (/(explainroo|wallstreet-explainer|anything2explainer|knowledge-video|dashi-animation|huashu-art-motion|manim|vox-explainer|explainer-high-energy|stickman-video|papercraft-stop-motion|cinematic-film)/.test(hay)) {
+    return { domain: "video", category: "video_explainer" };
+  }
+  if (/(spotlight-render|earth-render|motion-effects|title-sequence|object-separation|motion-broll|animated-chart|map-motion|remotion-maps|liquid-bg-hero|logo-outro)/.test(hay)) {
+    return { domain: "video", category: "video_vfx" };
+  }
+  if (/(remotion|hyperframes|openmotion|moviepy|motion-doctrine|css-animations|waapi)/.test(hay) && !/(hyperframes-creative|openmotion-production)/.test(hay)) {
+    return { domain: "video", category: "video_engine" };
+  }
+  if (/(video-shotcraft|onetake|guizang-product-video|brand-launch-video|brand-promo-video|product-launch|promo|mg-video|mg-styles|lemo-opuscar|xilo-opus-video|bang-motion|motionmaxxing|huashu-motion|code-video|stageshow|hyperframes-creative|openmotion-production|video-production|video-creator|motion-graphics|animation-video|video)/.test(hay)) {
+    return { domain: "video", category: "video_promo" };
   }
   if (/(slide|pptx|presentation|keynote|marp|deck)/.test(hay)) {
     return { domain: "office", category: /(html|web|slidev|marp)/.test(hay) ? "slides_web" : "slides_deck" };
@@ -411,6 +420,91 @@ for (const c of candidates.values()) {
 }
 const ghMeta = await fetchRepoStarsAndHealth(repoMap);
 
+function parseFrontmatterDescription(md) {
+  if (!md || typeof md !== "string") return null;
+  const fm = md.match(/^---\r?\n([\s\S]*?)\r?\n---/);
+  if (!fm) return null;
+  const body = fm[1];
+  const m = body.match(/^description:\s*(?:([|>][-+]?)\s*\r?\n((?:[ \t]+[^\r\n]*\r?\n?)+)|([^\r\n]+))/m);
+  if (!m) return null;
+  let desc = m[2] ? m[2].replace(/^[ \t]+/gm, "").replace(/\r?\n+/g, " ") : (m[3] || "");
+  desc = desc.trim().replace(/^["']|["']$/g, "").replace(/\s+/g, " ").trim();
+  return desc.length >= 12 ? desc.slice(0, 260) : null;
+}
+
+async function fetchPerSkillDescriptions(items) {
+  // Reuse previously cached per-skill descriptions to keep runs fast & quota-friendly
+  const prevCache = new Map();
+  if (existsSync(outPath)) {
+    try {
+      const prev = JSON.parse(readFileSync(outPath, "utf-8"));
+      for (const it of Array.isArray(prev.items) ? prev.items : []) {
+        if (it.id && it.skillSummary) prevCache.set(it.id, { summary: it.skillSummary, skillPath: it.skillPath || null });
+      }
+    } catch {}
+  }
+  const repoFreq = new Map();
+  for (const it of items) {
+    const k = it.repo.toLowerCase();
+    repoFreq.set(k, (repoFreq.get(k) || 0) + 1);
+  }
+  const need = [];
+  for (const it of items) {
+    if (it._hasOwnSummary) continue;
+    const hit = prevCache.get(it.id);
+    if (hit) {
+      it.summary = hit.summary;
+      it.skillSummary = hit.summary;
+      if (!it.skillPath && hit.skillPath) it.skillPath = hit.skillPath;
+      it._hasOwnSummary = true;
+      continue;
+    }
+    const isHighSignal = (it.domain === "video" && ((it.installs || 0) >= 1500 || it.stars >= 3000))
+      || (it.domain === "design" && it.stars >= 10000 && (it.installs || 0) >= 5000)
+      || (repoFreq.get(it.repo.toLowerCase()) || 0) > 1 && it.stars >= 3000;
+    if (isHighSignal) need.push(it);
+  }
+  if (!need.length) return;
+  const byRepo = new Map();
+  for (const it of need) {
+    const k = it.repo.toLowerCase();
+    if (!byRepo.has(k)) byRepo.set(k, { repo: it.repo, items: [] });
+    byRepo.get(k).items.push(it);
+  }
+  let filled = 0;
+  await mapLimit([...byRepo.values()], 8, async ({ repo, items: repoItems }) => {
+    let treePaths = null;
+    for (const it of repoItems.slice(0, 8)) {
+      let sp = it.skillPath;
+      if (!sp) {
+        if (!treePaths) treePaths = await listRepoSkillPaths(repo, 120);
+        const low = it.name.toLowerCase();
+        sp = treePaths.find((p) => {
+          const parts = p.toLowerCase().split("/");
+          return parts.length >= 2 && parts[parts.length - 2] === low;
+        }) || (treePaths.length === 1 ? treePaths[0] : null);
+        if (sp) it.skillPath = sp;
+      }
+      if (!sp) continue;
+      const res = await execAsync("gh", ["api", `repos/${repo}/contents/${sp}`, "--jq", ".content"], { timeout: 10000 });
+      if (!res.ok || !res.stdout.trim()) continue;
+      try {
+        const md = Buffer.from(res.stdout.replace(/\s+/g, ""), "base64").toString("utf-8");
+        const desc = parseFrontmatterDescription(md);
+        if (desc) {
+          it.summary = desc;
+          it.skillSummary = desc;
+          it._hasOwnSummary = true;
+          filled++;
+        }
+      } catch {
+        continue;
+      }
+    }
+  });
+  console.log(`[discover:frontmatter] fetched unique SKILL.md descriptions for ${filled} / ${need.length} high-signal entries.`);
+}
+
 const minStars = cfg.minStars || 500;
 const kept = [];
 let droppedLow = 0;
@@ -430,6 +524,7 @@ for (const c of candidates.values()) {
   kept.push({
     id: c.id,
     name: c.name,
+    repo: c.repo,
     slug: c.slug,
     domain: c.domain,
     category: c.category,
@@ -437,6 +532,7 @@ for (const c of candidates.values()) {
     installs: c.installs,
     installsText: c.installsText,
     summary: c.summary || meta.description || null,
+    _hasOwnSummary: Boolean(c.summary),
     tags: c.tags,
     url: c.url,
     gh: c.gh,
@@ -449,6 +545,9 @@ for (const c of candidates.values()) {
     localNeutralDemo: c.localNeutralDemo,
   });
 }
+
+await fetchPerSkillDescriptions(kept);
+for (const it of kept) { delete it._hasOwnSummary; delete it.repo; }
 
 kept.sort((a, b) => (b.stars - a.stars) || ((b.installs || 0) - (a.installs || 0)) || a.id.localeCompare(b.id));
 

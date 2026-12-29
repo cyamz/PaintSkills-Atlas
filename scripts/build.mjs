@@ -20,7 +20,7 @@ const DOMAINS = [
   {
     id: "video",
     label: "视频与动态短片",
-    desc: "覆盖代码视频与多画风整合包、产品片与实拍精剪、分镜脚本与运镜词典、音效配乐与字幕对齐（含 F:\\ai_videos 精选开源实跑包）",
+    desc: "覆盖口播与科普解说、产品宣传与 MG 短片、特效片头镜头、前端视频引擎、视频剪辑后期、分镜脚本与配乐音效（两大中类、7 个细分分类）",
   },
   {
     id: "office",
@@ -56,10 +56,16 @@ const CATEGORY_GROUPS = [
     categories: ["tools"],
   },
   {
-    id: "video_all",
+    id: "video_creation",
     domain: "video",
-    label: "视频制作与后期全链路",
-    categories: ["video_code", "video_promo", "video_storyboard", "video_audio"],
+    label: "作品形态与视觉特效",
+    categories: ["video_explainer", "video_promo", "video_vfx"],
+  },
+  {
+    id: "video_pipeline",
+    domain: "video",
+    label: "技术引擎与前后期流程",
+    categories: ["video_engine", "video_edit", "video_storyboard", "video_audio"],
   },
   {
     id: "office_all",
@@ -76,10 +82,12 @@ const starsByRepo = existsSync(starsPath) ? JSON.parse(readFileSync(starsPath, "
 
 // 按任务场景快选（一键切入对应领域与分类）
 const SCENARIOS = [
-  { id: "sc-promo", label: "做产品宣传片 / 实拍精剪", domain: "video", cat: "video_promo", desc: "软件宣传片、网页捕获成片、实拍录屏去废话与 FFmpeg 剪辑" },
-  { id: "sc-codevid", label: "口播 / 长文转动画短片", domain: "video", cat: "video_code", desc: "多画风代码动画、Remotion / Hyperframes / 手绘与财经解说" },
+  { id: "sc-explainer", label: "口播 / 科普解说动画", domain: "video", cat: "video_explainer", desc: "15–60s 中文口播配画、财经长文解读、数学公式与火柴人科普动画" },
+  { id: "sc-promo", label: "产品宣传片 / MG 短片", domain: "video", cat: "video_promo", desc: "产品发布宣传片、品牌短片与多画风 MG 艺术短片" },
+  { id: "sc-vfx", label: "特效 / 片头 / 地图镜头", domain: "video", cat: "video_vfx", desc: "聚光灯扫字、片头片尾、粒子转场、3D 地球与地图航拍" },
+  { id: "sc-edit", label: "对话剪辑 / 去静音 / FFmpeg", domain: "video", cat: "video_edit", desc: "录屏实拍精剪、自动去静音口误、FFmpeg 与剪映自动化" },
   { id: "sc-story", label: "写分镜 / 查运镜词典", domain: "video", cat: "video_storyboard", desc: "短剧连戏分镜、AV 脚本与 264 项运镜动效可视词典" },
-  { id: "sc-audio", label: "配乐 / 音效 / 语义字幕", domain: "video", cat: "video_audio", desc: "电影声音设计、拟音层叠、配乐测拍与语音断句字幕" },
+  { id: "sc-audio", label: "配乐 / 音效 / 语义字幕", domain: "video", cat: "video_audio", desc: "电影声音设计、拟音层叠、配乐测拍与词级字幕" },
   { id: "sc-taste", label: "网页去 AI 味", domain: "design", cat: "taste", desc: "破除通用模板感，建立高辨识度审美红线" },
   { id: "sc-dataviz", label: "画架构 / 图表 / 仪表盘", domain: "design", cat: "dataviz", desc: "架构图、信息图、KPI 仪表盘与原理图解" },
   { id: "sc-brand", label: "做品牌 / Logo / 海报", domain: "design", cat: "brand", desc: "品牌识别规范、Logo 构思与平面视觉体系" },
