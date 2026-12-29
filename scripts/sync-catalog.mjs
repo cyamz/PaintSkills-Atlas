@@ -291,6 +291,7 @@ function buildCuratedCatalog(all, discovered, irIds, irSlugs, irRepoCounts, star
       gh: d.gh || null,
       install: d.install || null,
       snapshotDate: d.pushedAt || snapshotDate,
+      sources: Array.isArray(d.discoverySources) ? d.discoverySources : [],
     });
     addedDiscovered++;
   }

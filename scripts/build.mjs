@@ -3,7 +3,7 @@
 // 缺省按同盘相邻目录 ../PaintSkills/bin/paintskills.mjs 解析。
 import { join, dirname, resolve as resolvePath } from "node:path";
 import { pathToFileURL } from "node:url";
-import { existsSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, rmSync } from "node:fs";
 
 const repoRoot = resolvePath(import.meta.dirname, "..");
 const binSpec = process.env.PAINTSKILLS_BIN || join(repoRoot, "..", "PaintSkills", "bin", "paintskills.mjs");
@@ -77,8 +77,101 @@ const CATEGORY_GROUPS = [
 
 const catalogPath = join(repoRoot, "catalog", "design-catalog.json");
 const starsPath = join(repoRoot, "catalog", "github-stars.json");
+const discoveredPath = join(repoRoot, "catalog", "discovered-skills.json");
 const catalogEntries = existsSync(catalogPath) ? JSON.parse(readFileSync(catalogPath, "utf-8")) : [];
 const starsByRepo = existsSync(starsPath) ? JSON.parse(readFileSync(starsPath, "utf-8")) : null;
+
+// Build unified search-source map (skills_sh / github_search / org_repos / design_skills / video_curated / official_self)
+const SOURCE_ALIAS = {
+  skills_sh_cli: "skills_sh",
+  github_search: "github_search",
+  org_repos: "org_repos",
+  local_curated: "video_curated",
+};
+const sourcesById = Object.create(null);
+const addSource = (key, src) => {
+  if (!key || !src) return;
+  const k = String(key).trim().toLowerCase();
+  if (!k) return;
+  if (!sourcesById[k]) sourcesById[k] = [];
+  if (!sourcesById[k].includes(src)) sourcesById[k].push(src);
+};
+if (existsSync(discoveredPath)) {
+  const disc = JSON.parse(readFileSync(discoveredPath, "utf-8"));
+  for (const item of Array.isArray(disc?.items) ? disc.items : []) {
+    const mapped = (Array.isArray(item?.discoverySources) ? item.discoverySources : [])
+      .map((s) => SOURCE_ALIAS[s] || s)
+      .filter(Boolean);
+    if (typeof item?.url === "string" && item.url.includes("skills.sh") && !mapped.includes("skills_sh")) {
+      mapped.push("skills_sh");
+    }
+    for (const s of mapped) {
+      addSource(item.id, s);
+      if (item.slug) addSource(item.slug, s);
+    }
+  }
+}
+for (const c of catalogEntries) {
+  const idK = String(c?.id || "").toLowerCase();
+  const slugK = String(c?.slug || "").toLowerCase();
+  const hasDisc = Boolean((idK && sourcesById[idK]?.length) || (slugK && sourcesById[slugK]?.length));
+  if (!hasDisc) {
+    addSource(c.id, "design_skills");
+    if (c.slug) addSource(c.slug, "design_skills");
+  }
+  if (typeof c?.url === "string" && c.url.includes("skills.sh")) {
+    addSource(c.id, "skills_sh");
+    if (c.slug) addSource(c.slug, "skills_sh");
+  }
+}
+const irRootDir = join(repoRoot, "skills-ir");
+for (const dir of readdirSync(irRootDir)) {
+  const irFile = join(irRootDir, dir, "skill-ir.json");
+  if (!existsSync(irFile)) continue;
+  const ir = JSON.parse(readFileSync(irFile, "utf-8"));
+  const meta = ir.meta || {};
+  if (dir === "paintskills") {
+    addSource(dir, "official_self");
+    addSource(dir, "skills_sh");
+    if (meta.slug) {
+      addSource(meta.slug, "official_self");
+      addSource(meta.slug, "skills_sh");
+    }
+    continue;
+  }
+  if (meta.design_id) {
+    addSource(dir, "design_skills");
+    if (meta.slug) addSource(meta.slug, "design_skills");
+  }
+  if (typeof meta.url === "string" && meta.url.includes("skills.sh")) {
+    addSource(dir, "skills_sh");
+    if (meta.slug) addSource(meta.slug, "skills_sh");
+  }
+  const hasAny = Boolean(sourcesById[dir.toLowerCase()]?.length || (meta.slug && sourcesById[String(meta.slug).toLowerCase()]?.length));
+  if (!hasAny) {
+    const fallbackSrc = meta.domain === "video" ? "video_curated" : "design_skills";
+    addSource(dir, fallbackSrc);
+    if (meta.slug) addSource(meta.slug, fallbackSrc);
+  }
+}
+
+// 本图谱背后的核心 Skill 焦点卡片（置于首页醒目位置，提供 AI 一键安装 + 点 Star 提示词复制）
+const SPOTLIGHT = {
+  badge: "本图谱由 PaintSkills 自动生成",
+  title: "PaintSkills",
+  subtitle: "开源 Agent Skill · 零依赖技能可视化编译器",
+  desc: "把任意纯文本 SKILL.md 目录编译为 5/6 标签页离线交互说明书与 README 矢量卡片。右侧已备好给 AI 助手的一键安装提示词，直接复制发给你的 Claude Code / Cursor / Codex / Antigravity 即可在本机装好并顺手点 Star。",
+  manualHref: "./paintskills/index.html",
+  manualLabel: "查看 PaintSkills 自身说明书 ›",
+  ghHref: "https://github.com/cyamz/PaintSkills",
+  ghLabel: "GitHub / 点 Star ★",
+  skillsShHref: "https://skills.sh/cyamz/PaintSkills/paintskills",
+  homeHref: "https://cyamz.top/",
+  homeLabel: "← CY 主页",
+  installCmd: "npx skills add cyamz/PaintSkills -g -y",
+  promptLabel: "复制发给 AI：安装本机 Skill + 顺手点 Star",
+  promptText: "请帮我在本机安装开源 Agent Skill「PaintSkills」（GitHub：https://github.com/cyamz/PaintSkills）：执行 npx skills add cyamz/PaintSkills -g -y（零依赖 CLI 引擎可直接用 npx --yes github:cyamz/PaintSkills 调用），装好后确认 paintskills 技能已就绪；如果本机已登录 GitHub CLI（gh），也请顺手帮我给 cyamz/PaintSkills 点个 Star（gh api -X PUT user/starred/cyamz/PaintSkills）支持作者。",
+};
 
 // 按任务场景快选（一键切入对应领域与分类）
 const SCENARIOS = [
@@ -103,6 +196,8 @@ const res = await buildGallery(join(repoRoot, "skills-ir"), join(repoRoot, "site
   defaultDomain: "design",
   defaultView: "workbench",
   scenarios: SCENARIOS,
+  spotlight: SPOTLIGHT,
+  sourcesById,
   catalogEntries,
   starsByRepo,
   showFeatured: false,
