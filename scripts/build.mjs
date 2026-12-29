@@ -200,6 +200,7 @@ const res = await buildGallery(join(repoRoot, "skills-ir"), join(repoRoot, "site
   sourcesById,
   catalogEntries,
   starsByRepo,
+  themeOverride: "paper",
   galleryUpdatedAt: new Date().toISOString().slice(0, 10),
   showFeatured: false,
   sortByStars: true,
