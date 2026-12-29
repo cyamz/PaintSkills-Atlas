@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stitch Code-to-Design 五步迁移编排仿真台</title>
+<style>
+  :root{--bg:#f4f7fb;--card:#fff;--ink:#0f172a;--muted:#475569;--line:#d8e1ee;--blue:#2563eb;--teal:#0d9488;--amber:#b45309;--mono:ui-monospace,SFMono-Regular,Consolas,monospace;}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);padding:16px 18px;line-height:1.45}
+  .top{display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid var(--ink);padding-bottom:9px;margin-bottom:12px;gap:10px}
+  h1{font-size:18px;font-weight:800}
+  .sub{font-size:11px;color:var(--muted);font-family:var(--mono);margin-top:2px}
+  .honest{font-size:11px;font-weight:800;padding:4px 10px;border-radius:999px;background:#fef3c7;color:var(--amber);border:1px solid #fcd34d;white-space:nowrap}
+  .ctrl{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+  .grp{display:flex;gap:5px;flex-wrap:wrap}
+  .btn{border:1px solid var(--line);background:#fff;color:var(--muted);padding:5px 10px;border-radius:7px;font-size:12px;font-weight:700;cursor:pointer}
+  .btn.active{background:var(--blue);color:#fff;border-color:var(--blue)}
+  .btn.alt.active{background:var(--teal);border-color:var(--teal);color:#fff}
+  .steps{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin-bottom:12px}
+  .step{background:#fff;border:1.5px solid var(--line);border-radius:9px;padding:8px 9px;cursor:pointer;text-align:left}
+  .step.active{border-color:var(--blue);background:#eff6ff;box-shadow:0 2px 8px rgba(37,99,235,.12)}
+  .step .num{font-size:10px;font-weight:800;color:var(--blue);font-family:var(--mono)}
+  .step .nm{font-size:12px;font-weight:800;margin:2px 0;color:var(--ink)}
+  .step .tg{font-size:10px;color:var(--muted)}
+  .grid{display:grid;grid-template-columns:1.15fr 1fr;gap:12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 13px}
+  .card h2{font-size:13px;font-weight:800;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center}
+  .pill{font-size:10px;font-weight:800;padding:2px 8px;border-radius:999px;font-family:var(--mono)}
+  .pill.v2{background:#dbeafe;color:#1d4ed8}.pill.v1{background:#ccfbf1;color:#0f766e}.pill.nb{background:#dcfce7;color:#166534}
+  pre{background:#0f172a;color:#e2e8f0;padding:10px 11px;border-radius:8px;font-family:var(--mono);font-size:11px;line-height:1.45;overflow-x:auto;white-space:pre-wrap;margin-top:8px}
+  .desc{font-size:12px;color:var(--muted)}
+  .canvas-box{background:#f8fafc;border:1px dashed #94a3b8;border-radius:9px;padding:10px}
+  .ds-strip{display:flex;align-items:center;justify-content:space-between;background:#fff;border:1px solid var(--line);border-radius:7px;padding:7px 9px;margin-bottom:9px}
+  .swatches{display:flex;gap:4px}
+  .sw{width:16px;height:16px;border-radius:4px;border:1px solid rgba(0,0,0,.15)}
+  .screens{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+  .scr{background:#fff;border:1px solid var(--line);border-radius:7px;padding:8px;font-size:11px}
+  .scr.mob{border-color:var(--teal);background:#f0fdfa}
+  .scr .rt{font-family:var(--mono);font-weight:800;color:var(--blue);font-size:11px;margin-bottom:4px}
+  .wire{height:44px;border-radius:5px;background:#e2e8f0;margin-bottom:5px;padding:5px;display:flex;flex-direction:column;gap:4px}
+  .wire i{display:block;height:6px;border-radius:3px;background:#94a3b8}
+  .rule-note{margin-top:9px;padding:7px 9px;border-radius:7px;background:#eff6ff;border:1px solid #bfdbfe;font-size:11px;color:#1e3a8a}
+</style>
+</head>
+<body>
+  <header class="top">
+    <div>
+      <h1>Stitch Code-to-Design 五步迁移编排仿真台</h1>
+      <div class="sub">stitch::code-to-design · extract-static-html → extract-design-md → manage-design-system → upload-to-stitch</div>
+    </div>
+    <span class="honest">离线仿真 · 未连接 Stitch MCP</span>
+  </header>
+
+  <section class="ctrl" aria-label="协议与设备模式">
+    <div class="grp">
+      <button type="button" class="btn active" id="pV2">协议：/mcp/v2 画布直存 (推荐)</button>
+      <button type="button" class="btn alt" id="pV1">协议：/mcp/v1 或大文件脚本回退</button>
+    </div>
+    <div class="grp">
+      <button type="button" class="btn active" id="dDesk">设备：DESKTOP</button>
+      <button type="button" class="btn alt" id="dMob">设备：MOBILE</button>
+    </div>
+  </section>
+
+  <nav class="steps" id="stepBar" aria-label="五步编排流程"></nav>
+
+  <main class="grid">
+    <section class="card" aria-label="步骤协议载荷">
+      <h2><span id="stTitle">Step 1 · 提取自包含静态页</span><span id="stBadge" class="pill v2">extract-static-html</span></h2>
+      <p class="desc" id="stDesc"></p>
+      <pre id="stPayload"></pre>
+      <div class="rule-note" id="stRule"></div>
+    </section>
+
+    <section class="card" aria-label="模拟画布资产树">
+      <h2><span>目标 Stitch Canvas 资产预览</span><span id="protoPill" class="pill v2">DESIGN_V2 · DESKTOP</span></h2>
+      <div class="canvas-box">
+        <div class="ds-strip">
+          <div>
+            <strong style="font-size:12px">DESIGN_SYSTEM · 设计规范节点</strong>
+            <div style="font-size:10.5px;color:var(--muted)">先于屏幕完成抽取与注册（简单保存亦不可省略）</div>
+          </div>
+          <div class="swatches">
+            <span class="sw" style="background:#0f172a"></span>
+            <span class="sw" style="background:#2563eb"></span>
+            <span class="sw" style="background:#0d9488"></span>
+            <span class="sw" style="background:#f4f7fb"></span>
+          </div>
+        </div>
+        <div class="screens" id="scrGrid"></div>
+      </div>
+      <div class="rule-note" style="background:#f0fdf4;border-color:#bbf7d0;color:#166534;margin-top:9px">
+        <strong>旧项目兼容守卫：</strong>若 /mcp/v2 返回旧版非画布项目拒收错误，提示用户先在 Stitch 控制台升级为 Canvas 或另选画布项目。
+      </div>
+    </section>
+  </main>
+
+<script>
+let proto="v2", dev="DESKTOP", cur=0;
+const STEPS=[
+  {n:"STEP 1",nm:"提取独立静态页",tg:"单文件离线 HTML",badge:"extract-static-html",
+   desc:"从运行中的本地开发服（如 Vite / Angular）或构建目录抓取页面，内联样式与资源生成单个独立静态文件。",
+   v2:`// 前置：project_list 锁定目标 Canvas projectId\n// 委托子技能：extract-static-html\noutput: "/workspace/.stitch/extracted/standalone.html"\nsize: "42 KB (符合 /mcp/v2 文本词元限额)"`,
+   v1:`// 前置：list_projects 锁定目标 projectId\n// 委托子技能：extract-static-html\noutput: "/workspace/.stitch/extracted/standalone.html"\nsize: "318 KB (超出文本直存限额，步骤 5 切脚本直传)"`,
+   rule:"必备前置：本地开发服正在运行或已产出完整构建目录，再启动静态页面提取。"},
+  {n:"STEP 2",nm:"播报路径不阻塞",tg:"用户按需自查",badge:"Non-Blocking",
+   desc:"向用户输出独立静态页路径以便其在浏览器自主检查，但绝不暂停等待确认，立即推进至第 3 步。",
+   v2:`notify_user("已提取静态页，可按需在浏览器打开复核")\n// Do NOT block on verification -> 自动流转 Step 3`,
+   v1:`notify_user("已提取静态页，可按需在浏览器打开复核")\n// Do NOT block on verification -> 自动流转 Step 3`,
+   rule:"红线 SD-02：仅在用户复核后主动反馈问题时才返修，正常情况下无缝直通第 3 步。"},
+  {n:"STEP 3",nm:"抽取设计系统",tg:"生成规范文档",badge:"extract-design-md",
+   desc:"扫描项目组件、样式表、主题配置与模板文件，提炼配色、字阶、间距与组件约束写入设计规范文档。",
+   v2:`// 委托子技能：extract-design-md\nsources: ["theme.css", "components/*", "tokens"]\nwritten: ".stitch/DESIGN.md" (色彩/排版/圆角/组件规范)`,
+   v1:`// 委托子技能：extract-design-md\nsources: ["theme.css", "components/*", "tokens"]\nwritten: ".stitch/DESIGN.md" (色彩/排版/圆角/组件规范)`,
+   rule:"红线 SD-01：即便用户只要求「简单保存」，也必须完成设计体系分析，保证资产完整关联。"},
+  {n:"STEP 4",nm:"注册设计体系",tg:"挂载画布体系",badge:"manage-design-system",
+   desc:"将提炼好的设计系统规范上传并正式注册到目标 Stitch 项目，为后续屏幕提供统一视觉约束。",
+   v2:`file_save({ path: "DESIGN.md", mimeType: "text/markdown" })\ncanvas_add({\n  sourceUri: "stitch://.../DESIGN.md",\n  sourceType: "DESIGN_SYSTEM"\n})`,
+   v1:`python upload_stitch.py \\\n  --generated-by "stitch::code-to-design" \\\n  --file-path ".stitch/DESIGN.md"\n// 随后调用 create_design_system_from_design_md`,
+   rule:"顺序守则：先登记设计体系节点，再上传页面屏幕，避免画布屏幕脱离品牌规范。"},
+  {n:"STEP 5",nm:"按路由上传屏幕",tg:"标注桌面/移动",badge:"upload-to-stitch",
+   desc:"将独立静态页上传至 Stitch 项目，强制以真实前端路由作为屏幕标题，并明确标注目标设备形态。",
+   v2:`file_save({ path: "screens/dashboard/index.html", mimeType: "text/html" })\ncanvas_add({\n  title: "/dashboard",\n  sourceType: "SCREEN",\n  deviceType: "__DEV__"\n})`,
+   v1:`python upload_stitch.py \\\n  --file-path "standalone.html" \\\n  --generated-by "stitch::extract-static-html" \\\n  --title "/dashboard"  # 严格采用真实路由路径`,
+   rule:"路由命名规范：屏幕标题设为 /dashboard、/settings/profile、/inbox 等真实路由。"}
+];
+
+const ROUTES=[
+  {rt:"/dashboard",lb:"数据概览主屏",bars:[80,55,92]},
+  {rt:"/settings/profile",lb:"账号资料设置",bars:[60,85,45]},
+  {rt:"/inbox",lb:"消息通知中心",bars:[90,70,65]}
+];
+
+function render(){
+  document.getElementById("stepBar").innerHTML=STEPS.map((s,i)=>`<button type="button" class="step${i===cur?" active":""}" data-i="${i}">
+    <div class="num">${s.n}</div><div class="nm">${s.nm}</div><div class="tg">${s.tg}</div>
+  </button>`).join("");
+  document.querySelectorAll("[data-i]").forEach(b=>b.addEventListener("click",()=>{cur=Number(b.dataset.i);render();}));
+
+  const s=STEPS[cur];
+  document.getElementById("stTitle").textContent=`${s.n} · ${s.nm}`;
+  const b=document.getElementById("stBadge");
+  b.textContent=s.badge;b.className="pill "+(cur===1?"nb":(proto==="v2"?"v2":"v1"));
+  document.getElementById("stDesc").textContent=s.desc;
+  document.getElementById("stPayload").textContent=(proto==="v2"?s.v2:s.v1).replace("__DEV__",dev);
+  document.getElementById("stRule").textContent=s.rule;
+
+  const pp=document.getElementById("protoPill");
+  pp.textContent=(proto==="v2"?"DESIGN_V2":"MCP_V1 回退")+" · "+dev;
+  pp.className="pill "+(proto==="v2"?"v2":"v1");
+
+  document.getElementById("scrGrid").innerHTML=ROUTES.map(r=>`<div class="scr${dev==="MOBILE"?" mob":""}">
+    <div class="rt">${r.rt}</div>
+    <div class="wire">${r.bars.map(w=>`<i style="width:${w}%"></i>`).join("")}</div>
+    <div style="display:flex;justify-content:space-between;color:var(--muted);font-size:10px"><span>${r.lb}</span><span>${dev}</span></div>
+  </div>`).join("");
+
+  document.getElementById("pV2").classList.toggle("active",proto==="v2");
+  document.getElementById("pV1").classList.toggle("active",proto==="v1");
+  document.getElementById("dDesk").classList.toggle("active",dev==="DESKTOP");
+  document.getElementById("dMob").classList.toggle("active",dev==="MOBILE");
+}
+document.getElementById("pV2").addEventListener("click",()=>{proto="v2";render();});
+document.getElementById("pV1").addEventListener("click",()=>{proto="v1";render();});
+document.getElementById("dDesk").addEventListener("click",()=>{dev="DESKTOP";render();});
+document.getElementById("dMob").addEventListener("click",()=>{dev="MOBILE";render();});
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Remotion 渲染命令装配与多帧补零检验台</title>
+<style>
+  :root{--bg:#0b101b;--panel:#121927;--card:#192336;--line:#293750;--ink:#ebf2fc;--muted:#8ea2bf;--blue:#3b82f6;--cyan:#22d3ee;--green:#10b981;--amber:#f59e0b;--rose:#f43f5e;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--ink);font:12.5px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;height:600px;overflow:hidden;display:flex;flex-direction:column;}
+  .top{display:flex;justify-content:space-between;align-items:center;padding:9px 16px;background:var(--panel);border-bottom:1px solid var(--line);}
+  .top h1{font-size:14px;font-weight:800;display:flex;align-items:center;gap:8px;}
+  .badge{font-size:10.5px;padding:2px 8px;border-radius:99px;background:rgba(59,130,246,.18);color:#93c5fd;border:1px solid rgba(59,130,246,.4);font-weight:700;}
+  .modes{display:flex;gap:6px;}
+  .mbtn{border:1px solid var(--line);background:var(--card);color:var(--muted);padding:5px 10px;border-radius:7px;font-size:11.5px;cursor:pointer;font-weight:700;}
+  .mbtn.active{background:var(--blue);color:#fff;border-color:var(--blue);}
+  .main{flex:1;display:grid;grid-template-columns:1.05fr 1.25fr;gap:12px;padding:12px 16px;min-height:0;}
+  .col{display:flex;flex-direction:column;gap:10px;min-height:0;}
+  .box{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:11px 12px;display:flex;flex-direction:column;gap:8px;}
+  .sh{display:flex;justify-content:space-between;align-items:center;}
+  .sh h2{font-size:12.5px;font-weight:700;}
+  .field{display:flex;flex-direction:column;gap:4px;font-size:11.5px;}
+  .field label{color:var(--muted);font-weight:600;}
+  .inp,select{background:#090e17;border:1px solid var(--line);color:var(--ink);padding:6px 8px;border-radius:6px;font:12px ui-monospace,Consolas,monospace;}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+  .chk-row{display:flex;align-items:center;gap:7px;font-size:11.5px;background:var(--card);border:1px solid var(--line);padding:6px 9px;border-radius:7px;cursor:pointer;}
+  .cmd{background:#070b12;border:1px solid var(--line);border-radius:8px;padding:10px 11px;font:11.5px/1.55 ui-monospace,Consolas,monospace;color:#7dd3fc;white-space:pre-wrap;overflow:auto;}
+  .files{display:flex;flex-wrap:wrap;gap:6px;}
+  .fchip{background:#0d1f2d;border:1px solid #1e4d6b;color:#bae6fd;padding:4px 9px;border-radius:6px;font:11px monospace;}
+  .merge-box{display:grid;grid-template-columns:1fr 1fr;gap:8px;font:10.8px/1.45 ui-monospace,Consolas,monospace;}
+  .mcard{background:#090d16;border:1px solid var(--line);border-radius:7px;padding:8px;white-space:pre-wrap;color:#cbd5e1;}
+  .guard{padding:7px 10px;border-radius:7px;font-size:11.5px;font-weight:600;}
+  .g-ok{background:rgba(16,185,129,.14);border:1px solid rgba(16,185,129,.4);color:#6ee7b7;}
+  .g-warn{background:rgba(244,63,94,.16);border:1px solid rgba(244,63,94,.45);color:#fda4af;}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Remotion 渲染命令装配与多帧补零检验台 <span class="badge">Bundled Browser 锁定</span></h1>
+  <div class="modes" id="modes">
+    <button class="mbtn active" data-m="frames">多帧抽样 (--frames)</button>
+    <button class="mbtn" data-m="video">标准 MP4 视频</button>
+    <button class="mbtn" data-m="still">单帧静图 (still)</button>
+    <button class="mbtn" data-m="otio">OpenTimelineIO</button>
+  </div>
+</header>
+
+<main class="main">
+  <section class="col">
+    <div class="box" style="flex:1;">
+      <div class="sh"><h2>渲染参数配置（必传合成 ID）</h2><span style="font:10.5px monospace;color:var(--cyan);">v4.0.552</span></div>
+      <div class="grid2">
+        <div class="field">
+          <label>合成编号 [composition-id]</label>
+          <select id="compId">
+            <option value="LaunchDemo">LaunchDemo (1080p·30fps)</option>
+            <option value="ProductIntro">ProductIntro (1080p·60fps)</option>
+            <option value="VerticalPromo">VerticalPromo (9:16·30fps)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>授权密钥模式</label>
+          <select id="licMode">
+            <option value="none">未配置密钥（不传参数）</option>
+            <option value="free">符合免费许可（free-license）</option>
+            <option value="key">企业密钥（YOUR_API_KEY）</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid2">
+        <div class="field">
+          <label>多帧抽样帧号（逗号分隔）</label>
+          <input class="inp" id="framesInp" value="4,30,120">
+        </div>
+        <div class="field">
+          <label>入参覆盖（浅合并 title）</label>
+          <input class="inp" id="titleInp" value="Hello Remotion">
+        </div>
+      </div>
+
+      <label class="chk-row"><input type="checkbox" id="isTest" checked> 测试渲染免计费（自动附加 <code>--is-production=false</code>）</label>
+      <label class="chk-row"><input type="checkbox" id="usePropsFile"> 改用外部参数文件 <code>--props=./props.json</code></label>
+      <label class="chk-row"><input type="checkbox" id="badBrowser"> 模拟反例：强行覆写 <code>--browser-executable</code></label>
+
+      <div class="guard g-ok" id="guardBox">✓ 使用 Remotion 默认内置浏览器，保留 HtmlInCanvas 与官方修复补丁。</div>
+    </div>
+  </section>
+
+  <section class="col">
+    <div class="box">
+      <div class="sh">
+        <h2 id="cmdTitle">生成的安全渲染命令</h2>
+        <span style="font:10.5px monospace;color:var(--green);">非交互终端安全</span>
+      </div>
+      <pre class="cmd" id="cmdOut"></pre>
+    </div>
+
+    <div class="box">
+      <div class="sh">
+        <h2>实际落盘产物推演（补零位数 = 最大帧号位数）</h2>
+        <span id="padTag" style="font:700 10.5px monospace;color:var(--amber);">3 位左补零</span>
+      </div>
+      <div class="files" id="fileChips"></div>
+      <div style="font-size:11px;color:var(--muted);">提示：请始终列出输出目录确认真实文件名，或使用 <code>--image-sequence-pattern</code> 显式固定命名。</div>
+    </div>
+
+    <div class="box" style="flex:1;">
+      <div class="sh"><h2>入参浅合并结果（defaultProps ← --props）</h2></div>
+      <div class="merge-box">
+        <div class="mcard" id="defBox"></div>
+        <div class="mcard" id="resBox" style="border-color:var(--blue);color:#e0f2fe;"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+let mode = "frames";
+function update(){
+  const comp = document.getElementById("compId").value;
+  const lic = document.getElementById("licMode").value;
+  const test = document.getElementById("isTest").checked;
+  const pFile = document.getElementById("usePropsFile").checked;
+  const badBr = document.getElementById("badBrowser").checked;
+  const title = document.getElementById("titleInp").value || "Hello";
+  const rawFrames = document.getElementById("framesInp").value.split(/[,，\s]+/).map(x=>parseInt(x,10)).filter(n=>Number.isFinite(n)&&n>=0);
+  const frames = rawFrames.length ? rawFrames : [0, 30, 90];
+
+  const licFlag = lic === "free" ? " \\\n  --license-key=free-license" : lic === "key" ? " \\\n  --license-key=YOUR_API_KEY" : "";
+  const prodFlag = test ? " \\\n  --is-production=false" : "";
+  const propFlag = pFile ? " \\\n  --props=./props.json" : ` \\\n  --props='{"title":"${title}"}'`;
+  const brFlag = badBr ? " \\\n  --browser-executable=/usr/bin/chrome" : "";
+
+  let cmd = "", files = [];
+  if(mode === "frames"){
+    cmd = `npx remotion render ${comp} out/frames \\\n  --frames=${frames.join(",")} --image-format=png${propFlag}${licFlag}${prodFlag}${brFlag}`;
+    const maxF = Math.max(...frames);
+    const digits = String(maxF).length;
+    document.getElementById("padTag").textContent = `最大帧 ${maxF} → ${digits} 位左补零`;
+    files = frames.map(f => `out/frames/element-${String(f).padStart(digits,"0")}.png`);
+  } else if(mode === "video"){
+    cmd = `npx remotion render ${comp} out/video.mp4${propFlag}${licFlag}${prodFlag}${brFlag}`;
+    document.getElementById("padTag").textContent = "单视频文件输出";
+    files = ["out/video.mp4"];
+  } else if(mode === "still"){
+    cmd = `npx remotion still ${comp} out/poster.png --frame=${frames[0]}${propFlag}${licFlag}${prodFlag}${brFlag}`;
+    document.getElementById("padTag").textContent = `单帧 #${frames[0]} 静图`;
+    files = ["out/poster.png"];
+  } else {
+    cmd = `# 仅在用户需要 DaVinci Resolve / Premiere 可编辑时间线时启用\n# 参考 skills/remotion-render/opentimeline.md 保留可编辑媒体片段并预渲染不支持层\nnpx remotion render ${comp} out/timeline.otio${propFlag}${prodFlag}`;
+    document.getElementById("padTag").textContent = "非编时间线工程";
+    files = ["out/timeline.otio", "out/prerendered-overlays.mov"];
+  }
+
+  document.getElementById("cmdOut").textContent = cmd;
+  document.getElementById("fileChips").innerHTML = files.map(f => `<span class="fchip">${f}</span>`).join("");
+
+  const gb = document.getElementById("guardBox");
+  if(badBr){
+    gb.className = "guard g-warn";
+    gb.textContent = "✕ 红线违规：禁止擅自覆写 --browser-executable！这会破坏 HtmlInCanvas 接口与内置浏览器补丁。";
+  } else if(!test){
+    gb.className = "guard g-ok";
+    gb.style.borderColor = "var(--amber)"; gb.style.color = "#fcd34d";
+    gb.textContent = "⚠ 生产模式：未加 --is-production=false，本次渲染将按正式渲染统计计费。";
+  } else {
+    gb.className = "guard g-ok"; gb.style = "";
+    gb.textContent = "✓ 全项合规：默认内置浏览器 + 显式合成 ID + 测试渲染免计费 + 无空密钥。";
+  }
+
+  document.getElementById("defBox").textContent = `// defaultProps\n{\n  "title": "Default Title",\n  "theme": "dark",\n  "fps": 30\n}`;
+  document.getElementById("resBox").textContent = `// 浅合并后生效 props\n{\n  "title": "${title}",\n  "theme": "dark",\n  "fps": 30\n}`;
+}
+
+document.querySelectorAll(".mbtn").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".mbtn").forEach(x => x.classList.remove("active"));
+  b.classList.add("active"); mode = b.dataset.m; update();
+});
+["compId","licMode","framesInp","titleInp","isTest","usePropsFile","badBrowser"].forEach(id => {
+  const el = document.getElementById(id);
+  el.oninput = update; el.onchange = update;
+});
+update();
+</script>
+</body>
+</html>

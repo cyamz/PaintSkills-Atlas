@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>六层角色动画质检门禁台</title>
+<style>
+  :root{--bg:#0d1117;--panel:#161b22;--card:#1c232d;--line:#30363d;--ink:#e6edf3;--muted:#8b949e;--green:#3fb950;--amber:#d29922;--red:#f85149;--blue:#58a6ff;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--ink);font:12.5px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;height:600px;overflow:hidden;display:flex;flex-direction:column;}
+  .top{display:flex;justify-content:space-between;align-items:center;padding:9px 16px;background:var(--panel);border-bottom:1px solid var(--line);}
+  .top h1{font-size:14px;font-weight:700;display:flex;align-items:center;gap:8px;}
+  .cases{display:flex;gap:6px;}
+  .cbtn{border:1px solid var(--line);background:var(--card);color:var(--muted);padding:5px 11px;border-radius:7px;font-size:11.5px;cursor:pointer;font-weight:700;}
+  .cbtn.active.rev{background:rgba(210,153,34,.2);border-color:var(--amber);color:#ffd572;}
+  .cbtn.active.ok{background:rgba(63,185,80,.2);border-color:var(--green);color:#7ee787;}
+  .cbtn.active.err{background:rgba(248,81,73,.2);border-color:var(--red);color:#ffa198;}
+  .main{flex:1;display:grid;grid-template-columns:1.38fr 1fr;gap:12px;padding:12px 16px;min-height:0;}
+  .col{display:flex;flex-direction:column;gap:10px;min-height:0;}
+  .box{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:11px 12px;display:flex;flex-direction:column;gap:8px;}
+  .sh{display:flex;justify-content:space-between;align-items:center;}
+  .sh h2{font-size:12.5px;font-weight:700;}
+  .sheet{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;}
+  .frame{background:#090d13;border:1px solid var(--line);border-radius:7px;padding:6px;position:relative;}
+  .frame.issue{border-color:var(--amber);box-shadow:0 0 0 1px rgba(210,153,34,.35);}
+  .frame.dead{border-color:var(--red);}
+  .flbl{display:flex;justify-content:space-between;font:10px monospace;color:var(--muted);margin-bottom:4px;}
+  .fsvg{width:100%;height:94px;background:#111827;border-radius:4px;display:block;}
+  .ftag{margin-top:4px;font-size:10px;font-weight:700;text-align:center;border-radius:4px;padding:2px 4px;}
+  .t-ok{background:rgba(63,185,80,.15);color:var(--green);}
+  .t-warn{background:rgba(210,153,34,.2);color:var(--amber);}
+  .t-err{background:rgba(248,81,73,.2);color:var(--red);}
+  .probe{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;}
+  .pm{background:var(--card);border:1px solid var(--line);border-radius:7px;padding:7px 8px;}
+  .pm small{display:block;font-size:10px;color:var(--muted);}
+  .pm b{display:block;font:700 12px monospace;margin-top:2px;}
+  .term{background:#070a0f;border:1px solid var(--line);border-radius:7px;padding:8px 10px;font:11px/1.45 ui-monospace,Consolas,monospace;color:#93c5fd;white-space:pre-wrap;flex:1;overflow:auto;}
+  .verdict{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-radius:9px;border:1.5px solid var(--amber);background:rgba(210,153,34,.12);}
+  .verdict.pass{border-color:var(--green);background:rgba(63,185,80,.12);}
+  .verdict.fail{border-color:var(--red);background:rgba(248,81,73,.14);}
+  .vstamp{font:800 16px/1 monospace;letter-spacing:1px;}
+  .layers{display:flex;flex-direction:column;gap:6px;overflow:auto;flex:1;}
+  .ly{display:grid;grid-template-columns:22px 1fr 48px;gap:8px;align-items:center;padding:7px 9px;background:var(--card);border:1px solid var(--line);border-radius:7px;}
+  .dot{width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font-size:10px;font-weight:800;}
+  .d-ok{background:rgba(63,185,80,.2);color:var(--green);}
+  .d-warn{background:rgba(210,153,34,.22);color:var(--amber);}
+  .d-err{background:rgba(248,81,73,.22);color:var(--red);}
+  .ly b{font-size:11.5px;display:block;}
+  .ly span{font-size:10.5px;color:var(--muted);display:block;}
+  .st{font:700 10px monospace;text-align:right;}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>六层角色动画质检门禁台 <span style="font-size:11px;color:var(--muted);font-weight:500;">Playwright 1280×720 + 帧差 + FFprobe + 视觉复审</span></h1>
+  <div class="cases" id="caseBtns">
+    <button class="cbtn active rev" data-k="revise">样本 A · REVISE 返修</button>
+    <button class="cbtn ok" data-k="pass">样本 B · PASS 通过</button>
+    <button class="cbtn err" data-k="fail">样本 C · FAIL 失败</button>
+  </div>
+</header>
+
+<main class="main">
+  <section class="col">
+    <div class="box">
+      <div class="sh">
+        <h2>抽样四帧接触表（第 4 层帧差 & 第 6 层视觉穿帮复审）</h2>
+        <span id="deltaStat" style="font:700 11px monospace;color:var(--green);">平均帧差 Δ 11.4%</span>
+      </div>
+      <div class="sheet" id="sheet"></div>
+    </div>
+
+    <div class="box">
+      <div class="sh"><h2>第 5 层 · FFprobe 最终成片元数据探测</h2><span style="font:10.5px monospace;color:var(--muted);">out/character-demo.mp4</span></div>
+      <div class="probe" id="probeGrid"></div>
+    </div>
+
+    <div class="box" style="flex:1;min-height:0;">
+      <div class="sh"><h2>第 3 层 · Playwright 无头浏览器控制台日志</h2><span id="errCnt" style="font:700 11px monospace;color:var(--green);">0 errors</span></div>
+      <pre class="term" id="termLog"></pre>
+    </div>
+  </section>
+
+  <aside class="col">
+    <div class="verdict" id="verdictBox">
+      <div>
+        <div style="font-size:11px;color:var(--muted);">最终门禁裁决</div>
+        <div id="vSub" style="font-size:12px;font-weight:700;margin-top:2px;">技术全绿，视觉检出可修脱节与遮挡</div>
+      </div>
+      <div class="vstamp" id="vStamp" style="color:var(--amber);">REVISE</div>
+    </div>
+
+    <div class="box" style="flex:1;min-height:0;">
+      <div class="sh"><h2>六层审查明细</h2><span style="font-size:11px;color:var(--muted);">只审不改 · 逐层亮灯</span></div>
+      <div class="layers" id="layerList"></div>
+    </div>
+  </aside>
+</main>
+
+<script>
+const SAMPLES = {
+  revise:{
+    cls:"", stamp:"REVISE", color:"var(--amber)", sub:"前 5 层通过，第 6 层视觉检出可修枢轴与遮挡",
+    delta:"平均帧差 Δ 11.4%（正常运动）", deltaCol:"var(--green)", errCnt:"0 errors", errCol:"var(--green)",
+    probe:[["分辨率","1280×720","var(--green)"],["总时长","4.00s (120f)","var(--green)"],["音轨流","AAC 48kHz","var(--green)"],["帧样状态","4 帧完整","var(--green)"]],
+    log:`[playwright] goto previewUrl (1280x720) -> waitUntil: networkidle OK\n[playwright] console errors: 0 | pageerrors: 0\n[motion-diff] f00->f36: 12.8% | f36->f72: 14.1% | f72->f108: 7.3%\n[visual-qa] WARN f48: 右臂抬高峰值出现 11px 肩关节脱节缝隙\n[visual-qa] WARN f72: 前景字幕条遮挡角色嘴部微笑表情`,
+    frames:[
+      {f:"f00", arm:8, gap:0, bar:false, st:"ok", lbl:"正常起势"},
+      {f:"f48", arm:-34, gap:11, bar:false, st:"warn", lbl:"右臂脱节"},
+      {f:"f72", arm:-24, gap:4, bar:true, st:"warn", lbl:"文字遮嘴"},
+      {f:"f108", arm:0, gap:0, bar:false, st:"ok", lbl:"正常落回"}
+    ],
+    layers:[
+      ["ok","1. 结构校验","角色设计、绑定、姿态库与动作轴合法"],
+      ["ok","2. 静态资源检","全部矢量部件与背景图均已存在"],
+      ["ok","3. 浏览器预览","1280×720 加载正常，0 控制台错误"],
+      ["ok","4. 运动帧差检","相邻抽样帧呈 7%–14% 有效位移"],
+      ["ok","5. 终片探针检","封装、时长、720p 与音轨均达标"],
+      ["warn","6. 代理视觉复审","f48 右臂脱节 + f72 字幕压挡嘴型"]
+    ]
+  },
+  pass:{
+    cls:"pass", stamp:"PASS", color:"var(--green)", sub:"六层全部绿灯，表演清晰可读，准予呈交",
+    delta:"平均帧差 Δ 12.6%（流畅推进）", deltaCol:"var(--green)", errCnt:"0 errors", errCol:"var(--green)",
+    probe:[["分辨率","1280×720","var(--green)"],["总时长","4.00s (120f)","var(--green)"],["音轨流","AAC 48kHz","var(--green)"],["帧样状态","4 帧零穿帮","var(--green)"]],
+    log:`[playwright] goto previewUrl (1280x720) -> waitUntil: networkidle OK\n[playwright] console errors: 0 | pageerrors: 0\n[motion-diff] f00->f36: 13.4% | f36->f72: 15.2% | f72->f108: 9.1%\n[ffprobe] h264 yuv420p 30fps duration=4.00s audio=aac OK\n[visual-qa] 肢体紧扣、层次分明、居中入画、表情文字清晰 -> PASS`,
+    frames:[
+      {f:"f00", arm:6, gap:0, bar:false, st:"ok", lbl:"自然站姿"},
+      {f:"f48", arm:-34, gap:0, bar:false, st:"ok", lbl:"关节紧扣"},
+      {f:"f72", arm:-22, gap:0, bar:false, st:"ok", lbl:"表情清晰"},
+      {f:"f108", arm:0, gap:0, bar:false, st:"ok", lbl:"停顿收口"}
+    ],
+    layers:[
+      ["ok","1. 结构校验","四份角色与动作清单完全合法"],
+      ["ok","2. 静态资源检","部件与背景零缺失"],
+      ["ok","3. 浏览器预览","1280×720 首屏渲染完整，0 报错"],
+      ["ok","4. 运动帧差检","四帧呈清晰位移差，无假动定格"],
+      ["ok","5. 终片探针检","时长 4.00s、720p 与音轨核验通过"],
+      ["ok","6. 代理视觉复审","无脱节、无错层、无出框、可读性优"]
+    ]
+  },
+  fail:{
+    cls:"fail", stamp:"FAIL", color:"var(--red)", sub:"命中资源缺失、白屏崩溃、零帧差与错时长硬伤",
+    delta:"平均帧差 Δ 0.0%（画面冻结！）", deltaCol:"var(--red)", errCnt:"3 errors", errCol:"var(--red)",
+    probe:[["分辨率","1280×720","var(--muted)"],["总时长","0.40s (错!)","var(--red)"],["音轨流","MISSING","var(--red)"],["帧样状态","白屏/断流","var(--red)"]],
+    log:`[static-check] ERROR missing asset: assets/bg-studio.svg\n[playwright] Uncaught TypeError: Cannot read properties of null ('arm_right')\n[motion-diff] CRITICAL f00->f36: 0.0% | f36->f72: 0.0% (frozen blank render)\n[ffprobe] ERROR duration=0.40s (expected 4.00s), audio stream absent\n[gate] HARD FAIL -> 阻断交付`,
+    frames:[
+      {f:"f00", dead:true, st:"err", lbl:"白屏报错"},
+      {f:"f48", dead:true, st:"err", lbl:"0% 帧差"},
+      {f:"f72", dead:true, st:"err", lbl:"资源缺失"},
+      {f:"f108", dead:true, st:"err", lbl:"截断无帧"}
+    ],
+    layers:[
+      ["ok","1. 结构校验","基础配置可解析"],
+      ["err","2. 静态资源检","缺失背景资产 bg-studio.svg"],
+      ["err","3. 浏览器预览","运行时抛出空指针异常，页面白屏"],
+      ["err","4. 运动帧差检","四帧像素差 0.0%，动画彻底冻结"],
+      ["err","5. 终片探针检","时长截断为 0.40s 且缺失音频流"],
+      ["err","6. 代理视觉复审","无法呈现角色画面，直接判失败"]
+    ]
+  }
+};
+
+function drawMiniFrame(fr){
+  if(fr.dead){
+    return `<svg class="fsvg" viewBox="0 0 120 94"><rect width="120" height="94" fill="#180d11"/><line x1="28" y1="22" x2="92" y2="72" stroke="#f85149" stroke-width="2.5"/><line x1="92" y1="22" x2="28" y2="72" stroke="#f85149" stroke-width="2.5"/><text x="60" y="85" text-anchor="middle" fill="#ffa198" font-size="9">BLANK / CRASH</text></svg>`;
+  }
+  const gx = 74 + (fr.gap || 0);
+  return `<svg class="fsvg" viewBox="0 0 120 94">
+    <rect x="46" y="48" width="28" height="32" rx="9" fill="#0d9488"/>
+    <circle cx="60" cy="31" r="16" fill="#fed7aa"/>
+    <circle cx="55" cy="29" r="2.2" fill="#0f172a"/><circle cx="65" cy="29" r="2.2" fill="#0f172a"/>
+    <path d="M55 37 Q60 42 65 37" fill="none" stroke="#9a3412" stroke-width="2"/>
+    <g transform="rotate(${fr.arm} ${gx} 56)"><line x1="${gx}" y1="56" x2="${gx+20}" y2="44" stroke="#f97316" stroke-width="6" stroke-linecap="round"/></g>
+    ${fr.gap > 5 ? `<circle cx="77" cy="56" r="8" fill="none" stroke="#d29922" stroke-width="1.8" stroke-dasharray="2 2"/>` : ""}
+    ${fr.bar ? `<rect x="16" y="32" width="88" height="14" rx="3" fill="#f59e0b" opacity=".92"/><text x="60" y="42" text-anchor="middle" fill="#111" font-size="8" font-weight="700">遮挡嘴部字幕!</text>` : ""}
+  </svg>`;
+}
+
+function render(key){
+  const s = SAMPLES[key];
+  const vb = document.getElementById("verdictBox");
+  vb.className = "verdict " + s.cls;
+  document.getElementById("vStamp").textContent = s.stamp;
+  document.getElementById("vStamp").style.color = s.color;
+  document.getElementById("vSub").textContent = s.sub;
+  document.getElementById("deltaStat").textContent = s.delta;
+  document.getElementById("deltaStat").style.color = s.deltaCol;
+  document.getElementById("errCnt").textContent = s.errCnt;
+  document.getElementById("errCnt").style.color = s.errCol;
+  document.getElementById("termLog").textContent = s.log;
+
+  document.getElementById("sheet").innerHTML = s.frames.map(fr => `
+    <div class="frame ${fr.st==='warn'?'issue':fr.st==='err'?'dead':''}">
+      <div class="flbl"><span>${fr.f}</span><span>${fr.st.toUpperCase()}</span></div>
+      ${drawMiniFrame(fr)}
+      <div class="ftag t-${fr.st}">${fr.lbl}</div>
+    </div>`).join("");
+
+  document.getElementById("probeGrid").innerHTML = s.probe.map(([k,v,c]) =>
+    `<div class="pm"><small>${k}</small><b style="color:${c};">${v}</b></div>`
+  ).join("");
+
+  document.getElementById("layerList").innerHTML = s.layers.map(([st,t,d]) => `
+    <div class="ly">
+      <div class="dot d-${st}">${st==='ok'?'✓':st==='warn'?'!':'✕'}</div>
+      <div><b>${t}</b><span>${d}</span></div>
+      <div class="st" style="color:${st==='ok'?'var(--green)':st==='warn'?'var(--amber)':'var(--red)'};">${st.toUpperCase()}</div>
+    </div>`).join("");
+}
+
+document.querySelectorAll(".cbtn").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".cbtn").forEach(x => x.classList.remove("active"));
+  b.classList.add("active");
+  render(b.dataset.k);
+});
+render("revise");
+</script>
+</body>
+</html>

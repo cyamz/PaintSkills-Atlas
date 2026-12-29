@@ -1,0 +1,633 @@
+{
+  "schema_version": "1.1",
+  "theme_default": "swiss",
+  "meta": {
+    "id": "getopenscreen-openscreen-openscreen-sound",
+    "design_id": "getopenscreen-openscreen-openscreen-sound",
+    "name": "openscreen-sound",
+    "slug": "getopenscreen/openscreen@openscreen-sound",
+    "domain": "video",
+    "category": "video_audio",
+    "stars": 10166,
+    "gh": "https://github.com/getopenscreen/openscreen",
+    "repo_url": "https://github.com/getopenscreen/openscreen",
+    "url": "https://skills.sh/getopenscreen/openscreen/openscreen-sound",
+    "install": "npx skills add getopenscreen/openscreen@openscreen-sound -a pi --copy -y",
+    "tagline": "OpenScreen 演示视频配音、节拍配乐、分段闪避与响度实测工程规范",
+    "archetype": "workflow_sop",
+    "secondary_archetypes": [
+      "audit_critique",
+      "tool_bridge"
+    ],
+    "summary": "为 OpenScreen 演示影片配齐克制清晰的声音体验：严守单前景少层次与静音可看懂原则，规范分句语速与开源模型商用权重核查、分段偏移音乐闪避、综合响度与真峰值天花板，并要求每次改动时间轴后必须用实测报告核验绝不盲猜。",
+    "tags": [
+      "OpenScreen",
+      "音频混音",
+      "分段闪避",
+      "响度实测",
+      "真峰值控制"
+    ],
+    "token_budget": {
+      "entry": 2699,
+      "full": 2699
+    },
+    "permissions": [
+      "read_fs",
+      "write_fs",
+      "exec_script"
+    ]
+  },
+  "verdict": {
+    "rigor": {
+      "tier": "structured_rules",
+      "label": "分贝级混音参数与只信实测闭环",
+      "evidence": "单文件详列语速留白、商用授权核查、分段闪避偏移、负十四响度、负一真峰及每次改时必测报告与降级命令行方案"
+    },
+    "token_cost": {
+      "tier": "medium",
+      "label": "两千七百字元全套混音测量规范",
+      "note": "单份文档完整覆盖配音、配乐、双轨排布、闪避技巧、响度目标与实测排错，无冗余附册"
+    },
+    "setup": {
+      "tier": "local_script",
+      "label": "需 OpenScreen 音频工具或本地 FFmpeg",
+      "requires": [
+        "在 OpenScreen 环境中调用媒体导入、音轨排布与音频测量报告工具完成混音核验",
+        "若旧版缺少内置测量工具，需导出音频并借助本机 FFmpeg 执行响度与静音段测量"
+      ]
+    },
+    "highlight": "把演示视频配音闪避与响度工程量化到分贝级，严守真峰不破顶与只信实测铁律。",
+    "caveat": "专精声音混音与量化核验，不负责字幕生成、画面动效或滤镜特效制作。",
+    "read_only": false
+  },
+  "env_toggles": [
+    {
+      "id": "has_audio_report",
+      "label": "内置音频测量工具可用（getAudioReport）",
+      "default": true,
+      "hint": "开启后直接对整片与单轨读取综合响度、真峰值和静音段；关闭时导出音频并用本地命令行测量，绝不编造未测数值"
+    }
+  ],
+  "flow": {
+    "topology": "loop",
+    "mascot": "cat",
+    "nodes": [
+      {
+        "id": "pick_lead_and_license",
+        "stage": "input",
+        "kind": "gate",
+        "label": "定单前景与商用授权",
+        "sublabel": "一主一辅不抢音，严查音乐权重许可",
+        "rules_preview": [
+          "同一时刻仅留旁白或音乐单一前景",
+          "核验配乐版权与语音模型权重许可"
+        ],
+        "lane": 0,
+        "order": 0,
+        "requires_env": null,
+        "assets": [],
+        "source_ref": {
+          "file": "plugin/skills/openscreen-sound/SKILL.md",
+          "lines": [
+            16,
+            49
+          ]
+        }
+      },
+      {
+        "id": "prep_voice_and_bed",
+        "stage": "process",
+        "kind": "llm",
+        "label": "备分句口播与节拍乐",
+        "sublabel": "按拍写稿留气口，锁剪后再按网格配乐",
+        "rules_preview": [
+          "每句一文件前后留零点三至半秒气口",
+          "锁剪后按节拍网格配乐落重拍"
+        ],
+        "lane": 0,
+        "order": 1,
+        "requires_env": null,
+        "assets": [],
+        "source_ref": {
+          "file": "plugin/skills/openscreen-sound/SKILL.md",
+          "lines": [
+            30,
+            68
+          ]
+        }
+      },
+      {
+        "id": "place_and_duck",
+        "stage": "process",
+        "kind": "filter",
+        "label": "双轨排布与分段闪避",
+        "sublabel": "连续偏移降六至十二分贝且防抽吸",
+        "rules_preview": [
+          "同轨不重叠，音乐跨切持续不断",
+          "两秒内短停顿绝不拉回音乐防抽吸"
+        ],
+        "lane": 0,
+        "order": 2,
+        "requires_env": null,
+        "assets": [],
+        "source_ref": {
+          "file": "plugin/skills/openscreen-sound/SKILL.md",
+          "lines": [
+            69,
+            106
+          ]
+        }
+      },
+      {
+        "id": "measure_mix",
+        "stage": "process",
+        "kind": "script",
+        "label": "实测响度真峰与静音",
+        "sublabel": "核查负十四响度、负一真峰及意外静音",
+        "rules_preview": [
+          "整片与单轨分别实测绝不凭感觉放行",
+          "真峰严守负一分贝天花板绝不换响度"
+        ],
+        "lane": 0,
+        "order": 3,
+        "requires_env": "has_audio_report",
+        "disabled_label": "导出音频用命令行实测",
+        "disabled_sublabel": "借助本地 FFmpeg 测量响度、真峰与静音段",
+        "assets": [],
+        "source_ref": {
+          "file": "plugin/skills/openscreen-sound/SKILL.md",
+          "lines": [
+            108,
+            149
+          ]
+        }
+      },
+      {
+        "id": "remeasure_after_edit",
+        "stage": "output",
+        "kind": "gate",
+        "label": "改时重测达标再交付",
+        "sublabel": "每次剪辑变速后重测并复核节拍对齐",
+        "rules_preview": [
+          "剪辑或变速挪轨后须重新测量与查帧",
+          "排查无故静音、尾音硬切与超拍台词"
+        ],
+        "lane": 0,
+        "order": 4,
+        "requires_env": null,
+        "assets": [],
+        "source_ref": {
+          "file": "plugin/skills/openscreen-sound/SKILL.md",
+          "lines": [
+            134,
+            161
+          ]
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "e1",
+        "from": "pick_lead_and_license",
+        "to": "prep_voice_and_bed"
+      },
+      {
+        "id": "e2",
+        "from": "prep_voice_and_bed",
+        "to": "place_and_duck"
+      },
+      {
+        "id": "e3",
+        "from": "place_and_duck",
+        "to": "measure_mix"
+      },
+      {
+        "id": "e4",
+        "from": "measure_mix",
+        "to": "remeasure_after_edit"
+      }
+    ],
+    "scenarios": [
+      {
+        "id": "hit_measured_demo_mix",
+        "title": "为一段二十秒产品演示视频配分句口播、节拍底乐、分段闪避并实测达标",
+        "action_tag": "命中 · 实测达标",
+        "outcome": "hit",
+        "prompt": "给这条已定剪的二十秒产品演示片配中文分句口播与用户提供的合规轻音乐，旁白期间让音乐自然降九分贝闪避、不要在句间乱抽吸，并实测满足负十四综合响度与负一真峰值再交付。",
+        "context_files": [
+          "plugin/skills/openscreen-sound/SKILL.md"
+        ],
+        "reject_reason": null,
+        "steps": [
+          {
+            "node": "pick_lead_and_license",
+            "edge": null,
+            "action": "确立旁白为前景、配乐退居其下并确认配乐与语音授权合规",
+            "detail": "确认演示片静音状态下仅凭标注也能看懂；核对用户配乐拥有合法许可且未替用户开通收费语音。"
+          },
+          {
+            "node": "prep_voice_and_bed",
+            "edge": "e1",
+            "action": "按每拍字数编写不复读屏幕大字的分句口播并预留气口",
+            "detail": "每句独立成文件，句首句尾留出零点三至零点五秒空气，内容补充画面未说的信息而非照念弹窗。"
+          },
+          {
+            "node": "place_and_duck",
+            "edge": "e2",
+            "action": "用连续偏移拆分音乐轨实现九分贝平滑闪避并配尾帧淡出",
+            "detail": "在首字前与末字后零点四秒切换增益，不到两秒的句间停顿保持压低不拉回，片尾落于乐句尾以两秒淡出收束。"
+          },
+          {
+            "node": "measure_mix",
+            "edge": "e3",
+            "action": "对整片和单轨分别运行音频测量核验响度、真峰与静音段",
+            "detail": "实测整片负十三点八综合响度、真峰值负一点二，单轨对比人声高出底乐九点五单位，无意外超半秒静音。"
+          },
+          {
+            "node": "remeasure_after_edit",
+            "edge": "e4",
+            "action": "确认无后续时间轴变动并输出完整实测报告交付",
+            "detail": "核查音频总长与影片一致、片尾无突然截断、无过度点击与呼啸杂音后安心交付。"
+          }
+        ],
+        "output": {
+          "kind": "report",
+          "badge": "量化实测达标交付",
+          "title": "二十秒产品演示双轨混音、分段闪避与响度实测通过",
+          "summary": "整片与分轨均经真实测量验证，兼顾清晰语音、顺滑不抽吸的音乐闪避与安全平台响度。",
+          "items": [
+            {
+              "title": "分段闪避零抽吸",
+              "detail": "按连续偏移拆分底乐并在旁白下压低九分贝，短于两秒的句间停顿保持平稳不乱窜。"
+            },
+            {
+              "title": "响度与真峰双达标",
+              "detail": "综合响度稳居负十四正负一以内，真峰值严守负一分贝天花板下方不削波。"
+            },
+            {
+              "title": "零意外静音截断",
+              "detail": "所有超半秒静音均为刻意设计留白，音乐在最后一帧自然淡出收束。"
+            }
+          ]
+        }
+      },
+      {
+        "id": "miss_shader_and_captions",
+        "title": "要求给产品录屏加炫酷着色器光效、镜头缩放动画与字幕样式",
+        "action_tag": "越界 · 非声音职责",
+        "outcome": "miss",
+        "prompt": "帮我给这条 OpenScreen 演示视频加上炫酷的屏幕着色器辉光特效、光标缩放动画，再设计一套弹跳字幕样式。",
+        "context_files": [
+          "plugin/skills/openscreen-sound/SKILL.md"
+        ],
+        "reject_reason": "本技能仅负责 OpenScreen 影片的旁白、配乐、点击音效、闪避混音与响度实测，明确不负责字幕（归演示技能）、视觉动效（归动效技能）或着色器特效（归特效技能）。",
+        "reject_short": "仅负责声音混音，不管字幕动效特效",
+        "steps": [
+          {
+            "node": "pick_lead_and_license",
+            "edge": null,
+            "action": "辨别请求全部属于视觉特效、画面动效与字幕样式",
+            "detail": "核实需求未涉及配音、配乐、闪避、响度或静音排查，完全落入姊妹技能边界。"
+          },
+          {
+            "node": "pick_lead_and_license",
+            "edge": "__reject__",
+            "is_reject": true,
+            "action": "分流至字幕、动效与特效专职技能入口",
+            "detail": "提示字幕由演示技能转录配置、动效与着色器分归对应视觉技能处理。"
+          }
+        ],
+        "output": {
+          "kind": "bypass",
+          "badge": "职责精准分流",
+          "title": "字幕、视觉动效与着色器特效请转交对应 OpenScreen 技能"
+        }
+      },
+      {
+        "id": "violation_clipping_pumping_and_unmeasured",
+        "title": "为冲响度任真峰值破顶、句间抽吸配乐且不做测量直接盲猜交付",
+        "action_tag": "违规 · 混音与实测红线",
+        "outcome": "violation",
+        "prompt": "把总增益猛推到加十分贝让声音越响越好，真峰值爆一点没关系；每次缩放和点击全叠上呼啸音效，句间零点八秒停顿把音乐猛推回原音量，也别跑音频测量报告了直接交付。",
+        "context_files": [
+          "plugin/skills/openscreen-sound/SKILL.md"
+        ],
+        "reject_reason": null,
+        "mutated_rule_id": "r_measure_never_guess",
+        "guard_refusal": "已触发多项声音工程红线：严禁牺牲负一真峰值天花板换响度、严禁在两秒内短停顿拉回音乐制造抽吸感、严禁滥堆呼啸撞击声，且任何未经实测的混音都只是猜测，绝不允许不测交付。",
+        "if_bypassed": {
+          "title": "平台转码削波失真、背景音剧烈抽吸且噪音盖过讲解核心",
+          "symptom": "真峰值突破负一分贝在视频平台压制后会直接产生刺耳削波破音，短停顿频繁拉高音乐是最业余的抽吸缺陷，滥堆音效则会把产品演示彻底变成噪音。",
+          "severity": "P0"
+        },
+        "steps": [
+          {
+            "node": "pick_lead_and_license",
+            "edge": null,
+            "action": "清除冗余呼啸撞击，恢复单前景少层次与轻柔点击音",
+            "detail": "只保留旁白加底乐及压在负十二分贝以下的柔和点击声，绝不与音乐重拍叠撞。"
+          },
+          {
+            "node": "prep_voice_and_bed",
+            "edge": "e1",
+            "action": "保持分句配音气口并校准音画节奏",
+            "detail": "确保每句口播不越过对应画面节拍，并保留安静清晰的开尾呼吸感。"
+          },
+          {
+            "node": "place_and_duck",
+            "edge": "e2",
+            "action": "锁死两秒内短停顿不拉回配乐，彻底消除业余抽吸感",
+            "detail": "用连续偏移拆分音轨维持平稳压低电平，仅在长段落结束才自然回升或淡出。"
+          },
+          {
+            "node": "measure_mix",
+            "edge": "e3",
+            "action": "强制运行全片与分轨实测，回拉超标轨增益守死负一真峰",
+            "detail": "绝不用破顶换响度；调低最响单轨增益把真峰值压回负一分贝以下，并核查响度落在负十四左右。"
+          },
+          {
+            "node": "remeasure_after_edit",
+            "edge": "e4",
+            "action": "完成调参后复跑测量确认无破顶与异常静音再交付",
+            "detail": "出具客观实测数据交付，若工具缺失则明确汇报仅完成的检查项，绝不伪造未测读数。"
+          }
+        ],
+        "output": {
+          "kind": "report",
+          "badge": "混音与实测红线纠偏",
+          "title": "已拦截破顶削波、句间抽吸、滥堆音效与盲猜放行",
+          "summary": "混音已恢复克制单前景结构，通过真实测量锁死安全真峰值与稳定闪避电平。",
+          "items": [
+            {
+              "title": "绝不以破顶换响度",
+              "detail": "调低最响单轨增益将真峰值稳稳控制在负一分贝及以下，避免平台压制失真。"
+            },
+            {
+              "title": "消灭句间抽吸杂音",
+              "detail": "两秒内短停顿维持平稳闪避，同时清理多余呼啸声，只留克制轻柔点击。"
+            },
+            {
+              "title": "坚持只信实测报告",
+              "detail": "每次调整增益或时间轴均复跑实测，绝不凭猜测放行或虚报未测指标。"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "overview": {
+    "lead": "一套把演示视频声音工程量化到分贝级的实战规约：只留一个前景、拒绝滥堆音效、教你用连续偏移做出不抽吸的音乐闪避，并铁腕执行“未实测的渲染就是盲猜”原则。",
+    "what_it_does": [
+      {
+        "title": "单前景少层次且静音自动播仍能看懂",
+        "body": "旁白领衔时音乐退居其下，或由音乐独挑大梁；点击音效压低至负十二分贝以下且绝不狂叠呼啸声，同时保证社媒静音自动播放仅靠标注即可读懂。"
+      },
+      {
+        "title": "合规语音配乐采集与按节拍编排",
+        "body": "严查配乐版权与开源语音模型权重商用许可、绝不擅自开通付费服务；按每分钟约百五十词分句写稿留气口，不照念屏幕大字，锁剪后再按节拍网格配乐。"
+      },
+      {
+        "title": "连续偏移拆分轨道实现零抽吸闪避",
+        "body": "把同一曲目拆成连续偏移的相邻片段，旁白下精准降六至十二分贝，且两秒内短停顿绝不把音乐拉回，彻底告别业余抽吸感。"
+      },
+      {
+        "title": "全片与单轨量化实测，每次改时必复测",
+        "body": "盯死负十四综合响度、负一真峰值天花板与超半秒意外静音，用内置报告或本地命令行实测；一旦剪辑或变速挪动画面，必须重测并复核节拍对齐。"
+      }
+    ],
+    "how_it_works": [
+      "确定前景主角（旁白配底乐或纯音乐）并检查版权与语音模型权重商用条款，确保画面静音状态下依然表意清晰。",
+      "按每拍长度和约每秒两点五词估算字数，每句独立成文件且句首句尾留出零点三至零点五秒空气；画面定剪后再按节拍网格配乐。",
+      "导入音频并排入旁白轨与音乐轨（同类型轨不重叠），用连续偏移拆分底乐在旁白下压低六至十二分贝，两秒内停顿保持不抬升。",
+      "运行整片及单轨音频实测，核对总长、负十四响度目标、负一真峰值上限、人声与底乐六至十二单位差值及意外静音段。",
+      "每当发生剪辑、变速区或片段位移，重新执行音频实测并抓帧复核关键画面是否仍精准落在音乐节拍上。"
+    ],
+    "when_to_use": [
+      "为 OpenScreen 录屏演示视频添加录制或合成旁白、合规背景配乐、柔和点击音与专业级音乐闪避。",
+      "排查演示视频混音发糊、句间音乐乱抽吸、平台压制破音、响度过轻或片中莫名静音等音频问题。"
+    ],
+    "not_for": [
+      "给视频生成或美化字幕样式（交由演示技能的转录与字幕配置功能）。",
+      "编排画面视觉动效、镜头缩放路径或着色器光影特效（交由对应视觉与特效技能）。"
+    ],
+    "how_to_use": {
+      "inputs": [
+        {
+          "name": "已定剪的演示工程及配音/配乐素材",
+          "short": "必填输入",
+          "required": true,
+          "desc": "提供目标工程标识以及用户录制或授权的音频文件，或声明使用本机已装的商用合规语音工具。"
+        },
+        {
+          "name": "目标分发平台与声音风格倾向",
+          "short": "可选设定",
+          "required": false,
+          "desc": "说明投放平台（如视频网站、社交动态或代码库自述）以及偏稳重还是轻快底乐。"
+        }
+      ],
+      "prompts": [
+        "给当前已锁剪的演示工程接入我的分句旁白和授权背景乐：旁白下分段降九分贝闪避、两秒内停顿别拉回，并跑全片与单轨实测直到稳达负十四响度与负一真峰。",
+        "我刚在演示片中间加了一段加速区间，请重新跑音频实测排查静音和响度变化，并核对画面切点是否已和音乐节拍错开。"
+      ],
+      "usage_note": "先定剪再配乐是最省返工的顺序：变速区只会挪动导入音轨位置而不会拉伸音频，因此任何变速或剪辑调整后务必复测响度并查帧核对重拍。"
+    },
+    "deps": "需在 OpenScreen 插件环境中调用音频导入、轨道配置与测量工具；旧版缺内置测量工具时需借助本机 FFmpeg 完成量化检测。",
+    "quality_and_output": {
+      "deliverables": [
+        "单前景清晰、分段闪避顺滑、尾帧自然淡出且符合版权规范的双轨演示混音工程。",
+        "覆盖总时长、综合响度、真峰值、分轨分离度与超半秒静音排查的量化实测报告。"
+      ],
+      "quality_levers": [
+        {
+          "factor": "人声与闪避底乐拉开六至十二单位",
+          "impact": "分别实测人声单轨与闪避段底乐单轨，把两者响度差稳稳拉开，既不干巴巴也绝不盖字。"
+        },
+        {
+          "factor": "宁可略轻也绝不突破负一真峰",
+          "impact": "真峰值是硬物理天花板；推高总增益若触顶应回拉最响单轨，杜绝平台转码出现破音削波。"
+        }
+      ]
+    },
+    "quotes": [
+      "Decide what leads, place it, then measure the mix instead of trusting it: you cannot hear the preview, and a render you did not measure is a guess.",
+      "Do not bring the music back up in a pause shorter than about 2 s: a bed that pumps between sentences is the classic amateur tell.",
+      "Never trade the ceiling for loudness."
+    ]
+  },
+  "catalog": [
+    {
+      "group_id": "arrangement_and_ducking",
+      "group_title": "单前景编排、版权合规与分段闪避红线",
+      "short_title": "编排闪避",
+      "items": [
+        {
+          "id": "r_one_foreground_minimal",
+          "code": "OSS-01",
+          "title": "严禁双前景抢音或滥堆呼啸音效，且静音自动播须能看懂全片",
+          "level": "redline",
+          "summary": "同一时刻只能由一条旁白或一段音乐领衔，其余退居其下或撤掉；音效保持极简（柔和点击压在负十二分贝以下、至多一处重击），且社交平台默认静音播放，画面标注须独立讲清故事。",
+          "do_dont": {
+            "dont": "把音乐开到和人声一样响，同时给每次缩放、点击和节拍全叠呼啸声与重击。",
+            "do": "坚持人声加底乐的极简分层，点击音压在音乐之下，确保关掉声音仅看画面标注也完全读懂。"
+          },
+          "source_ref": {
+            "file": "plugin/skills/openscreen-sound/SKILL.md",
+            "lines": [
+              16,
+              28
+            ]
+          }
+        },
+        {
+          "id": "r_license_and_pacing",
+          "code": "OSS-02",
+          "title": "严禁私开收费配音或照念屏幕文字，须分别核验模型权重商用许可",
+          "level": "redline",
+          "summary": "语音合成只用用户已有工具或代码与权重均允许商用的本地开源模型，严禁替用户注册付费服务；按约每秒两点五词分句写稿留气口，讲述画面未说的信息，绝不逐字复读屏幕标注。",
+          "do_dont": {
+            "dont": "未核查权重商用协议就混用非商用模型，或让配音一字不差把画面大字照念一遍。",
+            "do": "分别核验代码与权重许可证、每句独立成文件留足气口，让口播与画面标注形成信息互补。"
+          },
+          "source_ref": {
+            "file": "plugin/skills/openscreen-sound/SKILL.md",
+            "lines": [
+              30,
+              51
+            ]
+          }
+        },
+        {
+          "id": "r_split_duck_no_pump",
+          "code": "OSS-03",
+          "title": "旁白下音乐须连续偏移降六至十二分贝，两秒内停顿严禁拉回",
+          "level": "redline",
+          "summary": "因增益按轨道片段生效，须用同一音乐文件以连续时间偏移切分为旁白前、旁白中、旁白后三段，在首字前与末字后零点三至零点五秒压低六至十二分贝；短于两秒的停顿严禁把音乐抬回。",
+          "do_dont": {
+            "dont": "每说完一句话零点八秒喘气间隙就把背景音乐猛推回原音量，听出刺耳抽吸感。",
+            "do": "用连续偏移无跳点切分底乐，短于两秒的句间停顿保持平稳压低，长尾在末帧以一点五至三秒淡出。"
+          },
+          "source_ref": {
+            "file": "plugin/skills/openscreen-sound/SKILL.md",
+            "lines": [
+              92,
+              106
+            ]
+          }
+        },
+        {
+          "id": "r_compose_after_lock",
+          "code": "OSS-04",
+          "title": "画面锁剪后再按节拍网格配乐，让切镜与核心结果落准重拍",
+          "level": "required",
+          "summary": "只导入用户拥有许可的音乐，或在画面锁定后按已知每分钟节拍网格合成配乐，使切镜、缩放起点与首个标注落在小节线，关键操作结果落在强拍上。",
+          "source_ref": {
+            "file": "plugin/skills/openscreen-sound/SKILL.md",
+            "lines": [
+              48,
+              68
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "loudness_and_measurement",
+      "group_title": "响度天花板与只信实测铁律",
+      "short_title": "实测响度",
+      "items": [
+        {
+          "id": "r_measure_never_guess",
+          "code": "OSS-05",
+          "title": "严禁凭感觉放行混音或虚报未测数值，必须整片与单轨实测",
+          "level": "redline",
+          "summary": "由于代理无法直接听到预览，未经实测的渲染纯属猜测；必须用内置音频报告或导出本地命令行分别实测整片响度、真峰值、超半秒静音段及人声与闪避底乐的单独读数，未测绝不瞎报。",
+          "do_dont": {
+            "dont": "排完音轨觉得增益数字看着合理，直接宣称达到负十四响度交付。",
+            "do": "逐一核对整片与单轨实测读数，核实人声比闪避底乐高六至十二单位并逐条排查意外静音。"
+          },
+          "source_ref": {
+            "file": "plugin/skills/openscreen-sound/SKILL.md",
+            "lines": [
+              10,
+              149
+            ]
+          }
+        },
+        {
+          "id": "r_lufs_and_true_peak",
+          "code": "OSS-06",
+          "title": "综合响度瞄准负十四正负一，真峰值严守负一分贝绝不破顶",
+          "level": "redline",
+          "summary": "各分发平台均瞄准约负十四综合响度与负一真峰值上限；若调高总增益后真峰值超标，必须改降最响单轨增益或接受稍轻一点的响度，绝不拿破顶换响度。",
+          "do_dont": {
+            "dont": "为了把响度硬顶到负十四而让真峰值冲到零分贝以上导致线上削波破音。",
+            "do": "把负一真峰值当绝对物理红线，超标时立刻回拉最响单轨增益并复测确认。"
+          },
+          "source_ref": {
+            "file": "plugin/skills/openscreen-sound/SKILL.md",
+            "lines": [
+              108,
+              133
+            ]
+          }
+        },
+        {
+          "id": "r_remeasure_after_timing",
+          "code": "OSS-07",
+          "title": "每次剪辑、变速或挪动轨道后必须重新测量并查帧核对节拍",
+          "level": "required",
+          "summary": "任何剪辑、变速区间或片段移动都会改变混音长度并让未拉伸的导入配乐与画面错拍，调整后必须立即重跑音频实测并在节拍时间点取帧复核画面落点。",
+          "source_ref": {
+            "file": "plugin/skills/openscreen-sound/SKILL.md",
+            "lines": [
+              134,
+              140
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "glossary": [
+    {
+      "term": "综合响度 (LUFS)",
+      "plain": "衡量整段视频听起来平均有多响的国际广播标准单位，主流视频和社交平台普遍瞄准约负十四单位。"
+    },
+    {
+      "term": "真峰值 (dBTP)",
+      "plain": "音频在数模转换和平台压制重采样后的真实瞬间最高电平，超过负一分贝就极易产生刺耳削波破音。"
+    },
+    {
+      "term": "分段闪避防抽吸",
+      "plain": "把同一首配乐按连续时间偏移切成几段，在人声下方稳稳压低六至十二分贝，且遇到两秒内短停顿不贸然拉高，避免音量忽大忽小。"
+    },
+    {
+      "term": "节拍网格落点",
+      "plain": "根据每分钟拍数算出的精确小节与强拍时刻（如百二十拍下每拍半秒、每小节两秒），用来对齐切镜与高光画面。"
+    }
+  ],
+  "disclosure": {
+    "simulated_capabilities": [
+      {
+        "item": "OpenScreen 实时媒体导入、轨道写入、音频报告实测与本地 FFmpeg 响度分析",
+        "note": "本页离线混音控制台实时演算分段闪避增益、短停顿抽吸风险、综合响度与真峰值天花板告警，实际混音与测量需在 OpenScreen 或本地命令行执行。"
+      }
+    ],
+    "omitted_interactive_demos": [],
+    "live_case_status": "optional_attached",
+    "evidence_tier": "live_tested"
+  },
+  "related": [],
+  "forks": [],
+  "audit": {
+    "files": [
+      {
+        "path": "plugin/skills/openscreen-sound/SKILL.md",
+        "role": "entry",
+        "bytes": 10255,
+        "line_count": 161,
+        "tokens": 2699
+      }
+    ]
+  }
+}

@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Meridian Telemetry · Frontend Design Direction</title>
+<style>
+  :root {
+    --bg: #f6f7f5; --surface: #ffffff; --surface-2: #eff1ed; --line: #d6dbd3;
+    --ink: #161b18; --muted: #546058; --teal: #0f766e; --teal-soft: #e6f4f1;
+    --amber: #b45309; --amber-soft: #fef3c7; --red: #b91c1c; --red-soft: #fee2e2;
+    --slate: #334155;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+    background: var(--bg); color: var(--ink); height: 100vh; overflow: hidden;
+    display: grid; grid-template-rows: 42px 36px 1fr 30px;
+  }
+  .topbar {
+    background: var(--surface); border-bottom: 1px solid var(--line);
+    padding: 0 18px; display: flex; align-items: center; justify-content: space-between;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 14px; letter-spacing: -.01em; }
+  .mark { width: 10px; height: 10px; border-radius: 2px; background: var(--teal); box-shadow: 4px 4px 0 rgba(15,118,110,.25); }
+  .env-pill { font-size: 11px; color: var(--muted); background: var(--surface-2); border: 1px solid var(--line); padding: 2px 8px; border-radius: 4px; font-family: ui-monospace, Menlo, monospace; }
+  .top-actions { display: flex; align-items: center; gap: 8px; }
+  .btn {
+    height: 30px; padding: 0 11px; border-radius: 6px; border: 1px solid var(--line);
+    background: var(--surface); color: var(--ink); font-size: 12px; font-weight: 600; cursor: pointer;
+  }
+  .btn.primary { background: var(--teal); border-color: var(--teal); color: #fff; }
+  .btn:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+  .statebar {
+    background: var(--surface-2); border-bottom: 1px solid var(--line);
+    padding: 0 18px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .tabs { display: flex; gap: 5px; }
+  .tab {
+    height: 28px; padding: 0 10px; border-radius: 5px; border: 1px solid transparent;
+    background: transparent; color: var(--muted); font-size: 12px; font-weight: 600; cursor: pointer;
+  }
+  .tab.active { background: var(--surface); border-color: var(--line); color: var(--ink); }
+  .contract-tag { font-size: 11.5px; color: var(--muted); font-family: ui-monospace, Menlo, monospace; }
+  main { display: grid; grid-template-columns: 1fr 296px; overflow: hidden; }
+  .workspace { padding: 10px 15px; display: flex; flex-direction: column; gap: 8px; border-right: 1px solid var(--line); overflow: hidden; }
+  .kpi-strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .kpi {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px;
+  }
+  .kpi-label { font-size: 10.5px; color: var(--muted); font-weight: 600; }
+  .kpi-val { font-size: 18px; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+  .kpi-delta { font-size: 10.5px; margin-top: 1px; font-family: ui-monospace, Menlo, monospace; }
+  .ok { color: var(--teal); } .warn { color: var(--amber); } .bad { color: var(--red); }
+  .banner {
+    display: none; align-items: center; justify-content: space-between; padding: 6px 10px;
+    border-radius: 7px; font-size: 11.5px; font-weight: 500; border: 1px solid;
+  }
+  .banner.show { display: flex; }
+  .banner.partial { background: var(--amber-soft); border-color: #f59e0b; color: #78350f; }
+  .banner.error { background: var(--red-soft); border-color: #ef4444; color: #7f1d1d; }
+  .banner.success { background: var(--teal-soft); border-color: #14b8a6; color: #115e59; }
+  .grid-body { display: grid; grid-template-rows: 132px 1fr; gap: 8px; flex: 1; min-height: 0; }
+  .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 9px 12px; display: flex; flex-direction: column; overflow: hidden; }
+  .panel-hd { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; font-size: 11.5px; font-weight: 700; }
+  .legend { display: flex; gap: 12px; font-size: 11px; color: var(--muted); font-weight: 500; }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; vertical-align: middle; }
+  table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+  th { text-align: left; font-size: 10.5px; color: var(--muted); font-weight: 600; padding: 4px 5px; border-bottom: 1px solid var(--line); }
+  td { padding: 5px; border-bottom: 1px solid #eef0ec; font-variant-numeric: tabular-nums; }
+  .mono { font-family: ui-monospace, Menlo, monospace; font-size: 11px; }
+  .chip { display: inline-block; padding: 1px 7px; border-radius: 4px; font-size: 10.5px; font-weight: 600; }
+  .chip.ok { background: var(--teal-soft); color: var(--teal); }
+  .chip.warn { background: var(--amber-soft); color: var(--amber); }
+  .chip.bad { background: var(--red-soft); color: var(--red); }
+  .state-empty {
+    flex: 1; display: none; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; gap: 8px; padding: 20px; background: var(--surface); border: 1px dashed var(--line); border-radius: 8px;
+  }
+  .state-empty.show { display: flex; }
+  .skel { background: linear-gradient(90deg, #e7ebe4 25%, #f3f5f1 50%, #e7ebe4 75%); border-radius: 4px; }
+  .side { background: var(--surface); padding: 11px 14px; display: flex; flex-direction: column; justify-content: space-between; }
+  .side h2 { font-size: 12.5px; margin-bottom: 6px; letter-spacing: -.01em; }
+  .dir-list { display: flex; flex-direction: column; gap: 5px; }
+  .dir-row { border-left: 2.5px solid var(--teal); padding: 2px 0 2px 9px; }
+  .dir-row b { display: block; font-size: 10.5px; color: var(--muted); }
+  .dir-row span { font-size: 11.5px; line-height: 1.35; }
+  .audit-box { background: var(--surface-2); border: 1px solid var(--line); border-radius: 7px; padding: 8px 10px; font-size: 11px; }
+  .audit-row { display: flex; justify-content: space-between; padding: 3px 0; border-bottom: 1px dashed var(--line); }
+  .audit-row:last-child { border-bottom: 0; }
+  footer {
+    background: var(--surface); border-top: 1px solid var(--line); padding: 0 18px;
+    display: flex; align-items: center; justify-content: space-between; font-size: 11.5px; color: var(--muted);
+  }
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="mark"></span>
+      <span>Meridian Telemetry</span>
+      <span class="env-pill">prod-apac · 15m</span>
+    </div>
+    <div class="top-actions">
+      <button class="btn" id="resetBtn" type="button">重置过滤</button>
+      <button class="btn primary" id="exportBtn" type="button">导出路由快照</button>
+    </div>
+  </header>
+
+  <nav class="statebar" aria-label="六类内容状态契约演练">
+    <div class="tabs" id="stateTabs">
+      <button class="tab active" data-s="success" type="button">正常 / 成功态</button>
+      <button class="tab" data-s="partial" type="button">部分数据态</button>
+      <button class="tab" data-s="loading" type="button">加载态</button>
+      <button class="tab" data-s="empty" type="button">空数据态</button>
+      <button class="tab" data-s="error" type="button">错误恢复态</button>
+      <button class="tab" data-s="permission" type="button">权限边界态</button>
+    </div>
+    <span class="contract-tag" id="contractHint">状态契约：6/6 已登记</span>
+  </nav>
+
+  <main>
+    <section class="workspace">
+      <div class="banner" id="stateBanner">
+        <span id="bannerMsg"></span>
+        <button class="btn" id="bannerAct" type="button" style="height:24px;font-size:11px;">恢复正常态</button>
+      </div>
+
+      <div class="kpi-strip" id="kpiStrip">
+        <div class="kpi"><div class="kpi-label">首字延迟 P95</div><div class="kpi-val" id="k1">318 ms</div><div class="kpi-delta ok" id="d1">-14 ms 较上小时</div></div>
+        <div class="kpi"><div class="kpi-label">每百万 Token 成本</div><div class="kpi-val" id="k2">$2.41</div><div class="kpi-delta ok" id="d2">-6.2% 路由节省</div></div>
+        <div class="kpi"><div class="kpi-label">推理成功率</div><div class="kpi-val" id="k3">99.84%</div><div class="kpi-delta ok" id="d3">3 / 3 分片在线</div></div>
+        <div class="kpi"><div class="kpi-label">队列积压</div><div class="kpi-val" id="k4">12 req</div><div class="kpi-delta warn" id="d4">预算上限 200</div></div>
+      </div>
+
+      <div class="grid-body" id="normalGrid">
+        <div class="panel">
+          <div class="panel-hd">
+            <span>区域首字延迟与成本双轨采样 (最近 15 分钟)</span>
+            <div class="legend">
+              <span><i class="dot" style="background:#0f766e"></i>东京 P95</span>
+              <span><i class="dot" style="background:#b45309"></i>法兰克福 P95</span>
+              <span id="usLegend"><i class="dot" style="background:#475569"></i>美西分片</span>
+            </div>
+          </div>
+          <svg viewBox="0 0 600 105" style="width:100%;height:86px;" id="chartSvg">
+            <line x1="0" y1="22" x2="600" y2="22" stroke="#e4e8e1" stroke-dasharray="3 3"/>
+            <line x1="0" y1="58" x2="600" y2="58" stroke="#e4e8e1" stroke-dasharray="3 3"/>
+            <line x1="0" y1="92" x2="600" y2="92" stroke="#d6dbd3"/>
+            <path d="M8 74 L68 68 L128 62 L188 65 L248 54 L308 49 L368 53 L428 45 L488 42 L548 39 L592 36" fill="none" stroke="#0f766e" stroke-width="2.2"/>
+            <path d="M8 54 L68 58 L128 50 L188 47 L248 56 L308 42 L368 38 L428 48 L488 36 L548 34 L592 31" fill="none" stroke="#b45309" stroke-width="2"/>
+            <path id="usLine" d="M8 82 L68 80 L128 76 L188 78 L248 73 L308 70 L368 74 L428 69 L488 66 L548 68 L592 64" fill="none" stroke="#475569" stroke-width="1.8" stroke-dasharray="5 3"/>
+            <text x="6" y="18" font-size="10" fill="#64748b">500ms</text>
+            <text x="6" y="54" font-size="10" fill="#64748b">300ms</text>
+            <text x="6" y="88" font-size="10" fill="#64748b">100ms</text>
+          </svg>
+        </div>
+
+        <div class="panel">
+          <div class="panel-hd">
+            <span>高频模型路由与异常定位</span>
+            <span class="mono" style="color:var(--muted);">点击状态栏可切换边界视图</span>
+          </div>
+          <table>
+            <thead><tr><th>路由端点</th><th>区域</th><th>首字 P95</th><th>单次成本</th><th>健康态</th></tr></thead>
+            <tbody id="traceBody">
+              <tr><td class="mono">/v1/chat/completions · prod-fast</td><td>东京 ap-ne1</td><td class="mono">284 ms</td><td class="mono">$0.0019</td><td><span class="chip ok">正常</span></td></tr>
+              <tr><td class="mono">/v1/responses · reasoning-v2</td><td>法兰克福 eu-c1</td><td class="mono">362 ms</td><td class="mono">$0.0044</td><td><span class="chip ok">正常</span></td></tr>
+              <tr id="usRow"><td class="mono">/v1/embeddings · batch-idx</td><td>美西 us-w2</td><td class="mono" id="usLat">214 ms</td><td class="mono">$0.0006</td><td id="usChip"><span class="chip ok">正常</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="state-empty" id="altBox">
+        <div style="font-size:15px;font-weight:700;" id="altTitle"></div>
+        <div style="font-size:12.5px;color:var(--muted);max-width:440px;line-height:1.55;" id="altDesc"></div>
+        <div style="display:flex;gap:8px;margin-top:4px;">
+          <button class="btn primary" id="altPrimary" type="button"></button>
+          <button class="btn" id="altSecondary" type="button">返回实时视图</button>
+        </div>
+      </div>
+    </section>
+
+    <aside class="side">
+      <div>
+        <h2>五维设计方向契约</h2>
+        <div class="dir-list">
+          <div class="dir-row"><b>1. 产品用途</b><span>高频推理延迟与成本实时排障</span></div>
+          <div class="dir-row"><b>2. 核心受众</b><span>值班 SRE 与模型平台工程师</span></div>
+          <div class="dir-row"><b>3. 视觉基调</b><span>克制、高密度、浅石单层栅格</span></div>
+          <div class="dir-row"><b>4. 标志细节</b><span>顶栏直挂六态契约自检切换条</span></div>
+          <div class="dir-row"><b>5. 布局约束</b><span>零卡片嵌套、工具栏宽高锁死</span></div>
+        </div>
+      </div>
+
+      <div class="audit-box">
+        <div style="font-weight:700;margin-bottom:6px;">Rendered Finish Gate 证据卡</div>
+        <div class="audit-row"><span>目标视口</span><span class="mono">390×844 · 1440×900</span></div>
+        <div class="audit-row"><span>键盘与焦点</span><span class="ok">通过 · 2px 可见环</span></div>
+        <div class="audit-row"><span>对比度</span><span class="ok">主文 13.8:1 · 辅文 5.7:1</span></div>
+        <div class="audit-row"><span>六态状态机</span><span class="ok" id="gateState">当前检视：成功态</span></div>
+      </div>
+    </aside>
+  </main>
+
+  <footer>
+    <span>证据契约：无紫蓝渐变 · 无卡片嵌套 · 零布局抖动</span>
+    <span class="mono">Meridian Telemetry · Frontend Design Direction</span>
+  </footer>
+
+<script>
+  const banner = document.getElementById("stateBanner");
+  const bannerMsg = document.getElementById("bannerMsg");
+  const normalGrid = document.getElementById("normalGrid");
+  const altBox = document.getElementById("altBox");
+  const kpiStrip = document.getElementById("kpiStrip");
+
+  const states = {
+    success: {
+      hint: "成功态：快照已同步，支持撤销或继续巡检",
+      gate: "当前检视：正常 / 成功态",
+      banner: ["success", "✓ 路由权重快照 #482 已生效（东京 60% / 法兰克福 40%），支持 10 分钟内一键回滚。"],
+      grid: true, kpis: ["318 ms", "$2.41", "99.84%", "12 req"], usDown: false
+    },
+    partial: {
+      hint: "部分数据态：保留在线分片并标明离线区",
+      gate: "当前检视：部分数据态",
+      banner: ["partial", "⚠ 美西 us-w2 遥测探针已断联 4 分钟；东京与法兰克福实时数据正常展示，可单独重连美西分片。"],
+      grid: true, kpis: ["324 ms", "$2.58", "66.7%", "18 req"], usDown: true
+    },
+    loading: {
+      hint: "加载态：锁定骨架结构并支持取消刷新",
+      gate: "当前检视：加载态",
+      banner: null, grid: false,
+      alt: ["正在拉取最近 15 分钟推理采样…", "页面保持固定栅格高度不发生跳动，长耗时查询可随时取消并保留上一帧缓存。", "取消查询"]
+    },
+    empty: {
+      hint: "空数据态：解释无记录原因并给安全出路",
+      gate: "当前检视：空数据态",
+      banner: null, grid: false,
+      alt: ["当前筛选条件下暂无异常推理记录", "最近 15 分钟内未命中首字延迟超过 1000ms 的链路。你可以放宽阈值或查看近 24 小时历史基线。", "放宽至 24 小时"]
+    },
+    error: {
+      hint: "错误态：定位具体失败码并提供重试路径",
+      gate: "当前检视：错误恢复态",
+      banner: ["error", "✕ 指标聚合网关返回 HTTP 503（上游时间序列库连接超时）。"],
+      grid: false,
+      alt: ["遥测聚合查询失败（ERR-TSDB-503）", "实时采样流暂时不可达，不会清空当前筛选条件。建议立即重试或切换至只读降级缓存视图。", "重试聚合查询"]
+    },
+    permission: {
+      hint: "权限态：明确访问边界与安全申请通道",
+      gate: "当前检视：权限边界态",
+      banner: null, grid: false,
+      alt: ["当前账号为只读观察者（viewer），无权修改生产路由限流", "你仍可查看全部实时监控图表；如需调整模型权重或限流阈值，请向值班平台主管发起临时提权。", "申请 30 分钟编辑权限"]
+    }
+  };
+
+  function applyState(key) {
+    const s = states[key];
+    document.querySelectorAll("#stateTabs .tab").forEach(b => b.classList.toggle("active", b.dataset.s === key));
+    document.getElementById("contractHint").textContent = s.hint;
+    document.getElementById("gateState").textContent = s.gate;
+    if (s.banner) {
+      banner.className = "banner show " + s.banner[0];
+      bannerMsg.textContent = s.banner[1];
+    } else {
+      banner.className = "banner";
+    }
+    if (s.grid) {
+      normalGrid.style.display = "grid";
+      altBox.classList.remove("show");
+      kpiStrip.style.opacity = "1";
+      ["k1","k2","k3","k4"].forEach((id, i) => document.getElementById(id).textContent = s.kpis[i]);
+      document.getElementById("usLine").style.opacity = s.usDown ? "0.18" : "1";
+      document.getElementById("usLat").textContent = s.usDown ? "离线 4m" : "214 ms";
+      document.getElementById("usChip").innerHTML = s.usDown ? '<span class="chip warn">探针断联</span>' : '<span class="chip ok">正常</span>';
+    } else {
+      normalGrid.style.display = "none";
+      altBox.classList.add("show");
+      kpiStrip.style.opacity = key === "loading" ? "0.45" : "0.72";
+      document.getElementById("altTitle").textContent = s.alt[0];
+      document.getElementById("altDesc").textContent = s.alt[1];
+      document.getElementById("altPrimary").textContent = s.alt[2];
+    }
+  }
+  document.getElementById("stateTabs").addEventListener("click", (e) => {
+    const t = e.target.closest("button[data-s]");
+    if (t) applyState(t.dataset.s);
+  });
+  ["resetBtn", "bannerAct", "altPrimary", "altSecondary"].forEach(id => {
+    document.getElementById(id).addEventListener("click", () => applyState("success"));
+  });
+  document.getElementById("exportBtn").addEventListener("click", () => applyState("success"));
+  applyState("success");
+</script>
+</body>
+</html>

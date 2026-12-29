@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FFmpeg 视频生产与多平台分发命令演算台</title>
+<style>
+  :root{--bg:#0f1419;--panel:#161d26;--card:#1d2633;--line:#2d3a4d;--ink:#eef4fb;--muted:#8fa1b8;--green:#22c55e;--sky:#38bdf8;--amber:#f59e0b;--rose:#fb7185;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--ink);font:12.5px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;height:600px;overflow:hidden;display:flex;flex-direction:column;}
+  .top{display:flex;justify-content:space-between;align-items:center;padding:9px 16px;background:var(--panel);border-bottom:1px solid var(--line);}
+  .top h1{font-size:14px;font-weight:800;display:flex;align-items:center;gap:8px;}
+  .badge{font-size:10.5px;padding:2px 8px;border-radius:99px;background:rgba(34,197,94,.16);color:var(--green);border:1px solid rgba(34,197,94,.38);font-weight:700;}
+  .tabs{display:flex;gap:6px;}
+  .tab{border:1px solid var(--line);background:var(--card);color:var(--muted);padding:5px 10px;border-radius:7px;font-size:11.5px;cursor:pointer;font-weight:700;}
+  .tab.active{background:var(--green);color:#061a0e;border-color:var(--green);}
+  .main{flex:1;display:grid;grid-template-columns:1.05fr 1.25fr;gap:12px;padding:12px 16px;min-height:0;}
+  .box{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:10px;min-height:0;}
+  .sh{display:flex;justify-content:space-between;align-items:center;}
+  .sh h2{font-size:12.5px;font-weight:700;}
+  .ctrl-card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:8px;}
+  .row-s{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:11.5px;}
+  .row-s input{flex:1;accent-color:var(--sky);cursor:pointer;}
+  .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;}
+  .k{background:#10161f;border:1px solid var(--line);border-radius:7px;padding:7px 8px;}
+  .k small{display:block;font-size:10px;color:var(--muted);}
+  .k b{display:block;font:700 13.5px monospace;margin-top:2px;color:var(--sky);}
+  .pgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;}
+  .pbtn{border:1px solid var(--line);background:var(--card);color:var(--muted);padding:6px 4px;border-radius:7px;font-size:11px;cursor:pointer;font-weight:700;text-align:center;}
+  .pbtn.active{background:#133146;border-color:var(--sky);color:#e0f2fe;}
+  .cmd{background:#090d12;border:1px solid var(--line);border-radius:8px;padding:11px;font:11.5px/1.55 ui-monospace,Consolas,monospace;color:#86efac;white-space:pre-wrap;overflow:auto;flex:1;}
+  .note{background:#121b26;border-left:3px solid var(--amber);padding:8px 10px;border-radius:6px;font-size:11.5px;color:#cbd5e1;}
+  .note b{color:var(--amber);}
+  .crf-bar{height:10px;border-radius:99px;background:linear-gradient(90deg,#22c55e,#38bdf8 45%,#f59e0b 75%,#fb7185);position:relative;margin-top:4px;}
+  .crf-pin{position:absolute;top:-3px;width:10px;height:16px;background:#fff;border-radius:3px;transform:translateX(-50%);box-shadow:0 0 6px #000;}
+  .err-tbl{width:100%;border-collapse:collapse;font-size:11px;}
+  .err-tbl th,.err-tbl td{padding:6px 7px;border-bottom:1px solid var(--line);text-align:left;}
+  .err-tbl th{color:var(--muted);}
+  .err-tbl code{color:#fca5a5;font-family:monospace;font-size:10.5px;}
+  .hidden{display:none;}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>FFmpeg 生产命令演算台 <span class="badge">Remotion 预处理 · 多平台压制</span></h1>
+  <div class="tabs" id="tabs">
+    <button class="tab active" data-m="speed">变速音画同步</button>
+    <button class="tab" data-m="platform">多平台导出</button>
+    <button class="tab" data-m="gif">GIF转MP4与裁剪</button>
+    <button class="tab" data-m="trouble">五大报错排错</button>
+  </div>
+</header>
+
+<main class="main">
+  <section class="box" id="leftPanel">
+    <!-- Mode 1: Speed -->
+    <div id="m-speed" style="display:flex;flex-direction:column;gap:10px;flex:1;">
+      <div class="sh"><h2>音画变速串联计算器（fit X秒 → Y秒）</h2><span style="font-size:11px;color:var(--amber);">atempo 每级限 0.5–2.0</span></div>
+      <div class="ctrl-card">
+        <div class="row-s"><span style="min-width:84px;">原始素材 X</span><input type="range" id="srcSec" min="10" max="120" step="5" value="60"><b id="srcVal" style="font-family:monospace;min-width:44px;text-align:right;">60s</b></div>
+        <div class="row-s"><span style="min-width:84px;">目标时长 Y</span><input type="range" id="dstSec" min="5" max="90" step="5" value="15"><b id="dstVal" style="font-family:monospace;min-width:44px;text-align:right;">15s</b></div>
+        <label style="display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--muted);cursor:pointer;"><input type="checkbox" id="keepAud" checked> 保留音轨并自动串联合规 atempo 滤镜</label>
+      </div>
+      <div class="kpis">
+        <div class="k"><small>目标倍速 (X/Y)</small><b id="kSpd">4.00x</b></div>
+        <div class="k"><small>视频 setpts 系数</small><b id="kPts">0.250*PTS</b></div>
+        <div class="k"><small>音频滤镜级数</small><b id="kChain" style="color:var(--green);">2 级串联</b></div>
+      </div>
+      <div class="note"><b>为何不用 Remotion playbackRate？</b> Remotion 逐帧独立求值，playbackRate 必须为常数；面对 &gt;4x、&lt;0.25x、变速或严苛音画同步，用 FFmpeg 预处理最可靠。</div>
+    </div>
+
+    <!-- Mode 2: Platform + CRF -->
+    <div id="m-platform" class="hidden" style="display:flex;flex-direction:column;gap:10px;flex:1;">
+      <div class="sh"><h2>五大平台分发预设 & CRF 画质阶梯</h2></div>
+      <div class="pgrid" id="pBtns">
+        <button class="pbtn active" data-p="yt">YouTube</button>
+        <button class="pbtn" data-p="tw">Twitter/X</button>
+        <button class="pbtn" data-p="li">LinkedIn</button>
+        <button class="pbtn" data-p="web">Web嵌入</button>
+        <button class="pbtn" data-p="gif">高清GIF</button>
+      </div>
+      <div class="ctrl-card">
+        <div class="row-s"><span>恒定画质 CRF</span><input type="range" id="crfRange" min="18" max="30" value="18"><b id="crfVal" style="font-family:monospace;">CRF 18 · 归档母片</b></div>
+        <div class="crf-bar"><div class="crf-pin" id="crfPin" style="left:0%;"></div></div>
+        <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--muted);"><span>18 归档/母片</span><span>21 生产平衡</span><span>24 网页预览</span><span>28+ 快速草稿</span></div>
+      </div>
+      <div class="kpis" id="platKpis"></div>
+      <div class="note" id="platNote"></div>
+    </div>
+
+    <!-- Mode 3: GIF & Trim -->
+    <div id="m-gif" class="hidden" style="display:flex;flex-direction:column;gap:10px;flex:1;">
+      <div class="sh"><h2>高频预处理模式选择</h2></div>
+      <div class="ctrl-card" style="gap:7px;" id="prepRadios">
+        <label style="cursor:pointer;"><input type="radio" name="prep" value="gif2mp4" checked> <b>GIF 转 Remotion 兼容 MP4</b>（偶像素 + yuv420p + faststart）</label>
+        <label style="cursor:pointer;"><input type="radio" name="prep" value="trim"> <b>精准剪辑防丢帧</b>（重编码 vs -c copy 关键帧陷阱）</label>
+        <label style="cursor:pointer;"><input type="radio" name="prep" value="demo"> <b>演示录屏标准化 1080p 30fps</b>（等比补黑边 + 快启头）</label>
+        <label style="cursor:pointer;"><input type="radio" name="prep" value="phone"> <b>手机 60fps 竖/横录屏清洗</b>（转 30fps 静音入轨）</label>
+      </div>
+      <div class="note"><b>关键坑提示：</b>精准裁切推荐重编码，裸流复制（-c copy）在切点未对齐源片关键帧时会静默丢掉开头画面！</div>
+    </div>
+
+    <!-- Mode 4: Trouble -->
+    <div id="m-trouble" class="hidden" style="display:flex;flex-direction:column;gap:8px;flex:1;overflow:auto;">
+      <div class="sh"><h2>五大常见失败原因与即用修复</h2></div>
+      <table class="err-tbl">
+        <thead><tr><th>报错现象</th><th>根因</th><th>标准修法</th></tr></thead>
+        <tbody>
+          <tr><td><code>height not divisible by 2</code></td><td>奇数尺寸</td><td>加 <code>scale=trunc(iw/2)*2:trunc(ih/2)*2</code></td></tr>
+          <tr><td><code>浏览器播不了/黑屏</code></td><td>非兼容色度</td><td>补 <code>-pix_fmt yuv420p -movflags faststart</code></td></tr>
+          <tr><td><code>变速后音画不同步</code></td><td>音速未配对</td><td>复合滤镜同步设 <code>setpts</code> 与 <code>atempo</code></td></tr>
+          <tr><td><code>输出 0 字节文件</code></td><td>静默失败</td><td>跑 <code>-v error -f null -</code> 并用 ffprobe 复验</td></tr>
+          <tr><td><code>剪切开头丢帧卡顿</code></td><td>非关键帧切</td><td>去掉 <code>-c copy</code> 改显式重编码</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="box">
+    <div class="sh">
+      <h2 id="cmdTitle">实时生成的 FFmpeg 执行命令</h2>
+      <span style="font:10.5px monospace;color:var(--green);">含偶像素 / faststart / 探针验收</span>
+    </div>
+    <pre class="cmd" id="cmdOut"></pre>
+    <div class="sh" style="margin-top:2px;"><h2 style="font-size:11.5px;color:var(--muted);">出片后必跑 FFprobe 探针校验</h2></div>
+    <pre class="cmd" style="flex:0 0 auto;color:#bae6fd;padding:8px 10px;">ffprobe -v error -select_streams v:0 -show_entries stream=codec_name,width,height -of csv=p=0 output.mp4</pre>
+  </section>
+</main>
+
+<script>
+const PLATS = {
+  yt:{crf:18, res:"1920×1080", aud:"AAC 192k / 48kHz", lim:"高保真母片", note:"<b>YouTube 会二次重编码：</b>请务必上传 CRF 18 高画质母片并配 48kHz 音频与 +faststart。",
+      cmd:(crf)=>`ffmpeg -i out/video.mp4 \\\n  -c:v libx264 -preset slow -crf ${crf} \\\n  -profile:v high -level 4.0 -bf 2 -g 30 \\\n  -c:a aac -b:a 192k -ar 48000 \\\n  -movflags +faststart out/video-youtube.mp4`},
+  tw:{crf:24, res:"≤1280×720", aud:"AAC 128k / 44.1kHz", lim:"控 ≤15MB / 140s", note:"<b>Twitter/X 严格限流：</b>最长 140 秒，用 -fs 15M 控在 15MB 以内确保快速上传不失败。",
+      cmd:(crf)=>`ffmpeg -i out/video.mp4 \\\n  -c:v libx264 -preset medium -crf ${crf} \\\n  -profile:v main -level 3.1 \\\n  -vf "scale='min(1280,iw)':'min(720,ih)':force_original_aspect_ratio=decrease" \\\n  -c:a aac -b:a 128k -ar 44100 -movflags +faststart -fs 15M \\\n  out/video-twitter.mp4`},
+  li:{crf:22, res:"≤1920×1080", aud:"AAC 192k / 48kHz", lim:"最长 10 分钟", note:"<b>LinkedIn 偏好标准 MP4+AAC：</b>CRF 22 兼顾商务演示文字锐度与流畅播放。",
+      cmd:(crf)=>`ffmpeg -i out/video.mp4 \\\n  -c:v libx264 -preset medium -crf ${crf} -profile:v main \\\n  -vf "scale='min(1920,iw)':'min(1080,ih)':force_original_aspect_ratio=decrease" \\\n  -c:a aac -b:a 192k -ar 48000 -movflags +faststart \\\n  out/video-linkedin.mp4`},
+  web:{crf:26, res:"1280×720", aud:"AAC 128k", lim:"小体积秒开", note:"<b>网页内嵌首重加载速度：</b>baseline 档位加 +faststart 渐进播放，亦可导出 VP9 WebM 进一步瘦身。",
+      cmd:(crf)=>`ffmpeg -i out/video.mp4 \\\n  -c:v libx264 -preset medium -crf ${crf} \\\n  -profile:v baseline -level 3.0 -vf "scale=1280:720" \\\n  -c:a aac -b:a 128k -movflags +faststart out/video-web.mp4`},
+  gif:{crf:23, res:"480px 宽 @15fps", aud:"无音轨", lim:"前 5 秒预览", note:"<b>高质量动图秘诀：</b>使用 lanczos 缩放加两遍 palettegen/paletteuse 定制调色板，彻底消除噪点断层。",
+      cmd:()=>`ffmpeg -i out/video.mp4 -t 5 \\\n  -vf "fps=15,scale=480:-1:flags=lanczos,split[s0][s1];[s0]palettegen[p];[s1][p]paletteuse" \\\n  out/preview.gif`}
+};
+
+const PREPS = {
+  gif2mp4:`# GIF 转为 Remotion / 浏览器全兼容 MP4\nffmpeg -i input.gif \\\n  -movflags faststart -pix_fmt yuv420p \\\n  -vf "scale=trunc(iw/2)*2:trunc(ih/2)*2" \\\n  public/demos/asset.mp4`,
+  trim:`# 精准截取 00:00:30 起 15 秒（重编码避免关键帧丢帧）\nffmpeg -i input.mp4 -ss 00:00:30 -t 00:00:15 \\\n  -c:v libx264 -crf 20 -c:a aac -movflags +faststart \\\n  public/demos/trimmed.mp4`,
+  demo:`# 原始演示录屏标准化为 1080p 30fps（等比缩放并补齐黑边）\nffmpeg -i raw-recording.mp4 \\\n  -vf "scale=1920:1080:force_original_aspect_ratio=decrease,pad=1920:1080:(ow-iw)/2:(oh-ih)/2,fps=30" \\\n  -c:v libx264 -crf 18 -preset slow -c:a aac -b:a 192k \\\n  -movflags faststart public/demos/demo.mp4`,
+  phone:`# 手机 60fps 录屏清洗为 30fps 偶像素静音资产\nffmpeg -i iphone-recording.mov \\\n  -vf "scale=1920:-2,fps=30" \\\n  -c:v libx264 -crf 20 -pix_fmt yuv420p -an \\\n  public/demos/mobile-demo.mp4`
+};
+
+let mode = "speed", plat = "yt";
+
+function buildAtempo(spd){
+  const chain = [];
+  let rem = spd;
+  while(rem > 2.0){ chain.push("atempo=2.0"); rem /= 2.0; }
+  while(rem < 0.5){ chain.push("atempo=0.5"); rem /= 0.5; }
+  chain.push(`atempo=${rem.toFixed(2)}`);
+  return chain;
+}
+
+function updateSpeed(){
+  const x = +document.getElementById("srcSec").value;
+  const y = +document.getElementById("dstSec").value;
+  const aud = document.getElementById("keepAud").checked;
+  document.getElementById("srcVal").textContent = x + "s";
+  document.getElementById("dstVal").textContent = y + "s";
+  const spd = x / y;
+  const pts = (1 / spd).toFixed(3);
+  const chain = buildAtempo(spd);
+  document.getElementById("kSpd").textContent = spd.toFixed(2) + "x";
+  document.getElementById("kPts").textContent = pts + "*PTS";
+  document.getElementById("kChain").textContent = aud ? `${chain.length} 级串联` : "静音 -an";
+  document.getElementById("cmdTitle").textContent = `变速同步命令（${x}s → ${y}s，${spd.toFixed(2)}x）`;
+  document.getElementById("cmdOut").textContent = aud
+    ? `ffmpeg -i demo-raw.mp4 \\\n  -filter_complex "[0:v]setpts=${pts}*PTS[v];[0:a]${chain.join(",")}[a]" \\\n  -map "[v]" -map "[a]" \\\n  -c:v libx264 -pix_fmt yuv420p -movflags +faststart \\\n  public/demos/demo-synced.mp4`
+    : `ffmpeg -i demo-raw.mp4 \\\n  -filter:v "setpts=${pts}*PTS,scale=trunc(iw/2)*2:trunc(ih/2)*2" \\\n  -an -c:v libx264 -pix_fmt yuv420p -movflags +faststart \\\n  public/demos/demo-silent.mp4`;
+}
+
+function updatePlatform(){
+  const p = PLATS[plat];
+  const crf = +document.getElementById("crfRange").value;
+  const tier = crf <= 19 ? "归档母片" : crf <= 22 ? "生产平衡" : crf <= 25 ? "网页预览" : "快速草稿";
+  document.getElementById("crfVal").textContent = `CRF ${crf} · ${tier}`;
+  document.getElementById("crfPin").style.left = ((crf - 18) / 12 * 100) + "%";
+  document.getElementById("platKpis").innerHTML =
+    `<div class="k"><small>目标画幅</small><b>${p.res}</b></div><div class="k"><small>音频标准</small><b style="font-size:11.5px;">${p.aud}</b></div><div class="k"><small>平台策略</small><b style="font-size:11.5px;color:var(--green);">${p.lim}</b></div>`;
+  document.getElementById("platNote").innerHTML = p.note;
+  document.getElementById("cmdTitle").textContent = `${plat.toUpperCase()} 分发压制命令`;
+  document.getElementById("cmdOut").textContent = p.cmd(crf);
+}
+
+function updateGif(){
+  const v = document.querySelector('input[name="prep"]:checked').value;
+  document.getElementById("cmdTitle").textContent = "Remotion 兼容预处理命令";
+  document.getElementById("cmdOut").textContent = PREPS[v];
+}
+
+function switchMode(m){
+  mode = m;
+  ["speed","platform","gif","trouble"].forEach(k => {
+    const el = document.getElementById("m-"+k);
+    el.classList.toggle("hidden", k !== m);
+    el.style.display = k === m ? "flex" : "none";
+  });
+  if(m === "speed") updateSpeed();
+  else if(m === "platform") updatePlatform();
+  else if(m === "gif") updateGif();
+  else {
+    document.getElementById("cmdTitle").textContent = "零字节与错误诊断命令";
+    document.getElementById("cmdOut").textContent = `# 1. 仅打印详细报错定位损坏流或编解码缺失\nffmpeg -v error -i input.mp4 -f null - 2>&1 | head -20\n\n# 2. 安全串联执行状态判断\nffmpeg -i input.mp4 -c:v libx264 -pix_fmt yuv420p output.mp4 \\\n  && echo "Success" || echo "Failed: check input"`;
+  }
+}
+
+document.querySelectorAll(".tab").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".tab").forEach(x => x.classList.remove("active"));
+  b.classList.add("active"); switchMode(b.dataset.m);
+});
+document.querySelectorAll(".pbtn").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".pbtn").forEach(x => x.classList.remove("active"));
+  b.classList.add("active"); plat = b.dataset.p;
+  document.getElementById("crfRange").value = PLATS[plat].crf;
+  updatePlatform();
+});
+["srcSec","dstSec","keepAud"].forEach(id => document.getElementById(id).oninput = updateSpeed);
+document.getElementById("crfRange").oninput = updatePlatform;
+document.querySelectorAll('input[name="prep"]').forEach(r => r.onchange = updateGif);
+switchMode("speed");
+</script>
+</body>
+</html>

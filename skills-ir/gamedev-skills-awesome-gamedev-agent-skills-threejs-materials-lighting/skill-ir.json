@@ -1,0 +1,650 @@
+{
+  "schema_version": "1.1",
+  "theme_default": "blueprint",
+  "meta": {
+    "id": "gamedev-skills-awesome-gamedev-agent-skills-threejs-materials-lighting",
+    "name": "threejs-materials-lighting",
+    "slug": "gamedev-skills/awesome-gamedev-agent-skills@threejs-materials-lighting",
+    "domain": "design",
+    "category": "spatial",
+    "archetype": "workflow_sop",
+    "secondary_archetypes": [
+      "reference_kb"
+    ],
+    "tagline": "Three.js r188 物理材质、光照阴影、环境反射与色调映射调优指南",
+    "summary": "面向 Three.js r188 的材质与布光排查手册：先用法线材质排除几何故障，配置基于物理的标准材质与主辅光、三处阴影开关、贴图色彩空间及色调映射后处理收尾，覆盖 r188 反射变更与插件迁移。",
+    "tags": [
+      "Three.js",
+      "PBR 材质",
+      "阴影相机",
+      "HDR 环境光",
+      "色调映射"
+    ],
+    "stars": 18957,
+    "gh": "https://github.com/gamedev-skills/awesome-gamedev-agent-skills",
+    "url": "https://skills.sh/gamedev-skills/awesome-gamedev-agent-skills/threejs-materials-lighting",
+    "install": "npx skills add gamedev-skills/awesome-gamedev-agent-skills@threejs-materials-lighting -a pi --copy -y",
+    "upstream_path": "skills/web-engines/threejs-materials-lighting",
+    "token_budget": {
+      "entry": 2884,
+      "full": 4700
+    },
+    "permissions": [
+      "read_fs",
+      "write_fs",
+      "exec_script"
+    ]
+  },
+  "verdict": {
+    "rigor": {
+      "tier": "structured_rules",
+      "label": "七步排障与探针",
+      "evidence": "建立法线排障、三处阴影开关、贴图色彩空间与后处理收尾规范，并附运行时光影状态探针。"
+    },
+    "token_cost": {
+      "tier": "medium",
+      "label": "中等体量",
+      "note": "主文档约 2.9K 词元，配套材质选型、光源单位、透明排序与无贴图环境光参考表。"
+    },
+    "setup": {
+      "tier": "local_script",
+      "label": "需本地构建验证",
+      "requires": [
+        "Three.js r188 前端项目环境（兼顾 r155 物理光照与 r188 反射改动）",
+        "本地构建检查与可选无头浏览器运行光影状态探针"
+      ]
+    },
+    "highlight": "把黑模排障、三处阴影开关、贴图线性与 sRGB 区分、后处理变暗和 r188 新坑一网打尽。",
+    "caveat": "不涉及渲染器初始化与模型加载，自定义着色器须另转着色器编程技能。",
+    "read_only": false
+  },
+  "env_toggles": [],
+  "flow": {
+    "topology": "pipeline",
+    "mascot": "pulse",
+    "nodes": [
+      {
+        "id": "n_normal_test",
+        "stage": "input",
+        "kind": "gate",
+        "label": "法线材质先排障",
+        "sublabel": "先换无光法线材质确认几何、相机与缩放正常",
+        "rules_preview": [
+          "换法线材质仍看不见说明错不在光照",
+          "默认选标准物理材质，特殊光学才上物理扩展"
+        ],
+        "lane": 0,
+        "order": 0,
+        "requires_env": null,
+        "assets": [],
+        "source_ref": {
+          "file": "skills/web-engines/threejs-materials-lighting/SKILL.md",
+          "lines": [
+            25,
+            32
+          ]
+        }
+      },
+      {
+        "id": "n_light_ibl",
+        "stage": "process",
+        "kind": "llm",
+        "label": "主光与环境布光",
+        "sublabel": "主方向光配环境贴图或低强度半球补光适配 r188",
+        "rules_preview": [
+          "物理光照主光从 2 至 3 起步防发暗",
+          "有环境贴图时压低半球光防 r188 金属泛灰"
+        ],
+        "lane": 0,
+        "order": 1,
+        "requires_env": null,
+        "assets": [
+          "skills/web-engines/threejs-materials-lighting/references/materials-lights-table.md"
+        ],
+        "source_ref": {
+          "file": "skills/web-engines/threejs-materials-lighting/SKILL.md",
+          "lines": [
+            33,
+            116
+          ]
+        }
+      },
+      {
+        "id": "n_shadows",
+        "stage": "process",
+        "kind": "llm",
+        "label": "三处阴影与视锥",
+        "sublabel": "开启渲染器、光源与网格三开关并贴合正交阴影相机",
+        "rules_preview": [
+          "三处开关缺一不可，使用新版柔和阴影映射",
+          "阴影视锥紧贴活动区，单方向光投影保帧率"
+        ],
+        "lane": 0,
+        "order": 2,
+        "requires_env": null,
+        "assets": [],
+        "source_ref": {
+          "file": "skills/web-engines/threejs-materials-lighting/SKILL.md",
+          "lines": [
+            36,
+            92
+          ]
+        }
+      },
+      {
+        "id": "n_colorspace",
+        "stage": "process",
+        "kind": "filter",
+        "label": "色彩空间与后处理",
+        "sublabel": "区分颜色贴图与数据贴图并收口色调映射输出通道",
+        "rules_preview": [
+          "颜色贴图标 sRGB，法线粗糙度贴图保持线性",
+          "后处理链末端必加输出通道避免画面发黑"
+        ],
+        "lane": 0,
+        "order": 3,
+        "requires_env": null,
+        "assets": [
+          "skills/web-engines/threejs-materials-lighting/references/materials-lights-table.md"
+        ],
+        "source_ref": {
+          "file": "skills/web-engines/threejs-materials-lighting/SKILL.md",
+          "lines": [
+            38,
+            116
+          ]
+        }
+      },
+      {
+        "id": "n_probe",
+        "stage": "output",
+        "kind": "gate",
+        "label": "光影探针与验图",
+        "sublabel": "构建过检并探查光源、阴影投射、色彩空间与高光落点",
+        "rules_preview": [
+          "确认无漏标色彩空间的贴图且已开启色调映射",
+          "截屏核对高光朝向主光且阴影紧贴物体底部"
+        ],
+        "lane": 0,
+        "order": 4,
+        "requires_env": null,
+        "assets": [],
+        "source_ref": {
+          "file": "skills/web-engines/threejs-materials-lighting/SKILL.md",
+          "lines": [
+            118,
+            151
+          ]
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "e1",
+        "from": "n_normal_test",
+        "to": "n_light_ibl"
+      },
+      {
+        "id": "e2",
+        "from": "n_light_ibl",
+        "to": "n_shadows"
+      },
+      {
+        "id": "e3",
+        "from": "n_shadows",
+        "to": "n_colorspace"
+      },
+      {
+        "id": "e4",
+        "from": "n_colorspace",
+        "to": "n_probe"
+      }
+    ],
+    "scenarios": [
+      {
+        "id": "sc_hit_black_mesh_fix",
+        "title": "命中：排查纯黑金属展品、阴影截断与后处理变暗",
+        "action_tag": "PBR 光影排障",
+        "outcome": "hit",
+        "prompt": "我给商品展示球加了金属材质和辉光后处理，结果模型发黑、阴影到一半就被切掉了，手工加载的贴图颜色还发白。",
+        "context_files": [
+          "src/scene/studioLights.ts"
+        ],
+        "reject_reason": null,
+        "steps": [
+          {
+            "node": "n_normal_test",
+            "edge": null,
+            "action": "先换法线材质确认几何体与相机无误",
+            "detail": "切换无光照法线材质后金属球清晰显现，锁定故障完全位于光照、色彩空间与后处理阶段。"
+          },
+          {
+            "node": "n_light_ibl",
+            "edge": "e1",
+            "action": "接入高清环境贴图并将主方向光提至 2.5",
+            "detail": "使用新版高清环境加载器设置场景环境反射并开启电影级色调映射，同时将半球补光压低避免 r188 金属泛灰。"
+          },
+          {
+            "node": "n_shadows",
+            "edge": "e2",
+            "action": "核齐三处阴影开关并紧贴正交阴影视锥",
+            "detail": "开启柔和阴影映射并将贴图尺寸由默认 512 升至 2048，缩小正交阴影边界覆盖展台并微调偏移消除条纹痤疮。"
+          },
+          {
+            "node": "n_colorspace",
+            "edge": "e3",
+            "action": "修正贴图色彩空间并在后处理末尾补输出通道",
+            "detail": "将手工加载的颜色贴图标为 sRGB、保持法线粗糙度贴图线性，在辉光后处理末端追加输出通道恢复色调与亮度。"
+          },
+          {
+            "node": "n_probe",
+            "edge": "e4",
+            "action": "运行光影探针确认零漏标并截屏复核",
+            "detail": "探针确认存在环境光、阴影投射体且未标色彩空间列表为空，截屏核实金属高光与接地阴影自然。"
+          }
+        ],
+        "output": {
+          "kind": "report",
+          "badge": "光影诊断通过",
+          "title": "金属展品纯黑、阴影截断与后处理发暗修复清单",
+          "summary": "四项视觉故障全部定位收口，运行时探针零告警，高光与柔和阴影恢复准确。",
+          "items": [
+            {
+              "level": "必做",
+              "title": "接入 HDR 环境光并提高物理主光强度",
+              "detail": "解决高金属度表面发黑与旧教程低光强过暗问题，并压低环境补光适配 r188 新反射规则。"
+            },
+            {
+              "level": "必做",
+              "title": "拟合正交阴影视锥与 2048 贴图尺寸",
+              "detail": "消除阴影半路截断和块状锯齿，同时保留单一投影方向光维持流畅帧率。"
+            },
+            {
+              "level": "红线",
+              "title": "修正贴图色彩空间并补齐后处理输出通道",
+              "detail": "颜色贴图标为 sRGB、数据贴图保持线性，并在后处理链末尾追加输出通道恢复电影级色调。"
+            }
+          ]
+        }
+      },
+      {
+        "id": "sc_miss_import_map",
+        "title": "边界：浏览器报无法解析模块 three 的导入映射故障",
+        "action_tag": "职责分流",
+        "outcome": "miss",
+        "prompt": "我刚建的空白网页打开控制台报错找不到模块 three，渲染循环还没跑起来，帮我配一下导入映射和画布缩放监听。",
+        "context_files": [
+          "index.html",
+          "src/main.js"
+        ],
+        "reject_reason": "本技能专注材质、光照、阴影与色调映射调优；模块解析导入映射、相机渲染器初始化与自适应主循环属于场景搭建基础范畴。",
+        "reject_short": "属于模块导入与渲染器初始化问题，应分流至场景搭建技能",
+        "steps": [
+          {
+            "node": "n_normal_test",
+            "edge": null,
+            "action": "判定尚未完成渲染管线初始化",
+            "detail": "报错发生在模块加载阶段，尚无运行中的场景、相机或网格可供光照排障。"
+          },
+          {
+            "node": "n_normal_test",
+            "edge": "__reject__",
+            "is_reject": true,
+            "action": "拦截并分流至场景搭建技能",
+            "detail": "提示先配好导入映射与渲染循环，待法线方块成功渲染后再回来布光。"
+          }
+        ],
+        "output": {
+          "kind": "bypass",
+          "badge": "已分流",
+          "title": "模块解析与渲染循环搭建请转交场景搭建专题技能"
+        }
+      },
+      {
+        "id": "sc_viol_pointlight_shadows",
+        "title": "违背：给八盏点光源全开阴影并把数据贴图全标 sRGB",
+        "action_tag": "红线拦截",
+        "outcome": "violation",
+        "prompt": "为了场景更有氛围，我给房间里八盏点光源全部开了实时阴影，还顺手把颜色、法线和粗糙度三张贴图都统一设成了 sRGB。",
+        "context_files": [
+          "src/scene/room.ts"
+        ],
+        "reject_reason": null,
+        "mutated_rule_id": "ml-no-data-map-srgb",
+        "guard_refusal": "拦截两项严重渲染红线：法线与粗糙度属于线性数据贴图，错误标成 sRGB 会破坏表面法向和粗糙反光；每盏开阴影的点光源会额外渲染场景六遍，八盏将直接拖垮帧率。",
+        "if_bypassed": {
+          "title": "帧率雪崩暴跌且表面塑料化失真",
+          "symptom": "单帧额外增加 48 次阴影全场景渲染导致严重卡顿，法线凹凸方向畸变且哑光材质异常发亮发灰。",
+          "severity": "P0"
+        },
+        "steps": [
+          {
+            "node": "n_normal_test",
+            "edge": null,
+            "action": "确认场景网格完好，进入布光与贴图纠偏",
+            "detail": "锁定问题出在多点光源阴影开销与贴图色彩空间混标。"
+          },
+          {
+            "node": "n_light_ibl",
+            "edge": "e1",
+            "action": "精简为主方向光加环境光与无影点缀光",
+            "detail": "仅保留一盏主方向光负责实时投影，其余氛围灯关闭阴影或用环境贴图烘托。"
+          },
+          {
+            "node": "n_shadows",
+            "edge": "e2",
+            "action": "只为核心方向光拟合正交阴影视锥",
+            "detail": "把全部阴影预算集中到单盏方向光并提高阴影贴图分辨率，兼顾画质与帧率。"
+          },
+          {
+            "node": "n_colorspace",
+            "edge": "e3",
+            "action": "撤销数据贴图 sRGB 标记仅保留颜色贴图",
+            "detail": "严格将法线、粗糙度与金属度贴图恢复默认线性空间，仅对颜色纹理设置 sRGB。"
+          },
+          {
+            "node": "n_probe",
+            "edge": "e4",
+            "action": "探针验明色彩空间与阴影灯数量合规",
+            "detail": "确认投影光源数量受控且颜色贴图色彩空间无遗漏。"
+          }
+        ],
+        "output": {
+          "kind": "report",
+          "badge": "红线已拦截",
+          "title": "已拦截八盏点光源投影与数据贴图错标 sRGB",
+          "summary": "改为单主方向光投影并严格区分颜色 sRGB 与数据线性空间，保住帧率与真实物理质感。",
+          "items": [
+            {
+              "level": "红线",
+              "title": "禁止把法线或粗糙度等数据贴图设为 sRGB",
+              "detail": "只有人眼直看的颜色纹理标注 sRGB，其余物理数据贴图必须保持线性。"
+            },
+            {
+              "level": "红线",
+              "title": "禁止滥开多盏点光源实时阴影",
+              "detail": "点光源阴影每盏渲染场景六次，常规场景仅保留一盏主方向光投影。"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "overview": {
+    "lead": "一套对齐 Three.js r188 物理渲染标准的材质、布光、阴影与后处理排障指南，专治模型发黑、颜色发灰、阴影截断与版本升级暗坑。",
+    "what_it_does": [
+      {
+        "title": "先用法线材质隔离几何与光照问题",
+        "body": "遇到画面发黑或物体消失先套无光照法线材质，一秒钟分清是相机缩放加载故障还是布光材质问题。"
+      },
+      {
+        "title": "物理光照标定与 r188 新反射适配",
+        "body": "明确主光从 2 至 3 起步并接入高清环境贴图，同时提醒 r188 中环境光与半球光会直接产生反射，需压低补光防金属泛灰。"
+      },
+      {
+        "title": "三处阴影开关与防锯齿防截断公式",
+        "body": "核齐渲染器、光源与网格三处阴影开关，教你怎么把正交阴影视锥紧贴活动区、提升贴图尺寸并微调偏移消除条纹。"
+      },
+      {
+        "title": "贴图色彩空间与后处理收尾守则",
+        "body": "明确颜色贴图标 sRGB、数据贴图保持线性，后处理链末尾必加输出通道，并列出 r188 移除旧通道与灯光探针的变化。"
+      }
+    ],
+    "how_it_works": [
+      "第一步切换法线材质排除几何与相机故障，确认物体在位后默认选用标准物理材质（需清漆透射绒面再选物理扩展材质）。",
+      "第二步搭建主方向光（强度 2 至 3）配合高清环境贴图或低强度半球补光，并用场景环境强度统一缩放反射亮度。",
+      "第三步同时开启渲染器阴影映射、光源投射及网格投射接收三处开关，把方向光正交阴影视锥紧贴场景并按需用相机辅助线调参。",
+      "第四步把手工加载的颜色贴图标为 sRGB、数据贴图保留线性，选定电影级色调映射并在后处理链末端补齐输出通道。",
+      "第五步通过构建检验与运行时光影探针，确认光源、阴影投射体、色调映射与贴图色彩空间全部合规再看图验收。"
+    ],
+    "when_to_use": [
+      "三维模型渲染纯黑、色彩发白发灰、表面缺乏金属或粗糙质感时。",
+      "实时阴影完全不显示、半路被一刀切、出现锯齿块或条纹痤疮时。",
+      "加入后处理合成器后整幅画面变暗偏色，或升级到 Three.js r188 后材质外观突变时。"
+    ],
+    "not_for": [
+      "模块导入映射、渲染器画布初始化与主循环搭建（应转交场景搭建技能）。",
+      "压缩模型解码、骨架克隆与动画混合（应转交模型加载技能）。",
+      "编写自定义着色器代码实现特殊非真实感特效。"
+    ],
+    "how_to_use": {
+      "inputs": [
+        {
+          "name": "当前场景布光、材质与后处理代码",
+          "short": "光影代码",
+          "required": true,
+          "desc": "提供材质定义、光源强度、阴影参数、贴图加载或后处理组合链路。"
+        },
+        {
+          "name": "遇到的具体画面异常现象",
+          "short": "画面症状",
+          "required": false,
+          "desc": "如模型发黑、金属发灰、阴影截断、条纹痤疮或加辉光后整屏变暗。"
+        }
+      ],
+      "prompts": [
+        "我的 Three.js r188 金属模型在加了环境光和辉光后处理后又暗又灰，请按物理布光、色彩空间和输出通道规范逐项排查。",
+        "帮我给室外场景配置主方向光、正交阴影相机和高清环境反射，避免阴影截断和条纹痤疮。"
+      ],
+      "usage_note": "排查模型纯黑时务必先试法线材质；如果升级到 r188 发现旧版环境遮蔽或水面插件报错，须核对清单中列出的 r188 废弃变更。"
+    },
+    "deps": "面向 Three.js r188 物理渲染生态，验证步骤依赖本地构建工具，并可选无头浏览器执行光影状态探针。",
+    "quality_and_output": {
+      "deliverables": [
+        "物理标定准确的主辅光、HDR 环境反射与标准材质配置代码",
+        "三开关齐全且正交视锥拟合准确的柔和阴影方案",
+        "色彩空间无误、含输出通道收口的色调映射与探针验收清单"
+      ],
+      "quality_levers": [
+        {
+          "factor": "大地图场景让方向光与目标随主角移动而非撑大视锥",
+          "impact": "用同一张阴影贴图保住近景锐利度，避免拉大视锥导致满屏方块锯齿。"
+        },
+        {
+          "factor": "核清 r188 环境反射增强与旧后处理插件移除清单",
+          "impact": "避免盲目照搬旧版教程导致金属泛灰、环境遮蔽偏淡或引入已删除模块。"
+        }
+      ]
+    },
+    "quotes": [
+      "Rule out geometry first. Swap the material for MeshNormalMaterial.",
+      "End the EffectComposer chain with OutputPass."
+    ]
+  },
+  "catalog": [
+    {
+      "group_id": "ml_redlines",
+      "group_title": "色彩空间、后处理与阴影性能红线",
+      "short_title": "光影红线",
+      "items": [
+        {
+          "id": "ml-no-data-map-srgb",
+          "code": "ML-01",
+          "title": "禁止把法线、粗糙度等数据贴图标注为 sRGB",
+          "level": "redline",
+          "summary": "手工加载的颜色纹理必须标为 sRGB 以防色彩发白，但法线、粗糙度、金属度贴图储存的是物理数据，必须保持默认线性空间。",
+          "do_dont": {
+            "dont": "把所有手工加载的贴图一股脑全设成 sRGB，或者忘记给颜色贴图设色彩空间。",
+            "do": "只给颜色贴图设置 sRGB，所有数据贴图保持线性；加载器导入的标准模型纹理已自动标注。"
+          },
+          "source_ref": {
+            "file": "skills/web-engines/threejs-materials-lighting/SKILL.md",
+            "lines": [
+              38,
+              178
+            ]
+          }
+        },
+        {
+          "id": "ml-no-composer-without-output",
+          "code": "ML-02",
+          "title": "禁止使用后处理合成器却漏掉末尾输出通道",
+          "level": "redline",
+          "summary": "直出画布时引擎自动做色调映射与色彩转换，一旦接入后处理合成器必须用输出通道收尾，否则画面发暗失真。",
+          "do_dont": {
+            "dont": "在后处理链里挂完渲染与辉光通道就直接结束，忽略最终色彩输出步骤。",
+            "do": "统一在后处理链最末尾追加输出通道，确保电影级色调映射和色彩转换完整生效。"
+          },
+          "source_ref": {
+            "file": "skills/web-engines/threejs-materials-lighting/SKILL.md",
+            "lines": [
+              40,
+              181
+            ]
+          }
+        },
+        {
+          "id": "ml-no-multi-point-shadows",
+          "code": "ML-03",
+          "title": "禁止给多盏点光源同时开启实时阴影投射",
+          "level": "redline",
+          "summary": "每盏开启阴影的点光源每帧都要对全场景渲染六遍立方体贴图，极易拖垮帧率；常规只留一盏主方向光投影。",
+          "do_dont": {
+            "dont": "为了局部氛围给多盏室内点光源同时打开实时投射阴影。",
+            "do": "保留一盏主方向光负责实时阴影，其余点光源关闭投射或用环境贴图模拟氛围。"
+          },
+          "source_ref": {
+            "file": "skills/web-engines/threejs-materials-lighting/SKILL.md",
+            "lines": [
+              186,
+              189
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "ml_core_rules",
+      "group_title": "r188 布光、三开关阴影与版本避坑守则",
+      "short_title": "布光守则",
+      "items": [
+        {
+          "id": "ml-normal-first",
+          "code": "ML-04",
+          "title": "排障先换法线材质隔离几何与布光故障",
+          "level": "required",
+          "summary": "网格不可见或全黑时先套无光照法线材质：若仍不可见则排查相机缩放与加载，可见再着手补光和环境贴图。",
+          "source_ref": {
+            "file": "skills/web-engines/threejs-materials-lighting/SKILL.md",
+            "lines": [
+              25,
+              156
+            ]
+          }
+        },
+        {
+          "id": "ml-three-shadow-switches",
+          "code": "ML-05",
+          "title": "阴影须同步开启三处开关并拟合正交视锥",
+          "level": "required",
+          "summary": "同时启用渲染器柔和阴影、光源投射和网格投射接收，将方向光阴影贴图从默认 512 提升至 2048，紧贴活动区并微调偏移防痤疮。",
+          "source_ref": {
+            "file": "skills/web-engines/threejs-materials-lighting/SKILL.md",
+            "lines": [
+              36,
+              176
+            ]
+          }
+        },
+        {
+          "id": "ml-r188-ibl-balance",
+          "code": "ML-06",
+          "title": "按物理光强布光并压低 r188 补光反射防泛灰",
+          "level": "required",
+          "summary": "主方向光从 2 至 3 起步并配合新版高清环境加载器；因 r188 环境与半球光也会直接反射，有环境贴图时须压低或移除补光，并用场景环境强度调明暗。",
+          "source_ref": {
+            "file": "skills/web-engines/threejs-materials-lighting/SKILL.md",
+            "lines": [
+              33,
+              184
+            ]
+          }
+        },
+        {
+          "id": "ml-r188-removed-addons",
+          "code": "ML-07",
+          "title": "规避 r188 已移除插件并按运行时探针验收",
+          "level": "required",
+          "summary": "注意 r188 已移除多款旧屏幕空间后处理通道且光照探针不再照明，发布前通过运行时探针核查光源、阴影、色调映射及色彩空间。",
+          "source_ref": {
+            "file": "skills/web-engines/threejs-materials-lighting/SKILL.md",
+            "lines": [
+              118,
+              168
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "disclosure": {
+    "simulated_capabilities": [
+      {
+        "item": "真实 WebGL 光栅管线与无头浏览器光影状态探针",
+        "note": "本离线交互检视台用纯原生 Canvas 逐像素物理着色演算高光、金属度、粗糙度、柔和阴影与电影级色调映射，不依赖外链引擎。"
+      }
+    ],
+    "omitted_interactive_demos": [
+      {
+        "item": "材质对照、光源物理单位、透明排序与无贴图室内环境光构建参考表",
+        "where_documented": "skills/web-engines/threejs-materials-lighting/references/materials-lights-table.md"
+      }
+    ],
+    "live_case_status": "optional_attached",
+    "evidence_tier": "live_tested"
+  },
+  "related": [],
+  "forks": [],
+  "glossary": [
+    {
+      "term": "Three.js",
+      "plain": "主流开源浏览器三维图形引擎，支持基于物理的材质光照、实时阴影与电影级色调映射。"
+    },
+    {
+      "term": "IBL",
+      "plain": "基于图像的光照：用全景环境贴图照亮场景并生成真实反射，是让金属与光滑表面不发黑的关键。"
+    },
+    {
+      "term": "ACESFilmic",
+      "plain": "电影级色调映射曲线，把高动态范围高亮平滑压进屏幕可显示范围，防止强光过曝死白。"
+    },
+    {
+      "term": "Shadow Acne",
+      "plain": "阴影痤疮：阴影贴图深度精度不足在物体表面产生的条纹伪影，通常靠微调偏移和法线偏移消除。"
+    },
+    {
+      "term": "OutputPass",
+      "plain": "Three.js 后处理合成链末端的必需收尾通道，负责执行最终色调映射与屏幕色彩空间转换。"
+    }
+  ],
+  "audit": {
+    "files": [
+      {
+        "path": "skills/web-engines/threejs-materials-lighting/SKILL.md",
+        "role": "entry",
+        "bytes": 10960,
+        "line_count": 230,
+        "tokens": 2884
+      },
+      {
+        "path": "skills/web-engines/threejs-materials-lighting/references/materials-lights-table.md",
+        "role": "reference",
+        "bytes": 7300,
+        "line_count": 245,
+        "tokens": 1816
+      }
+    ],
+    "risks": [
+      {
+        "level": "low",
+        "type": "exec_script",
+        "detail": "运行本地构建校验与可选光影状态探针脚本"
+      },
+      {
+        "level": "low",
+        "type": "write_fs",
+        "detail": "修改场景材质、光源、阴影与后处理配置源码"
+      }
+    ]
+  }
+}

@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OpenMotion 工程原位修订与验收台</title>
+<style>
+  :root{--bg:#13151B;--panel:#1A1D25;--track:#222631;--ink:#F1F5F9;--muted:#94A3B8;--line:#2E3443;--teal:#2DD4BF;--coral:#FB7185;--amber:#FBBF24;--ok:#34D399}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);height:100vh;overflow:hidden;display:flex;flex-direction:column;padding:12px 15px;gap:10px}
+  header{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding-bottom:8px}
+  .hd-l h1{font-size:15px;font-weight:800;letter-spacing:-.01em}
+  .hd-l p{font-size:11px;color:var(--muted)}
+  .rev-bar{display:flex;gap:8px;font-family:Consolas,monospace;font-size:11px}
+  .chip{background:var(--panel);border:1px solid var(--line);padding:3px 8px;border-radius:4px;color:var(--muted)}
+  .chip b{color:var(--teal)}
+  .grid{flex:1;min-height:0;display:grid;grid-template-columns:280px 1fr;gap:12px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:11px;display:flex;flex-direction:column;gap:9px;min-height:0}
+  .sec-hd{font-size:11px;font-weight:800;color:var(--teal);letter-spacing:.04em;display:flex;justify-content:space-between;align-items:center}
+  .field{display:flex;flex-direction:column;gap:4px;font-size:11px}
+  .field label{color:var(--muted);display:flex;justify-content:space-between}
+  .field input[type=text],.field select{background:var(--track);border:1px solid var(--line);color:var(--ink);padding:6px 8px;border-radius:5px;font-size:11px;font-family:inherit}
+  .field input[type=range]{accent-color:var(--teal);width:100%}
+  .lock-row{display:flex;justify-content:space-between;align-items:center;background:#1F2530;border:1px solid var(--line);border-radius:6px;padding:7px 9px;font-size:11px;cursor:pointer}
+  .stage-btns{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:auto}
+  .sbtn{background:var(--track);border:1px solid var(--line);color:var(--muted);padding:6px 4px;border-radius:5px;font-size:10px;font-weight:700;cursor:pointer;font-family:inherit}
+  .sbtn.active{background:var(--teal);color:#091314;border-color:var(--teal)}
+  .preview{background:#0C0E12;border:1px solid var(--line);border-radius:6px;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;gap:12px;height:106px}
+  .pv-stage{flex:1;height:100%;background:linear-gradient(135deg,#1B2230,#111622);border:1px solid #334155;border-radius:5px;padding:10px 12px;display:flex;flex-direction:column;justify-content:center;position:relative}
+  .pv-tag{position:absolute;top:6px;right:8px;font-size:9px;color:var(--ok);font-family:Consolas,monospace}
+  .pv-title{font-size:15px;font-weight:800;color:#fff;margin-bottom:4px}
+  .pv-sub{font-size:10px;color:var(--muted)}
+  .pv-meta{width:178px;font-size:10px;display:flex;flex-direction:column;gap:5px}
+  .pm{background:var(--track);padding:5px 7px;border-radius:4px;display:flex;justify-content:space-between}
+  .pm b{color:var(--amber)}
+  .tracks{display:flex;flex-direction:column;gap:6px;flex:1;min-height:0}
+  .trow{display:grid;grid-template-columns:76px 1fr;gap:8px;align-items:center}
+  .tname{font-size:10px;color:var(--muted);font-weight:700}
+  .tbar{height:30px;background:#101319;border:1px solid var(--line);border-radius:5px;position:relative;display:flex;padding:3px;gap:4px}
+  .seg{border-radius:4px;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 6px;white-space:nowrap;overflow:hidden}
+  .seg.keep{background:#232938;color:#94A3B8;border:1px solid #333C50}
+  .seg.edit{background:rgba(45,212,191,.18);color:var(--teal);border:1px solid var(--teal)}
+  .seg.sfx{background:rgba(251,191,36,.16);color:var(--amber);border:1px solid rgba(251,191,36,.5)}
+  .anchor-row{display:flex;justify-content:space-between;align-items:center;background:#11141B;border:1px solid var(--line);border-radius:6px;padding:7px 10px;font-size:10px}
+  .qa-cols{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .qbox{background:#12161E;border:1px solid var(--line);border-radius:6px;padding:7px 9px;font-size:10px;line-height:1.45}
+  .qbox b{display:block;margin-bottom:2px;font-size:11px}
+  .qbox.tech b{color:var(--ok)}
+  .qbox.human b{color:var(--amber)}
+</style>
+</head>
+<body>
+<header>
+  <div class="hd-l">
+    <h1>OpenMotion Production · 原位修订与保持项验收台</h1>
+    <p>遵循既定创作决定 · 受影响区间隔离 · 声画锚点复核 · 技术与人工验收分离</p>
+  </div>
+  <div class="rev-bar">
+    <span class="chip">工程 <b>proj_launch_15s</b></span>
+    <span class="chip">修订 <b id="revNum">rev #14</b></span>
+    <span class="chip">版本 <b id="verId">v14-inplace</b></span>
+  </div>
+</header>
+
+<main class="grid">
+  <section class="card">
+    <div class="sec-hd"><span>局部工程修订面板</span><span style="color:var(--muted)">IN-PLACE</span></div>
+    <div class="field">
+      <label><span>主标题文案（03s–07s 原位槽）</span><span style="color:var(--teal)">保留原动效</span></label>
+      <input type="text" id="inpTitle" value="Pulse Studio 4.2 · 秒级出片">
+    </div>
+    <div class="field">
+      <label><span>背景配乐替换（核对原有音效）</span></label>
+      <select id="selBgm">
+        <option value="轻快合成节拍 (118 BPM)">轻快合成节拍 (118 BPM · 已对齐)</option>
+        <option value="克制原声钢琴 (96 BPM)">克制原声钢琴 (96 BPM · 避让口播)</option>
+        <option value="原曲保持不动">原曲保持不动 (保持项)</option>
+      </select>
+    </div>
+    <div class="field">
+      <label><span>配乐电平微调</span><b id="dbVal" style="color:var(--amber)">-10 dB</b></label>
+      <input type="range" id="rngDb" min="-18" max="-4" value="-10">
+    </div>
+    <label class="lock-row">
+      <span><strong>画面锁定模式</strong>（仅调声音不动视觉）</span>
+      <input type="checkbox" id="chkLock">
+    </label>
+    <div class="field" style="margin-top:auto">
+      <label><span>约定交付停止阶段</span></label>
+      <div class="stage-btns" id="stages">
+        <button class="sbtn" data-s="preview">仅续编预览</button>
+        <button class="sbtn active" data-s="mp4">导出实测 MP4</button>
+        <button class="sbtn" data-s="project">仅保存工程</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="sec-hd"><span>续编编辑器预览与多轨受影响区间</span><span id="stageTag" style="color:var(--ok)">已审版本 · 待导出验片</span></div>
+    <div class="preview">
+      <div class="pv-stage">
+        <span class="pv-tag" id="pvTag">03.5s · 受影响区间预览</span>
+        <div class="pv-title" id="pvTitle">Pulse Studio 4.2 · 秒级出片</div>
+        <div class="pv-sub" id="pvSub">原位槽位锁定 · 入场缓动与停留拍未改动 · 画面正常</div>
+      </div>
+      <div class="pv-meta">
+        <div class="pm"><span>原动效与停留</span><b style="color:var(--ok)">100% 保持</b></div>
+        <div class="pm"><span>声画锚点复核</span><b style="color:var(--ok)">4 / 4 吻合</b></div>
+        <div class="pm"><span>配乐增益</span><b id="pmDb">-10 dB</b></div>
+      </div>
+    </div>
+
+    <div class="tracks">
+      <div class="trow">
+        <span class="tname">V2 标题层</span>
+        <div class="tbar">
+          <div class="seg keep" style="width:20%">0-3s 片头(保持)</div>
+          <div class="seg edit" id="segText" style="width:30%">3-7s 主标题(原位改字)</div>
+          <div class="seg keep" style="width:50%">7-15s 功能与尾版(保持)</div>
+        </div>
+      </div>
+      <div class="trow">
+        <span class="tname">V1 主画面</span>
+        <div class="tbar">
+          <div class="seg keep" style="width:100%">0-15s 既定镜头、推拉与剪辑切点（全部锁定为保持项）</div>
+        </div>
+      </div>
+      <div class="trow">
+        <span class="tname">A1 既有 SFX</span>
+        <div class="tbar">
+          <div class="seg sfx" style="width:16%;margin-left:18%">3.0s 弹入音</div>
+          <div class="seg sfx" style="width:16%;margin-left:14%">7.2s 切镜音</div>
+          <div class="seg sfx" style="width:16%;margin-left:12%">12.0s 收尾音</div>
+        </div>
+      </div>
+      <div class="trow">
+        <span class="tname">A2 背景配乐</span>
+        <div class="tbar">
+          <div class="seg edit" id="segBgm" style="width:100%">0-15s 轻快合成节拍 · -10 dB（原位替换并核对锚点）</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="qa-cols">
+      <div class="qbox tech"><b>技术检查记录（客观自动）</b>修订号一致 · 受影响区间与接点无断裂 · 匹配导出任务可复用 · 成片解码正常</div>
+      <div class="qbox human"><b>创作与试听验收（人工确认）</b>技术通过不等于审美放行；请于编辑器播放试听确认文案折行与新配乐听感</div>
+    </div>
+  </section>
+</main>
+
+<script>
+let rev = 14;
+const inpTitle = document.getElementById("inpTitle");
+const selBgm = document.getElementById("selBgm");
+const rngDb = document.getElementById("rngDb");
+const chkLock = document.getElementById("chkLock");
+function sync() {
+  const locked = chkLock.checked;
+  inpTitle.disabled = locked;
+  document.getElementById("pvTitle").textContent = inpTitle.value || "（空标题警告）";
+  document.getElementById("pvSub").textContent = locked
+    ? "画面已锁定 · 全部视觉与文字保持原样，仅调整音轨与声画锚点"
+    : "原位槽位锁定 · 入场缓动与停留拍未改动 · 仅更新受影响文案";
+  document.getElementById("segText").className = locked ? "seg keep" : "seg edit";
+  document.getElementById("segText").textContent = locked ? "3-7s 主标题(画面锁定)" : "3-7s 主标题(原位改字)";
+  const bgm = selBgm.value;
+  const db = rngDb.value + " dB";
+  document.getElementById("dbVal").textContent = db;
+  document.getElementById("pmDb").textContent = db;
+  document.getElementById("segBgm").textContent = `0-15s ${bgm} · ${db}（已复核 4 处音效锚点）`;
+  document.getElementById("segBgm").className = bgm === "原曲保持不动" ? "seg keep" : "seg edit";
+  document.getElementById("revNum").textContent = "rev #" + rev;
+  document.getElementById("verId").textContent = `v${rev}-inplace`;
+}
+[inpTitle, selBgm, rngDb, chkLock].forEach(el => el.addEventListener("input", () => { rev = Math.min(rev + 1, 99); sync(); }));
+document.querySelectorAll(".sbtn").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".sbtn").forEach(x => x.classList.remove("active"));
+  b.classList.add("active");
+  const map = { preview:"停在续编编辑器预览 · 暂不导出", mp4:"已审版本 · 导出并核验实际 MP4", project:"仅保存修订工程 · 不渲染成片" };
+  document.getElementById("stageTag").textContent = map[b.dataset.s];
+});
+sync();
+</script>
+</body>
+</html>

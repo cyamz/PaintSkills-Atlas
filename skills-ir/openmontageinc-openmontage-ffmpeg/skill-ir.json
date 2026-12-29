@@ -1,0 +1,511 @@
+{
+  "schema_version": "1.1",
+  "theme_default": "archify",
+  "meta": {
+    "id": "openmontageinc-openmontage-ffmpeg",
+    "name": "ffmpeg",
+    "slug": "openmontageinc/openmontage@ffmpeg",
+    "domain": "video",
+    "category": "video_edit",
+    "archetype": "reference_kb",
+    "secondary_archetypes": [
+      "tool_bridge"
+    ],
+    "tagline": "面向视频制作与 Remotion 管线的 FFmpeg 转码、变速与多平台分发手册",
+    "summary": "系统整理视频制作高频 FFmpeg 与 FFprobe 命令配方：涵盖动图转流式高清视频与偶像素修正、缩放裁切、恒定质量阶梯压缩、重编码精准剪辑、极端变速音画同步、Remotion 素材预处理以及多社媒平台分发优化与常见故障排查。",
+    "tags": [
+      "FFmpeg 配方",
+      "音画变速",
+      "Remotion 预处理",
+      "多平台压制",
+      "偶像素修正"
+    ],
+    "stars": 91692,
+    "gh": "https://github.com/openmontageinc/openmontage",
+    "url": "https://skills.sh/openmontageinc/openmontage/ffmpeg",
+    "install": "npx skills add openmontageinc/openmontage@ffmpeg -a pi --copy -y",
+    "upstream_path": ".agents/skills/ffmpeg",
+    "token_budget": {
+      "entry": 3486,
+      "full": 3486
+    },
+    "permissions": [
+      "read_fs",
+      "write_fs",
+      "exec_script"
+    ]
+  },
+  "verdict": {
+    "rigor": {
+      "tier": "structured_rules",
+      "label": "参数表加排错对照",
+      "evidence": "收录动图转码、缩放裁剪、四档画质阶梯、变速滤镜链、六大平台规格表、批导脚本与五大报错速查表。"
+    },
+    "token_cost": {
+      "tier": "medium",
+      "label": "中等体量",
+      "note": "主手册约 3.49K 词元，按操作场景和分发平台分节编写，查询即用。"
+    },
+    "setup": {
+      "tier": "local_script",
+      "label": "需本机 FFmpeg 套件",
+      "requires": [
+        "本机安装带完整编解码器的 FFmpeg 与 FFprobe 命令行工具"
+      ]
+    },
+    "highlight": "针对 Remotion 预处理与多平台压制整理完备命令，直击奇数尺寸、关键帧丢帧与变速错位三大坑。",
+    "caveat": "纯命令参考库不内置封装脚本，执行复杂滤镜链时仍须用探针验证成片尺寸与音画同步。",
+    "read_only": false
+  },
+  "env_toggles": [],
+  "flow": {
+    "topology": "router",
+    "mascot": "cat",
+    "nodes": [
+      {
+        "id": "n_probe_in",
+        "stage": "input",
+        "kind": "gate",
+        "label": "探针体检源素材",
+        "sublabel": "读取原片编码、分辨率奇偶性、帧率、时长与音轨状态",
+        "rules_preview": [
+          "先用 FFprobe 核查源片参数",
+          "判定属入轨预处理还是出片压制"
+        ],
+        "lane": 0,
+        "order": 0,
+        "requires_env": null,
+        "assets": [],
+        "source_ref": {
+          "file": ".agents/skills/ffmpeg/SKILL.md",
+          "lines": [
+            124,
+            132
+          ]
+        }
+      },
+      {
+        "id": "n_prep",
+        "stage": "process",
+        "kind": "script",
+        "label": "入轨转码与变速",
+        "sublabel": "动图转偶像素视频、标准化三十帧或用复合滤镜精确变速",
+        "rules_preview": [
+          "强制偶像素与兼容色度格式",
+          "超两倍音速串联多层音频变速"
+        ],
+        "lane": 0,
+        "order": 1,
+        "requires_env": null,
+        "assets": [],
+        "source_ref": {
+          "file": ".agents/skills/ffmpeg/SKILL.md",
+          "lines": [
+            12,
+            215
+          ]
+        }
+      },
+      {
+        "id": "n_platform",
+        "stage": "process",
+        "kind": "script",
+        "label": "多平台分发压制",
+        "sublabel": "按各平台码率、体积、采样率与动图调色板要求批量派生",
+        "rules_preview": [
+          "按四档画质系数平衡体积画质",
+          "开启流式头标志便于网页秒播"
+        ],
+        "lane": 1,
+        "order": 1,
+        "requires_env": null,
+        "assets": [],
+        "source_ref": {
+          "file": ".agents/skills/ffmpeg/SKILL.md",
+          "lines": [
+            234,
+            395
+          ]
+        }
+      },
+      {
+        "id": "n_verify",
+        "stage": "output",
+        "kind": "gate",
+        "label": "探针复验与排错",
+        "sublabel": "确认输出非零字节、可解码播放并对照故障表收口",
+        "rules_preview": [
+          "探针核实视频流编码与文件大小",
+          "排查零字节、奇数高与音画偏移"
+        ],
+        "lane": 0,
+        "order": 2,
+        "requires_env": null,
+        "assets": [],
+        "source_ref": {
+          "file": ".agents/skills/ffmpeg/SKILL.md",
+          "lines": [
+            397,
+            420
+          ]
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "e1",
+        "from": "n_probe_in",
+        "to": "n_prep"
+      },
+      {
+        "id": "e2",
+        "from": "n_probe_in",
+        "to": "n_platform"
+      },
+      {
+        "id": "e3",
+        "from": "n_prep",
+        "to": "n_verify"
+      },
+      {
+        "id": "e4",
+        "from": "n_platform",
+        "to": "n_verify"
+      }
+    ],
+    "scenarios": [
+      {
+        "id": "sc_hit_speed_and_export",
+        "title": "命中：把六十秒手机录屏四倍速压成 Remotion 资产并批导三平台",
+        "action_tag": "预处理加多端导出",
+        "outcome": "hit",
+        "prompt": "我有一段六十秒六十帧手机录屏要压缩到十五秒放进 Remotion 场景，同时等母片渲染完还要导出高清主站、十五兆以内社媒和网页轻量三个版本。",
+        "context_files": [
+          "raw/mobile-demo-60fps.mov"
+        ],
+        "reject_reason": null,
+        "steps": [
+          {
+            "node": "n_probe_in",
+            "edge": null,
+            "action": "探针检出可变高帧率手机录屏与四倍速压缩需求",
+            "detail": "确认需从六十秒压至十五秒（四倍速），属于超过两倍速的音频串联变速与标准化三十帧场景。"
+          },
+          {
+            "node": "n_prep",
+            "edge": "e1",
+            "action": "生成复合滤镜四倍速且对齐偶像素与三十帧命令",
+            "detail": "视频时间戳乘零点二五，音频串联两级两倍速滤镜保证同步，同时补齐偶像素与流式快启标志。"
+          },
+          {
+            "node": "n_verify",
+            "edge": "e3",
+            "action": "提供三平台差异化画质参数并附探针验收命令",
+            "detail": "分别配好画质系数十八、二十四控十五兆以及二十六轻量网页版，并用探针检查成片编码与体积。"
+          }
+        ],
+        "output": {
+          "kind": "report",
+          "badge": "命令配方就绪",
+          "title": "手机录屏四倍速预处理与三平台分发方案",
+          "summary": "已生成精确音画同步的四倍速转码命令及三档平台压制参数，并规避奇数分辨率与变速音频越界报错。",
+          "items": [
+            {
+              "level": "变速",
+              "title": "四倍速串联两级两倍音频滤镜防越界",
+              "detail": "单级音频变速仅支持半倍至两倍，串联两级实现四倍速且与视频时间戳严丝合缝。"
+            },
+            {
+              "level": "兼容",
+              "title": "标准化偶像素、三十帧与网页快启头",
+              "detail": "强制像素宽高取偶并写入兼容色度格式与前置索引，浏览器与视频引擎均可秒播。"
+            },
+            {
+              "level": "分发",
+              "title": "三平台画质系数与体积上限分档导出",
+              "detail": "母片走画质十八保真，社媒版控十五兆以内，网页嵌入版降为七二零低码快速加载。"
+            }
+          ]
+        }
+      },
+      {
+        "id": "sc_miss_react_layout",
+        "title": "边界：编写 React 动态图表动画组件与交互样式",
+        "action_tag": "工具拦截",
+        "outcome": "miss",
+        "prompt": "帮我用 React 和矢量路径写一个会随弹簧缓动弹出的柱状图卡片组件，还要能响应鼠标悬停高亮。",
+        "context_files": [],
+        "reject_reason": "本技能专注 FFmpeg 与 FFprobe 音视频转码、裁剪、变速与平台压制，不负责编写前端交互组件或 React 动画代码。",
+        "reject_short": "前端交互组件开发，不属于 FFmpeg 音视频处理",
+        "steps": [
+          {
+            "node": "n_probe_in",
+            "edge": null,
+            "action": "识别需求为交互式前端矢量动画开发而非媒体转码",
+            "detail": "任务不涉及既有音视频文件处理、编码参数或封装探测。"
+          },
+          {
+            "node": "n_probe_in",
+            "edge": "__reject__",
+            "is_reject": true,
+            "action": "拦截并指引改用前端或视频合成框架技能",
+            "detail": "避免强行输出无关的命令行转码片段。"
+          }
+        ],
+        "output": {
+          "kind": "bypass",
+          "badge": "已跳过",
+          "title": "React 交互动画开发不属于 FFmpeg 命令处理范畴"
+        }
+      }
+    ]
+  },
+  "overview": {
+    "lead": "专为视频制作与 Remotion 工程打磨的 FFmpeg 实战词典：覆盖入轨清洗、音画精确变速、四档画质压缩与六大社媒平台分发压制。",
+    "what_it_does": [
+      {
+        "title": "动图转视频与偶像素兼容配方",
+        "body": "提供动图批转高清视频、强制宽高取偶、兼容色度抽样与流式快启头标准写法，一次解决浏览器黑屏播不了。"
+      },
+      {
+        "title": "高精度裁剪与极端变速音画同步",
+        "body": "解释为何精准剪切推荐重编码而非裸流复制，并给出视频时间戳配合串联音频变速滤镜的四倍、八倍音画同步公式。"
+      },
+      {
+        "title": "四档恒定画质与六大平台压制表",
+        "body": "按归档、生产、网页、草稿分四档画质系数，并针对视频站、短贴社媒、职场平台、网页嵌入与高质动图提供全套压制命令。"
+      },
+      {
+        "title": "探针验收与五大高频报错速查",
+        "body": "配套 FFprobe 校验命令和错误诊断对照表，快速化解奇数高度、缺编码器、损坏流与输出零字节等常见故障。"
+      }
+    ],
+    "how_it_works": [
+      "先用 FFprobe 读取源片时长、分辨率、编码和音轨，确认是素材入轨预处理还是成片多端压制。",
+      "入轨阶段将手机高帧录屏、动图或过长演示清洗为标准偶像素、三十帧和精确变速后的干净资产。",
+      "成片导出阶段按目标平台的最高分辨率、文件体积上限、音频采样率和画质系数批量派生各端文件。",
+      "每条转码命令执行后运行探针复验视频流编码、时长与体积，确保非零字节且可在浏览器顺畅播放。"
+    ],
+    "when_to_use": [
+      "需要把动图、手机录屏或原始演示清洗成浏览器和 Remotion 稳定可读的标准视频素材时。",
+      "要把演示视频按精确秒数加速或放慢以严丝合缝贴合旁白，或一键派生多社媒分发版本时。",
+      "遇到高度无法被二整除、浏览器播不了或变速后音画不同步等经典转码报错时。"
+    ],
+    "not_for": [
+      "需要可视化多轨时间轴拖拽、文字排版动画或交互式网页组件设计的场景。",
+      "要求凭空生成画面、配音或配乐的生成式媒体创作任务。"
+    ],
+    "how_to_use": {
+      "inputs": [
+        {
+          "name": "待处理的音视频路径与目标效果",
+          "short": "源片与意图",
+          "required": true,
+          "desc": "说明输入格式以及想要转换、裁切、变速、抽音轨还是压缩到特定大小。"
+        },
+        {
+          "name": "目标播放平台或视频引擎约束",
+          "short": "目标规格",
+          "required": false,
+          "desc": "指定是否供给 Remotion 使用，或需适配特定社媒平台的体积与画幅上限。"
+        }
+      ],
+      "prompts": [
+        "把这段六十秒带语音的演示录屏精确加速到二十秒且保持音画同步，并转成标准三十帧偶像素视频给 Remotion 用。",
+        "母片已经渲好了，请给出分别适配高清视频站、十五兆以内短贴社媒、网页嵌入和五秒高质预览动图的 FFmpeg 批导命令。"
+      ],
+      "usage_note": "需要精准切点时优先重编码，不要盲目用裸流复制以免因关键帧不对齐静默丢帧；超两倍音频加速务必串联多级变速滤镜。"
+    },
+    "deps": "需本机安装包含完整主流音视频编码器的 FFmpeg 与 FFprobe 命令行工具。",
+    "quality_and_output": {
+      "deliverables": [
+        "面向具体素材与平台规格定制的可直接执行 FFmpeg / FFprobe 命令或批处理脚本",
+        "符合偶像素、兼容色度、流式快启头与音画同步标准的清洗或分发视频",
+        "成片体积、编码与时长的探针校验核对结果"
+      ],
+      "quality_levers": [
+        {
+          "factor": "按用途选对恒定质量系数与编码预设",
+          "impact": "在母片归档（系数十八）与网页秒开（系数二十六）之间精准权衡清晰度与加载速度。"
+        },
+        {
+          "factor": "提前用 FFmpeg 预处理极端或动态变速",
+          "impact": "规避 Remotion 播放倍速仅限常数的局限，确保演示与旁白严丝合缝。"
+        }
+      ]
+    },
+    "quotes": [
+      "Re-encoding is recommended for trimming. Stream copy (-c copy) can silently drop video if the seek point doesn't align with a keyframe.",
+      "Remotion limitation: playbackRate must be constant."
+    ]
+  },
+  "catalog": [
+    {
+      "group_id": "ff_redlines",
+      "group_title": "编码兼容、剪切与变速防坑红线",
+      "short_title": "防坑红线",
+      "items": [
+        {
+          "id": "ff-no-odd-dims-or-bad-pixfmt",
+          "code": "FF-01",
+          "title": "禁止输出奇数宽高或缺失流式快启与兼容色度格式",
+          "level": "redline",
+          "summary": "主流编码器要求分辨率宽高均为偶数，且浏览器播放依赖兼容色度抽样与前置元数据标志；缺任一项极易导致编码失败或浏览器黑屏。",
+          "do_dont": {
+            "dont": "把奇数尺寸动图直接硬转视频，或省略兼容色度格式与流式快启标志。",
+            "do": "始终叠加偶像素截断缩放滤镜，并显式写入兼容色度格式与前置索引标志。"
+          },
+          "source_ref": {
+            "file": ".agents/skills/ffmpeg/SKILL.md",
+            "lines": [
+              14,
+              25
+            ]
+          }
+        },
+        {
+          "id": "ff-no-dynamic-playbackrate-remotion",
+          "code": "FF-02",
+          "title": "禁止在 Remotion 运行时动态插值变速或单级超两倍音速",
+          "level": "redline",
+          "summary": "Remotion 逐帧独立求值，播放倍速必须是常数；超过四倍、低于四分之一或变速需求须用 FFmpeg 预处理，且音频单级变速上限为两倍，超限必须串联多级。",
+          "do_dont": {
+            "dont": "在 Remotion 里把播放倍速写成随帧号变化的插值，或在音频滤镜里硬写单级四倍速。",
+            "do": "用 FFmpeg 复合滤镜提前压好视频时间戳，并按每级不超过两倍串联多层音频变速。"
+          },
+          "source_ref": {
+            "file": ".agents/skills/ffmpeg/SKILL.md",
+            "lines": [
+              147,
+              186
+            ]
+          }
+        },
+        {
+          "id": "ff-no-blind-stream-copy-trim",
+          "code": "FF-03",
+          "title": "禁止在非关键帧源片上盲用裸流复制做精准剪辑",
+          "level": "redline",
+          "summary": "裸流复制虽快，但一旦切点未落在源片关键帧上会静默丢掉开头画面；除非确认关键帧密集，否则精准剪辑应显式重编码。",
+          "do_dont": {
+            "dont": "对任意屏幕录屏盲加裸流复制切段，导致输出片段前几秒黑屏或卡顿。",
+            "do": "精准截取片段时显式指定视频与音频重编码器，确保每一帧起止点干净准确。"
+          },
+          "source_ref": {
+            "file": ".agents/skills/ffmpeg/SKILL.md",
+            "lines": [
+              74,
+              87
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "ff_recipes",
+      "group_title": "画质阶梯、平台分发与探针验收规范",
+      "short_title": "压制与验收",
+      "items": [
+        {
+          "id": "ff-crf-ladder",
+          "code": "FF-04",
+          "title": "按归档、生产、网页与草稿四档选用画质系数",
+          "level": "required",
+          "summary": "母片归档用画质系数十八配慢速预设，生产平衡用二十至二十二，网页预览用二十三至二十五，快速草稿用二十八及以上。",
+          "source_ref": {
+            "file": ".agents/skills/ffmpeg/SKILL.md",
+            "lines": [
+              234,
+              242
+            ]
+          }
+        },
+        {
+          "id": "ff-platform-profiles",
+          "code": "FF-05",
+          "title": "按分发平台上限派生差异化码率、尺寸与采样率",
+          "level": "required",
+          "summary": "高清视频站传高画质四十八千赫音频，短贴社媒控十五兆上限与四十四点一千赫，网页嵌入提供七二零轻量视频或高压缩替代格式，预览动图采用两遍调色板生成。",
+          "source_ref": {
+            "file": ".agents/skills/ffmpeg/SKILL.md",
+            "lines": [
+              244,
+              365
+            ]
+          }
+        },
+        {
+          "id": "ff-remotion-demo-normalize",
+          "code": "FF-06",
+          "title": "将演示与手机录屏标准化为三十帧高清入轨资产",
+          "level": "required",
+          "summary": "将高帧率或异形比例的桌面和手机录屏统一缩放居中补边、锁定三十帧、设高画质并开启流式快启，避免合成期解码抖动。",
+          "source_ref": {
+            "file": ".agents/skills/ffmpeg/SKILL.md",
+            "lines": [
+              188,
+              207
+            ]
+          }
+        },
+        {
+          "id": "ff-probe-validate-output",
+          "code": "FF-07",
+          "title": "转码后用 FFprobe 核验编码、时长与非零体积",
+          "level": "required",
+          "summary": "每次命令执行后检查退出状态，并用探针验证首条视频流编码与成片体积时长，杜绝静默失败产出零字节坏文件。",
+          "source_ref": {
+            "file": ".agents/skills/ffmpeg/SKILL.md",
+            "lines": [
+              397,
+              420
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "disclosure": {
+    "simulated_capabilities": [
+      {
+        "item": "本机 FFmpeg 转码与 FFprobe 探测执行",
+        "note": "本离线页面交互式演算变速滤镜链、四档画质系数、六大平台分发配方与排错指南，不直接调用本机 FFmpeg 可执行文件。"
+      }
+    ],
+    "omitted_interactive_demos": [],
+    "live_case_status": "optional_attached",
+    "evidence_tier": "live_tested"
+  },
+  "related": [],
+  "forks": [],
+  "glossary": [
+    {
+      "term": "CRF",
+      "plain": "恒定画质系数（Constant Rate Factor），数值越小画质越高文件越大，18 接近无损母片，23 为默认平衡，28 适合轻草稿。"
+    },
+    {
+      "term": "Faststart",
+      "plain": "流式快启标志（-movflags +faststart），把视频索引头挪到文件最前面，让网页播放器不用下完整个文件就能秒开播。"
+    },
+    {
+      "term": "atempo",
+      "plain": "FFmpeg 音频变速不变调滤镜，单级仅允许 0.5 到 2.0 倍；要做 4 倍或 8 倍音速必须把多个两倍滤镜串联起来。"
+    },
+    {
+      "term": "yuv420p",
+      "plain": "兼容性最广的像素色彩抽样格式，把动图或专业素材转成该格式可避免苹果设备与主流浏览器黑屏无法播放。"
+    }
+  ],
+  "audit": {
+    "files": [
+      {
+        "path": ".agents/skills/ffmpeg/SKILL.md",
+        "role": "entry",
+        "bytes": 13247,
+        "line_count": 433,
+        "tokens": 3486
+      }
+    ],
+    "risks": []
+  }
+}

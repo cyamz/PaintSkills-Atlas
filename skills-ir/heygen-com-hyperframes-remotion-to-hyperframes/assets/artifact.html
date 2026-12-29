@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Remotion → HyperFrames 迁移与逐帧 SSIM 比对台</title>
+<style>
+  :root{--bg:#0e1218;--panel:#151b24;--card:#1c2430;--line:#2a3546;--ink:#ecf2fa;--muted:#8d9db3;--indigo:#818cf8;--teal:#2dd4bf;--rose:#fb7185;--amber:#fbbf24;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--ink);font:12.5px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;height:600px;overflow:hidden;display:flex;flex-direction:column;}
+  .top{display:flex;align-items:center;justify-content:space-between;padding:9px 16px;background:var(--panel);border-bottom:1px solid var(--line);}
+  .top h1{font-size:14px;font-weight:700;display:flex;align-items:center;gap:8px;}
+  .chip{font-size:10.5px;padding:2px 8px;border-radius:99px;background:rgba(45,212,191,.15);color:var(--teal);border:1px solid rgba(45,212,191,.35);font-weight:600;}
+  .tabs{display:flex;gap:6px;}
+  .tab{background:var(--card);border:1px solid var(--line);color:var(--muted);padding:5px 11px;border-radius:7px;font-size:11.5px;cursor:pointer;font-weight:600;}
+  .tab.active{background:var(--indigo);color:#0b0f1c;border-color:var(--indigo);}
+  .main{flex:1;display:grid;grid-template-columns:1.55fr 1fr;gap:12px;padding:12px 16px;min-height:0;}
+  .col{display:flex;flex-direction:column;gap:10px;min-height:0;}
+  .box{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:11px 12px;display:flex;flex-direction:column;gap:9px;}
+  .sh{display:flex;justify-content:space-between;align-items:center;}
+  .sh h2{font-size:12.5px;font-weight:700;}
+  .duel{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .pane{background:#090c12;border:1px solid var(--line);border-radius:8px;padding:8px;position:relative;}
+  .plbl{display:flex;justify-content:space-between;font:10.5px/1 monospace;color:var(--muted);margin-bottom:6px;}
+  .cv{position:relative;height:178px;border-radius:6px;background:linear-gradient(145deg,#131b2e,#0b101d);overflow:hidden;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:8px;}
+  .demo-card{width:174px;padding:12px;border:3px solid var(--indigo);border-radius:8px;background:rgba(129,140,248,.12);transition:.2s;}
+  .demo-card.broken{box-sizing:content-box;width:198px;border-color:var(--rose);background:rgba(251,113,133,.16);}
+  .demo-card b{display:block;font-size:13px;color:#fff;}
+  .demo-card span{font-size:10.5px;color:#cbd5e1;}
+  .bar-row{width:174px;height:10px;background:#1e293b;border-radius:5px;overflow:hidden;}
+  .bar-fill{height:100%;background:linear-gradient(90deg,var(--indigo),var(--teal));}
+  .grid-ov{position:absolute;inset:0;display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(3,1fr);pointer-events:none;opacity:0;transition:.2s;}
+  .grid-ov.show{opacity:1;}
+  .cell{border:1px solid rgba(255,255,255,.08);display:flex;align-items:flex-end;justify-content:flex-end;padding:3px;font:9.5px/1 monospace;color:rgba(255,255,255,.5);}
+  .cell.hot{background:rgba(251,113,133,.28);border:1.5px solid var(--rose);color:#ffe4e6;font-weight:700;}
+  .cell.ok{background:rgba(45,212,191,.06);}
+  .controls{display:flex;align-items:center;gap:10px;background:#0a0e14;border:1px solid var(--line);border-radius:8px;padding:8px 10px;}
+  .controls input{flex:1;accent-color:var(--indigo);cursor:pointer;}
+  .tbtn{border:1px solid var(--line);background:var(--card);color:var(--ink);padding:4px 9px;border-radius:6px;font-size:11px;cursor:pointer;font-weight:600;}
+  .tbtn.warn{background:#3a1520;border-color:var(--rose);color:#fecdd3;}
+  .tbtn.on{background:#153632;border-color:var(--teal);color:#ccfbf1;}
+  .scores{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;}
+  .sc{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 10px;}
+  .sc small{display:block;font-size:10.5px;color:var(--muted);}
+  .sc strong{display:block;font-size:18px;font-family:monospace;margin-top:2px;}
+  .good{color:var(--teal);}.bad{color:var(--rose);}
+  .tbl{width:100%;border-collapse:collapse;font-size:11px;}
+  .tbl th,.tbl td{text-align:left;padding:6px 7px;border-bottom:1px solid var(--line);}
+  .tbl th{color:var(--muted);font-weight:600;}
+  .tbl code{background:#0b1019;padding:1px 5px;border-radius:4px;color:#c7d2fe;font-family:monospace;font-size:10.5px;}
+  .tier-info{background:#121926;border-left:3px solid var(--indigo);padding:8px 10px;border-radius:6px;font-size:11.5px;color:#cbd5e1;}
+  .tier-info b{color:#fff;display:block;margin-bottom:3px;}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Remotion → HyperFrames 迁移与逐帧比对台 <span class="chip">PNG + BT.709 同色域对齐</span></h1>
+  <div class="tabs" id="levelTabs">
+    <button class="tab active" data-lv="native">Native 原生级</button>
+    <button class="tab" data-lv="hosted">Hosted 托管级</button>
+    <button class="tab" data-lv="media">Media 媒体级</button>
+  </div>
+</header>
+
+<main class="main">
+  <section class="col">
+    <div class="box" style="flex:1;">
+      <div class="sh">
+        <h2>同帧像素验收（切点前后双侧抽样）</h2>
+        <div style="display:flex;gap:6px;">
+          <button class="tbtn on" id="heatBtn">最差单元格热图</button>
+          <button class="tbtn" id="bugBtn">模拟漏写盒模型</button>
+        </div>
+      </div>
+      <div class="duel">
+        <div class="pane">
+          <div class="plbl"><span>Remotion 原片（基准）</span><span>bt709 · png</span></div>
+          <div class="cv" id="srcCv">
+            <div class="demo-card" id="srcCard"><b id="sTitle">Scene 02 · 数据统计</b><span id="sSub">frame = 90 · border-box</span></div>
+            <div class="bar-row"><div class="bar-fill" id="sBar" style="width:62%;"></div></div>
+          </div>
+        </div>
+        <div class="pane">
+          <div class="plbl"><span>HyperFrames 迁移件</span><span id="hfMode">原生 HTML+GSAP</span></div>
+          <div class="cv" id="hfCv">
+            <div class="demo-card" id="hfCard"><b id="hTitle">Scene 02 · 数据统计</b><span id="hSub">t = 3.00s · border-box</span></div>
+            <div class="bar-row"><div class="bar-fill" id="hBar" style="width:62%;"></div></div>
+            <div class="grid-ov show" id="gridOv"></div>
+          </div>
+        </div>
+      </div>
+      <div class="controls">
+        <span style="font:11px monospace;color:var(--indigo);min-width:96px;" id="frTxt">f090 / 3.00s</span>
+        <input type="range" id="frameSlider" min="0" max="150" step="1" value="90">
+        <button class="tbtn" id="cutJump">跳至切点 f60</button>
+      </div>
+      <div class="scores">
+        <div class="sc"><small>全帧平均 SSIM</small><strong class="good" id="ssimVal">0.996</strong></div>
+        <div class="sc"><small>最差单元格得分</small><strong class="good" id="cellVal">0.988</strong></div>
+        <div class="sc"><small>盒模型 / 色域状态</small><strong class="good" id="statusVal" style="font-size:13px;margin-top:6px;">全部通过</strong></div>
+      </div>
+    </div>
+  </section>
+
+  <aside class="col">
+    <div class="box">
+      <div class="sh"><h2>当前级别判定与可编辑边界</h2><span class="chip" id="lvBadge">优先最高级别</span></div>
+      <div class="tier-info" id="tierBox"></div>
+    </div>
+
+    <div class="box" style="flex:1;overflow:auto;">
+      <div class="sh"><h2>核心 API 转译对照 & 阻断筛查</h2></div>
+      <table class="tbl">
+        <thead><tr><th>源框架模式</th><th>HyperFrames 对应</th><th>状态</th></tr></thead>
+        <tbody>
+          <tr><td><code>Sequence</code></td><td><code>.clip</code> / 子合成</td><td style="color:var(--teal);">原生直译</td></tr>
+          <tr><td><code>useCurrentFrame</code></td><td><code>t = frame / fps</code></td><td style="color:var(--teal);">秒级换算</td></tr>
+          <tr><td><code>defaultProps</code></td><td><code>data-var-*</code> 变量</td><td style="color:var(--teal);">桌面可改</td></tr>
+          <tr><td><code>box-sizing</code></td><td>根页全局声明</td><td id="boxRow" style="color:var(--teal);">已补齐</td></tr>
+          <tr><td><code>useState / UI库</code></td><td>重构或降级 Hosted</td><td style="color:var(--amber);">阻断禁近似</td></tr>
+          <tr><td><code>实时网络/物理</code></td><td>离线渲染 Media 轨</td><td style="color:var(--rose);">仅媒体级</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </aside>
+</main>
+
+<script>
+const TIERS = {
+  native:{ badge:"Native · 全量可编辑", hf:"原生 HTML+GSAP",
+    title:"原生转译（首选：大多数 Remotion 与 Motion Canvas）",
+    desc:"经源码阻断检查后译为子合成与暂停时间轴，所有元素、变量、组件库与预设均可直接在桌面端继续编辑。" },
+  hosted:{ badge:"Hosted · 时钟接管", hf:"托管寻道协议",
+    title:"托管驱动（适用：Three.js / p5.js / Lottie / WebGL）",
+    desc:"保留原绘图代码但交由 HyperFrames 传入时间参数，禁动画帧循环与无种子随机；桌面端可改时长、位置与暴露参数。" },
+  media:{ badge:"Media · 离线成片", hf:"标准媒体片段",
+    title:"媒体封装（适用：Manim / AE / Blender / 实时物理模拟）",
+    desc:"先由原工具渲染输出视频文件再作为媒体片段挂入轨道，桌面端可裁剪、排布与叠层，但无法编辑画面内部像素。" }
+};
+
+let brokenBox = false, showHeat = true;
+const slider = document.getElementById("frameSlider");
+const grid = document.getElementById("gridOv");
+
+function update(){
+  const f = parseInt(slider.value, 10);
+  const t = f / 30;
+  document.getElementById("frTxt").textContent = `f${String(f).padStart(3,"0")} / ${t.toFixed(2)}s`;
+  const sc = f < 60 ? 1 : f < 110 ? 2 : 3;
+  const pct = Math.min(100, Math.round(((f % 60) / 59) * 80 + 18));
+  const titles = ["", "Scene 01 · 品牌标题卡", "Scene 02 · 数据统计", "Scene 03 · 结尾锁屏"];
+  document.getElementById("sTitle").textContent = titles[sc];
+  document.getElementById("hTitle").textContent = titles[sc];
+  document.getElementById("sSub").textContent = `frame = ${f} · border-box`;
+  document.getElementById("hSub").textContent = `t = ${t.toFixed(2)}s · ${brokenBox ? "缺 border-box!" : "border-box"}`;
+  document.getElementById("sBar").style.width = pct + "%";
+  document.getElementById("hBar").style.width = (brokenBox ? Math.min(100, pct + 9) : pct) + "%";
+  document.getElementById("hfCard").classList.toggle("broken", brokenBox);
+
+  const ssim = brokenBox ? "0.931" : (f === 60 ? "0.992" : "0.996");
+  const worst = brokenBox ? "0.742" : (f === 60 ? "0.979" : "0.988");
+  const sv = document.getElementById("ssimVal"), cv = document.getElementById("cellVal"), st = document.getElementById("statusVal");
+  sv.textContent = ssim; cv.textContent = worst;
+  sv.className = brokenBox ? "bad" : "good";
+  cv.className = brokenBox ? "bad" : "good";
+  st.textContent = brokenBox ? "盒模型撑大告警" : "全格通过阈值";
+  st.className = brokenBox ? "bad" : "good";
+  document.getElementById("boxRow").textContent = brokenBox ? "缺失（撑大！）" : "已补齐";
+  document.getElementById("boxRow").style.color = brokenBox ? "var(--rose)" : "var(--teal)";
+
+  grid.classList.toggle("show", showHeat);
+  grid.innerHTML = Array.from({length:12}, (_, i) => {
+    const isHot = brokenBox && (i === 5 || i === 6);
+    const val = isHot ? "0.74" : (0.988 + (i % 3) * 0.003).toFixed(3);
+    return `<div class="cell ${isHot ? "hot" : "ok"}">${val}</div>`;
+  }).join("");
+}
+
+function setLevel(lv){
+  const d = TIERS[lv];
+  document.getElementById("lvBadge").textContent = d.badge;
+  document.getElementById("hfMode").textContent = d.hf;
+  document.getElementById("tierBox").innerHTML = `<b>${d.title}</b>${d.desc}`;
+}
+
+document.querySelectorAll(".tab").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".tab").forEach(x => x.classList.remove("active"));
+  b.classList.add("active");
+  setLevel(b.dataset.lv);
+});
+slider.oninput = update;
+document.getElementById("cutJump").onclick = () => { slider.value = 60; update(); };
+document.getElementById("heatBtn").onclick = (e) => { showHeat = !showHeat; e.target.classList.toggle("on", showHeat); update(); };
+document.getElementById("bugBtn").onclick = (e) => {
+  brokenBox = !brokenBox;
+  e.target.classList.toggle("warn", brokenBox);
+  e.target.textContent = brokenBox ? "恢复全局盒模型" : "模拟漏写盒模型";
+  update();
+};
+setLevel("native");
+update();
+</script>
+</body>
+</html>

@@ -70,6 +70,7 @@ function loadDesignSkills(filePath) {
 function syncCanonicalIrNames(byId) {
   const irIds = new Set();
   const irSlugs = new Set();
+  const irRepoCounts = new Map(); // lower owner/repo -> compiled manual count
   const repoSet = new Map(); // lower -> original owner/repo
   let updated = 0;
   let skippedV10 = 0;
@@ -129,7 +130,11 @@ function syncCanonicalIrNames(byId) {
 
     if (meta.slug) irSlugs.add(String(meta.slug).toLowerCase());
     const rk = repoKeyFromGh(meta.gh);
-    if (rk) repoSet.set(rk.toLowerCase(), rk);
+    if (rk) {
+      const rkLow = rk.toLowerCase();
+      repoSet.set(rkLow, rk);
+      irRepoCounts.set(rkLow, (irRepoCounts.get(rkLow) || 0) + 1);
+    }
 
     // Also include variant GitHub repos in GraphQL star fetch
     for (const v of Array.isArray(ir.variants) ? ir.variants : []) {
@@ -145,7 +150,7 @@ function syncCanonicalIrNames(byId) {
   }
 
   console.log(`[sync] canonical names synced on ${updated} IRs (skipped ${skippedV10} frozen v1.0 baselines).`);
-  return { irIds, irSlugs, repoSet };
+  return { irIds, irSlugs, irRepoCounts, repoSet };
 }
 
 function fetchStarsViaGraphQL(repoEntries) {
@@ -201,7 +206,7 @@ function fetchStarsViaGraphQL(repoEntries) {
   return { repos: sortedStars, repoHealth: sortedHealth };
 }
 
-function buildCuratedCatalog(all, discovered, irIds, irSlugs, starMap, curation, snapshotDate) {
+function buildCuratedCatalog(all, discovered, irIds, irSlugs, irRepoCounts, starMap, curation, snapshotDate) {
   const excluded = new Set(curation.excludeIds.map((x) => String(x).toLowerCase()));
   const allowVideoRepos = new Set(curation.curatedVideoAllowlistRepos.map((x) => String(x).toLowerCase()));
   const seenIds = new Set([...irIds]);
@@ -248,7 +253,7 @@ function buildCuratedCatalog(all, discovered, irIds, irSlugs, starMap, curation,
 
   // Merge high-signal entries from 4-source discovery (catalog/discovered-skills.json)
   let addedDiscovered = 0;
-  const perRepoCap = new Map();
+  const perRepoCap = new Map(irRepoCounts);
   for (const d of discovered) {
     const idLow = String(d.id || "").toLowerCase();
     const slugLow = String(d.slug || "").toLowerCase();
@@ -302,7 +307,7 @@ mkdirSync(catalogDir, { recursive: true });
 const curation = loadCuration();
 const { byId, all, snapshotDate } = loadDesignSkills(designSkillsJs);
 const discovered = loadDiscoveredSkills();
-const { irIds, irSlugs, repoSet } = syncCanonicalIrNames(byId);
+const { irIds, irSlugs, irRepoCounts, repoSet } = syncCanonicalIrNames(byId);
 
 for (const s of all) {
   const rk = repoKeyFromGh(s.gh);
@@ -333,7 +338,7 @@ if (!process.argv.includes("--skip-stars")) {
   console.log(`[sync] wrote GitHub Stars & health cache (${payload.count} repos) -> ${starsPath}`);
 }
 
-const catalog = buildCuratedCatalog(all, discovered, irIds, irSlugs, starMap, curation, snapshotDate);
+const catalog = buildCuratedCatalog(all, discovered, irIds, irSlugs, irRepoCounts, starMap, curation, snapshotDate);
 const catalogPath = join(catalogDir, "design-catalog.json");
 writeFileSync(catalogPath, JSON.stringify(catalog, null, 2) + "\n", "utf-8");
 console.log(`[sync] wrote ${catalog.length} curated >=${curation.minStars}★ catalog entries -> ${catalogPath}`);

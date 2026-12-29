@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>六层实拍视频 AI 压缩剪辑台</title>
+<style>
+  :root{--bg:#0b0f14;--panel:#131a23;--card:#19222e;--line:#263345;--ink:#eaf0f7;--muted:#8a9cb3;--cyan:#38bdf8;--amber:#f59e0b;--emerald:#10b981;--rose:#f43f5e;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--ink);font:13px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;height:600px;overflow:hidden;display:flex;flex-direction:column;}
+  .top{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;background:var(--panel);border-bottom:1px solid var(--line);}
+  .brand{display:flex;align-items:center;gap:10px;}
+  .dot{width:10px;height:10px;border-radius:50%;background:var(--cyan);box-shadow:0 0 10px var(--cyan);}
+  .brand h1{font-size:14px;font-weight:700;letter-spacing:.3px;}
+  .brand span{font-size:11px;color:var(--muted);padding:2px 8px;border:1px solid var(--line);border-radius:99px;}
+  .kpis{display:flex;gap:14px;font-size:11px;color:var(--muted);}
+  .kpis b{color:var(--emerald);font-weight:700;}
+  .layers{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;padding:8px 16px;background:#0e141c;border-bottom:1px solid var(--line);}
+  .lbtn{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:7px 8px;text-align:left;cursor:pointer;color:var(--ink);transition:.15s;}
+  .lbtn:hover{border-color:var(--cyan);}
+  .lbtn.active{background:#12273a;border-color:var(--cyan);box-shadow:inset 0 0 0 1px rgba(56,189,248,.3);}
+  .lnum{font-size:10px;color:var(--cyan);font-weight:700;text-transform:uppercase;}
+  .lname{font-size:12px;font-weight:600;margin-top:2px;}
+  .ltool{font-size:10px;color:var(--muted);}
+  .main{flex:1;display:grid;grid-template-columns:1.25fr 1fr;gap:12px;padding:12px 16px;min-height:0;}
+  .box{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:10px;min-height:0;}
+  .head{display:flex;align-items:center;justify-content:space-between;}
+  .head h2{font-size:13px;font-weight:700;display:flex;align-items:center;gap:6px;}
+  .tag{font-size:10px;padding:2px 7px;border-radius:4px;background:rgba(56,189,248,.14);color:var(--cyan);font-weight:600;}
+  .stage{position:relative;flex:1;background:#070a0e;border:1px solid var(--line);border-radius:8px;display:flex;align-items:center;justify-content:center;overflow:hidden;min-height:178px;}
+  .ratio-tabs{display:flex;gap:6px;}
+  .rbtn{background:var(--card);border:1px solid var(--line);color:var(--muted);padding:3px 9px;border-radius:6px;font-size:11px;cursor:pointer;}
+  .rbtn.active{background:var(--cyan);color:#06121c;border-color:var(--cyan);font-weight:700;}
+  .frame{position:relative;background:linear-gradient(135deg,#132238,#0c1524 60%,#1c1833);border:1.5px solid rgba(56,189,248,.55);border-radius:6px;transition:all .25s ease;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;padding:10px;}
+  .frame.r169{width:320px;height:180px;}
+  .frame.r916{width:106px;height:186px;}
+  .frame.r11{width:176px;height:176px;}
+  .overlay-bar{background:rgba(11,15,20,.82);border-left:3px solid var(--amber);padding:5px 8px;border-radius:4px;}
+  .overlay-bar .ot{font-size:11px;font-weight:700;color:#fff;}
+  .overlay-bar .os{font-size:10px;color:var(--amber);}
+  .hud{display:flex;justify-content:space-between;font-size:10px;color:rgba(234,240,247,.75);font-family:monospace;}
+  .timeline{background:#0a0f16;border:1px solid var(--line);border-radius:8px;padding:9px 10px;}
+  .tl-head{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-bottom:6px;}
+  .track{display:flex;gap:3px;height:30px;align-items:stretch;}
+  .seg{border-radius:4px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:600;transition:.15s;border:1px solid transparent;}
+  .seg.keep{background:#12384f;color:#bfeaff;border-color:#266387;}
+  .seg.keep.active,.seg.keep:hover{background:#1b5578;border-color:var(--cyan);color:#fff;}
+  .seg.cut{background:repeating-linear-gradient(-45deg,#2a141c,#2a141c 4px,#1a0d12 4px,#1a0d12 8px);color:#f43f5e;font-size:9px;opacity:.85;}
+  .wave{margin-top:6px;height:26px;width:100%;display:block;}
+  .cmd{background:#080c11;border:1px solid var(--line);border-radius:8px;padding:10px;font:11.5px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;color:#bae6fd;white-space:pre-wrap;overflow:auto;flex:1;}
+  .rule-list{display:flex;flex-direction:column;gap:6px;}
+  .rcard{background:var(--card);border:1px solid var(--line);border-radius:7px;padding:8px 10px;}
+  .rcard b{font-size:12px;color:var(--ink);display:block;margin-bottom:2px;}
+  .rcard p{font-size:11px;color:var(--muted);}
+  .badge-ok{color:var(--emerald);font-weight:700;}
+  .badge-warn{color:var(--amber);font-weight:700;}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <span class="dot"></span>
+    <h1>六层实拍视频 AI 压缩剪辑工作台</h1>
+    <span>编辑实拍 · 而非整片生成</span>
+  </div>
+  <div class="kpis">
+    <span>原片 <b>240m</b> → 粗剪 <b>24m</b></span>
+    <span>切除静音 <b>37 处</b></span>
+    <span>响度目标 <b>-16 LUFS</b></span>
+  </div>
+</header>
+
+<nav class="layers" id="layers"></nav>
+
+<main class="main">
+  <section class="box">
+    <div class="head">
+      <h2>画幅裁切与时间轴高光预演 <span class="tag" id="segTag">片段 #03</span></h2>
+      <div class="ratio-tabs" id="ratios">
+        <button class="rbtn active" data-r="r169" data-dim="1920×1080">16:9 横屏</button>
+        <button class="rbtn" data-r="r916" data-dim="1080×1920">9:16 竖屏</button>
+        <button class="rbtn" data-r="r11" data-dim="1080×1080">1:1 方屏</button>
+      </div>
+    </div>
+    <div class="stage">
+      <div class="frame r169" id="frameBox">
+        <div class="hud"><span id="frameDim">1920×1080 · 30fps</span><span>LOUDNORM -16</span></div>
+        <svg viewBox="0 0 280 76" style="width:100%;height:74px;">
+          <rect x="4" y="6" width="166" height="62" rx="6" fill="#0d1726" stroke="#2c4463"/>
+          <rect x="14" y="16" width="68" height="6" rx="3" fill="#38bdf8"/>
+          <rect x="14" y="28" width="124" height="5" rx="2.5" fill="#476385"/>
+          <rect x="14" y="39" width="96" height="5" rx="2.5" fill="#334c6b"/>
+          <rect x="14" y="50" width="142" height="8" rx="3" fill="#10b981" opacity=".35"/>
+          <circle cx="226" cy="36" r="24" fill="#182940" stroke="#f59e0b" stroke-width="2"/>
+          <circle cx="226" cy="30" r="8" fill="#cbd5e1"/>
+          <path d="M210 53 C214 43 238 43 242 53" fill="#94a3b8"/>
+        </svg>
+        <div class="overlay-bar">
+          <div class="ot" id="ovTitle">03 · FFmpeg 批切与响度拉平</div>
+          <div class="os" id="ovSub">Remotion 章节条 · 00:42:10 - 00:45:25</div>
+        </div>
+      </div>
+    </div>
+    <div class="timeline">
+      <div class="tl-head">
+        <span>EDL 高光轨道（点击切段，斜纹为 &gt;2s 静音自动剔除）</span>
+        <span id="tlStat" style="color:var(--cyan)">保留 8 段 · 剔除 216 分钟</span>
+      </div>
+      <div class="track" id="track"></div>
+      <svg class="wave" viewBox="0 0 480 28" preserveAspectRatio="none">
+        <path d="M0,14 L18,14 24,5 30,22 38,8 46,19 56,14 82,14 88,4 95,24 106,7 118,21 130,14 166,14 174,6 184,23 196,9 212,18 228,14 252,14 260,3 270,25 282,8 296,19 312,14 344,14 352,6 364,22 376,9 392,14 422,14 430,5 442,23 456,9 468,14 480,14" fill="none" stroke="#10b981" stroke-width="1.6"/>
+        <line x1="0" y1="14" x2="480" y2="14" stroke="#263345" stroke-dasharray="3 3"/>
+      </svg>
+    </div>
+  </section>
+
+  <section class="box">
+    <div class="head">
+      <h2 id="layerHeading">第三层 · 确定性粗剪（FFmpeg）</h2>
+      <span class="tag" id="layerRole">批处理骨干</span>
+    </div>
+    <div class="rule-list" id="ruleList"></div>
+    <div class="head" style="margin-top:2px;">
+      <h2 style="font-size:12px;color:var(--muted);">可执行配方 / 交接清单</h2>
+      <span style="font-size:11px;color:var(--emerald);">确定性输出</span>
+    </div>
+    <pre class="cmd" id="cmdBox"></pre>
+  </section>
+</main>
+
+<script>
+const LAYERS = [
+  { id:1, name:"素材采集", tool:"录屏 / 相机", role:"源片入库",
+    title:"第一层 · 实拍与录屏采集",
+    rules:[
+      {t:"只对真实素材动刀", d:"收集录屏、相机访谈或桌面采集文件，拒绝从零文生整片。"},
+      {t:"先生成代理片与人声音轨", d:"降分辨率编码便于流畅剪辑，抽取单声道 WAV 供转写。"}
+    ],
+    cmd:`# 1. 生成轻量编辑代理片\nffmpeg -i raw.mp4 -vf "scale=960:-2" -c:v libx264 -preset ultrafast -crf 28 proxy.mp4\n\n# 2. 抽取 16kHz 音轨供转写分析\nffmpeg -i raw.mp4 -vn -acodec pcm_s16le -ar 16000 audio.wav`
+  },
+  { id:2, name:"拆稿定结构", tool:"AI 编导规划", role:"先结构后样式",
+    title:"第二层 · 逐字稿筛选与剪辑表（EDL）",
+    rules:[
+      {t:"先砍废话与跑题", d:"根据带时间戳的逐字稿挑出 8 段最强论述，清理重复口误。"},
+      {t:"输出结构化切割清单", d:"每行标注 start,end,label，把创意结构与体力切割解耦。"}
+    ],
+    cmd:`# 剪辑决策清单（start,end,label）\n00:04:12,00:07:05,01_hook\n00:18:40,00:22:15,02_pipeline\n00:42:10,00:45:25,03_ffmpeg_cuts\n01:15:00,01:18:30,04_remotion_overlay\n# 已剔除 37 处超过 2 秒空白停顿与 11 段调试跑题`
+  },
+  { id:3, name:"确定性粗剪", tool:"FFmpeg", role:"批处理骨干",
+    title:"第三层 · FFmpeg 批切、静音检测与响度归一",
+    rules:[
+      {t:"按清单无损切分再拼接", d:"用 -c copy 秒级切段并按列表拼接，长素材瞬间瘦身。"},
+      {t:"静音检测 + 响度统一", d:"自动定位 -30dB 超过 2 秒死寂，全片拉齐至 -16 LUFS。"}
+    ],
+    cmd:`# 批量切分高光段\nffmpeg -i raw.mp4 -ss 00:42:10 -to 00:45:25 -c copy segments/03_ffmpeg_cuts.mp4\n\n# 响度归一与竖屏中心裁切\nffmpeg -i segment.mp4 -af loudnorm=I=-16:TP=-1.5:LRA=11 -c:v copy norm.mp4\nffmpeg -i norm.mp4 -vf "crop=ih*9/16:ih,scale=1080:1920" vertical.mp4`
+  },
+  { id:4, name:"程序化包装", tool:"Remotion", role:"组件复用",
+    title:"第四层 · Remotion 可复用标题与数据叠层",
+    rules:[
+      {t:"凡是会复用两次以上的图形都写组件", d:"章节标题、数据条、界面高亮框用参数化序列叠加。"},
+      {t:"只做非编里繁琐的动态图形", d:"不替代粗剪，直接挂载第三层输出的高光片段。"}
+    ],
+    cmd:`<AbsoluteFill>\n  <Sequence from={0} durationInFrames={300}>\n    <Video src="/segments/03_ffmpeg_cuts.mp4" />\n  </Sequence>\n  <Sequence from={30} durationInFrames={90}>\n    <ChapterCard title="FFmpeg 批切与响度拉平" />\n  </Sequence>\n</AbsoluteFill>`
+  },
+  { id:5, name:"按需补材", tool:"配音 / 音效", role:"局部增强",
+    title:"第五层 · 按需生成缺失配音与音效",
+    rules:[
+      {t:"严禁整片生成，只补缺口", d:"实拍已有的画面不动，仅生成一段章节转场音与封面图。"},
+      {t:"声画独立轨便于后期混音", d:"生成音频独立落盘，不在本层强行压死背景音量。"}
+    ],
+    cmd:`# 仅针对缺口生成局部资产（不替换实拍主体）\n[SFX]   whoosh-transition.mp3   (0.8s 章节转场音效)\n[COVER] tech-vlog-thumb.png     (16:9 暗色封面插图)\n[VOICE] intro-hook-vo.mp3       (12s 开场提纲旁白)`
+  },
+  { id:6, name:"人工精剪", tool:"非编收口", role:"品味最终层",
+    title:"第六层 · 人工节奏、字幕清洗与调色混音",
+    rules:[
+      {t:"把呼吸感与审美留给人", d:"微调切口提前或延后 4 帧，手工校对自动字幕专有名词。"},
+      {t:"平衡人声、配乐与音效电平", d:"完成基础色彩校正后按目标平台码率交付成片。"}
+    ],
+    cmd:`[人工收口检查单]\n✓ 节奏微调：检查 8 处片段衔接处的呼吸气口\n✓ 字幕清洗：修正专有名词大小写与断行\n✓ 色彩与混音：人声 -16 LUFS，背景乐压低至 -28 LUFS\n✓ 多端导出：16:9 主片 + 9:16 短切 + 1:1 信息流`
+  }
+];
+
+const SEGS = [
+  {k:1, w:14, label:"01 开场", t:"00:04:12 - 00:07:05", title:"01 · 为什么剪辑核心是压缩"},
+  {k:0, w:6,  label:"静音"},
+  {k:1, w:16, label:"02 架构", t:"00:18:40 - 00:22:15", title:"02 · 六层分工边界全景"},
+  {k:0, w:7,  label:"废片"},
+  {k:1, w:18, label:"03 批剪", t:"00:42:10 - 00:45:25", title:"03 · FFmpeg 批切与响度拉平"},
+  {k:1, w:15, label:"04 叠层", t:"01:15:00 - 01:18:30", title:"04 · Remotion 章节标题组件"},
+  {k:0, w:6,  label:"静音"},
+  {k:1, w:18, label:"05 收口", t:"03:20:10 - 03:24:00", title:"05 · 多画幅裁切与人工精修"}
+];
+
+const lWrap = document.getElementById("layers");
+let activeLayer = 3;
+function renderLayers(){
+  lWrap.innerHTML = "";
+  LAYERS.forEach(l => {
+    const b = document.createElement("button");
+    b.className = "lbtn" + (l.id === activeLayer ? " active" : "");
+    b.innerHTML = `<div class="lnum">L${l.id}</div><div class="lname">${l.name}</div><div class="ltool">${l.tool}</div>`;
+    b.onclick = () => { activeLayer = l.id; renderLayers(); renderDetail(); };
+    lWrap.appendChild(b);
+  });
+}
+function renderDetail(){
+  const l = LAYERS.find(x => x.id === activeLayer);
+  document.getElementById("layerHeading").textContent = l.title;
+  document.getElementById("layerRole").textContent = l.role;
+  document.getElementById("ruleList").innerHTML = l.rules.map(r => `<div class="rcard"><b>${r.t}</b><p>${r.d}</p></div>`).join("");
+  document.getElementById("cmdBox").textContent = l.cmd;
+}
+
+const tr = document.getElementById("track");
+let activeSeg = 4;
+function renderTrack(){
+  tr.innerHTML = "";
+  SEGS.forEach((s, i) => {
+    const d = document.createElement("div");
+    d.className = "seg " + (s.k ? "keep" : "cut") + (i === activeSeg ? " active" : "");
+    d.style.flex = s.w;
+    d.textContent = s.label;
+    if(s.k){
+      d.onclick = () => {
+        activeSeg = i;
+        document.getElementById("segTag").textContent = "片段 #" + s.label.slice(0,2);
+        document.getElementById("ovTitle").textContent = s.title;
+        document.getElementById("ovSub").textContent = "Remotion 章节条 · " + s.t;
+        renderTrack();
+      };
+    }
+    tr.appendChild(d);
+  });
+}
+
+document.querySelectorAll(".rbtn").forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll(".rbtn").forEach(x => x.classList.remove("active"));
+    btn.classList.add("active");
+    const box = document.getElementById("frameBox");
+    box.className = "frame " + btn.dataset.r;
+    document.getElementById("frameDim").textContent = btn.dataset.dim + " · 30fps";
+  };
+});
+
+renderLayers();
+renderDetail();
+renderTrack();
+</script>
+</body>
+</html>

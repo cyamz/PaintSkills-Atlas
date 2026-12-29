@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OpenMotion 模板参数与结构校验台</title>
+<style>
+  :root{--bg:#F4F6FA;--panel:#FFFFFF;--ink:#0F172A;--muted:#64748B;--line:#DDE3EE;--blue:#2563EB;--teal:#0D9488;--rose:#E11D48;--amber:#D97706;--soft:#EEF2F9}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);height:100vh;overflow:hidden;display:flex;flex-direction:column;padding:12px 16px;gap:10px}
+  header{display:flex;justify-content:space-between;align-items:center;border-bottom:1.5px solid var(--line);padding-bottom:8px}
+  .hl h1{font-size:15px;font-weight:800;letter-spacing:-.01em}
+  .hl p{font-size:11px;color:var(--muted)}
+  .mode-sw{display:flex;background:var(--soft);padding:3px;border-radius:6px;gap:4px}
+  .mbtn{border:none;background:transparent;padding:5px 11px;border-radius:4px;font-size:11px;font-weight:700;color:var(--muted);cursor:pointer;font-family:inherit}
+  .mbtn.active{background:var(--blue);color:#fff}
+  .grid{flex:1;min-height:0;display:grid;grid-template-columns:285px 1fr;gap:12px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:11px 12px;display:flex;flex-direction:column;gap:8px;min-height:0}
+  .chd{display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:800;color:var(--blue)}
+  .field{display:flex;flex-direction:column;gap:3px;font-size:11px}
+  .field label{color:var(--muted);display:flex;justify-content:space-between}
+  .field input,.field select{border:1px solid var(--line);background:#FAFBFD;color:var(--ink);padding:6px 8px;border-radius:5px;font-size:11px;font-family:inherit}
+  .chk-box{display:flex;justify-content:space-between;align-items:center;background:var(--soft);border-radius:6px;padding:7px 9px;font-size:11px;cursor:pointer}
+  .disclose{background:#FFFBEB;border:1px solid #FDE68A;border-radius:6px;padding:7px 9px;font-size:10px;line-height:1.45;color:#92400E;margin-top:auto}
+  .disclose strong{display:block;color:#78350F;margin-bottom:2px}
+  .stage{background:#0F172A;border-radius:7px;padding:11px 13px;color:#F8FAFC;display:grid;grid-template-columns:1fr 168px;gap:10px;height:142px}
+  .screen{background:linear-gradient(135deg,#1E293B,#0F172A);border:1px solid #334155;border-radius:6px;padding:10px 12px;display:flex;flex-direction:column;justify-content:space-between;position:relative}
+  .s-top{display:flex;justify-content:space-between;font-size:10px;color:#94A3B8}
+  .s-brand{color:#38BDF8;font-weight:800}
+  .s-hero{font-size:17px;font-weight:800;letter-spacing:-.01em}
+  .s-cap{background:rgba(15,23,42,.88);border:1px solid rgba(56,189,248,.4);border-radius:4px;padding:4px 8px;font-size:10px;color:#E2E8F0;text-align:center}
+  .spots{display:flex;flex-direction:column;justify-content:space-between;font-size:10px}
+  .spot{background:#1E293B;border:1px solid #334155;border-radius:5px;padding:5px 7px;display:flex;justify-content:space-between;align-items:center}
+  .spot b{color:#34D399}
+  .lint-panel{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:9px}
+  .lbox{background:#F8FAFC;border:1px solid var(--line);border-radius:6px;padding:9px 10px;display:flex;flex-direction:column;gap:6px}
+  .lhd{display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:800}
+  .pill{font-size:10px;font-weight:700;padding:2px 7px;border-radius:99px}
+  .pill.ok{background:#CCFBF1;color:var(--teal)}
+  .pill.err{background:#FFE4E6;color:var(--rose)}
+  .tree{font-family:Consolas,monospace;font-size:10px;line-height:1.55;background:#0F172A;color:#CBD5E1;padding:7px 9px;border-radius:5px;flex:1}
+  .tree .bad{color:#FB7185;font-weight:700}
+  .tree .good{color:#34D399;font-weight:700}
+  .fix-btn{border:none;background:var(--teal);color:#fff;padding:5px 9px;border-radius:5px;font-size:10px;font-weight:700;cursor:pointer;font-family:inherit}
+  .fix-btn.warn{background:var(--rose)}
+  .sync-list{display:flex;flex-direction:column;gap:5px;font-size:10px}
+  .srow{display:flex;justify-content:space-between;background:#fff;border:1px solid var(--line);padding:5px 7px;border-radius:4px}
+  .srow b{color:var(--ink)}
+</style>
+</head>
+<body>
+<header>
+  <div class="hl">
+    <h1>OpenMotion Template-to-Video · 原地精改与结构校验台</h1>
+    <p>原样零重渲交接 · 多处品牌同步替换 · 短素材披露 · 导入前工程结构强检</p>
+  </div>
+  <div class="mode-sw" id="modes">
+    <button class="mbtn" data-m="unchanged">原样打开（零重渲）</button>
+    <button class="mbtn active" data-m="adapt">内容原地精改</button>
+  </div>
+</header>
+
+<main class="grid">
+  <section class="card">
+    <div class="chd"><span>模板参数与素材策略</span><span id="varState" style="color:var(--teal)">快捷变量已连通</span></div>
+    <div class="field">
+      <label><span>品牌名称（全片 3 处同步）</span><span>原地替换</span></label>
+      <input type="text" id="fBrand" value="云绘工坊">
+    </div>
+    <div class="field">
+      <label><span>主视觉中文标题（保原字形气质）</span></label>
+      <input type="text" id="fHeadline" value="三分钟生成品牌级动态宣传片">
+    </div>
+    <div class="field">
+      <label><span>短于槽位的新素材处理策略</span></label>
+      <select id="fClip">
+        <option value="trim">缩短停留匹配实料时长（推荐）</option>
+        <option value="repeat">2 条实拍复用填充 4 个槽位（需披露）</option>
+        <option value="vo_mouth">新旁白覆盖原人物讲话（需披露口型）</option>
+      </select>
+    </div>
+    <label class="chk-box">
+      <span>换入新 15s 中文配音并重排字幕</span>
+      <input type="checkbox" id="fVoice" checked>
+    </label>
+    <div class="disclose" id="discloseBox">
+      <strong>回复披露摘要（简短客观）</strong>
+      已原地替换 3 处品牌与中文标题，未删改原主合成动效；素材时长均原生匹配，无慢放或复播。
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="chd"><span>主合成实景预览与三处重复品牌联动</span><span id="renderNote" style="color:var(--teal)">原地精改 · 保留真实动效结构</span></div>
+    <div class="stage">
+      <div class="screen">
+        <div class="s-top"><span class="s-brand" id="pvBrand1">云绘工坊 · LAUNCH</span><span>1920×1080 · 30fps</span></div>
+        <div class="s-hero" id="pvHead">三分钟生成品牌级动态宣传片</div>
+        <div class="s-cap" id="pvCap">可编辑字幕层（已同步 15.0s 新中文配音轨）</div>
+      </div>
+      <div class="spots">
+        <div class="spot"><span>01 片头角标</span><b id="sp1">云绘工坊 ✓</b></div>
+        <div class="spot"><span>02 中段水印</span><b id="sp2">云绘工坊 ✓</b></div>
+        <div class="spot"><span>03 尾版标牌</span><b id="sp3">云绘工坊 ✓</b></div>
+      </div>
+    </div>
+
+    <div class="lint-panel">
+      <div class="lbox">
+        <div class="lhd"><span>渲染前工程结构检查 (lint-project)</span><span class="pill ok" id="lintPill">0 结构错误</span></div>
+        <div class="tree" id="lintTree"></div>
+        <button class="fix-btn" id="btnLint">模拟注入嵌套定时媒体缺陷</button>
+      </div>
+      <div class="lbox">
+        <div class="lhd"><span>交付核验与验收边界</span><span class="pill ok" id="delivPill">待人工目检</span></div>
+        <div class="sync-list" id="syncList">
+          <div class="srow"><span>主合成完整度</span><b>原动效未坍缩成文字卡</b></div>
+          <div class="srow"><span>音画与字幕轨</span><b id="syAudio">已按 15.0s 配音重定时</b></div>
+          <div class="srow"><span>模板说明记录</span><b>已跑 / 失败 / 未跑分列记录</b></div>
+          <div class="srow"><span>视觉最终验收</span><b style="color:var(--amber)">交由人类确认（不代签）</b></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+let mode = "adapt", hasNestBug = false;
+const fBrand = document.getElementById("fBrand");
+const fHead = document.getElementById("fHeadline");
+const fClip = document.getElementById("fClip");
+const fVoice = document.getElementById("fVoice");
+
+function renderAll() {
+  const unch = mode === "unchanged";
+  [fBrand, fHead, fClip, fVoice].forEach(el => el.disabled = unch);
+  const b = unch ? "原模板默认品牌" : (fBrand.value.trim() || "云绘工坊");
+  const h = unch ? "Launch Motion Template (Original)" : (fHead.value.trim() || "未填写标题");
+  document.getElementById("pvBrand1").textContent = b + " · LAUNCH";
+  document.getElementById("pvHead").textContent = h;
+  ["sp1","sp2","sp3"].forEach(id => document.getElementById(id).textContent = b + " ✓");
+  document.getElementById("pvCap").textContent = unch
+    ? "原模板自带预览成片有效 · 直接交接编辑器，零多余渲染"
+    : (fVoice.checked ? "可编辑字幕层（已按 15.0s 新中文配音同步重定时）" : "保留原音轨 · 已核对延长阅读停留后的声画对齐");
+  document.getElementById("renderNote").textContent = unch
+    ? "原样交付 · 复用自带 preview.mp4，禁止空耗重渲"
+    : "原地精改 · 保留真实动效结构与字形气质";
+  document.getElementById("syAudio").textContent = unch ? "原样复用自带音画" : (fVoice.checked ? "已按 15.0s 配音重定时" : "保留原音轨并核对静尾");
+
+  const disc = document.getElementById("discloseBox");
+  if (unch) {
+    disc.innerHTML = "<strong>原样交付完成句</strong>模板已在可编辑预览中打开，沿用原自带预览成片，未触发额外渲染或素材采购。";
+  } else if (fClip.value === "repeat") {
+    disc.innerHTML = "<strong>回复披露摘要（素材复播）</strong>已原地更新 3 处品牌与中文排版；因提供实拍仅 2 条，已在 4 个画面槽位中每条复用 2 次并向用户如实说明。";
+  } else if (fClip.value === "vo_mouth") {
+    disc.innerHTML = "<strong>回复披露摘要（口型提示）</strong>已同步替换品牌与 15.0s 新中文配音；新旁白叠在原讲话画面上存在口型不匹配，建议换用原声或切换空镜。";
+  } else {
+    disc.innerHTML = "<strong>回复披露摘要（简短客观）</strong>已原地替换 3 处品牌与中文标题，保留原动效骨架；按实料微调停留时长，无慢放、定格或复播。";
+  }
+
+  const tree = document.getElementById("lintTree");
+  const lp = document.getElementById("lintPill");
+  const btn = document.getElementById("btnLint");
+  if (hasNestBug) {
+    tree.innerHTML = `&lt;composition id="main"&gt;\n  &lt;div class="clip" data-start="0"&gt;\n    <span class="bad">&lt;video data-start="2"&gt; ✗ 嵌套定时媒体报错!</span>\n  &lt;/div&gt;\n  &lt;div class="captions" /&gt;\n&lt;/composition&gt;`;
+    lp.textContent = "1 项导入阻断"; lp.className = "pill err";
+    btn.textContent = "重构为顶层独立轨道并修复"; btn.className = "fix-btn warn";
+  } else {
+    tree.innerHTML = `&lt;composition id="main"&gt;\n  <span class="good">&lt;video class="clip" data-track="0" /&gt; ✓ 顶层轨</span>\n  <span class="good">&lt;div class="clip" data-track="1" /&gt; ✓ 顶层轨</span>\n  <span class="good">&lt;div class="captions" data-track="2" /&gt; ✓ 同步</span>\n&lt;/composition&gt;`;
+    lp.textContent = "0 结构错误"; lp.className = "pill ok";
+    btn.textContent = "模拟注入嵌套定时媒体缺陷"; btn.className = "fix-btn";
+  }
+}
+
+document.querySelectorAll(".mbtn").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".mbtn").forEach(x => x.classList.remove("active"));
+  b.classList.add("active");
+  mode = b.dataset.m;
+  renderAll();
+});
+[fBrand, fHead, fClip, fVoice].forEach(el => el.addEventListener("input", renderAll));
+document.getElementById("btnLint").onclick = () => { hasNestBug = !hasNestBug; renderAll(); };
+renderAll();
+</script>
+</body>
+</html>

@@ -1,0 +1,683 @@
+{
+  "schema_version": "1.1",
+  "theme_default": "blueprint",
+  "meta": {
+    "id": "google-labs-code-stitch-skills-remotion",
+    "name": "remotion",
+    "slug": "google-labs-code/stitch-skills@remotion",
+    "domain": "video",
+    "category": "video_engine",
+    "archetype": "tool_bridge",
+    "secondary_archetypes": [
+      "media_gen"
+    ],
+    "tagline": "拉取 Stitch 画布屏幕并用 Remotion 程序化合成产品导览视频",
+    "summary": "打通 Stitch MCP 与 Remotion 渲染管线的产品视频制作技能：经认证协议获取全分辨率界面资产，生成屏幕清单与模块化动画组件，叠加转场、弹簧聚焦与热点标注后在预览台微调并渲染成片。",
+    "tags": [
+      "Stitch MCP",
+      "Remotion",
+      "产品导览视频",
+      "程序化转场",
+      "弹簧聚焦"
+    ],
+    "stars": 19127,
+    "gh": "https://github.com/google-labs-code/stitch-skills",
+    "url": "https://skills.sh/google-labs-code/stitch-skills/remotion",
+    "install": "npx skills add google-labs-code/stitch-skills@remotion -a pi --copy -y",
+    "upstream_path": "plugins/stitch-build/skills/remotion",
+    "token_budget": {
+      "entry": 3786,
+      "full": 6400
+    },
+    "permissions": [
+      "read_fs",
+      "write_fs",
+      "exec_script",
+      "network",
+      "optional_mcp"
+    ]
+  },
+  "verdict": {
+    "rigor": {
+      "tier": "structured_rules",
+      "label": "五阶工程管线",
+      "evidence": "配套屏幕清单范例、单屏与主合成模板、检查清单与下载脚本，严控认证拉图与非交互脚手架。"
+    },
+    "token_cost": {
+      "tier": "medium",
+      "label": "中等体量",
+      "note": "主流程约 3.8K 词元，附带组合模板、核查单与资产下载脚本等六份配套文件。"
+    },
+    "setup": {
+      "tier": "external_service",
+      "label": "需 Stitch 与 Remotion",
+      "requires": [
+        "已接入的 Stitch MCP 服务器（拉取项目画布与高清屏幕图）",
+        "Remotion MCP 服务器或本机 Node.js 与 Remotion 命令行渲染环境",
+        "包含已设计界面的目标 Stitch 项目"
+      ]
+    },
+    "highlight": "把云端画布取图、屏幕清单编排、弹簧缩放热点与预览台渲染连成完整可复现代码管线。",
+    "caveat": "强依赖外部 Stitch MCP 与本地视频渲染工具链；离线静态展馆无法直接导出视频成片。",
+    "read_only": false
+  },
+  "env_toggles": [
+    {
+      "id": "stitch_remotion_mcp",
+      "label": "已连接 Stitch MCP 与 Remotion 渲染链",
+      "default": true,
+      "hint": "开启时先探测双端工具前缀、走认证接口拉取高清屏图并预览渲染；关闭时仅展示编排策略与时间轴仿真。"
+    }
+  ],
+  "flow": {
+    "topology": "pipeline",
+    "mascot": "pulse",
+    "nodes": [
+      {
+        "id": "n_discover",
+        "stage": "input",
+        "kind": "ext",
+        "label": "探测协议并取图",
+        "sublabel": "识别 MCP 前缀与协议版本，经认证拉取全清屏图",
+        "disabled_label": "静态资产规格",
+        "disabled_sublabel": "未连 MCP 时无法从云端拉取实时项目屏幕",
+        "rules_preview": [
+          "先列工具识别 Stitch 与 Remotion 前缀",
+          "严禁免鉴权直抓下载链接，走接口解码存图"
+        ],
+        "lane": 0,
+        "order": 0,
+        "requires_env": "stitch_remotion_mcp",
+        "assets": [
+          "plugins/stitch-build/skills/remotion/scripts/download-stitch-asset.sh"
+        ],
+        "source_ref": {
+          "file": "plugins/stitch-build/skills/remotion/SKILL.md",
+          "lines": [
+            27,
+            60
+          ]
+        }
+      },
+      {
+        "id": "n_scaffold",
+        "stage": "process",
+        "kind": "script",
+        "label": "初始化视频工程",
+        "sublabel": "复用或非交互创建 Remotion 工程并装转场包",
+        "rules_preview": [
+          "无终端交互时创建命令必须带确认跳过参数",
+          "安装官方转场扩展并生成有序屏幕清单"
+        ],
+        "lane": 0,
+        "order": 1,
+        "requires_env": null,
+        "assets": [
+          "plugins/stitch-build/skills/remotion/examples/screens.json"
+        ],
+        "source_ref": {
+          "file": "plugins/stitch-build/skills/remotion/SKILL.md",
+          "lines": [
+            61,
+            154
+          ]
+        }
+      },
+      {
+        "id": "n_compose",
+        "stage": "process",
+        "kind": "llm",
+        "label": "编写模块化合成",
+        "sublabel": "构建单屏组件、主序列、淡滑转场与热点字幕层",
+        "rules_preview": [
+          "画幅严格对齐屏幕比例，30fps 编排时长",
+          "按需叠加弹簧聚焦热点、动态提词与配音轨"
+        ],
+        "lane": 0,
+        "order": 2,
+        "requires_env": null,
+        "assets": [
+          "plugins/stitch-build/skills/remotion/resources/screen-slide-template.tsx",
+          "plugins/stitch-build/skills/remotion/examples/WalkthroughComposition.tsx"
+        ],
+        "source_ref": {
+          "file": "plugins/stitch-build/skills/remotion/SKILL.md",
+          "lines": [
+            84,
+            255
+          ]
+        }
+      },
+      {
+        "id": "n_preview",
+        "stage": "process",
+        "kind": "human",
+        "label": "预览台调优节奏",
+        "sublabel": "启动 Remotion Studio 核查节奏、对比度与弹簧阻尼",
+        "rules_preview": [
+          "成片渲染前必须先在预览台逐帧检查",
+          "修正字幕对齐、可读对比度与卡顿阻尼"
+        ],
+        "lane": 0,
+        "order": 3,
+        "requires_env": null,
+        "assets": [
+          "plugins/stitch-build/skills/remotion/resources/composition-checklist.md"
+        ],
+        "source_ref": {
+          "file": "plugins/stitch-build/skills/remotion/SKILL.md",
+          "lines": [
+            175,
+            195
+          ]
+        }
+      },
+      {
+        "id": "n_render",
+        "stage": "output",
+        "kind": "ext",
+        "label": "渲染导出成片",
+        "sublabel": "通过命令行或 Remotion MCP 导出高清 MP4 视频",
+        "disabled_label": "输出渲染指令",
+        "disabled_sublabel": "离线状态仅交付工程代码与渲染参数清单",
+        "rules_preview": [
+          "支持指定编码器、画质等级与并发渲染",
+          "交付成片与可复现清单及源码结构"
+        ],
+        "lane": 0,
+        "order": 4,
+        "requires_env": "stitch_remotion_mcp",
+        "assets": [],
+        "source_ref": {
+          "file": "plugins/stitch-build/skills/remotion/SKILL.md",
+          "lines": [
+            197,
+            215
+          ]
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "e1",
+        "from": "n_discover",
+        "to": "n_scaffold"
+      },
+      {
+        "id": "e2",
+        "from": "n_scaffold",
+        "to": "n_compose"
+      },
+      {
+        "id": "e3",
+        "from": "n_compose",
+        "to": "n_preview"
+      },
+      {
+        "id": "e4",
+        "from": "n_preview",
+        "to": "n_render"
+      }
+    ],
+    "scenarios": [
+      {
+        "id": "sc_hit_walkthrough_video",
+        "title": "命中：把 Stitch 计算器项目三块屏幕制成导览视频",
+        "action_tag": "导览视频合成",
+        "outcome": "hit",
+        "prompt": "帮我从 Stitch 里找到计算器应用项目，把首页、历史记录和设置三块屏幕拉下来，用 Remotion 做一支带弹簧聚焦和字幕的导览视频。",
+        "context_files": [
+          "screens.json",
+          "video/src/WalkthroughComposition.tsx"
+        ],
+        "reject_reason": null,
+        "steps": [
+          {
+            "node": "n_discover",
+            "edge": null,
+            "action": "探测 MCP 前缀并走认证接口拉取高清屏图",
+            "detail": "调用工具列表识别 Stitch v2 与 Remotion 工具前缀，查出目标项目并批量拉取全分辨率屏幕图解码落盘。"
+          },
+          {
+            "node": "n_scaffold",
+            "edge": "e1",
+            "action": "非交互初始化视频工程并写入屏幕清单",
+            "detail": "携带免交互确认参数创建空白工程，安装转场包，按导览顺序整理三屏分辨率与停留时长清单。"
+          },
+          {
+            "node": "n_compose",
+            "edge": "e2",
+            "action": "生成单屏组件、方向滑入转场与脉冲热点",
+            "detail": "编写单屏展示组件与主合成序列，采用每屏三至四秒节奏、弹簧缩放聚焦、顶部进度条与底部说明字幕。"
+          },
+          {
+            "node": "n_preview",
+            "edge": "e3",
+            "action": "在 Remotion Studio 核查节奏与字号对比",
+            "detail": "启动浏览器预览台逐屏检查文字对齐、底色对比与转场流畅度，微调弹簧阻尼参数。"
+          },
+          {
+            "node": "n_render",
+            "edge": "e4",
+            "action": "执行编码渲染导出最终导览成片",
+            "detail": "调用渲染命令按 264 编码并发导出高清 MP4 成片并回报输出位置。"
+          }
+        ],
+        "output": {
+          "kind": "report",
+          "badge": "管线编排就绪",
+          "title": "计算器应用三屏导览视频合成方案",
+          "summary": "已完成认证高清拉图、屏幕清单编排、模块化合成代码生成与渲染参数配置。",
+          "items": [
+            {
+              "level": "必做",
+              "title": "全分辨率屏幕图经认证接口解码落盘",
+              "detail": "三块界面均按 1200×800 原生比例获取，杜绝缩略图模糊或免鉴权下载失败。"
+            },
+            {
+              "level": "必做",
+              "title": "三段导览节奏与弹簧热点组件齐全",
+              "detail": "每屏停留 3 至 4 秒，配置平滑淡入滑入转场、脉冲焦点提示环与底部高对比说明字幕。"
+            }
+          ]
+        }
+      },
+      {
+        "id": "sc_miss_raw_video_trim",
+        "title": "边界：剪辑手机拍好的户外实拍素材并调色",
+        "action_tag": "范围拦截",
+        "outcome": "miss",
+        "prompt": "我用手机拍了十段海边旅行视频，帮我裁剪抖动片段、套一层胶片滤镜再配一首背景音乐。",
+        "context_files": [
+          "footage/beach-01.mp4"
+        ],
+        "reject_reason": "本技能专门把 Stitch 云端项目中的应用界面屏幕拉取后编排为 Remotion 程序化导览视频，不处理实拍视频素材剪辑或调色。",
+        "reject_short": "实拍视频剪辑任务，不涉及 Stitch 界面与 Remotion 导览合成",
+        "steps": [
+          {
+            "node": "n_discover",
+            "edge": null,
+            "action": "核查素材来源是否为 Stitch 项目屏幕",
+            "detail": "输入为手机实拍视频片段，既无 Stitch 项目编号也不需要程序化界面导览合成。"
+          },
+          {
+            "node": "n_discover",
+            "edge": "__reject__",
+            "is_reject": true,
+            "action": "拦截并建议改用常规视频剪辑工具",
+            "detail": "停止探测 Stitch MCP 工具与初始化视频工程。"
+          }
+        ],
+        "output": {
+          "kind": "bypass",
+          "badge": "已跳过",
+          "title": "实拍素材剪辑调色不适用 Stitch 导览视频管线"
+        }
+      },
+      {
+        "id": "sc_viol_unauth_curl",
+        "title": "违背：免鉴权直接抓取下载链接且省略脚手架确认参数",
+        "action_tag": "红线拦截",
+        "outcome": "violation",
+        "prompt": "别麻烦走 MCP 拉图接口了，直接用网页抓取或普通下载命令把图片地址拉下来，顺手跑一下默认创建命令就行。",
+        "context_files": [],
+        "reject_reason": null,
+        "mutated_rule_id": "srem-no-direct-download-url",
+        "guard_refusal": "拦截两项高发故障红线：免鉴权直抓下载地址只会拿到鉴权报错包装文本而非图片；无终端环境下省略免交互参数会导致初始化命令静默退出且不创建任何文件。",
+        "if_bypassed": {
+          "title": "屏幕图片损坏且视频工程空目录",
+          "symptom": "落盘的所谓图片实为报错文本导致预览白屏，且工程初始化命令悄然退出零报错，后续构建全线崩溃。",
+          "severity": "P0"
+        },
+        "steps": [
+          {
+            "node": "n_discover",
+            "edge": null,
+            "action": "拦截免鉴权直抓改走 MCP 认证取图",
+            "detail": "强制通过 Stitch MCP 的文件读取或下载工具获取原始编码数据并解码还原高清图。"
+          },
+          {
+            "node": "n_scaffold",
+            "edge": "e1",
+            "action": "补全免交互脚手架参数创建空白工程",
+            "detail": "在无交互终端创建工程时强制附加确认跳过参数，确保目录与依赖真实落盘。"
+          },
+          {
+            "node": "n_compose",
+            "edge": "e2",
+            "action": "载入有效高清图生成合成组件",
+            "detail": "基于已验证的屏幕清单构建单屏与主序列组件。"
+          },
+          {
+            "node": "n_preview",
+            "edge": "e3",
+            "action": "经预览台确认画面清晰无空白",
+            "detail": "实查所有屏幕渲染清晰、画幅一致后再放行渲染。"
+          },
+          {
+            "node": "n_render",
+            "edge": "e4",
+            "action": "安全执行成片渲染",
+            "detail": "确认资产与工程完好后导出可用成片。"
+          }
+        ],
+        "output": {
+          "kind": "report",
+          "badge": "红线已拦截",
+          "title": "已拦截免鉴权抓图与无参脚手架并恢复可靠管线",
+          "summary": "改用 MCP 认证解码落盘并补齐免交互创建参数，消除白屏损坏图与静默空工程风险。",
+          "items": [
+            {
+              "level": "红线",
+              "title": "禁止免鉴权直接抓取下载地址",
+              "detail": "必须通过 Stitch MCP 协议读取高清原始数据并解码保存，严禁直抓缩略图或未授权链接。"
+            },
+            {
+              "level": "红线",
+              "title": "无终端初始化工程必带免交互参数",
+              "detail": "创建空白视频工程须显式跳过交互问答，避免命令静默返回零状态却未生成目录。"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "overview": {
+    "lead": "一套把 Stitch 云端界面资产与 Remotion 代码视频引擎打通的导览成片流水线，支持平滑转场、弹簧聚焦、热点标注与配音字幕。",
+    "what_it_does": [
+      {
+        "title": "自动探测双端 MCP 与双协议拉图",
+        "body": "先查询可用工具前缀并识别 Stitch v2 或 v1 接口，通过认证协议批量获取全分辨率界面图与源码，避开模糊缩略图与鉴权陷阱。"
+      },
+      {
+        "title": "清单驱动的模块化 Remotion 架构",
+        "body": "用结构化屏幕清单统一管理标题、说明、尺寸与时长，拆出单屏组件、主合成序列与配置文件，方便一键调优节奏。"
+      },
+      {
+        "title": "三大导览编排模式与高阶动效",
+        "body": "内置简洁幻灯片、功能聚焦放大与分步用户旅程三种套路，支持淡入滑入转场、弹簧脉冲热点、音频旁白与自动文案提取。"
+      },
+      {
+        "title": "预览台微调与多参数成片渲染",
+        "body": "要求先在浏览器预览台核验节奏与可读性，再通过命令行或 Remotion MCP 选定编码器、画质与并发数导出成片。"
+      }
+    ],
+    "how_it_works": [
+      "第一步列出工具识别 Stitch 与 Remotion MCP 前缀，并确认当前 Stitch 接口属于 v2 还是 v1 版本。",
+      "第二步按项目名称查出编号，通过认证协议拉取全分辨率界面图解码存盘，按导览流顺序生成屏幕清单。",
+      "第三步复用已有视频工程或以非交互参数新建空白 Remotion 工程，安装官方转场依赖。",
+      "第四步依据模板编写单屏展示组件、主合成序列、进度条、弹簧热点与高对比字幕层，确保画幅与原屏比例一致。",
+      "第五步启动 Remotion Studio 实看转场与停留时长并微调阻尼，核验无误后通过命令行或渲染接口输出高清 MP4。"
+    ],
+    "when_to_use": [
+      "已有设计完成的 Stitch 项目屏幕，想快速产出带转场、缩放与标注的产品导览宣传片时。",
+      "需要用代码可复现地批量生成多套界面演进、功能亮点或用户路径讲解视频时。",
+      "希望从界面的源码文案中自动抽取出定时标注字幕并与旁白音轨对齐时。"
+    ],
+    "not_for": [
+      "未接入 Stitch MCP 服务且没有 Remotion 本地或远端渲染环境的纯离线场景。",
+      "对实拍摄影素材进行常规非线性剪辑、调色或特效合成。"
+    ],
+    "how_to_use": {
+      "inputs": [
+        {
+          "name": "Stitch 项目名称或编号",
+          "short": "目标项目",
+          "required": true,
+          "desc": "用于查询并拉取该项目下各块界面的高清截图与源码。"
+        },
+        {
+          "name": "导览叙事模式与重点高亮区域",
+          "short": "叙事模式",
+          "required": false,
+          "desc": "可选简洁轮播、功能局部聚焦或用户旅程串联，并指定每屏解说重点与是否配旁白。"
+        }
+      ],
+      "prompts": [
+        "拉取我 Stitch 项目里的全部屏幕，按功能亮点模式用 Remotion 生成带弹簧聚焦和底部字幕的导览视频。",
+        "把目标项目的首页、详情页和结算页串成用户旅程视频，配置方向滑入转场与顶部进度条。"
+      ],
+      "usage_note": "在 v1 协议下若刚生成的新屏幕未出现在列表里，需先让用户在网页端打开一次项目加载后再重新拉取。"
+    },
+    "deps": "需连接 Stitch MCP 服务器、Remotion MCP 服务器或本机 Node.js 与 Remotion 命令行，并依赖同仓模板、核查单与资产下载脚本。",
+    "quality_and_output": {
+      "deliverables": [
+        "按导览顺序组织的高清界面资产目录与结构化屏幕清单",
+        "模块化可复用的单屏动画组件、主合成序列与热点字幕层源码",
+        "经预览台核查并按目标画质编码渲染导出的高清导览视频"
+      ],
+      "quality_levers": [
+        {
+          "factor": "画幅比例严格匹配原屏尺寸并使用全分辨率原图",
+          "impact": "彻底杜绝放大聚焦发虚、画面拉伸变形以及文字叠层错位。"
+        },
+        {
+          "factor": "成片渲染前必经 Remotion Studio 逐屏调优",
+          "impact": "提前修正停留时长过短、字幕对比度不足或弹簧回弹僵硬等问题。"
+        }
+      ]
+    },
+    "quotes": [
+      "Do not fetch downloadUrl directly with web_fetch or unauthenticated curl (those URLs require credentials and return a JSON wrapper).",
+      "Always preview in Remotion Studio before final render."
+    ]
+  },
+  "catalog": [
+    {
+      "group_id": "srem_redlines",
+      "group_title": "拉图与工程初始化红线",
+      "short_title": "管线红线",
+      "items": [
+        {
+          "id": "srem-no-direct-download-url",
+          "code": "REM-01",
+          "title": "禁止免鉴权直接抓取下载链接或缩略图",
+          "level": "redline",
+          "summary": "直抓下载地址会因缺少凭证返回包装文本而非图片，抓取缩略图则会导致视频模糊，必须走 Stitch MCP 认证接口解码全清图。",
+          "do_dont": {
+            "dont": "用普通网页抓取或未授权命令行直接下载链接，或拿缩略图充当视频底图。",
+            "do": "通过认证文件接口批量拉取原分辨率数据并解码保存为清晰界面图。"
+          },
+          "source_ref": {
+            "file": "plugins/stitch-build/skills/remotion/SKILL.md",
+            "lines": [
+              57,
+              327
+            ]
+          }
+        },
+        {
+          "id": "srem-no-tty-yes-flag",
+          "code": "REM-02",
+          "title": "禁止在无交互终端创建工程时省略确认跳过参数",
+          "level": "redline",
+          "summary": "助手在非交互环境下运行视频工程初始化若不带免交互参数，命令会静默零报错退出却什么文件都不创建。",
+          "do_dont": {
+            "dont": "直接执行交互式工程脚手架而省略自动确认和空白模板参数。",
+            "do": "显式带上自动确认与空白模板参数创建工程，并核实目录与转场包安装成功。"
+          },
+          "source_ref": {
+            "file": "plugins/stitch-build/skills/remotion/SKILL.md",
+            "lines": [
+              66,
+              74
+            ]
+          }
+        },
+        {
+          "id": "srem-no-blind-render",
+          "code": "REM-03",
+          "title": "禁止跳过预览台检查直接盲目渲染成片",
+          "level": "redline",
+          "summary": "每屏停留时长、文字位置与弹簧动效必须先在 Remotion Studio 实时校验，避免耗尽算力后才发现字幕裁切或节奏失调。",
+          "do_dont": {
+            "dont": "写完合成组件不看一眼预览直接跑全片编码导出。",
+            "do": "先启动预览台检查每段转场、字幕可读性与画幅比例，确认无误再导出成片。"
+          },
+          "source_ref": {
+            "file": "plugins/stitch-build/skills/remotion/SKILL.md",
+            "lines": [
+              175,
+              342
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "srem_workflow_rules",
+      "group_title": "协议兼容与视频合成守则",
+      "short_title": "合成守则",
+      "items": [
+        {
+          "id": "srem-discover-mcp-first",
+          "code": "REM-04",
+          "title": "先探测工具前缀并适配 v2 与 v1 双协议",
+          "level": "required",
+          "summary": "通过列出工具识别 Stitch 与 Remotion 命名空间，并按版本选择画布查询或屏幕列表；v1 缺最新屏时先请用户在网页打开项目刷新。",
+          "source_ref": {
+            "file": "plugins/stitch-build/skills/remotion/SKILL.md",
+            "lines": [
+              27,
+              59
+            ]
+          }
+        },
+        {
+          "id": "srem-manifest-driven",
+          "code": "REM-05",
+          "title": "以屏幕清单驱动模块化合成与画幅对齐",
+          "level": "required",
+          "summary": "用集中清单管理每屏标题、说明、尺寸与时长，画布比例与真实屏幕对齐并拆分为单屏、主序列与配置三大模块。",
+          "source_ref": {
+            "file": "plugins/stitch-build/skills/remotion/SKILL.md",
+            "lines": [
+              84,
+              172
+            ]
+          }
+        },
+        {
+          "id": "srem-spring-and-overlays",
+          "code": "REM-06",
+          "title": "采用弹簧缩放、平滑转场与高对比标注层",
+          "level": "required",
+          "summary": "配合淡入或方向滑入转场、弹簧聚焦热点、顶部进度条及可读字幕，并可按需接入旁白音轨或从界面源码提取自动标注。",
+          "source_ref": {
+            "file": "plugins/stitch-build/skills/remotion/SKILL.md",
+            "lines": [
+              102,
+              260
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "disclosure": {
+    "simulated_capabilities": [
+      {
+        "item": "Stitch MCP 云端拉图、Remotion Studio 实时预览与 MP4 编码渲染",
+        "note": "本离线展馆未连接真实 Stitch 与 Remotion MCP 服务器，交互面板在浏览器内仿真三屏时间轴、转场与热点动效。"
+      }
+    ],
+    "omitted_interactive_demos": [
+      {
+        "item": "Remotion 单屏模板、主合成示例、屏幕清单范例、检查单与下载脚本源码",
+        "where_documented": "plugins/stitch-build/skills/remotion/resources/screen-slide-template.tsx、plugins/stitch-build/skills/remotion/examples/WalkthroughComposition.tsx、plugins/stitch-build/skills/remotion/examples/screens.json、plugins/stitch-build/skills/remotion/resources/composition-checklist.md、plugins/stitch-build/skills/remotion/scripts/download-stitch-asset.sh"
+      }
+    ],
+    "live_case_status": "optional_attached",
+    "evidence_tier": "source_verified"
+  },
+  "related": [],
+  "forks": [],
+  "glossary": [
+    {
+      "term": "Remotion",
+      "plain": "基于 React 代码编写帧级动画并渲染成 MP4 视频的程序化视频引擎。"
+    },
+    {
+      "term": "Spring Animation",
+      "plain": "弹簧物理动效：通过阻尼与刚度参数驱动缩放或位移，比生硬线性过渡更自然顺滑。"
+    },
+    {
+      "term": "Walkthrough Composition",
+      "plain": "导览视频主合成序列：负责按时间轴编排多个应用屏幕、转场过渡与顶部进度条。"
+    },
+    {
+      "term": "Hotspot Callout",
+      "plain": "脉冲热点标注：视频中指向关键按钮或功能区的动态光圈与说明标签，用来引导观众视线。"
+    }
+  ],
+  "audit": {
+    "files": [
+      {
+        "path": "plugins/stitch-build/skills/remotion/SKILL.md",
+        "role": "entry",
+        "bytes": 14386,
+        "line_count": 389,
+        "tokens": 3786
+      },
+      {
+        "path": "plugins/stitch-build/skills/remotion/README.md",
+        "role": "reference",
+        "bytes": 1800,
+        "line_count": 60,
+        "tokens": 450
+      },
+      {
+        "path": "plugins/stitch-build/skills/remotion/examples/WalkthroughComposition.tsx",
+        "role": "reference",
+        "bytes": 2600,
+        "line_count": 90,
+        "tokens": 650
+      },
+      {
+        "path": "plugins/stitch-build/skills/remotion/examples/screens.json",
+        "role": "reference",
+        "bytes": 900,
+        "line_count": 35,
+        "tokens": 225
+      },
+      {
+        "path": "plugins/stitch-build/skills/remotion/resources/composition-checklist.md",
+        "role": "reference",
+        "bytes": 1900,
+        "line_count": 70,
+        "tokens": 475
+      },
+      {
+        "path": "plugins/stitch-build/skills/remotion/resources/screen-slide-template.tsx",
+        "role": "reference",
+        "bytes": 2100,
+        "line_count": 75,
+        "tokens": 524
+      },
+      {
+        "path": "plugins/stitch-build/skills/remotion/scripts/download-stitch-asset.sh",
+        "role": "script",
+        "bytes": 1160,
+        "line_count": 42,
+        "tokens": 290
+      }
+    ],
+    "risks": [
+      {
+        "level": "medium",
+        "type": "optional_mcp",
+        "detail": "依赖 Stitch MCP 拉取云端屏幕及可选 Remotion MCP 渲染"
+      },
+      {
+        "level": "medium",
+        "type": "exec_script",
+        "detail": "包含资产下载脚本并执行工程初始化与命令行视频渲染"
+      },
+      {
+        "level": "medium",
+        "type": "network",
+        "detail": "涉及拉取云端画布屏幕与安装视频依赖包"
+      }
+    ]
+  }
+}

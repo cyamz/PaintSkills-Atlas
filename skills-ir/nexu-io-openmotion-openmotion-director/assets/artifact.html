@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OpenMotion 导演动作脚本与遮罩检验板</title>
+<style>
+  :root{--bg:#101216;--panel:#171B21;--card:#1E242D;--ink:#F3F4F6;--muted:#9CA3AF;--line:#2D3542;--gold:#F59E0B;--sky:#38BDF8;--mint:#34D399;--rose:#FB7185}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);height:100vh;overflow:hidden;display:flex;flex-direction:column;padding:12px 15px;gap:9px}
+  header{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding-bottom:8px;gap:12px}
+  .shift{flex:1}
+  .shift span{font-size:10px;color:var(--gold);font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+  .shift h1{font-size:14px;font-weight:800;margin-top:2px}
+  .mask-btn{border:1px solid var(--gold);background:rgba(245,158,11,.14);color:var(--gold);padding:6px 12px;border-radius:6px;font-size:11px;font-weight:800;cursor:pointer;font-family:inherit;white-space:nowrap}
+  .mask-btn.on{background:var(--gold);color:#111}
+  .grid{flex:1;min-height:0;display:grid;grid-template-columns:340px 1fr;gap:12px}
+  .pane{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 11px;display:flex;flex-direction:column;gap:7px;min-height:0}
+  .phd{display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:800;color:var(--sky)}
+  .shots{display:flex;flex-direction:column;gap:6px;flex:1;min-height:0}
+  .shot{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:7px 9px;cursor:pointer;transition:.15s;display:flex;flex-direction:column;gap:3px}
+  .shot.active{border-color:var(--gold);background:#25231C}
+  .sh-top{display:flex;justify-content:space-between;align-items:center;font-size:11px}
+  .sh-top b{color:var(--ink)}
+  .ladder{font-size:9px;font-weight:800;padding:2px 6px;border-radius:4px}
+  .ladder.native{background:rgba(56,189,248,.16);color:var(--sky)}
+  .ladder.still{background:rgba(52,211,153,.16);color:var(--mint)}
+  .ladder.aigc{background:rgba(245,158,11,.18);color:var(--gold)}
+  .sh-arc{font-size:10px;color:var(--muted);line-height:1.35}
+  .sh-arc em{font-style:normal;color:var(--ink);font-weight:600}
+  .sh-snd{font-size:10px;color:var(--mint);font-family:Consolas,monospace}
+  .stage-box{flex:1;min-height:0;background:#090B0E;border:1px solid var(--line);border-radius:7px;position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;padding:12px}
+  .stage-top{display:flex;justify-content:space-between;font-size:10px;z-index:2}
+  .st-pill{background:rgba(255,255,255,.08);padding:2px 8px;border-radius:99px;color:var(--sky);font-weight:700}
+  .st-mask-note{color:var(--gold);font-weight:700}
+  svg{width:100%;flex:1;min-height:0}
+  .native-cap{background:rgba(16,18,22,.88);border:1px solid rgba(52,211,153,.5);color:#ECFDF5;font-size:11px;font-weight:700;padding:5px 10px;border-radius:5px;text-align:center;z-index:2}
+  .verify-bar{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+  .vstep{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:7px 8px;cursor:pointer;font-size:10px}
+  .vstep.active{border-color:var(--mint);background:rgba(52,211,153,.1)}
+  .vstep b{display:block;font-size:11px;color:var(--ink);margin-bottom:2px}
+  .vstep span{color:var(--muted)}
+  .review-note{background:#12161D;border-left:3px solid var(--mint);padding:7px 9px;border-radius:4px;font-size:10px;line-height:1.45;color:var(--muted)}
+  .review-note strong{color:var(--ink)}
+</style>
+</head>
+<body>
+<header>
+  <div class="shift">
+    <span>AUDIENCE SHIFT · 观众将经历怎样的变化</span>
+    <h1>从“以为键盘只是冰冷外设” → 亲眼见证磁吸轴体拆装与声学共振，切身感到可定制手感</h1>
+  </div>
+  <button class="mask-btn" id="btnMask">遮罩生成像素 · 验骨架</button>
+</header>
+
+<main class="grid">
+  <section class="pane">
+    <div class="phd"><span>四幕动作脚本（变化 → 理解）</span><span style="color:var(--muted)">30s · 16:9</span></div>
+    <div class="shots" id="shotList"></div>
+  </section>
+
+  <section class="pane">
+    <div class="phd"><span id="stageTitle">第 2 幕 · 轴体爆裂拆解与声波同步</span><span style="color:var(--mint)">原生可编辑字幕层</span></div>
+    <div class="stage-box">
+      <div class="stage-top">
+        <span class="st-pill" id="ladderBadge">生成时机：写实主体局部升级</span>
+        <span class="st-mask-note" id="maskStatus">实景预览（含生成质感层）</span>
+      </div>
+      <svg id="stageSvg" viewBox="0 0 540 215"></svg>
+      <div class="native-cap" id="capBar">原生字幕轨（绝不烤死进像素）：三颗磁吸轴体 0.4 秒精准落位</div>
+    </div>
+
+    <div class="verify-bar" id="vbar">
+      <div class="vstep active" data-v="0"><b>1. 风险动态样片</b><span>先验交接末态与声画相位</span></div>
+      <div class="vstep" data-v="1"><b>2. 全片低成本粗稿</b><span>剔除空转时间与无效缓动</span></div>
+      <div class="vstep" data-v="2"><b>3. 全片审片与交付</b><span>先修结构再修节奏达标即停</span></div>
+    </div>
+    <div class="review-note" id="revNote">
+      <strong>风险样片自检：</strong>本幕承担最复杂的跨镜交接，已带真实按键音效在常速下试看；遮盖生成像素后，轴体轨迹、切镜承接与安全区仍完整成立。
+    </div>
+  </section>
+</main>
+
+<script>
+const SHOTS = [
+  { id:0, time:"00–06s", title:"第 1 幕 · 静止桌面微推入", cls:"native", tag:"纯原生代码", change:"极简键盘线框从静止中沿节拍高亮 3 个热插拔区", gain:"建立清晰空间坐标，不靠空洞大字宣告", snd:"ANCHOR 02.0s · 低频环境铺底渐入", cap:"原生字幕轨：一把能按手感自由重构的模块化键盘", hasAigc:false },
+  { id:1, time:"06–15s", title:"第 2 幕 · 轴体爆裂拆解与磁吸落位", cls:"aigc", tag:"生成升级写实主体", change:"上盖沿 Z 轴升起，3 枚不同行程轴体错峰弹入磁吸座", gain:"直观看见模块化内部机械精度而非听口号", snd:"ANCHOR 08.4s / 09.2s · 三连清脆咔哒声", cap:"原生字幕轨：三颗磁吸轴体 0.4 秒精准落位", hasAigc:true },
+  { id:2, time:"15–23s", title:"第 3 幕 · 敲击声波驱动波形共鸣", cls:"still", tag:"静图 + 原生动态", change:"单次下压触发环形声波与实时频谱柱联动展开", gain:"把抽象“声学腔体降噪”变成看得见的物理反馈", snd:"ANCHOR 16.5s · 实录木质腔体回响峰值", cap:"原生字幕轨：双层硅胶消音腔，杂音立降 11 分贝", hasAigc:true },
+  { id:3, time:"23–30s", title:"第 4 幕 · 整机归位硬切收束", cls:"native", tag:"纯原生代码", change:"声波线条收拢为品牌标识并干脆硬切定格 1.8 秒", gain:"节奏干脆利落收束，留足视觉记忆呼吸窗", snd:"ANCHOR 27.8s · 乐句自然收尾零突兀截断", cap:"原生字幕轨：MonoKey M3 · 现已开放定制", hasAigc:false }
+];
+const VERIFY = [
+  "<strong>风险样片自检：</strong>先针对代表性动作与跨段交接产出带真实音轨的低成本动态样片，常速检验声画相位；结构不对立刻改分镜，绝不在静态版式上死磕缓动。",
+  "<strong>全片粗稿排雷：</strong>通看全片检查动作结束后的无效空转时间、截图是否真的新增了信息，以及相邻段落的末态承接是否丝滑自然。",
+  "<strong>按帧审片交付：</strong>先修表达结构再扣细节，剔除只因模板或代码方便而存在的机械缓动；达标即停，保留可编辑工程并单次展示成片。"
+];
+let cur = 1, masked = false;
+
+function renderShots() {
+  const el = document.getElementById("shotList");
+  el.innerHTML = SHOTS.map(s => `
+    <div class="shot ${s.id===cur?'active':''}" data-i="${s.id}">
+      <div class="sh-top"><b>${s.time} · ${s.title.split("· ")[1]}</b><span class="ladder ${s.cls}">${s.tag}</span></div>
+      <div class="sh-arc"><em>变化：</em>${s.change} → <em>理解：</em>${s.gain}</div>
+      <div class="sh-snd">${s.snd}</div>
+    </div>
+  `).join("");
+  el.querySelectorAll(".shot").forEach(x => x.onclick = () => { cur = +x.dataset.i; renderShots(); renderStage(); });
+}
+
+function renderStage() {
+  const s = SHOTS[cur];
+  document.getElementById("stageTitle").textContent = s.title;
+  document.getElementById("ladderBadge").textContent = "生成时机：" + s.tag;
+  document.getElementById("capBar").textContent = s.cap;
+  document.getElementById("maskStatus").textContent = masked ? "● 已遮罩生成像素（仅显原生动态骨架）" : "实景预览（含局部生成升级层）";
+  const svg = document.getElementById("stageSvg");
+  const aigcFill = masked ? "url(#hatch)" : "#263142";
+  const aigcStroke = masked ? "#F59E0B" : "#38BDF8";
+  const aigcTxt = masked ? "AIGC 质感已遮蔽 · 骨架仍成立" : "写实生成主体升级层 (锚点已锁)";
+  let body = `<defs><pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" stroke="#F59E0B" stroke-width="2" opacity="0.55"/></pattern></defs>`;
+  // Motion skeleton guides always visible
+  body += `<rect x="24" y="18" width="492" height="178" rx="8" fill="none" stroke="#263040" stroke-dasharray="5 4"/>`;
+  if (cur === 0) {
+    body += `<rect x="90" y="64" width="360" height="88" rx="10" fill="#161C26" stroke="#38BDF8" stroke-width="2"/>`;
+    [130, 240, 350].forEach((x,i)=>`${body += `<rect x="${x}" y="82" width="60" height="52" rx="6" fill="rgba(56,189,248,${0.18+i*0.1})" stroke="#38BDF8" stroke-width="1.5"/><text x="${x+30}" y="112" text-anchor="middle" fill="#E0F2FE" font-size="11">区 ${i+1}</text>`}`);
+    body += `<text x="270" y="46" text-anchor="middle" fill="#94A3B8" font-size="11">镜头缓推 1.00× → 1.08× · 原生几何线框确立空间坐标</text>`;
+  } else if (cur === 1) {
+    body += `<rect x="95" y="138" width="350" height="36" rx="7" fill="#171E29" stroke="#34D399" stroke-width="1.8"/>`;
+    [150, 270, 390].forEach((cx,i)=>{
+      const y = 52 + i * 8;
+      body += `<line x1="${cx}" y1="${y+38}" x2="${cx}" y2="138" stroke="#34D399" stroke-width="1.6" stroke-dasharray="4 3"/>`;
+      body += `<rect x="${cx-34}" y="${y}" width="68" height="38" rx="6" fill="${aigcFill}" stroke="${aigcStroke}" stroke-width="2"/>`;
+      body += `<text x="${cx}" y="${y+23}" text-anchor="middle" fill="#F8FAFC" font-size="11" font-weight="700">轴体 #${i+1}</text>`;
+    });
+    body += `<text x="270" y="34" text-anchor="middle" fill="${aigcStroke}" font-size="11" font-weight="700">${aigcTxt}</text>`;
+    body += `<text x="270" y="160" text-anchor="middle" fill="#A7F3D0" font-size="11">原生磁吸底座 · 0.4s 错峰落位轨迹 + 3 处清脆声画锚点</text>`;
+  } else if (cur === 2) {
+    body += `<circle cx="170" cy="108" r="56" fill="${aigcFill}" stroke="${aigcStroke}" stroke-width="2"/>`;
+    body += `<circle cx="170" cy="108" r="74" fill="none" stroke="#34D399" stroke-width="1.5" stroke-dasharray="5 4"/>`;
+    body += `<text x="170" y="112" text-anchor="middle" fill="#F8FAFC" font-size="11" font-weight="700">${masked?'遮罩后仍见声波':'静图腔体+原生波'}</text>`;
+    [32,58,86,64,98,74,48,36].forEach((h,i)=>{
+      body += `<rect x="${285+i*24}" y="${164-h}" width="14" height="${h}" rx="3" fill="${i===4?'#F59E0B':'#38BDF8'}"/>`;
+    });
+    body += `<text x="378" y="44" text-anchor="middle" fill="#38BDF8" font-size="11">原生实时频谱柱 · 锚定 16.5s 敲击峰值</text>`;
+  } else {
+    body += `<path d="M90 108 Q200 45 270 108 T450 108" fill="none" stroke="#34D399" stroke-width="2.5"/>`;
+    body += `<rect x="200" y="78" width="140" height="58" rx="8" fill="#18202C" stroke="#F59E0B" stroke-width="2"/>`;
+    body += `<text x="270" y="106" text-anchor="middle" fill="#FEF3C7" font-size="15" font-weight="800">MonoKey M3</text>`;
+    body += `<text x="270" y="124" text-anchor="middle" fill="#94A3B8" font-size="10">硬切收束 · 静帧呼吸 1.8s</text>`;
+  }
+  svg.innerHTML = body;
+}
+
+document.getElementById("btnMask").onclick = (e) => {
+  masked = !masked;
+  e.target.classList.toggle("on", masked);
+  e.target.textContent = masked ? "还原生成质感层" : "遮罩生成像素 · 验骨架";
+  renderStage();
+};
+document.querySelectorAll(".vstep").forEach(v => v.onclick = () => {
+  document.querySelectorAll(".vstep").forEach(x => x.classList.remove("active"));
+  v.classList.add("active");
+  document.getElementById("revNote").innerHTML = VERIFY[+v.dataset.v];
+});
+renderShots(); renderStage();
+</script>
+</body>
+</html>

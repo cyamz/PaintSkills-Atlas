@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OpenMotion 云端接入与七路分流台</title>
+<style>
+  :root{--bg:#0E1217;--panel:#151B23;--panel2:#1B232E;--ink:#EEF2F6;--muted:#8B98A9;--line:#283240;--sky:#38BDF8;--ok:#10B981;--warn:#F59E0B;--bad:#F43F5E}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);height:100vh;overflow:hidden;display:flex;flex-direction:column;padding:13px 16px;gap:10px}
+  header{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding-bottom:8px}
+  .hd-l{display:flex;align-items:center;gap:10px}
+  .logo{width:28px;height:28px;border-radius:6px;background:linear-gradient(135deg,#0284C7,#10B981);display:grid;place-items:center;font-weight:900;font-size:13px;color:#081018}
+  header h1{font-size:15px;font-weight:800;letter-spacing:-.01em}
+  header p{font-size:11px;color:var(--muted)}
+  .status-pill{font-size:11px;font-weight:700;padding:4px 10px;border-radius:99px;background:rgba(16,185,129,.14);color:var(--ok);border:1px solid rgba(16,185,129,.4)}
+  .status-pill.warn{background:rgba(245,158,11,.15);color:var(--warn);border-color:rgba(245,158,11,.45)}
+  .main{flex:1;min-height:0;display:grid;grid-template-columns:315px 1fr;gap:12px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:11px 12px;display:flex;flex-direction:column;gap:9px;min-height:0}
+  .sec-hd{display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:800;color:var(--sky);letter-spacing:.04em;text-transform:uppercase}
+  .check-list{display:flex;flex-direction:column;gap:6px}
+  .chk{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:7px 9px;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11px;cursor:pointer}
+  .chk b{display:block;font-size:11px;color:var(--ink)}
+  .chk span{font-size:10px;color:var(--muted)}
+  .tag{font-size:10px;font-weight:700;padding:2px 6px;border-radius:4px;white-space:nowrap}
+  .tag.ok{background:rgba(16,185,129,.16);color:var(--ok)}
+  .tag.bad{background:rgba(244,63,94,.18);color:var(--bad)}
+  .tag.warn{background:rgba(245,158,11,.18);color:var(--warn)}
+  .guard-box{background:#11161D;border:1px dashed var(--line);border-radius:6px;padding:8px 9px;font-size:11px;line-height:1.5;color:var(--muted);margin-top:auto}
+  .guard-box strong{color:var(--ink);display:block;margin-bottom:3px;font-size:11px}
+  .routes-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+  .rcard{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:8px 9px;cursor:pointer;transition:.15s;text-align:left;color:var(--ink);font-family:inherit}
+  .rcard:hover{border-color:#4B5E75}
+  .rcard.active{border-color:var(--sky);background:rgba(56,189,248,.11)}
+  .rcard .rn{font-size:12px;font-weight:800;display:flex;justify-content:space-between;align-items:center}
+  .rcard .rn i{font-style:normal;font-size:10px;color:var(--sky);font-family:Consolas,monospace}
+  .rcard .rd{font-size:10px;color:var(--muted);margin-top:3px;line-height:1.35}
+  .dispatch-out{background:#0B0F14;border:1px solid var(--line);border-radius:7px;padding:10px 12px;display:flex;flex-direction:column;gap:7px;margin-top:auto}
+  .out-row{display:flex;justify-content:space-between;align-items:center;font-size:11px}
+  .mono{font-family:Consolas,monospace;color:var(--sky);font-size:11px;background:rgba(56,189,248,.1);padding:2px 7px;border-radius:4px}
+  .import-bar{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:2px}
+  .imp{background:var(--panel2);border:1px solid var(--line);border-radius:5px;padding:6px 7px;font-size:10px}
+  .imp b{display:block;color:var(--ok);font-family:Consolas,monospace;margin-bottom:2px}
+  .imp span{color:var(--muted)}
+</style>
+</head>
+<body>
+<header>
+  <div class="hd-l">
+    <div class="logo">OM</div>
+    <div>
+      <h1>OpenMotion 云端接入与七路专职路由控制台</h1>
+      <p>Streamable HTTP 端点体检 · OAuth 2.1 / PAT 授权 · 意图按需分流</p>
+    </div>
+  </div>
+  <span class="status-pill" id="connPill">● Streamable HTTP 已在线</span>
+</header>
+
+<main class="main">
+  <section class="card">
+    <div class="sec-hd"><span>接入体检与配置护栏</span><span style="color:var(--muted)">PREFLIGHT</span></div>
+    <div class="check-list">
+      <label class="chk">
+        <div><b>远端流式端点 (/mcp)</b><span>禁用旧式本地 stdio 与克隆起服</span></div>
+        <input type="checkbox" id="tCloud" checked>
+      </label>
+      <label class="chk">
+        <div><b>用户已携带创作简报 / 模板号</b><span>命中则自动跳过新手视频迎新卡</span></div>
+        <input type="checkbox" id="tBrief" checked>
+      </label>
+      <label class="chk">
+        <div><b>保留既有本地插件与凭据</b><span>遇同名冲突先私密备份并征得同意</span></div>
+        <span class="tag ok">强制开启</span>
+      </label>
+      <label class="chk">
+        <div><b>授权方式：内置浏览器 OAuth 2.1</b><span>不可用时降级工作区访问令牌</span></div>
+        <span class="tag ok" id="authTag">已验证</span>
+      </label>
+    </div>
+    <div class="guard-box" id="guardMsg">
+      <strong>当前路由判定：跳过迎新 · 直通专职工作流</strong>
+      已检测到目标云端流式端点在线且携带明确需求，无需展示迎新预览卡片，也不重复安装或重新登录。
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="sec-hd"><span>七大专职工作流意图分流器（点击切换场景）</span><span style="color:var(--muted)">1/7 按需加载</span></div>
+    <div class="routes-grid" id="routeGrid"></div>
+    <div class="dispatch-out">
+      <div class="out-row"><span style="color:var(--muted)">目标专职工作流资源</span><span class="mono" id="outRes">openmotion://workflow/director/start</span></div>
+      <div class="out-row"><span style="color:var(--muted)">承接动作与迎新策略</span><strong id="outAction" style="font-size:11px;color:var(--ink)">沿用原简报直入导演流程，仅按需读取本路参考</strong></div>
+      <div class="import-bar">
+        <div class="imp"><b>prepare_upload</b><span>本地文件经上传票据合规入云</span></div>
+        <div class="imp"><b>HTTPS URL</b><span>公开有效直链拉取远端素材</span></div>
+        <div class="imp"><b>library_asset</b><span>工作区素材库零拷贝直接引用</span></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+const ROUTES = [
+  { id:"director", name:"原创新片导演", skill:"openmotion-director", res:"openmotion://workflow/director/start", desc:"原创叙事、动态图形、镜头编排与声画设计", act:"跳过迎新，保留创意简报直入导演工作流策划分镜" },
+  { id:"game", name:"浏览器游戏创作", skill:"openmotion-game", res:"opendesign://workflow/game/start", desc:"构建、改编或验证可玩 2D/3D/竖屏游戏", act:"自动跳过视频迎新，直入 OpenGame 模板与资产检索" },
+  { id:"template", name:"模板改片出片", skill:"openmotion-template-to-video", res:"openmotion://workflow/template/start", desc:"浏览目录或基于已有可编辑模板替换内容", act:"锁定选定模板编号，原位保留 agreed 动效与节拍" },
+  { id:"recreate", name:"参考视频复刻", skill:"openmotion-recreate", res:"openmotion://workflow/recreate/start", desc:"仅有成片链接或 MP4 时按数字测量重建本次影片", act:"严禁把成片当工程改，转入复刻测量与逐镜重建" },
+  { id:"v2t", name:"参考转可复用模板", skill:"openmotion-video-to-template", res:"openmotion://workflow/video-to-template/start", desc:"把参考视频沉淀为可复用模板包或目录", act:"输出带变量契约与说明文档的独立模板工程" },
+  { id:"prod", name:"已有工程修改导出", skill:"openmotion-production", res:"openmotion://workflow/production/start", desc:"在既定决定下改字换素材、打开预览与导出成片", act:"读取最新 revision/versionId 原位微调并查验 MP4" },
+  { id:"media", name:"单素材媒体生成", skill:"openmotion-media", res:"openmotion://workflow/media/start", desc:"单独生成图片、视频片段、语音或配乐资产", act:"按需生成单一资产，绝不在纯连接阶段私自扣费" }
+];
+let activeId = "director";
+const grid = document.getElementById("routeGrid");
+function renderRoutes() {
+  grid.innerHTML = ROUTES.map(r => `
+    <button class="rcard ${r.id===activeId?'active':''}" data-id="${r.id}">
+      <div class="rn"><span>${r.name}</span><i>${r.skill}</i></div>
+      <div class="rd">${r.desc}</div>
+    </button>
+  `).join("");
+  grid.querySelectorAll(".rcard").forEach(b => b.onclick = () => { activeId = b.dataset.id; renderRoutes(); updateState(); });
+}
+function updateState() {
+  const cloud = document.getElementById("tCloud").checked;
+  const brief = document.getElementById("tBrief").checked;
+  const r = ROUTES.find(x => x.id === activeId);
+  const pill = document.getElementById("connPill");
+  const auth = document.getElementById("authTag");
+  const guard = document.getElementById("guardMsg");
+  document.getElementById("outRes").textContent = r.res;
+  if (!cloud) {
+    pill.textContent = "▲ 需走云端 Streamable HTTP 授权"; pill.className = "status-pill warn";
+    auth.textContent = "待授权"; auth.className = "tag warn";
+    guard.innerHTML = "<strong>拦截动作：禁止本地起服，转走云端流式授权</strong>读取部署接入指引，在内置浏览器完成 OAuth 2.1（或填写访问令牌），待云端工具真实响应后再接续任务。";
+    document.getElementById("outAction").textContent = "先完成云端流式授权，再携原任务接续 " + r.skill;
+  } else {
+    pill.textContent = "● Streamable HTTP 已在线"; pill.className = "status-pill";
+    auth.textContent = "已验证"; auth.className = "tag ok";
+    if (!brief && activeId !== "game") {
+      guard.innerHTML = "<strong>当前路由判定：纯连接请求 · 展示多语种迎新卡</strong>调用迎新准备接口呈现三张预览卡与云端模板库入口，静待用户明确指令，绝不私自新建工程或发起生成。";
+      document.getElementById("outAction").textContent = "完成云端迎新引导并等待用户指定片型或简报";
+    } else {
+      guard.innerHTML = `<strong>当前路由判定：跳过迎新 · 直通 ${r.name}</strong>已核验远端流式连接正常且${activeId==='game'?'属游戏任务':'已带任务简报'}，自动绕过视频模板迎新卡直接执行。`;
+      document.getElementById("outAction").textContent = r.act;
+    }
+  }
+}
+document.getElementById("tCloud").onchange = updateState;
+document.getElementById("tBrief").onchange = updateState;
+renderRoutes(); updateState();
+</script>
+</body>
+</html>

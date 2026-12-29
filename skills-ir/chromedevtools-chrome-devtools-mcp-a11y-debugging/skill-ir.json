@@ -1,0 +1,603 @@
+{
+  "schema_version": "1.1",
+  "theme_default": "blueprint",
+  "meta": {
+    "id": "chromedevtools-chrome-devtools-mcp-a11y-debugging",
+    "name": "a11y-debugging",
+    "slug": "chromedevtools/chrome-devtools-mcp@a11y-debugging",
+    "domain": "design",
+    "category": "critique",
+    "archetype": "audit_critique",
+    "secondary_archetypes": [
+      "tool_bridge"
+    ],
+    "tagline": "驱动 Chrome DevTools MCP 排查无障碍树、焦点陷阱与对比度问题",
+    "summary": "基于 Chrome 开发者工具协议的实机无障碍调试流程，串联自动化报告过滤、浏览器原生告警、无障碍树快照、按键焦点步进与脚本检测，按 web.dev 准则精准定位障碍。",
+    "tags": [
+      "Chrome DevTools",
+      "MCP",
+      "无障碍树",
+      "Lighthouse",
+      "键盘焦点"
+    ],
+    "stars": 64920,
+    "gh": "https://github.com/chromedevtools/chrome-devtools-mcp",
+    "url": "https://skills.sh/chromedevtools/chrome-devtools-mcp/a11y-debugging",
+    "install": "npx skills add chromedevtools/chrome-devtools-mcp@a11y-debugging -a pi --copy -y",
+    "upstream_path": "skills/a11y-debugging",
+    "token_budget": {
+      "entry": 1603,
+      "full": 2200
+    },
+    "permissions": [
+      "read_fs",
+      "exec_browser",
+      "optional_mcp"
+    ]
+  },
+  "verdict": {
+    "rigor": {
+      "tier": "structured_rules",
+      "label": "八步实机调试",
+      "evidence": "串联八类浏览器协议调用与配套检测代码片段，要求先过滤失败项再逐项核验。"
+    },
+    "token_cost": {
+      "tier": "light",
+      "label": "轻量精干",
+      "note": "入口说明约 1.6K 词元，配合一份检测脚本参考文档，上下文占用小。"
+    },
+    "setup": {
+      "tier": "external_service",
+      "label": "需外部 MCP 服务",
+      "requires": [
+        "已启动并接入 Chrome DevTools MCP 服务端",
+        "本机运行中的 Chrome 浏览器目标页面会话"
+      ]
+    },
+    "highlight": "直读浏览器真实无障碍树并模拟 Tab 按键，精准抓出静态源码看不出的渲染层障碍。",
+    "caveat": "强依赖外部 Chrome DevTools MCP 连接；复杂渐变底图上的对比度仍需人工看图复核。",
+    "read_only": true
+  },
+  "env_toggles": [
+    {
+      "id": "devtools_mcp_live",
+      "label": "已连接 Chrome DevTools MCP",
+      "default": true,
+      "hint": "开启时可直接拉取页面会话、无障碍树快照、控制台告警与脚本测算；关闭时仅能做静态思路推演而无法获取实时浏览器状态。"
+    }
+  ],
+  "flow": {
+    "topology": "pipeline",
+    "mascot": "pulse",
+    "nodes": [
+      {
+        "id": "n_target",
+        "stage": "input",
+        "kind": "ext",
+        "label": "锁定页面与基线",
+        "sublabel": "获取页面编号并跑自动化基线过滤失败项",
+        "disabled_label": "静态需求复核",
+        "disabled_sublabel": "无 MCP 连接时无法获取实机报告与页面编号",
+        "rules_preview": [
+          "先取页面编号再调用页面级工具",
+          "用命令行过滤报告，严禁通读全文件"
+        ],
+        "lane": 0,
+        "order": 0,
+        "requires_env": "devtools_mcp_live",
+        "assets": [],
+        "source_ref": {
+          "file": "skills/a11y-debugging/SKILL.md",
+          "lines": [
+            8,
+            34
+          ]
+        }
+      },
+      {
+        "id": "n_issues",
+        "stage": "process",
+        "kind": "ext",
+        "label": "拉取告警与快照",
+        "sublabel": "查浏览器原生告警并抓取真实无障碍树",
+        "disabled_label": "告警拉取暂停",
+        "disabled_sublabel": "需浏览器协议才能读取实时无障碍树",
+        "rules_preview": [
+          "保留加载期告警，速查缺失标签与非法属性",
+          "以无障碍树为准核对标题层级与视觉顺序"
+        ],
+        "lane": 0,
+        "order": 1,
+        "requires_env": "devtools_mcp_live",
+        "assets": [],
+        "source_ref": {
+          "file": "skills/a11y-debugging/SKILL.md",
+          "lines": [
+            36,
+            51
+          ]
+        }
+      },
+      {
+        "id": "n_keyboard",
+        "stage": "process",
+        "kind": "ext",
+        "label": "键盘焦点步进测试",
+        "sublabel": "发送 Tab 与回退按键并对照快照追踪焦点",
+        "disabled_label": "焦点步进待实机",
+        "disabled_sublabel": "离线无法模拟真实按键事件与焦点转移",
+        "rules_preview": [
+          "每按一次 Tab 即抓快照核对当前聚焦节点",
+          "验证弹窗打开后焦点进入并锁定在内部"
+        ],
+        "lane": 0,
+        "order": 2,
+        "requires_env": "devtools_mcp_live",
+        "assets": [],
+        "source_ref": {
+          "file": "skills/a11y-debugging/SKILL.md",
+          "lines": [
+            60,
+            67
+          ]
+        }
+      },
+      {
+        "id": "n_snippets",
+        "stage": "process",
+        "kind": "script",
+        "label": "注入片段量测排查",
+        "sublabel": "检测孤立表单、48px 触控热区、对比度与全局设置",
+        "disabled_label": "片段核对说明",
+        "disabled_sublabel": "无会话注入环境，仅展示待查项清单",
+        "rules_preview": [
+          "传节点唯一编号量测 48×48 像素触控尺寸",
+          "核查孤立输入框、对比度与文档级全局配置"
+        ],
+        "lane": 0,
+        "order": 3,
+        "requires_env": "devtools_mcp_live",
+        "assets": [
+          "skills/a11y-debugging/references/a11y-snippets.md"
+        ],
+        "source_ref": {
+          "file": "skills/a11y-debugging/SKILL.md",
+          "lines": [
+            53,
+            81
+          ]
+        }
+      },
+      {
+        "id": "n_visual",
+        "stage": "output",
+        "kind": "gate",
+        "label": "截图复核与交付",
+        "sublabel": "针对复杂渐变背景截图人工研判并汇总缺陷",
+        "rules_preview": [
+          "脚本无法算清渐变底图时改用截图直观检查",
+          "输出带选择器、节点与修复指引的清单"
+        ],
+        "lane": 0,
+        "order": 4,
+        "requires_env": null,
+        "assets": [],
+        "source_ref": {
+          "file": "skills/a11y-debugging/SKILL.md",
+          "lines": [
+            83,
+            87
+          ]
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "e1",
+        "from": "n_target",
+        "to": "n_issues"
+      },
+      {
+        "id": "e2",
+        "from": "n_issues",
+        "to": "n_keyboard"
+      },
+      {
+        "id": "e3",
+        "from": "n_keyboard",
+        "to": "n_snippets"
+      },
+      {
+        "id": "e4",
+        "from": "n_snippets",
+        "to": "n_visual"
+      }
+    ],
+    "scenarios": [
+      {
+        "id": "sc_hit_mcp_debug",
+        "title": "命中：排查线上登录弹窗的焦点陷阱与空按钮名",
+        "action_tag": "实机协议调试",
+        "outcome": "hit",
+        "prompt": "用户反馈本地页面的登录弹窗按键盘会穿到背后且关闭按钮不朗读，请用 Chrome 开发者工具协议排查无障碍树、焦点路径和热区尺寸。",
+        "context_files": [
+          "src/components/LoginModal.tsx"
+        ],
+        "reject_reason": null,
+        "steps": [
+          {
+            "node": "n_target",
+            "edge": null,
+            "action": "获取目标页面编号并过滤基线报告",
+            "detail": "列出当前浏览器标签拿到页面编号，运行导航模式自动化基线后用脚本只提取失败审计项及选择器。"
+          },
+          {
+            "node": "n_issues",
+            "edge": "e1",
+            "action": "读取加载期原生告警并抓取无障碍树",
+            "detail": "打开保留消息参数拉取控制台问题列表，同时抓取无障碍树发现关闭图标按钮名称为空串且透明遮罩未隐藏。"
+          },
+          {
+            "node": "n_keyboard",
+            "edge": "e2",
+            "action": "连按 Tab 并对照快照复现焦点穿透",
+            "detail": "连续发送键盘切换指令并刷新快照，确认焦点在登录按钮后直接跳出弹窗进入底层导航栏。"
+          },
+          {
+            "node": "n_snippets",
+            "edge": "e3",
+            "action": "注入脚本查孤立输入与 48px 热区",
+            "detail": "运行孤立表单检查与触控热区脚本，传入节点编号测得关闭按钮仅 28×28 像素低于 48 像素建议值。"
+          },
+          {
+            "node": "n_visual",
+            "edge": "e4",
+            "action": "对照截图验证视觉顺序并汇总定位报告",
+            "detail": "结合截图确认背景渐变卡片上文字可读性，输出逐条带选择器与复现步骤的调试结论。"
+          }
+        ],
+        "output": {
+          "kind": "report",
+          "badge": "调试定位完成",
+          "title": "登录弹窗无障碍树与焦点调试诊断单",
+          "summary": "通过浏览器协议定位三处渲染层缺陷，并附带对应节点编号与复现步骤。",
+          "items": [
+            {
+              "level": "阻断",
+              "title": "弹窗未锁定焦点导致 Tab 穿出",
+              "detail": "按三次 Tab 后无障碍树聚焦标记落回背景导航栏，须在弹窗内建立焦点循环。"
+            },
+            {
+              "level": "严重",
+              "title": "关闭图标按钮无障碍名称为空",
+              "detail": "快照显示按钮名称为空字符串，且尺寸 28×28 像素未达 48×48 像素触控建议标准。"
+            },
+            {
+              "level": "中等",
+              "title": "透明隐藏提示仍暴露在无障碍树中",
+              "detail": "元素仅设置不透明度为零而未隐藏语义，读屏器仍会朗读屏幕外提示文案。"
+            }
+          ]
+        }
+      },
+      {
+        "id": "sc_miss_figma_only",
+        "title": "边界：仅有一张静态设计稿截图需要审视觉风格",
+        "action_tag": "范围拦截",
+        "outcome": "miss",
+        "prompt": "我还没有写网页代码，这里只有一张品牌首页概念图，帮我看看配色高级感和构图节奏怎么样。",
+        "context_files": [
+          "concept-homepage.png"
+        ],
+        "reject_reason": "本技能依赖运行中的浏览器页面会话与无障碍树、脚本注入、按键事件等协议能力，无法对尚未编码的静态图片执行浏览器实机调试。",
+        "reject_short": "缺少可运行网页会话，无法启动浏览器协议调试",
+        "steps": [
+          {
+            "node": "n_target",
+            "edge": null,
+            "action": "核查目标是否为可访问的浏览器页面",
+            "detail": "输入仅为静态概念图，既无页面编号也无无障碍树和实时控制台可供查询。"
+          },
+          {
+            "node": "n_target",
+            "edge": "__reject__",
+            "is_reject": true,
+            "action": "拦截并建议改用设计评审或静态规范技能",
+            "detail": "提示待页面在浏览器运行后再接入本调试工作流。"
+          }
+        ],
+        "output": {
+          "kind": "bypass",
+          "badge": "已拦截",
+          "title": "静态图片缺少浏览器页面会话，无法执行实时协议排查"
+        }
+      }
+    ]
+  },
+  "overview": {
+    "lead": "面向运行中网页的浏览器实时无障碍调试指南，通过 Chrome 开发者工具协议直接查无障碍树、模拟键盘步进并注入检测片段。",
+    "what_it_does": [
+      {
+        "title": "高效过滤自动化基线报告",
+        "body": "在导航模式下执行自动化基线审计，强制用脚本筛选失败项与选择器，避免把庞大的完整报告原样塞进上下文。"
+      },
+      {
+        "title": "区分无障碍树与视觉隐藏差异",
+        "body": "以浏览器无障碍树快照为唯一真源，揪出仅调零透明却仍被读屏朗读、标题跳级或视觉顺序与文档顺序错位的问题。"
+      },
+      {
+        "title": "真实按键步进验证焦点路径",
+        "body": "交替发送 Tab 与反向切换按键并抓取快照，直接追踪焦点落点，精准验证键盘陷阱与弹窗焦点锁定。"
+      },
+      {
+        "title": "配套四类页面注入检测脚本",
+        "body": "通过节点编号与脚本注入检查孤立表单输入、48×48 像素触控热区、颜色对比度与全局文档级配置，并支持截图兜底。"
+      }
+    ],
+    "how_it_works": [
+      "先通过页面列表或新建标签拿到目标页面编号，后续所有页面级工具都绑定该编号执行。",
+      "跑一遍导航模式自动化基线审计，用命令行只抽取未满分的失败规则和元素选择器，再查浏览器加载期原生问题列表。",
+      "抓取无障碍树快照核对标题层级、语义地标与按钮可读名称，并与页面截图对比排查视觉重排导致的阅读错序。",
+      "用按键工具按 Tab 步进并反复抓快照验证焦点顺序，再调用配套检测片段核验孤立输入框、48 像素热区、对比度与全局配置。",
+      "当文本叠加在渐变或复杂底图导致脚本无法准确算对比度时，改用元素截图做直观可读性复核。"
+    ],
+    "when_to_use": [
+      "本地或测试环境网页已经跑起来，需要直接查浏览器真实无障碍树与原生告警时。",
+      "怀疑存在键盘无法到达、弹窗焦点逃逸或图标按钮缺少名称等交互层缺陷时。",
+      "想按 web.dev 标准批量量测页面触控热区、孤立表单和对比度问题时。"
+    ],
+    "not_for": [
+      "未接入 Chrome DevTools MCP 服务且没有运行中浏览器实例的纯离线环境。",
+      "尚未编码的静态设计稿评审或移动端原生应用无障碍检查。"
+    ],
+    "how_to_use": {
+      "inputs": [
+        {
+          "name": "已打开或待访问的网页地址",
+          "short": "目标网页",
+          "required": true,
+          "desc": "用于在浏览器中打开或绑定页面编号，驱动后续快照、按键与脚本检测。"
+        },
+        {
+          "name": "重点怀疑的交互区域或弹窗流程",
+          "short": "重点区域",
+          "required": false,
+          "desc": "如登录弹窗、筛选表单或顶部导航，便于定向做键盘步进与热区测量。"
+        }
+      ],
+      "prompts": [
+        "请用 Chrome 开发者工具协议对当前页面跑一遍基线审计，只提取失败项并核查控制台加载期无障碍告警。",
+        "抓取当前页无障碍树快照，按 Tab 步进测试弹窗焦点是否被锁定，并测一下所有图标按钮的触控尺寸。"
+      ],
+      "usage_note": "如需查阅 web.dev 具体指南，可在原文档链接末尾追加纯文本后缀直接拉取精简版本辅助判断。"
+    },
+    "deps": "必须接入 Chrome DevTools MCP 服务器并配合本机 Chrome 实例；高阶脚本量测依赖附带的检测片段参考文档。",
+    "quality_and_output": {
+      "deliverables": [
+        "经命令行过滤后的自动化基线失败项与元素选择器汇总",
+        "基于无障碍树、控制台告警与按键步进的焦点与语义诊断清单",
+        "孤立表单、48×48 像素热区、对比度与全局检查的实测结果及截图复核结论"
+      ],
+      "quality_levers": [
+        {
+          "factor": "开启加载期保留告警并只过滤失败审计项",
+          "impact": "既能抓全首屏渲染期的隐蔽错误，又不浪费对话上下文额度。"
+        },
+        {
+          "factor": "无障碍树快照与页面截图交叉比对",
+          "impact": "快速发现浮动或绝对定位造成的视觉与逻辑阅读顺序脱节。"
+        }
+      ]
+    },
+    "quotes": [
+      "The take_snapshot tool returns the accessibility tree of the page, which represents what assistive technologies \"see\", making it the most reliable source of truth for semantic structure.",
+      "Do not read the entire file line-by-line. Use a CLI tool like jq or a Node.js one-liner to filter for failures."
+    ]
+  },
+  "catalog": [
+    {
+      "group_id": "mcp_protocol_redlines",
+      "group_title": "协议调用与报告解析红线",
+      "short_title": "协议红线",
+      "items": [
+        {
+          "id": "cdt-no-read-full-report",
+          "code": "CDT-01",
+          "title": "禁止逐行通读完整自动化报告文件",
+          "level": "redline",
+          "summary": "自动化审计生成的报告体量极大，必须通过脚本命令只筛出未满分项及对应选择器，避免撑爆上下文。",
+          "do_dont": {
+            "dont": "把整份自动化报告逐行读入对话上下文再人工翻找失败项。",
+            "do": "用单行脚本直接过滤得分小于 1 的审计条目，仅输出编号、标题与问题元素摘要。"
+          },
+          "source_ref": {
+            "file": "skills/a11y-debugging/SKILL.md",
+            "lines": [
+              28,
+              34
+            ]
+          }
+        },
+        {
+          "id": "cdt-no-empty-button-name",
+          "code": "CDT-02",
+          "title": "禁止图标按钮在无障碍树中呈现空名称",
+          "level": "redline",
+          "summary": "纯图标交互控件如果在无障碍树快照里名称为空字符串，屏幕阅读器只会报出孤立按钮而无法告知用途。",
+          "do_dont": {
+            "dont": "仅在按钮里放一个矢量图标却不提供可见文本或无障碍名称。",
+            "do": "在快照中逐一核查按钮与输入框，确保每个交互节点都带有明确可读名称。"
+          },
+          "source_ref": {
+            "file": "skills/a11y-debugging/SKILL.md",
+            "lines": [
+              53,
+              58
+            ]
+          }
+        },
+        {
+          "id": "cdt-no-opacity-hide",
+          "code": "CDT-03",
+          "title": "禁止误把零透明隐藏等同于对读屏不可见",
+          "level": "redline",
+          "summary": "仅设置视觉透明度为零仍会保留在无障碍树中，必须以快照而非肉眼判断是否对辅助技术隐藏。",
+          "do_dont": {
+            "dont": "看到元素肉眼不可见就认定读屏器不会读到它。",
+            "do": "抓取无障碍树快照核实状态，需彻底隐藏时使用隐藏显示属性或无障碍隐藏标记。"
+          },
+          "source_ref": {
+            "file": "skills/a11y-debugging/SKILL.md",
+            "lines": [
+              10,
+              11
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "mcp_eight_checks",
+      "group_title": "八大实机核验步骤",
+      "short_title": "实机核验",
+      "items": [
+        {
+          "id": "cdt-page-id-first",
+          "code": "CDT-04",
+          "title": "所有页面级工具必须携带目标页面编号",
+          "level": "required",
+          "summary": "先列出或新建标签页取得页面编号，再传给快照、控制台、按键、截图与审计工具。",
+          "source_ref": {
+            "file": "skills/a11y-debugging/SKILL.md",
+            "lines": [
+              8,
+              9
+            ]
+          }
+        },
+        {
+          "id": "cdt-preserved-issues",
+          "code": "CDT-05",
+          "title": "开启保留消息读取加载期原生告警",
+          "level": "required",
+          "summary": "查询控制台问题类别并启用保留历史消息，一次抓全页面初始化阶段缺失标签与非法属性告警。",
+          "source_ref": {
+            "file": "skills/a11y-debugging/SKILL.md",
+            "lines": [
+              36,
+              43
+            ]
+          }
+        },
+        {
+          "id": "cdt-heading-order",
+          "code": "CDT-06",
+          "title": "对照快照与截图校验标题层级和阅读顺序",
+          "level": "required",
+          "summary": "核查标题等级连续不跳级，并将无障碍树顺序与页面截图比对，发现定位样式打乱的阅读流。",
+          "source_ref": {
+            "file": "skills/a11y-debugging/SKILL.md",
+            "lines": [
+              45,
+              51
+            ]
+          }
+        },
+        {
+          "id": "cdt-tab-focus-trap",
+          "code": "CDT-07",
+          "title": "按键步进复现焦点移动与弹窗焦点锁定",
+          "level": "required",
+          "summary": "交替触发 Tab 与反向按键并即时抓快照，确认焦点按预期流转且弹窗开启后不会逃逸。",
+          "source_ref": {
+            "file": "skills/a11y-debugging/SKILL.md",
+            "lines": [
+              60,
+              67
+            ]
+          }
+        },
+        {
+          "id": "cdt-tap-contrast-global",
+          "code": "CDT-08",
+          "title": "注入脚本检查孤立输入、48px 热区与对比度",
+          "level": "required",
+          "summary": "调用参考脚本库量测 48×48 像素触控尺寸、孤立表单、对比度与全局设置，复杂底图辅以截图人工复核。",
+          "source_ref": {
+            "file": "skills/a11y-debugging/SKILL.md",
+            "lines": [
+              69,
+              87
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "disclosure": {
+    "simulated_capabilities": [
+      {
+        "item": "Chrome DevTools MCP 实时浏览器会话、无障碍树快照与脚本注入",
+        "note": "本离线展馆未连接实时 Chrome DevTools MCP 服务，演示页面以静态仿真数据完整呈现协议工作流与排查逻辑。"
+      }
+    ],
+    "omitted_interactive_demos": [
+      {
+        "item": "孤立表单、触控热区、对比度与全局检查四套注入脚本源码",
+        "where_documented": "skills/a11y-debugging/references/a11y-snippets.md"
+      }
+    ],
+    "live_case_status": "optional_attached",
+    "evidence_tier": "source_verified"
+  },
+  "related": [],
+  "forks": [],
+  "glossary": [
+    {
+      "term": "Lighthouse",
+      "plain": "Chrome 内置的开源网页审计工具，可对无障碍、性能等维度打分并定位具体问题元素。"
+    },
+    {
+      "term": "Accessibility Tree",
+      "plain": "浏览器提供给屏幕阅读器等辅助技术的语义节点树，比原始样式更真实反映听觉体验。"
+    },
+    {
+      "term": "Orphaned Input",
+      "plain": "孤立表单输入框：没有绑定对应说明标签的输入控件，读屏用户听到时不知该填写什么。"
+    },
+    {
+      "term": "Tap Target",
+      "plain": "触控点击热区，web.dev 指南建议不小于 48×48 像素并保持合理间距，防止手指误触。"
+    }
+  ],
+  "audit": {
+    "files": [
+      {
+        "path": "skills/a11y-debugging/SKILL.md",
+        "role": "entry",
+        "bytes": 6092,
+        "line_count": 87,
+        "tokens": 1603
+      },
+      {
+        "path": "skills/a11y-debugging/references/a11y-snippets.md",
+        "role": "reference",
+        "bytes": 2400,
+        "line_count": 90,
+        "tokens": 597
+      }
+    ],
+    "risks": [
+      {
+        "level": "medium",
+        "type": "optional_mcp",
+        "detail": "需要接入 Chrome DevTools MCP 服务器执行浏览器调试"
+      },
+      {
+        "level": "low",
+        "type": "exec_browser",
+        "detail": "依赖真实 Chrome 页面会话抓取快照、截图与按键模拟"
+      }
+    ]
+  }
+}

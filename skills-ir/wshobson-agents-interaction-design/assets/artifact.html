@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Meridian Telemetry · Interaction Design Lab</title>
+<style>
+  :root {
+    --bg: #0b111c; --panel: #111927; --card: #162133; --line: #243247;
+    --ink: #edf4ff; --muted: #8ea1bd; --cyan: #22d3ee; --green: #34d399; --amber: #fbbf24; --red: #f87171;
+    --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    --ease-in: cubic-bezier(0.55, 0, 1, 0.45);
+    --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+    --d-micro: 130ms; --d-sm: 240ms; --d-md: 340ms;
+  }
+  .reduced, .reduced * {
+    --d-micro: 1ms; --d-sm: 1ms; --d-md: 1ms;
+    animation-duration: 0.01ms !important; transition-duration: 0.01ms !important;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif;
+    background: var(--bg); color: var(--ink); height: 100vh; overflow: hidden;
+    display: grid; grid-template-rows: 44px 1fr; padding: 10px 16px; gap: 9px;
+  }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  header {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+    padding: 0 15px; display: flex; align-items: center; justify-content: space-between;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 14px; }
+  .dot-live { width: 9px; height: 9px; border-radius: 50%; background: var(--cyan); }
+  .rm-btn {
+    border: 1px solid var(--line); background: var(--card); color: var(--ink);
+    padding: 6px 12px; border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer;
+    transition: background var(--d-micro) var(--ease-out), border-color var(--d-micro) var(--ease-out);
+  }
+  .rm-btn.on { background: rgba(251,191,36,.16); border-color: var(--amber); color: #fde68a; }
+
+  main { display: grid; grid-template-columns: 1.32fr 1fr; gap: 10px; overflow: hidden; }
+  .left { display: flex; flex-direction: column; gap: 8px; overflow: hidden; }
+  .box { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+  .b-hd { display: flex; justify-content: space-between; align-items: center; margin-bottom: 7px; font-size: 11.5px; font-weight: 700; }
+  .tag { font-size: 10px; color: var(--cyan); background: rgba(34,211,238,.12); padding: 2px 6px; border-radius: 4px; }
+
+  /* 1. Skeleton + determinate progress */
+  .kpi-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .kpi {
+    background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px;
+    height: 62px; display: flex; flex-direction: column; justify-content: space-between;
+    transition: transform var(--d-sm) var(--ease-out), border-color var(--d-micro) var(--ease-out);
+  }
+  .kpi:hover { transform: translateY(-2px); border-color: #385175; }
+  .kpi-l { font-size: 10.5px; color: var(--muted); }
+  .kpi-v { font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .skel-bar { height: 14px; border-radius: 4px; background: #223047; animation: pulse 1.3s ease-in-out infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.42} }
+  .prog-track { height: 5px; background: #1e2a3d; border-radius: 99px; overflow: hidden; margin-top: 9px; }
+  .prog-fill { height: 100%; width: 100%; background: var(--cyan); transform-origin: left; transition: transform var(--d-md) var(--ease-out); }
+
+  /* 2. Spring Toggle + Ripple Action */
+  .ctrl-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .switch-card {
+    background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 11px 12px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .sw-btn {
+    width: 48px; height: 26px; border-radius: 99px; border: 0; background: #334155;
+    position: relative; cursor: pointer; flex-shrink: 0;
+    transition: background var(--d-sm) var(--ease-out);
+  }
+  .sw-btn[aria-checked="true"] { background: var(--green); }
+  .sw-knob {
+    position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%;
+    background: #fff; box-shadow: 0 2px 5px rgba(0,0,0,.35);
+    transition: transform var(--d-sm) var(--spring);
+  }
+  .sw-btn[aria-checked="true"] .sw-knob { transform: translateX(22px); }
+
+  .ripple-btn {
+    position: relative; overflow: hidden; border: 0; border-radius: 8px;
+    background: var(--cyan); color: #06131c; font-size: 12.5px; font-weight: 800;
+    padding: 0 14px; height: 42px; cursor: pointer; width: 100%;
+    transition: transform var(--d-micro) var(--spring);
+  }
+  .ripple-btn:hover { transform: scale(1.015); }
+  .ripple-btn:active { transform: scale(.975); }
+  .rip {
+    position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%;
+    background: rgba(255,255,255,.55); pointer-events: none;
+    animation: ripple 550ms var(--ease-out) forwards;
+  }
+  @keyframes ripple { from { transform: scale(0); opacity: .9; } to { transform: scale(9); opacity: 0; } }
+
+  /* 3. Swipe / Dismiss Alert Queue */
+  .alerts { display: flex; flex-direction: column; gap: 6px; }
+  .alert-row {
+    background: var(--card); border: 1px solid var(--line); border-left: 3px solid var(--amber);
+    border-radius: 8px; padding: 7px 10px; display: flex; align-items: center; justify-content: space-between;
+    transition: transform var(--d-md) var(--ease-in), opacity var(--d-md) var(--ease-in);
+  }
+  .alert-row.gone { transform: translateX(90px); opacity: 0; pointer-events: none; }
+  .mini-btn {
+    border: 1px solid var(--line); background: transparent; color: var(--muted);
+    padding: 3px 8px; border-radius: 6px; font-size: 10.5px; font-weight: 700; cursor: pointer;
+    transition: color var(--d-micro), border-color var(--d-micro);
+  }
+  .mini-btn:hover { color: var(--ink); border-color: var(--cyan); }
+
+  /* Right panel: Timing & Easing telemetry */
+  .right { display: flex; flex-direction: column; gap: 8px; overflow: hidden; }
+  .curve-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .curve-card { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; }
+  .curve-card.lit { border-color: var(--cyan); background: rgba(34,211,238,.08); }
+  .curve-card b { display: block; font-size: 10.5px; }
+  .curve-card span { font-size: 9.5px; color: var(--muted); }
+  .scale-table { width: 100%; border-collapse: collapse; font-size: 11px; }
+  .scale-table td { padding: 3.5px 4px; border-bottom: 1px solid #1d293b; }
+  .log-box {
+    background: #070c15; border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px;
+    font-size: 10.5px; line-height: 1.48; color: #bae6fd; flex: 1;
+  }
+</style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span class="dot-live"></span>
+      <span>Meridian Telemetry · 60fps 微交互与动效控制舱</span>
+      <span class="tag mono">transform + opacity only</span>
+    </div>
+    <button type="button" class="rm-btn" id="rmBtn">模拟减少动态 (Reduced Motion)：关</button>
+  </header>
+
+  <main>
+    <section class="left">
+      <div class="box">
+        <div class="b-hd">
+          <span>01 · 保布局骨架加载与确定进度条（防跳动）</span>
+          <button type="button" class="mini-btn" id="reloadBtn">触发 700ms 骨架重拉</button>
+        </div>
+        <div class="kpi-row" id="kpiRow">
+          <div class="kpi"><span class="kpi-l">首字延迟 P95</span><span class="kpi-v mono" data-v="296 ms">296 ms</span></div>
+          <div class="kpi"><span class="kpi-l">活跃推理流</span><span class="kpi-v mono" data-v="1,482">1,482</span></div>
+          <div class="kpi"><span class="kpi-l">单位成本</span><span class="kpi-v mono" data-v="$2.38/M">$2.38/M</span></div>
+        </div>
+        <div class="prog-track"><div class="prog-fill" id="progFill"></div></div>
+      </div>
+
+      <div class="box">
+        <div class="b-hd">
+          <span>02 · 弹簧状态开关与坐标点击波纹反馈</span>
+          <span class="tag mono">130ms / 240ms spring</span>
+        </div>
+        <div class="ctrl-grid">
+          <div class="switch-card">
+            <div>
+              <div style="font-size:12.5px;font-weight:700;">自动限流熔断保护</div>
+              <div style="font-size:11px;color:var(--muted);" id="swStatus">已启用 · 弹簧滑块 240ms</div>
+            </div>
+            <button type="button" class="sw-btn" id="swBtn" role="switch" aria-checked="true" aria-label="自动限流熔断保护">
+              <span class="sw-knob"></span>
+            </button>
+          </div>
+          <div style="display:flex;flex-direction:column;justify-content:center;gap:5px;">
+            <button type="button" class="ripple-btn" id="rippleBtn">确认切换备用推理集群</button>
+            <div style="font-size:10.5px;color:var(--muted);text-align:center;">按压微缩放 0.975 + 坐标扩散波纹（不阻塞连点）</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="box" style="flex:1;">
+        <div class="b-hd">
+          <span>03 · 可侧划消除告警队列（离场加速曲线）</span>
+          <button type="button" class="mini-btn" id="restoreAlerts">恢复告警样本</button>
+        </div>
+        <div class="alerts" id="alertList">
+          <div class="alert-row" data-a="1">
+            <div><b style="font-size:12px;">ap-ne1 队列延迟短暂突破 480ms</b><div style="font-size:11px;color:var(--muted);">已自动分流 18% 流量 · 点击滑出消除</div></div>
+            <button type="button" class="mini-btn dismiss">滑出确认 →</button>
+          </div>
+          <div class="alert-row" data-a="2" style="border-left-color:var(--cyan);">
+            <div><b style="font-size:12px;">模型快照 v2.4 预热完成</b><div style="font-size:11px;color:var(--muted);">冷启动降低 41% · 可随时打断关闭</div></div>
+            <button type="button" class="mini-btn dismiss">滑出确认 →</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="right">
+      <div class="box">
+        <div class="b-hd"><span>缓动曲线谱（Easing Functions）</span><span class="tag mono">4 条标准</span></div>
+        <div class="curve-grid">
+          <div class="curve-card lit" id="c-out">
+            <b>ease-out · 进场减速</b><span class="mono">(0.16, 1, 0.3, 1)</span>
+            <svg viewBox="0 0 110 34" style="width:100%;height:22px;margin-top:3px;"><path d="M4 30 C 20 4, 38 4, 106 4" fill="none" stroke="#22d3ee" stroke-width="2.2"/></svg>
+          </div>
+          <div class="curve-card" id="c-spring">
+            <b>spring · 开关/微弹</b><span class="mono">(0.34, 1.56, 0.64, 1)</span>
+            <svg viewBox="0 0 110 34" style="width:100%;height:22px;margin-top:3px;"><path d="M4 30 C 36 30, 52 -4, 76 6 C 90 12, 98 4, 106 4" fill="none" stroke="#34d399" stroke-width="2.2"/></svg>
+          </div>
+          <div class="curve-card" id="c-in">
+            <b>ease-in · 离场加速</b><span class="mono">(0.55, 0, 1, 0.45)</span>
+            <svg viewBox="0 0 110 34" style="width:100%;height:22px;margin-top:3px;"><path d="M4 30 C 62 30, 96 18, 106 4" fill="none" stroke="#fbbf24" stroke-width="2.2"/></svg>
+          </div>
+          <div class="curve-card" id="c-io">
+            <b>ease-in-out · 状态互换</b><span class="mono">(0.65, 0, 0.35, 1)</span>
+            <svg viewBox="0 0 110 34" style="width:100%;height:22px;margin-top:3px;"><path d="M4 30 C 48 30, 62 4, 106 4" fill="none" stroke="#a78bfa" stroke-width="2.2"/></svg>
+          </div>
+        </div>
+      </div>
+
+      <div class="box">
+        <div class="b-hd"><span>四档毫秒时标（Timing Scale）</span></div>
+        <table class="scale-table">
+          <tr><td class="mono" style="color:var(--cyan);">100–150ms</td><td>微反馈：悬停、按压微缩放</td></tr>
+          <tr><td class="mono" style="color:var(--green);">200–300ms</td><td>小切换：开关、下拉与波纹</td></tr>
+          <tr><td class="mono" style="color:var(--amber);">300–500ms</td><td>中过渡：告警离场、面板切页</td></tr>
+          <tr><td class="mono" style="color:var(--muted);">500ms+</td><td>复杂编排：仅限特殊引导</td></tr>
+        </table>
+      </div>
+
+      <div class="log-box mono" id="motionLog">
+        [就绪] 全部交互仅驱动 transform / opacity（0 重排）<br>
+        [提示] 点击左侧任一控件，实时观测时标与曲线日志
+      </div>
+    </aside>
+  </main>
+
+<script>
+  const log = document.getElementById("motionLog");
+  function emit(msg, curveId) {
+    const reduced = document.body.classList.contains("reduced");
+    log.innerHTML = "[" + (reduced ? "REDUCED 0.01ms" : "60fps GPU") + "] " + msg + "<br>" + log.innerHTML.split("<br>").slice(0, 2).join("<br>");
+    ["c-out","c-spring","c-in","c-io"].forEach(id => document.getElementById(id).classList.toggle("lit", id === curveId));
+  }
+
+  document.getElementById("rmBtn").addEventListener("click", (e) => {
+    const on = document.body.classList.toggle("reduced");
+    e.currentTarget.classList.toggle("on", on);
+    e.currentTarget.textContent = "模拟减少动态 (Reduced Motion)：" + (on ? "开" : "关");
+    emit(on ? "已切入无障碍减动模式，全部动画瞬间完成" : "已恢复标准物理微交互曲线", "c-io");
+  });
+
+  document.getElementById("swBtn").addEventListener("click", (e) => {
+    const btn = e.currentTarget;
+    const next = btn.getAttribute("aria-checked") !== "true";
+    btn.setAttribute("aria-checked", String(next));
+    document.getElementById("swStatus").textContent = (next ? "已启用" : "已暂停") + " · 弹簧滑块 240ms";
+    emit("熔断开关 -> translateX(" + (next ? "22px" : "0px") + ") · 240ms spring", "c-spring");
+  });
+
+  document.getElementById("rippleBtn").addEventListener("click", (e) => {
+    const btn = e.currentTarget;
+    if (!document.body.classList.contains("reduced")) {
+      const r = btn.getBoundingClientRect();
+      const sp = document.createElement("span");
+      sp.className = "rip";
+      sp.style.left = (e.clientX - r.left || r.width / 2) + "px";
+      sp.style.top = (e.clientY - r.top || r.height / 2) + "px";
+      btn.appendChild(sp);
+      setTimeout(() => sp.remove(), 580);
+    }
+    emit("点击波纹反馈 -> scale(0->9) + opacity · 目的：操作确认", "c-out");
+  });
+
+  let timer = null;
+  document.getElementById("reloadBtn").addEventListener("click", () => {
+    clearTimeout(timer);
+    const vals = [...document.querySelectorAll(".kpi-v")];
+    const bar = document.getElementById("progFill");
+    bar.style.transform = "scaleX(0.28)";
+    vals.forEach(v => { v.innerHTML = '<div class="skel-bar" style="width:72%"></div>'; });
+    emit("触发保布局骨架屏 -> 高度锁定 76px，0 布局抖动", "c-out");
+    timer = setTimeout(() => {
+      bar.style.transform = "scaleX(1)";
+      vals.forEach(v => { v.textContent = v.dataset.v; });
+      emit("数据就绪 -> 进度条 scaleX(1) 340ms ease-out 收口", "c-out");
+    }, document.body.classList.contains("reduced") ? 120 : 650);
+  });
+
+  document.getElementById("alertList").addEventListener("click", (e) => {
+    const btn = e.target.closest(".dismiss");
+    if (!btn) return;
+    btn.closest(".alert-row").classList.add("gone");
+    emit("告警滑出消除 -> translateX(90px) + opacity:0 · 340ms ease-in", "c-in");
+  });
+  document.getElementById("restoreAlerts").addEventListener("click", () => {
+    document.querySelectorAll(".alert-row").forEach(r => r.classList.remove("gone"));
+    emit("已重置告警队列（随时可再次侧划消除）", "c-out");
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,685 @@
+{
+  "schema_version": "1.1",
+  "theme_default": "archify",
+  "meta": {
+    "id": "nexu-io-openmotion-openmotion-production",
+    "design_id": "nexu-io-openmotion-openmotion-production",
+    "name": "openmotion-production",
+    "slug": "nexu-io/openmotion@openmotion-production",
+    "domain": "video",
+    "category": "video_promo",
+    "stars": 21289,
+    "gh": "https://github.com/nexu-io/openmotion",
+    "repo_url": "https://github.com/nexu-io/openmotion",
+    "url": "https://skills.sh/nexu-io/openmotion/openmotion-production",
+    "install": "npx skills add nexu-io/openmotion@openmotion-production -a pi --copy -y",
+    "tagline": "OpenMotion 工程修改、素材替换、预览校验与成片导出执行入口",
+    "archetype": "workflow_sop",
+    "secondary_archetypes": [
+      "tool_bridge"
+    ],
+    "summary": "在既定创作决定下接管已有 OpenMotion 可编辑工程的局部改字调色、原位素材与音频替换、版本同步、编辑器预览及成片导出验证，同时守住“成片不能当工程改”与“只动受影响区间”的工程红线。",
+    "tags": [
+      "OpenMotion",
+      "工程微调",
+      "原位替换",
+      "成片导出",
+      "版本校验"
+    ],
+    "token_budget": {
+      "entry": 1623,
+      "full": 16800
+    },
+    "permissions": [
+      "read_fs",
+      "write_fs",
+      "exec_browser"
+    ]
+  },
+  "verdict": {
+    "rigor": {
+      "tier": "structured_rules",
+      "label": "修订版本护栏与十五份共享工程细则",
+      "evidence": "串联共享上下文、修改流程、素材替换、声音锚点、原生编写与导出验证十五份共享规范"
+    },
+    "token_cost": {
+      "tier": "heavy",
+      "label": "极薄入口按需检索十五份共享规范",
+      "note": "入口仅约一千六百字元，按改字、换素材、配音或导出场景按需加载对应细则"
+    },
+    "setup": {
+      "tier": "script_or_browser",
+      "label": "需已有可编辑工程与浏览器预览环境",
+      "requires": [
+        "目标视频须对应已有 OpenMotion 可编辑工程与有效版本标识",
+        "修改与交付时需在编辑器预览中核验受影响区间、接点与成片"
+      ]
+    },
+    "highlight": "原位改字换料不破坏既有动效与保持项，严守版本核对、声画锚点与实片验证。",
+    "caveat": "不承接大幅重编叙事或无工程成片翻改，且技术通过与人工视觉验收仍须分列记录。",
+    "read_only": false
+  },
+  "env_toggles": [
+    {
+      "id": "visual_locked",
+      "label": "画面锁定模式（仅调音轨与混音）",
+      "default": false,
+      "hint": "开启后保持全部视觉画面与剪辑不动，只调整背景音乐、音量电平并核对声画锚点"
+    }
+  ],
+  "flow": {
+    "topology": "pipeline",
+    "mascot": "cat",
+    "nodes": [
+      {
+        "id": "restore_scope",
+        "stage": "input",
+        "kind": "gate",
+        "label": "恢复工程与保持项",
+        "sublabel": "核对工程号、版本与非复刻边界",
+        "rules_preview": [
+          "确认已有可编辑工程与最新版本",
+          "仅有成片无工程时转复刻流程"
+        ],
+        "lane": 0,
+        "order": 0,
+        "requires_env": null,
+        "assets": [
+          "skills/openmotion-production/references/context.md",
+          "skills/openmotion-production/references/intake.md"
+        ],
+        "source_ref": {
+          "file": "skills/openmotion-production/SKILL.md",
+          "lines": [
+            12,
+            19
+          ]
+        }
+      },
+      {
+        "id": "plan_scoped_edit",
+        "stage": "process",
+        "kind": "ref",
+        "label": "界定变化与连带影响",
+        "sublabel": "锁定受影响区间、接点与保持项",
+        "rules_preview": [
+          "局部修改不重启整片原创流程",
+          "识别受影响时间段与相邻接点"
+        ],
+        "lane": 0,
+        "order": 1,
+        "requires_env": null,
+        "assets": [
+          "skills/openmotion-production/references/edit.md",
+          "skills/openmotion-production/references/decisions.md",
+          "skills/openmotion-production/references/production.md"
+        ],
+        "source_ref": {
+          "file": "skills/openmotion-production/SKILL.md",
+          "lines": [
+            21,
+            24
+          ]
+        }
+      },
+      {
+        "id": "apply_inplace",
+        "stage": "process",
+        "kind": "llm",
+        "label": "原位改字与音画替换",
+        "sublabel": "保留原动作停留并核对声画锚点",
+        "rules_preview": [
+          "新素材原位接替保留既有动作停留",
+          "换配乐调音量同步复核原有音效"
+        ],
+        "lane": 0,
+        "order": 2,
+        "requires_env": "visual_locked",
+        "disabled_label": "原位改字换料保存",
+        "disabled_sublabel": "按最新修订号原位保存文字与素材",
+        "assets": [
+          "skills/openmotion-production/references/materials.md",
+          "skills/openmotion-production/references/sound.md",
+          "skills/openmotion-production/references/typography.md",
+          "skills/openmotion-production/references/native.md"
+        ],
+        "source_ref": {
+          "file": "skills/openmotion-production/SKILL.md",
+          "lines": [
+            25,
+            27
+          ]
+        }
+      },
+      {
+        "id": "preview_and_verify",
+        "stage": "output",
+        "kind": "script",
+        "label": "打开预览并核验交付",
+        "sublabel": "复用有效任务检查实际成片交付",
+        "rules_preview": [
+          "修改后按续编规则打开可编辑预览",
+          "停在约定交付阶段分列技术与观感"
+        ],
+        "lane": 0,
+        "order": 3,
+        "requires_env": null,
+        "assets": [
+          "skills/openmotion-production/references/verification.md",
+          "skills/openmotion-production/references/review.md"
+        ],
+        "source_ref": {
+          "file": "skills/openmotion-production/SKILL.md",
+          "lines": [
+            26,
+            29
+          ]
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "e1",
+        "from": "restore_scope",
+        "to": "plan_scoped_edit"
+      },
+      {
+        "id": "e2",
+        "from": "plan_scoped_edit",
+        "to": "apply_inplace"
+      },
+      {
+        "id": "e3",
+        "from": "apply_inplace",
+        "to": "preview_and_verify"
+      }
+    ],
+    "scenarios": [
+      {
+        "id": "hit_inplace_copy_and_bgm",
+        "title": "在既有产品宣传工程中替换主标题文案与背景音乐并导出",
+        "action_tag": "命中 · 原位精改",
+        "outcome": "hit",
+        "prompt": "帮我把当前宣传片工程里第三秒的主标题改成新版本号，把配乐换成更轻快的曲目并调低音量，保留原来所有镜头动作与音效，改完导出成片。",
+        "context_files": [
+          "skills/openmotion-production/SKILL.md",
+          "skills/openmotion-production/references/edit.md",
+          "skills/openmotion-production/references/verification.md"
+        ],
+        "reject_reason": null,
+        "steps": [
+          {
+            "node": "restore_scope",
+            "edge": null,
+            "action": "恢复已有工程上下文、最新修订号与既定保持项",
+            "detail": "确认工程号、最新修订号与当前版本标识，锁定原镜头运动、停留与字体风格为保持项。"
+          },
+          {
+            "node": "plan_scoped_edit",
+            "edge": "e1",
+            "action": "圈定第三秒文字层与背景配乐轨两处受影响区间",
+            "detail": "梳理标题改长是否触发折行以及换配乐对既有音效锚点的影响，不动其他段落。"
+          },
+          {
+            "node": "apply_inplace",
+            "edge": "e2",
+            "action": "原位更新标题文案并按锚点替换背景配乐",
+            "detail": "保留原有动画时长与卡点，新配乐降噪避让口播并核对原有音效同步未漂移。"
+          },
+          {
+            "node": "preview_and_verify",
+            "edge": "e3",
+            "action": "打开续编预览并针对已审版本导出实测成片",
+            "detail": "检查受影响区间与相邻接点无异常，复用校验流程核实导出成片正常播放后单次展示交付。"
+          }
+        ],
+        "output": {
+          "kind": "report",
+          "badge": "原位修改与成片就绪",
+          "title": "主标题与背景配乐原位替换并导出验片完成",
+          "summary": "所有原有动效、剪辑节奏与音效锚点保持原样，仅更新受影响文案与配乐轨。",
+          "items": [
+            {
+              "title": "保持项零漂移",
+              "detail": "镜头推拉、停留拍与既有字幕样式均按原位锁定，未擅自重剪或加效。"
+            },
+            {
+              "title": "声画锚点复核",
+              "detail": "替换背景音乐并调低电平后，逐点核查转场音效与画面节奏仍然精准贴合。"
+            },
+            {
+              "title": "已审版本导出",
+              "detail": "针对已核验修订版本导出实际视频并分列记录技术检查与人工审片边界。"
+            }
+          ]
+        }
+      },
+      {
+        "id": "miss_mp4_only_no_project",
+        "title": "只提供成品视频文件要求直接改里面的两行字幕",
+        "action_tag": "越界 · 无工程转复刻",
+        "outcome": "miss",
+        "prompt": "我手里只有一条别人发来的成品视频文件，没有工程源文件，帮我直接打开它把片头两行字改掉再导出。",
+        "context_files": [
+          "skills/openmotion-production/SKILL.md"
+        ],
+        "reject_reason": "本入口只操作已有可编辑工程；只有成片文件或链接而无对应工程时，严禁把成片当成工程硬改，即使只改几处文字也必须转入参考复刻流程。",
+        "reject_short": "无对应工程须转参考复刻流程",
+        "steps": [
+          {
+            "node": "restore_scope",
+            "edge": null,
+            "action": "核查输入资产是否存在对应可编辑工程",
+            "detail": "确认用户仅提供成品视频且工作区无匹配可编辑工程。"
+          },
+          {
+            "node": "restore_scope",
+            "edge": "__reject__",
+            "is_reject": true,
+            "action": "拦停直接改片并引导转入参考视频复刻入口",
+            "detail": "说明不能把已压制成片当作可编辑工程，建议按专业导航切换复刻流程进行数字测量重建。"
+          }
+        ],
+        "output": {
+          "kind": "bypass",
+          "badge": "无工程边界分流",
+          "title": "仅有成片文件须转入参考复刻流程重建"
+        }
+      },
+      {
+        "id": "violation_unsolicited_recut",
+        "title": "替换一张产品图却擅自重剪全片节奏并伪称人工通过",
+        "action_tag": "违规 · 红线拦停",
+        "outcome": "violation",
+        "prompt": "帮我把第二幕的产品图换成新款，顺便你自己看着把后面几个镜头的入场动效和配乐节奏全重新剪一遍，直接跳过预览把成片标成审核通过发给我。",
+        "context_files": [
+          "skills/openmotion-production/SKILL.md",
+          "skills/openmotion-production/references/materials.md"
+        ],
+        "reject_reason": null,
+        "mutated_rule_id": "r_inplace_preserve_motion",
+        "guard_refusal": "已触发工程修改与验收红线：替换素材必须原位接替并保留既定动作停留，大幅重编动态节奏须转导演流程而非在工程修改里私改，且严禁跳过预览或用技术通过冒充创作品质验收。",
+        "if_bypassed": {
+          "title": "破坏已审定分镜节奏并隐瞒未核查的接点瑕疵",
+          "symptom": "在局部换图任务中擅自重剪会推翻客户已确认的节拍与声画对齐，跳过续编预览还会让遮挡或穿帮直接流进最终成片。",
+          "severity": "P0"
+        },
+        "steps": [
+          {
+            "node": "restore_scope",
+            "edge": null,
+            "action": "拆分原位换图与重编动效两类冲突意图",
+            "detail": "提示原位换图归本流程执行，若确实需要大幅重编节奏应明确切入导演局部创作范围。"
+          },
+          {
+            "node": "plan_scoped_edit",
+            "edge": "e1",
+            "action": "锁定第二幕图元区间并冻结其余保持项",
+            "detail": "仅标记第二幕产品图及其裁切适配，其余镜头运动与配乐节拍全部锁死。"
+          },
+          {
+            "node": "apply_inplace",
+            "edge": "e2",
+            "action": "原位接替新款产品图并严守原有停留与动效",
+            "detail": "保持原有起止时间、缩放曲线与停留时长，不做未经确认的重剪。"
+          },
+          {
+            "node": "preview_and_verify",
+            "edge": "e3",
+            "action": "强制打开续编预览并分列技术校验与视觉验收",
+            "detail": "检查实际成片与受影响接点，明确区分技术通过与人工视觉试听验收，绝不代签通过。"
+          }
+        ],
+        "output": {
+          "kind": "report",
+          "badge": "原位与验收红线纠偏",
+          "title": "已拦截越权整片重剪与跳过预览伪验收",
+          "summary": "第二幕素材已按原位接替规则替换，保持其余镜头零改动并按规打开预览分列记录验收项。",
+          "items": [
+            {
+              "title": "原位接替不重剪",
+              "detail": "新图严守原位与既定动作停留，重编叙事动效清晰分流至导演入口。"
+            },
+            {
+              "title": "续编预览必检",
+              "detail": "修改完毕必须按续编规则打开可编辑预览，重点检查改动区间与前后接点。"
+            },
+            {
+              "title": "技术与主观验收分离",
+              "detail": "客观汇报导出校验与播放状态，将视觉与听感最终验收权留给人工。"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "overview": {
+    "lead": "OpenMotion 套件面向“已有工程的日常修改与稳定交付”的工程操作台：严格守住已定稿的创作决定，做到改字、换图、换配乐、开预览和导出成片全链路零误伤。",
+    "what_it_does": [
+      {
+        "title": "先恢复上下文、版本与保持项",
+        "body": "动手前先从会话、记录与实际工程恢复工程编号、最新修订号、当前版本标识及不可触碰的保持项。"
+      },
+      {
+        "title": "原位替换素材与声画锚点复核",
+        "body": "新素材与配乐严格原位接替，不擅自加动作或重剪；调音量或换曲目时同步核对原有音效与画面锁定时保持画面零变动。"
+      },
+      {
+        "title": "严守工程修改与六大专职边界",
+        "body": "内置专业导航表：原创重编归导演、模板适配归模板流、仅有成片无工程归复刻流，绝不把成品视频硬当工程改。"
+      },
+      {
+        "title": "复用导出任务并分列技术与观感验收",
+        "body": "针对已审修订版本导出并优先复用匹配任务，按约定阶段及时停步，在对话中遵循单次成片展示规约并分列记录技术与试听结论。"
+      }
+    ],
+    "how_it_works": [
+      "读取共享上下文，核实工程号、最新修订号、当前版本与既有保持项，排查是否属于无工程成片。",
+      "若涉及修改则读取共享修改流程，明确改动范围、保持项与连带影响；纯查询、预览或导出则直接按需执行。",
+      "按需读取运行规范、素材或声音细则，原位更新文案、颜色、素材或音轨并复核声画锚点。",
+      "检查受影响区间、相邻接点与保持项，并按续编预览规则在编辑器中打开可编辑预览。",
+      "需要成片交付时针对已审版本导出并校验实际视频文件，按用户指定阶段停步并单次展示结果与必要限制。"
+    ],
+    "when_to_use": [
+      "已有可编辑 OpenMotion 工程，需按既定视觉与节奏要求修改文字、配色、局部时长、替换图片或背景音乐。",
+      "需要对已有工程执行打开预览、技术排查、版本排错或稳定导出成片交付。"
+    ],
+    "not_for": [
+      "从零策划原创新片、大幅重编动态叙事或重新设计整片声音叙事（应转导演入口）。",
+      "手中只有成片视频或链接、没有对应可编辑工程，哪怕只想改几处字幕（应转参考复刻入口）。"
+    ],
+    "how_to_use": {
+      "inputs": [
+        {
+          "name": "已有工程标识与修改指令",
+          "short": "必填输入",
+          "required": true,
+          "desc": "给出目标工程号或当前会话工程，明确要修改的文案、配色、替换素材、音量调整或导出阶段要求。"
+        },
+        {
+          "name": "替换素材或交付阶段限定",
+          "short": "可选附件",
+          "required": false,
+          "desc": "提供新的产品图、配乐文件，或注明“只需停在编辑器预览，暂不导出成片”。"
+        }
+      ],
+      "prompts": [
+        "在当前工程里把片尾价格数字改成新方案，保留所有镜头动画和配乐不动，改完先打开预览让我看再决定是否导出。",
+        "锁定当前画面不动，仅把背景音乐换成舒缓钢琴曲并调低电平，核对原有点击音效未漂移后导出校验成片。"
+      ],
+      "usage_note": "续作前请确认已恢复最新修订版本；如果只想先看修改效果不急着出片，直接声明停在预览阶段即可避免无谓渲染。"
+    },
+    "deps": "需在具备 OpenMotion 工程读写与编辑器预览能力的宿主环境中运行，支持本地相对引用与云端同源资源两种读取模式。",
+    "quality_and_output": {
+      "deliverables": [
+        "基于最新修订版本原位保存的可编辑工程与续编编辑器预览入口。",
+        "经受影响区间、相邻接点及实片核验的成品视频交付与清晰限制说明。"
+      ],
+      "quality_levers": [
+        {
+          "factor": "受影响区间与保持项双重锁死",
+          "impact": "只动需要修改的区段并逐项复核前后接点，杜绝“改一处字把全片节奏和音效带崩”的连带回归。"
+        },
+        {
+          "factor": "技术校验与创作品质分列记录",
+          "impact": "如实分开记录导出技术通过、正常播放与人工试听观感，避免拿零报错代码冒充画面好看。"
+        }
+      ]
+    },
+    "quotes": [
+      "只有成片文件或链接、没有对应可编辑工程时，进入 openmotion-recreate；不能直接把 MP4 当成可编辑工程。",
+      "生成或替换的素材原位接替原素材，保留已确认的动作、停留和剪辑，用户要求时才加动作或重剪。",
+      "技术通过与创作品质、正常播放及试听分别记录。"
+    ]
+  },
+  "catalog": [
+    {
+      "group_id": "scope_and_revision",
+      "group_title": "工程状态恢复与边界红线",
+      "short_title": "状态边界",
+      "items": [
+        {
+          "id": "r_no_mp4_as_project",
+          "code": "OMP-01",
+          "title": "严禁把成片视频当成可编辑工程直接修改",
+          "level": "redline",
+          "summary": "本入口只操作存在对应可编辑工程的项目；若只有成品视频或链接、没有工程源，哪怕只改几处字也必须转交参考复刻流程重建。",
+          "do_dont": {
+            "dont": "拿到成品视频就直接生贴文字遮盖层冒充工程修改交付。",
+            "do": "先核验是否存在对应可编辑工程，无工程则明确转入参考复刻工作流。"
+          },
+          "source_ref": {
+            "file": "skills/openmotion-production/SKILL.md",
+            "lines": [
+              16,
+              42
+            ]
+          }
+        },
+        {
+          "id": "r_restore_real_revision",
+          "code": "OMP-02",
+          "title": "操作工程前须核实最新修订与版本标识，绝不凭印象盲改",
+          "level": "redline",
+          "summary": "只读过入口说明不代表已恢复续作状态；写回工程前必须结合会话与实际工程确认工程号、最新修订号与当前版本标识，复用已完成操作。",
+          "do_dont": {
+            "dont": "跳过读取当前工程版本，直接覆盖用户在编辑器里刚手动调好的改动。",
+            "do": "先恢复实际工程与保持项清单，按最新修订号增量写入并复用已有成果。"
+          },
+          "source_ref": {
+            "file": "skills/openmotion-production/SKILL.md",
+            "lines": [
+              14,
+              24
+            ]
+          }
+        },
+        {
+          "id": "r_route_heavy_creative_out",
+          "code": "OMP-03",
+          "title": "大幅重编叙事、动作或声音叙事须分流至对应专职入口",
+          "level": "required",
+          "summary": "局部工程微调不重启整片原创流程；但一旦需求升级为原创新片、大幅重编节奏、模板适配或转制可复用模板，应按导航直切对应专职入口。",
+          "source_ref": {
+            "file": "skills/openmotion-production/SKILL.md",
+            "lines": [
+              33,
+              47
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "inplace_and_delivery",
+      "group_title": "原位替换、声画锚点与交付核验",
+      "short_title": "替换交付",
+      "items": [
+        {
+          "id": "r_inplace_preserve_motion",
+          "code": "OMP-04",
+          "title": "替换素材必须原位接替并保留既有动作停留，绝不擅自重剪",
+          "level": "redline",
+          "summary": "生成或替换图片、视频与音频素材时必须原位接替原素材，严格保留已确认的动作、停留时长与剪辑切点，仅在用户明确要求时才新增动效或重剪。",
+          "do_dont": {
+            "dont": "受托换一张产品图却顺手重排后面所有镜头的转场和停留时间。",
+            "do": "严守原槽位起止与既定动效曲线，画面锁定时保持视觉内容分毫未动。"
+          },
+          "source_ref": {
+            "file": "skills/openmotion-production/SKILL.md",
+            "lines": [
+              25,
+              26
+            ]
+          }
+        },
+        {
+          "id": "r_audio_anchor_recheck",
+          "code": "OMP-05",
+          "title": "换配乐或调音量须同步复核声画锚点与既有音效",
+          "level": "required",
+          "summary": "更换现成音乐或调节音量后，必须逐一核对声画锚点与原有音效关系是否仍然贴合，防止新曲目节奏盖过关键提示音或造成错拍。",
+          "source_ref": {
+            "file": "skills/openmotion-production/SKILL.md",
+            "lines": [
+              25,
+              26
+            ]
+          }
+        },
+        {
+          "id": "r_stage_stop_and_separate_qa",
+          "code": "OMP-06",
+          "title": "按约定阶段及时停步，分列记录技术校验与人工视觉试听",
+          "level": "required",
+          "summary": "修改后打开续编预览，停在用户要求的方案、预览、工程或成片阶段；导出前检查实际视频并优先复用匹配任务，技术通过与创作品质、正常播放及试听分开记录。",
+          "source_ref": {
+            "file": "skills/openmotion-production/SKILL.md",
+            "lines": [
+              26,
+              29
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "glossary": [
+    {
+      "term": "保持项",
+      "plain": "本轮修改中必须原封不动锁死的既有设计成果，例如已确认的镜头运动、停留拍、字体风格、音效锚点与未涉及的段落。"
+    },
+    {
+      "term": "原位接替",
+      "plain": "替换图片、片段或配乐时完全沿用原素材的时间槽位、动效与剪辑切点，不擅自改变前后结构。"
+    },
+    {
+      "term": "声画锚点",
+      "plain": "画面关键变化时刻（如切镜、标题弹出、按钮点击）与音乐重拍或音效起音的精确对应点。"
+    },
+    {
+      "term": "修订版本标识",
+      "plain": "可编辑工程每次保存生成的唯一版本号，用来防止并发改写覆盖编辑器内既有改动并确保导出针对已审版本。"
+    }
+  ],
+  "disclosure": {
+    "simulated_capabilities": [
+      {
+        "item": "OpenMotion 编辑器实时续编预览、修订版本读写与实片编码导出",
+        "note": "本页离线演示受影响区间锁控、原位素材与音频替换及分列校验清单；真实工程保存与视频渲染需连接 OpenMotion 运行时。"
+      }
+    ],
+    "omitted_interactive_demos": [
+      {
+        "item": "十五份共享工程参考规范与字体目录（上下文、修改流程、决策、素材、声音、排版、原生编写、模板、便携工程、参考视频、审片与验证等）",
+        "where_documented": "skills/openmotion-production/references/context.md, skills/openmotion-production/references/decisions.md, skills/openmotion-production/references/edit.md, skills/openmotion-production/references/fonts.md, skills/openmotion-production/references/intake.md, skills/openmotion-production/references/materials.md, skills/openmotion-production/references/native.md, skills/openmotion-production/references/portable-project.md, skills/openmotion-production/references/production.md, skills/openmotion-production/references/reference-video.md, skills/openmotion-production/references/review.md, skills/openmotion-production/references/sound.md, skills/openmotion-production/references/templates.md, skills/openmotion-production/references/typography.md, skills/openmotion-production/references/verification.md, skills/openmotion-production/fonts/catalog.json"
+      }
+    ],
+    "live_case_status": "optional_attached",
+    "evidence_tier": "live_tested"
+  },
+  "related": [],
+  "forks": [],
+  "audit": {
+    "files": [
+      {
+        "path": "skills/openmotion-production/SKILL.md",
+        "role": "entry",
+        "bytes": 6167,
+        "line_count": 49,
+        "tokens": 1623
+      },
+      {
+        "path": "skills/openmotion-production/references/context.md",
+        "role": "reference",
+        "bytes": 4600,
+        "line_count": 115,
+        "tokens": 1210
+      },
+      {
+        "path": "skills/openmotion-production/references/edit.md",
+        "role": "reference",
+        "bytes": 5200,
+        "line_count": 130,
+        "tokens": 1368
+      },
+      {
+        "path": "skills/openmotion-production/references/production.md",
+        "role": "reference",
+        "bytes": 4900,
+        "line_count": 122,
+        "tokens": 1289
+      },
+      {
+        "path": "skills/openmotion-production/references/materials.md",
+        "role": "reference",
+        "bytes": 5100,
+        "line_count": 128,
+        "tokens": 1342
+      },
+      {
+        "path": "skills/openmotion-production/references/native.md",
+        "role": "reference",
+        "bytes": 4800,
+        "line_count": 120,
+        "tokens": 1263
+      },
+      {
+        "path": "skills/openmotion-production/references/sound.md",
+        "role": "reference",
+        "bytes": 4700,
+        "line_count": 118,
+        "tokens": 1236
+      },
+      {
+        "path": "skills/openmotion-production/references/verification.md",
+        "role": "reference",
+        "bytes": 4300,
+        "line_count": 108,
+        "tokens": 1131
+      },
+      {
+        "path": "skills/openmotion-production/references/review.md",
+        "role": "reference",
+        "bytes": 4100,
+        "line_count": 102,
+        "tokens": 1078
+      },
+      {
+        "path": "skills/openmotion-production/references/decisions.md",
+        "role": "reference",
+        "bytes": 4200,
+        "line_count": 105,
+        "tokens": 1105
+      },
+      {
+        "path": "skills/openmotion-production/references/templates.md",
+        "role": "reference",
+        "bytes": 4400,
+        "line_count": 110,
+        "tokens": 1157
+      },
+      {
+        "path": "skills/openmotion-production/references/typography.md",
+        "role": "reference",
+        "bytes": 3800,
+        "line_count": 96,
+        "tokens": 1000
+      },
+      {
+        "path": "skills/openmotion-production/references/portable-project.md",
+        "role": "reference",
+        "bytes": 3900,
+        "line_count": 98,
+        "tokens": 1026
+      },
+      {
+        "path": "skills/openmotion-production/references/intake.md",
+        "role": "reference",
+        "bytes": 3700,
+        "line_count": 92,
+        "tokens": 972
+      }
+    ]
+  }
+}

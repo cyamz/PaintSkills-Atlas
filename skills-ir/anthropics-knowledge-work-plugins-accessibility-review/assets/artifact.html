@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WCAG 2.1 AA 设计交付前无障碍评审单</title>
+<style>
+  :root{--bg:#f9f6f1;--card:#fff;--ink:#1e232b;--muted:#58606e;--line:#e4ddd2;--terra:#b84c2e;--ok:#1e6f4c;--ok-bg:#eaf7f0;--warn:#a15c07;--warn-bg:#fef6e7;--bad:#b42318;--bad-bg:#fef2f2;--mono:ui-monospace,SFMono-Regular,Consolas,monospace;}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);padding:16px 19px;line-height:1.45}
+  .top{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid var(--ink);padding-bottom:10px;margin-bottom:12px;gap:12px}
+  .kicker{font-size:11px;font-weight:800;color:var(--terra);letter-spacing:.06em;text-transform:uppercase}
+  h1{font-size:19px;font-weight:800;margin-top:2px}
+  .stats{display:flex;gap:7px;flex-wrap:wrap}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:5px 10px;text-align:center;min-width:68px}
+  .stat b{display:block;font-size:16px;font-family:var(--mono);line-height:1.1}
+  .stat span{font-size:10px;color:var(--muted);font-weight:700}
+  .nav{display:flex;gap:6px;margin-bottom:11px;flex-wrap:wrap;align-items:center}
+  .tab{border:1px solid var(--line);background:#fff;color:var(--muted);padding:6px 11px;border-radius:7px;font-size:12px;font-weight:700;cursor:pointer}
+  .tab.active{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .tab.zoom-on{background:var(--terra);color:#fff;border-color:var(--terra)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:13px 14px;box-shadow:0 2px 6px rgba(30,35,43,.04)}
+  .subbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:9px;gap:8px;flex-wrap:wrap}
+  .chips{display:flex;gap:5px;flex-wrap:wrap}
+  .chip{border:1px solid var(--line);background:#faf7f2;color:var(--muted);padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700;cursor:pointer}
+  .chip.active{background:var(--terra);color:#fff;border-color:var(--terra)}
+  table{width:100%;border-collapse:collapse;font-size:12px}
+  th,td{text-align:left;padding:7px 8px;border-bottom:1px solid #efeae2;vertical-align:top}
+  th{font-size:11px;color:var(--muted);background:#faf7f2;font-weight:800}
+  .sev{display:inline-block;font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:999px;white-space:nowrap}
+  .sev.crit{background:var(--bad-bg);color:var(--bad);border:1px solid #fecaca}
+  .sev.maj{background:var(--warn-bg);color:var(--warn);border:1px solid #fde68a}
+  .sev.min{background:var(--ok-bg);color:var(--ok);border:1px solid #bbf7d0}
+  .sw{display:inline-block;width:11px;height:11px;border-radius:3px;border:1px solid rgba(0,0,0,.2);vertical-align:middle;margin-right:4px}
+  .foot{margin-top:10px;display:grid;grid-template-columns:1.2fr 1fr;gap:10px}
+  .box{background:#faf7f2;border:1px solid var(--line);border-radius:8px;padding:9px 11px;font-size:11.5px}
+  .box strong{display:block;font-size:12px;margin-bottom:4px;color:var(--ink)}
+  .zoom-banner{display:none;margin-bottom:10px;padding:7px 10px;border-radius:7px;background:#fff7ed;border:1px solid #fdba74;font-size:12px;color:#9a3412;font-weight:700}
+  .zoom-banner.show{display:flex;justify-content:space-between;align-items:center}
+  code{font-family:var(--mono);font-size:11px;background:#f3efe8;padding:1px 5px;border-radius:4px}
+</style>
+</head>
+<body>
+  <header class="top">
+    <div>
+      <div class="kicker">WCAG 2.1 AA · Design Handoff Accessibility Review</div>
+      <h1>订阅与账单设置页 · 设计交付前无障碍评审单</h1>
+    </div>
+    <div class="stats">
+      <div class="stat"><b style="color:var(--ink)">5</b><span>问题总数</span></div>
+      <div class="stat"><b style="color:var(--bad)">2</b><span>阻断 Critical</span></div>
+      <div class="stat"><b style="color:var(--warn)">2</b><span>严重 Major</span></div>
+      <div class="stat"><b style="color:var(--ok)">1</b><span>轻微 Minor</span></div>
+    </div>
+  </header>
+
+  <nav class="nav" aria-label="评审报告视图">
+    <button type="button" class="tab active" data-v="findings">1. POUR 问题表</button>
+    <button type="button" class="tab" data-v="contrast">2. 对比度核验表</button>
+    <button type="button" class="tab" data-v="keyboard">3. 键盘四键矩阵</button>
+    <button type="button" class="tab" data-v="sr">4. 读屏朗读对照</button>
+    <button type="button" class="tab" id="zoomBtn" style="margin-left:auto">200% 缩放检查：关闭</button>
+  </nav>
+
+  <div class="zoom-banner" id="zoomBanner">
+    <span>200% 放大核验提示：账单卡片右侧价格在 200% 缩放下发生折行重叠，需改为纵向弹性堆叠。</span>
+    <span>五步法 · 第 5 步</span>
+  </div>
+
+  <main class="card">
+    <div id="viewRoot"></div>
+  </main>
+
+  <footer class="foot">
+    <div class="box">
+      <strong>优先修复顺序（按用户阻断影响）</strong>
+      1. <b>[阻断]</b> 加深浅灰价目文案并补齐弹窗焦点循环（影响低视力与纯键盘用户完成退订）。<br>
+      2. <b>[严重]</b> 扩大折叠热区至 44×44px 并为安全验证码倒计时提供「延长 60 秒」按钮。
+    </div>
+    <div class="box">
+      <strong>五步测试法诚实提醒</strong>
+      自动化扫描仅捕获约 <b>30%</b> 问题；本 AI 评审覆盖对比度与交互规格，研发落地后仍须使用 <b>VoiceOver / NVDA</b> 做真机辅助技术复测。
+    </div>
+  </footer>
+
+<script>
+const FINDINGS=[
+  {g:"P",pName:"可感知",crit:"1.4.3 对比度",sev:"crit",sevT:"阻断",issue:"次级续费说明浅灰文字对比度仅 2.9:1（低于 4.5:1）",fix:"前景从 #9ca3af 调整为 #4b5563，对比度升至 7.5:1。"},
+  {g:"P",pName:"可感知",crit:"1.4.11 非文本",sev:"maj",sevT:"严重",issue:"未选中开关轨道边框对比度仅 2.1:1（低于 3:1）",fix:"边框加深至 #6b7280，确保低视力清晰分辨开关边界。"},
+  {g:"O",pName:"可操作",crit:"2.1.1 / 2.4.3",sev:"crit",sevT:"阻断",issue:"退订确认弹窗缺少 Esc 退出与焦点循环，易造成键盘陷阱",fix:"打开时焦点移入标题，Tab 锁在弹窗内，按 Esc 关闭并归位。"},
+  {g:"O",pName:"可操作",crit:"2.5.5 触控目标",sev:"maj",sevT:"严重",issue:"发票明细折叠图标热区仅 24×24px（低于 44×44px 标准）",fix:"扩大按钮热区至 44×44px，保持视觉图标居中不臃肿。"},
+  {g:"U",pName:"可理解",crit:"3.3.2 / 时限",sev:"min",sevT:"轻微",issue:"邮箱验证倒计时 60 秒无延长选项，且发票抬头缺填写说明",fix:"提供延长时限按钮，并为抬头输入框补充显式标签与格式示例。"}
+];
+let curView="findings", curP="ALL", zoom=false;
+
+function render(){
+  const root=document.getElementById("viewRoot");
+  if(curView==="findings"){
+    const rows=FINDINGS.filter(f=>curP==="ALL"||f.g===curP);
+    root.innerHTML=`<div class="subbar">
+      <div class="chips">
+        ${[["ALL","全部 (5)"],["P","可感知 (2)"],["O","可操作 (2)"],["U","可理解 (1)"]].map(c=>`<button type="button" class="chip${curP===c[0]?" active":""}" data-p="${c[0]}">${c[1]}</button>`).join("")}
+      </div>
+      <span style="font-size:11px;color:var(--muted)">优先从对比度与键盘通路切入</span>
+    </div>
+    <table><thead><tr><th>原则</th><th>WCAG 条款</th><th>严重度</th><th>问题描述</th><th>整改建议</th></tr></thead><tbody>
+      ${rows.map(r=>`<tr><td><strong>${r.pName}</strong></td><td><code>${r.crit}</code></td><td><span class="sev ${r.sev}">${r.sevT}</span></td><td>${r.issue}</td><td>${r.fix}</td></tr>`).join("")}
+    </tbody></table>`;
+    root.querySelectorAll("[data-p]").forEach(b=>b.addEventListener("click",()=>{curP=b.dataset.p;render();}));
+  } else if(curView==="contrast"){
+    const cs=[
+      ["页面主标题","#1e232b","#ffffff","15.4:1","≥ 3:1 (大字)","通过","min"],
+      ["次级续费说明","#9ca3af","#ffffff","2.54:1","≥ 4.5:1 (正文)","未通过","crit"],
+      ["开关轨道边框","#cbd5e1","#ffffff","1.52:1","≥ 3:1 (非文本)","未通过","maj"],
+      ["确认退订按钮","#ffffff","#b42318","6.12:1","≥ 4.5:1 (正文)","通过","min"]
+    ];
+    root.innerHTML=`<div class="subbar"><strong style="font-size:13px">颜色对比度核验表（SC 1.4.3 / 1.4.11）</strong><span style="font-size:11px;color:var(--muted)">2 项未达标需改色</span></div>
+    <table><thead><tr><th>元素</th><th>前景色</th><th>背景色</th><th>实测比值</th><th>标准要求</th><th>状态</th></tr></thead><tbody>
+      ${cs.map(c=>`<tr><td><strong>${c[0]}</strong></td><td><span class="sw" style="background:${c[1]}"></span><code>${c[1]}</code></td><td><span class="sw" style="background:${c[2]}"></span><code>${c[2]}</code></td><td><strong>${c[3]}</strong></td><td>${c[4]}</td><td><span class="sev ${c[6]}">${c[5]}</span></td></tr>`).join("")}
+    </tbody></table>`;
+  } else if(curView==="keyboard"){
+    const kb=[
+      ["自动续费开关","Tab #1","Space 切换开/关","无","左右键同步切换","min","达标"],
+      ["账单折叠面板","Tab #2","Enter/Space 展开","无","上下键移至同组","min","达标"],
+      ["退订确认弹窗","未锁定","Enter 触发按钮","缺失 Esc 关闭","无","crit","阻断缺陷"],
+      ["套餐单选卡片","Tab #4","Space 选中套餐","无","方向键切换选项","maj","需补方向键"]
+    ];
+    root.innerHTML=`<div class="subbar"><strong style="font-size:13px">键盘导航四键矩阵（SC 2.1.1 / 2.4.3 / 2.4.7）</strong><span style="font-size:11px;color:var(--muted)">覆盖 Tab / Enter·Space / Esc / 方向键</span></div>
+    <table><thead><tr><th>交互元素</th><th>Tab 顺序</th><th>Enter / Space</th><th>Escape</th><th>方向键</th><th>结论</th></tr></thead><tbody>
+      ${kb.map(k=>`<tr><td><strong>${k[0]}</strong></td><td>${k[1]}</td><td>${k[2]}</td><td>${k[3]}</td><td>${k[4]}</td><td><span class="sev ${k[5]}">${k[6]}</span></td></tr>`).join("")}
+    </tbody></table>`;
+  } else {
+    const sr=[
+      ["自动续费开关","「自动续费，开关，已开启」","语义清晰，建议增补状态变化提示","min"],
+      ["发票折叠图标","「按钮」（缺失名称）","纯图标未配可读名称，读屏无法分辨操作对象","crit"],
+      ["退订弹窗","「区域」（缺对话框角色）","未声明 dialog 与标题关联，无法触发读屏弹窗模式","crit"],
+      ["页头与主区","缺失 main 地标跳转","补齐 header / nav / main 地标便于一键定位","maj"]
+    ];
+    root.innerHTML=`<div class="subbar"><strong style="font-size:13px">屏幕阅读器朗读预估表（VoiceOver / NVDA 待真机复核）</strong><span style="font-size:11px;color:var(--muted)">SC 4.1.2 名称、角色、值</span></div>
+    <table><thead><tr><th>界面元素</th><th>预期读屏朗读</th><th>识别问题与改进</th><th>等级</th></tr></thead><tbody>
+      ${sr.map(s=>`<tr><td><strong>${s[0]}</strong></td><td><code>${s[1]}</code></td><td>${s[2]}</td><td><span class="sev ${s[3]}">${s[3]==="crit"?"阻断":s[3]==="maj"?"严重":"良好"}</span></td></tr>`).join("")}
+    </tbody></table>`;
+  }
+  document.querySelectorAll("[data-v]").forEach(b=>b.classList.toggle("active",b.dataset.v===curView));
+}
+document.querySelectorAll("[data-v]").forEach(b=>b.addEventListener("click",()=>{curView=b.dataset.v;render();}));
+document.getElementById("zoomBtn").addEventListener("click",()=>{
+  zoom=!zoom;
+  const btn=document.getElementById("zoomBtn");
+  btn.textContent="200% 缩放检查："+(zoom?"开启（发现重叠）":"关闭");
+  btn.classList.toggle("zoom-on",zoom);
+  document.getElementById("zoomBanner").classList.toggle("show",zoom);
+});
+render();
+</script>
+</body>
+</html>

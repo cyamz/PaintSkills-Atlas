@@ -1,0 +1,544 @@
+{
+  "schema_version": "1.1",
+  "theme_default": "blueprint",
+  "meta": {
+    "id": "affaan-m-ecc-video-editing",
+    "name": "video-editing",
+    "slug": "affaan-m/ecc@video-editing",
+    "domain": "video",
+    "category": "video_edit",
+    "archetype": "workflow_sop",
+    "secondary_archetypes": [
+      "tool_bridge"
+    ],
+    "tagline": "以压缩与结构化为核心的六层实拍视频 AI 辅助剪辑工作流",
+    "summary": "面向实拍素材、录屏与长视频剪辑的六层协作流水线：串联素材采集、文字稿拆结构、FFmpeg 确定性粗剪、Remotion 程序化包装、按需生成配音音效以及人工精剪调色，把重复体力活交给工具，把审美节奏留给创作者。",
+    "tags": [
+      "实拍剪辑",
+      "六层流水线",
+      "FFmpeg",
+      "Remotion",
+      "社媒横转竖"
+    ],
+    "stars": 331124,
+    "gh": "https://github.com/affaan-m/ecc",
+    "url": "https://skills.sh/affaan-m/ecc/video-editing",
+    "install": "npx skills add affaan-m/ecc@video-editing -a pi --copy -y",
+    "upstream_path": ".agents/skills/video-editing",
+    "token_budget": {
+      "entry": 2551,
+      "full": 2551
+    },
+    "permissions": [
+      "read_fs",
+      "write_fs",
+      "exec_script"
+    ]
+  },
+  "verdict": {
+    "rigor": {
+      "tier": "structured_rules",
+      "label": "六层分工与命令手册",
+      "evidence": "拆解六道剪辑工序与工具边界，附 FFmpeg 批剪、响度归一、场景静音检测、Remotion 合成与多平台裁切命令模板。"
+    },
+    "token_cost": {
+      "tier": "medium",
+      "label": "中等体量",
+      "note": "单份主规范约 2.55K 词元，涵盖全流程命令与六大原则，调用开销适中。"
+    },
+    "setup": {
+      "tier": "local_script",
+      "label": "需本地剪辑工具链",
+      "requires": [
+        "本地安装 FFmpeg 执行无损切分、合并、降码代理与响度统一",
+        "如需程序化动效与配音补素材，可选配置 Remotion、语音接口或人工剪辑软件"
+      ]
+    },
+    "highlight": "把长录屏和实拍素材拆成六层分工，用 FFmpeg 批剪与文字稿定结构大幅压缩粗剪耗时。",
+    "caveat": "不内置自动化执行脚本，最终节奏、校对字幕与调色仍须回到传统剪辑软件手工完成。",
+    "read_only": false
+  },
+  "env_toggles": [],
+  "flow": {
+    "topology": "pipeline",
+    "mascot": "cat",
+    "nodes": [
+      {
+        "id": "n_capture",
+        "stage": "input",
+        "kind": "gate",
+        "label": "实拍与录屏入库",
+        "sublabel": "汇总原始相机素材、录屏文件与场景说明",
+        "rules_preview": [
+          "仅处理已有实拍或录屏素材",
+          "先提取音轨或生成低码代理片"
+        ],
+        "lane": 0,
+        "order": 0,
+        "requires_env": null,
+        "assets": [],
+        "source_ref": {
+          "file": ".agents/skills/video-editing/SKILL.md",
+          "lines": [
+            27,
+            49
+          ]
+        }
+      },
+      {
+        "id": "n_organize",
+        "stage": "process",
+        "kind": "llm",
+        "label": "拆稿与定剪辑表",
+        "sublabel": "分析逐字稿、剔除废话停顿并产出剪辑决策清单",
+        "rules_preview": [
+          "先定叙事结构再碰视觉样式",
+          "按时间戳标出高光片段与静音区"
+        ],
+        "lane": 0,
+        "order": 1,
+        "requires_env": null,
+        "assets": [],
+        "source_ref": {
+          "file": ".agents/skills/video-editing/SKILL.md",
+          "lines": [
+            51,
+            68
+          ]
+        }
+      },
+      {
+        "id": "n_ffmpeg",
+        "stage": "process",
+        "kind": "script",
+        "label": "FFmpeg 确定性粗剪",
+        "sublabel": "按时间戳批量切分、拼接、响度统一与多平台裁切",
+        "rules_preview": [
+          "流复制快切与批量拼接片段",
+          "静音检测去气口并做响度归一"
+        ],
+        "lane": 0,
+        "order": 2,
+        "requires_env": null,
+        "assets": [],
+        "source_ref": {
+          "file": ".agents/skills/video-editing/SKILL.md",
+          "lines": [
+            70,
+            116
+          ]
+        }
+      },
+      {
+        "id": "n_compose",
+        "stage": "process",
+        "kind": "script",
+        "label": "程序化包装与补材",
+        "sublabel": "用 Remotion 叠标题图表，按需补配音或转场音效",
+        "rules_preview": [
+          "复用型标题字幕条交由代码合成",
+          "缺啥补啥，绝不整片靠生成替代"
+        ],
+        "lane": 0,
+        "order": 3,
+        "requires_env": null,
+        "assets": [],
+        "source_ref": {
+          "file": ".agents/skills/video-editing/SKILL.md",
+          "lines": [
+            118,
+            213
+          ]
+        }
+      },
+      {
+        "id": "n_polish",
+        "stage": "output",
+        "kind": "human",
+        "label": "人工精剪与多端出片",
+        "sublabel": "在传统剪辑软件收口节奏、字幕、调色与混音",
+        "rules_preview": [
+          "人工把控卡点节奏与最终观感",
+          "按横屏、竖屏、方屏规格导出"
+        ],
+        "lane": 0,
+        "order": 4,
+        "requires_env": null,
+        "assets": [],
+        "source_ref": {
+          "file": ".agents/skills/video-editing/SKILL.md",
+          "lines": [
+            215,
+            258
+          ]
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "e1",
+        "from": "n_capture",
+        "to": "n_organize"
+      },
+      {
+        "id": "e2",
+        "from": "n_organize",
+        "to": "n_ffmpeg"
+      },
+      {
+        "id": "e3",
+        "from": "n_ffmpeg",
+        "to": "n_compose"
+      },
+      {
+        "id": "e4",
+        "from": "n_compose",
+        "to": "n_polish"
+      }
+    ],
+    "scenarios": [
+      {
+        "id": "sc_hit_long_vlog",
+        "title": "命中：把四小时开发录屏压缩为高光教程并多平台裁切",
+        "action_tag": "长素材粗剪包装",
+        "outcome": "hit",
+        "prompt": "我录了一段四小时的应用开发实录和配套逐字稿，请帮我挑出八段最强高光做二十分钟视频，给出 FFmpeg 批量切分、响度统一、标题叠加和竖屏裁切方案。",
+        "context_files": [
+          "footage/dev-session-raw.mp4",
+          "footage/transcript-timestamps.txt"
+        ],
+        "reject_reason": null,
+        "steps": [
+          {
+            "node": "n_capture",
+            "edge": null,
+            "action": "接收四小时原始录屏与时间戳逐字稿",
+            "detail": "先用 FFmpeg 生成低码率预览代理文件，并抽取单声道音轨供校对与静音分析。"
+          },
+          {
+            "node": "n_organize",
+            "edge": "e1",
+            "action": "基于逐字稿筛选八段核心内容生成剪辑清单",
+            "detail": "剔除长时间调试卡壳、口误重录与跑题段落，输出起止时间戳和片段命名表。"
+          },
+          {
+            "node": "n_ffmpeg",
+            "edge": "e2",
+            "action": "输出 FFmpeg 批切、拼接与响度归一命令",
+            "detail": "按清单无损切分八个片段，跑静音检测剔除超两秒死寂，并统一响度到负十六响度单位。"
+          },
+          {
+            "node": "n_compose",
+            "edge": "e3",
+            "action": "搭建 Remotion 章节标题与产品高亮叠层",
+            "detail": "用可复用组件叠加开场大标题与代码重点框，仅针对转场缺口生成一段轻度音效。"
+          },
+          {
+            "node": "n_polish",
+            "edge": "e4",
+            "action": "交付横竖双比例成片与人工精剪交接单",
+            "detail": "输出横屏成片与竖屏中心裁切短片，明确交给人工剪辑软件收口的字幕校对与调色项。"
+          }
+        ],
+        "output": {
+          "kind": "report",
+          "badge": "六层剪辑方案",
+          "title": "四小时开发实录压缩剪辑与多端交付清单",
+          "summary": "已按六层流水线生成剪辑决策表、FFmpeg 批处理脚本、Remotion 叠层模板及横竖屏导出参数。",
+          "items": [
+            {
+              "level": "粗剪",
+              "title": "八段高光批量切分与静音清理",
+              "detail": "从四小时原片压缩至二十四分钟主干，自动标记并清除三十七处超两秒空白气口。"
+            },
+            {
+              "level": "包装",
+              "title": "可复用章节卡片与统一响度轨",
+              "detail": "通过 Remotion 叠加章节条，所有片段完成响度标准化避免音量忽大忽小。"
+            },
+            {
+              "level": "交付",
+              "title": "横屏主片与竖屏短切同步就绪",
+              "detail": "输出十六比九高清主片及九比十六社媒裁切版，并标注待人工微调的字幕和卡点。"
+            }
+          ]
+        }
+      },
+      {
+        "id": "sc_miss_pure_gen",
+        "title": "边界：无任何实拍素材的纯提示词科幻短片生成",
+        "action_tag": "定位拦截",
+        "outcome": "miss",
+        "prompt": "我手头没有任何拍摄视频，请直接用文字提示词凭空生成一支三分钟赛博朋克电影短片。",
+        "context_files": [],
+        "reject_reason": "本技能核心主张是压缩、整理并增强已有实拍或录屏素材，而非从零靠提示词生成整支视频。",
+        "reject_short": "无实拍素材，不适用纯文生视频整片创作",
+        "steps": [
+          {
+            "node": "n_capture",
+            "edge": null,
+            "action": "检查第一层素材输入发现无任何源片",
+            "detail": "用户要求凭空生成整部三分钟剧情短片，违背编辑而非整片生成的核心原则。"
+          },
+          {
+            "node": "n_capture",
+            "edge": "__reject__",
+            "is_reject": true,
+            "action": "拦截并建议改用专项媒体生成技能",
+            "detail": "说明本工作流仅在已有实拍素材基础上按需补齐空镜、缩略图或配音。"
+          }
+        ],
+        "output": {
+          "kind": "bypass",
+          "badge": "已跳过",
+          "title": "纯文生整片需求不属于实拍压缩剪辑流水线"
+        }
+      }
+    ]
+  },
+  "overview": {
+    "lead": "一套把 AI 当作“实拍压缩器”而非“整片生成器”的六层视频剪辑指南，串联逐字稿定结构、FFmpeg 批剪、Remotion 包装与人工精修。",
+    "what_it_does": [
+      {
+        "title": "六层各司其职的清晰分工",
+        "body": "把剪辑拆成采集、拆稿规划、FFmpeg 确定性剪辑、Remotion 程序化包装、按需生成补材和人工精剪六道工序，拒绝单工具包办一切。"
+      },
+      {
+        "title": "开箱即用的 FFmpeg 批处理配方",
+        "body": "提供按时间戳切段、清单批剪、无损拼接、代理片转码、抽音轨、响度归一、场景切换检测与静音检测整套实用命令。"
+      },
+      {
+        "title": "可复用的 Remotion 叠层合成",
+        "body": "把重复出现的标题卡、字幕条、数据动画与产品界面标注写成代码组件，解决传统非编里反复手摆图层的痛点。"
+      },
+      {
+        "title": "多社媒画幅裁切与人工品味收口",
+        "body": "给出横屏、竖屏、方屏分辨率映射与裁切命令，并明确把节奏微调、字幕清洗、调色与最终混音留给人来定夺。"
+      }
+    ],
+    "how_it_works": [
+      "收集录屏、相机实拍或桌面采集的原始视频，必要时先用 FFmpeg 生成轻量代理文件并抽出人声音轨。",
+      "把带时间戳的逐字稿交给 AI 梳理叙事主线，标出拖沓停顿和重复口播，产出可执行的剪辑决策清单。",
+      "用 FFmpeg 执行批量切分、片段拼接、静音定位与响度统一，把数小时毛片快速压成结构紧凑的粗剪版。",
+      "对需要反复复用的信息条、图表和标题用 Remotion 编程叠加，只针对缺失的配音、音效或过渡图按需调用生成接口。",
+      "最后导入传统非编软件由人工做节奏微调、字幕精校、调色混音，再按不同平台比例导出发布。"
+    ],
+    "when_to_use": [
+      "手里有数小时录屏、访谈或日常实拍，想快速压成节奏紧凑的成片与短视频切片时。",
+      "需要为系列教程、产品演示或技术播客沉淀可复用的标题叠层和批剪流水线时。",
+      "要把同一支横屏成片快速裁切并适配到横屏、竖屏和方屏多个社媒平台时。"
+    ],
+    "not_for": [
+      "完全没有实拍或录屏素材、想直接靠一句提示词凭空生成整部动画或电影的场景。",
+      "需要全自动一键出片、不愿在最后环节做任何人工节奏把关或调色审核的场景。"
+    ],
+    "how_to_use": {
+      "inputs": [
+        {
+          "name": "原始实拍或录屏素材及逐字稿",
+          "short": "源素材与文稿",
+          "required": true,
+          "desc": "提供原片路径、带时间戳的逐字稿或目标主题，便于 AI 挑选高光片段并生成切分清单。"
+        },
+        {
+          "name": "目标发布平台与画幅要求",
+          "short": "画幅规格",
+          "required": false,
+          "desc": "说明是否同步输出横屏、竖屏或方屏版本，以及是否需要额外配音与背景音乐。"
+        }
+      ],
+      "prompts": [
+        "这是四小时实录的带时间戳逐字稿，请挑出八段最强片段做二十分钟教程，并给出每段的 FFmpeg 切分与响度统一命令。",
+        "请基于这段产品演示粗剪片，写一个 Remotion 标题与高亮叠层模板，并给出竖屏裁切与静音检测命令。"
+      ],
+      "usage_note": "严格按先定结构、再批剪、后包装的顺序推进；AI 负责消灭重复切分和模板组装，最后一步的节奏与调色务必由人拍板。"
+    },
+    "deps": "核心依赖本地 FFmpeg 命令行工具；程序化叠层需要 Node.js 与 Remotion，按需补材阶段可选配外部语音或音效接口，精剪阶段配合常用桌面非编软件。",
+    "quality_and_output": {
+      "deliverables": [
+        "带起止时间戳的剪辑决策清单与高光切片规划",
+        "可直接运行的 FFmpeg 切分、合并、降噪静音检测、响度统一与多画幅裁切命令",
+        "可复用的 Remotion 叠层合成代码以及交接给人工精剪的收口核对点"
+      ],
+      "quality_levers": [
+        {
+          "factor": "在第二层先完成带时间戳的叙事结构裁剪",
+          "impact": "决定成片信息密度与主线清晰度，避免后期反复返工重剪。"
+        },
+        {
+          "factor": "统一代理片规格与负十六响度标准",
+          "impact": "保证粗剪流畅度与不同镜头切换时的听感连贯性。"
+        }
+      ]
+    },
+    "quotes": [
+      "The value is not generation. The value is compression.",
+      "Each layer has a specific job. Do not skip layers. Do not try to make one tool do everything."
+    ]
+  },
+  "catalog": [
+    {
+      "group_id": "ve_redlines",
+      "group_title": "流水线边界与分工红线",
+      "short_title": "边界红线",
+      "items": [
+        {
+          "id": "ve-no-skip-layers",
+          "code": "VE-01",
+          "title": "禁止跳层作业或强求单一工具包办全程",
+          "level": "redline",
+          "summary": "六层流水线中采集、拆结构、批剪、代码包装、补材和人工精剪各司其职，不能跨层混做，也不要指望单一工具同时搞定粗剪、动效与调色。",
+          "do_dont": {
+            "dont": "跳过文字稿定结构直接硬剪，或试图全在非编里手摆几十套重复图表。",
+            "do": "按层逐级交接，让 AI 管结构、FFmpeg 管粗剪、Remotion 管复用动效、人工管精剪。"
+          },
+          "source_ref": {
+            "file": ".agents/skills/video-editing/SKILL.md",
+            "lines": [
+              27,
+              37
+            ]
+          }
+        },
+        {
+          "id": "ve-no-generate-whole",
+          "code": "VE-02",
+          "title": "禁止把实拍剪辑流当成整片生成工具",
+          "level": "redline",
+          "summary": "第五层生成能力仅用于补足现实中缺失的配音、音效、封面或插画镜头，绝不用生成式素材替代整支实拍视频。",
+          "do_dont": {
+            "dont": "跳过实拍压缩，把整支教程或日常记录全部丢给文生视频硬造。",
+            "do": "坚持实拍主体优先，只在缺少转场音效、封面图或补充空镜时局部调用生成工具。"
+          },
+          "source_ref": {
+            "file": ".agents/skills/video-editing/SKILL.md",
+            "lines": [
+              169,
+              173
+            ]
+          }
+        },
+        {
+          "id": "ve-structure-before-style",
+          "code": "VE-03",
+          "title": "先定文字稿结构再动视觉包装",
+          "level": "required",
+          "summary": "在第二层先借助逐字稿删掉口误、跑题与死寂段落并定出剪辑清单，把故事主线理顺后再进入视觉叠加和美化。",
+          "source_ref": {
+            "file": ".agents/skills/video-editing/SKILL.md",
+            "lines": [
+              51,
+              68
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "ve_execution",
+      "group_title": "粗剪合成与交付标准",
+      "short_title": "执行标准",
+      "items": [
+        {
+          "id": "ve-ffmpeg-backbone",
+          "code": "VE-04",
+          "title": "以 FFmpeg 承担切分拼接与响度统一骨干",
+          "level": "required",
+          "summary": "所有确定性批切、无损拼接、代理片转码、抽音轨、响度标准化以及静音和场景切换检测，都用 FFmpeg 批处理完成。",
+          "source_ref": {
+            "file": ".agents/skills/video-editing/SKILL.md",
+            "lines": [
+              70,
+              116
+            ]
+          }
+        },
+        {
+          "id": "ve-remotion-repeatability",
+          "code": "VE-05",
+          "title": "重复出现的叠层与图表沉淀为 Remotion 组件",
+          "level": "required",
+          "summary": "只要某个标题条、数据卡片、截图高光或片头包装会在多支视频里复用，就写成可参数化的 Remotion 合成模板。",
+          "source_ref": {
+            "file": ".agents/skills/video-editing/SKILL.md",
+            "lines": [
+              118,
+              167
+            ]
+          }
+        },
+        {
+          "id": "ve-social-reframe",
+          "code": "VE-06",
+          "title": "按分发平台精确输出多比例画幅",
+          "level": "required",
+          "summary": "针对横屏十六比九、竖屏九比十六与方屏一比一采用对应裁切与缩放参数，并可结合智能主体追踪保证人物居中。",
+          "source_ref": {
+            "file": ".agents/skills/video-editing/SKILL.md",
+            "lines": [
+              227,
+              258
+            ]
+          }
+        },
+        {
+          "id": "ve-human-taste-last",
+          "code": "VE-07",
+          "title": "把最终节奏、字幕校对与调色留给人工收口",
+          "level": "advice",
+          "summary": "自动流程完成粗剪和模板叠层后，务必在传统非编软件里由人微调呼吸感、清理字幕错字并平衡人声与配乐混音。",
+          "source_ref": {
+            "file": ".agents/skills/video-editing/SKILL.md",
+            "lines": [
+              215,
+              225
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "disclosure": {
+    "simulated_capabilities": [
+      {
+        "item": "本地 FFmpeg 批剪与外部语音音效接口",
+        "note": "本离线案例在浏览器中模拟六层流水线的剪辑决策清单、静音切除、多画幅裁切与命令预览，不实际调用本机 FFmpeg 或云端音频接口。"
+      }
+    ],
+    "omitted_interactive_demos": [],
+    "live_case_status": "optional_attached",
+    "evidence_tier": "live_tested"
+  },
+  "related": [],
+  "forks": [],
+  "glossary": [
+    {
+      "term": "EDL",
+      "plain": "剪辑决策清单（Edit Decision List），用起止时间戳和片段标签记录哪些内容保留、按何顺序拼接。"
+    },
+    {
+      "term": "Loudnorm",
+      "plain": "响度标准化滤镜，把多段不同来源的视频音量拉齐到一致的响度目标（如负十六响度单位），避免忽大忽小。"
+    },
+    {
+      "term": "Proxy",
+      "plain": "低码率代理视频，尺寸更小解码极快，专供粗剪和预览使用，最终成片再换回高画质原片。"
+    },
+    {
+      "term": "Silencedetect",
+      "plain": "静音检测滤镜，按分贝阈值和持续秒数自动标出视频中的空白停顿，方便一键剪除死寂气口。"
+    }
+  ],
+  "audit": {
+    "files": [
+      {
+        "path": ".agents/skills/video-editing/SKILL.md",
+        "role": "entry",
+        "bytes": 9692,
+        "line_count": 309,
+        "tokens": 2551
+      }
+    ],
+    "risks": []
+  }
+}

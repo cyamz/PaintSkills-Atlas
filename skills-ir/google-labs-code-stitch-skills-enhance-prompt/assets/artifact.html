@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stitch Prompt Engineer · Enhance Pipeline</title>
+<style>
+  :root {
+    --bg: #f4f6fb; --card: #ffffff; --sub: #eef2fa; --line: #dce2ee;
+    --ink: #111827; --muted: #5b6577; --blue: #2563eb; --blue-soft: #e8f0fe;
+    --green: #15803d; --green-soft: #e6f4ea; --amber: #b45309; --amber-soft: #fef3c7;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif;
+    background: var(--bg); color: var(--ink); height: 100vh; overflow: hidden;
+    display: grid; grid-template-rows: 52px 1fr; padding: 14px 18px; gap: 12px;
+  }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  header {
+    background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+    padding: 0 15px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .brand { display: flex; align-items: center; gap: 9px; font-weight: 800; font-size: 14px; }
+  .dot4 { display: grid; grid-template-columns: 6px 6px; gap: 2px; }
+  .dot4 i { display: block; width: 6px; height: 6px; border-radius: 2px; }
+  .presets { display: flex; background: var(--sub); padding: 3px; border-radius: 8px; gap: 3px; }
+  .presets button {
+    border: 0; background: transparent; padding: 5px 11px; border-radius: 6px;
+    font-size: 11.5px; font-weight: 700; color: var(--muted); cursor: pointer;
+  }
+  .presets button.active { background: #fff; color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.07); }
+  .doc-toggle {
+    border: 1px solid var(--line); background: var(--green-soft); color: var(--green);
+    padding: 5px 10px; border-radius: 7px; font-size: 11.5px; font-weight: 700; cursor: pointer;
+  }
+  .doc-toggle.off { background: var(--amber-soft); color: var(--amber); border-color: #f59e0b; }
+
+  main { display: grid; grid-template-columns: 382px 1fr; gap: 12px; overflow: hidden; }
+  .col { display: flex; flex-direction: column; gap: 10px; overflow: hidden; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+  .c-hd { display: flex; justify-content: space-between; align-items: center; margin-bottom: 7px; }
+  .c-hd h2 { font-size: 11.5px; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+  .raw-box {
+    background: #f8fafc; border: 1px dashed #94a3b8; border-radius: 8px; padding: 10px 12px;
+    font-size: 14px; font-weight: 600; color: #1e293b; line-height: 1.45;
+  }
+  .six-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; }
+  .el-chip {
+    border-radius: 6px; padding: 5px 7px; font-size: 11px; font-weight: 700;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .el-miss { background: var(--amber-soft); color: var(--amber); }
+  .el-ok { background: var(--green-soft); color: var(--green); }
+
+  .map-list { display: flex; flex-direction: column; gap: 6px; }
+  .map-row {
+    display: grid; grid-template-columns: 1fr 16px 1.35fr; align-items: center; gap: 6px;
+    font-size: 11.5px; background: var(--sub); padding: 6px 8px; border-radius: 6px;
+  }
+  .map-vague { color: #64748b; text-decoration: line-through; }
+  .map-enh { color: var(--blue); font-weight: 700; }
+
+  .out-sheet {
+    background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+    padding: 14px 18px; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden;
+  }
+  .out-lead { font-size: 13.5px; font-weight: 700; color: var(--ink); padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+  .sec-hd { font-size: 11px; font-weight: 800; color: var(--blue); letter-spacing: .05em; margin: 10px 0 6px; text-transform: uppercase; }
+  .token-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .tok-row {
+    display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 6px;
+    background: #f8fafc; border: 1px solid var(--line); font-size: 11.5px;
+  }
+  .sw { width: 15px; height: 15px; border-radius: 4px; border: 1px solid rgba(0,0,0,.12); flex-shrink: 0; }
+  .struct-list { display: flex; flex-direction: column; gap: 5px; font-size: 12px; line-height: 1.48; }
+  .st-item { display: flex; gap: 8px; padding: 5px 8px; background: var(--sub); border-radius: 6px; }
+  .st-num { width: 18px; height: 18px; border-radius: 50%; background: var(--blue); color: #fff; font-size: 10.5px; font-weight: 800; display: grid; place-items: center; flex-shrink: 0; margin-top: 1px; }
+  .tip-bar {
+    margin-top: 8px; padding: 8px 11px; border-radius: 7px; font-size: 11.5px; line-height: 1.45;
+  }
+  .tip-ok { background: var(--green-soft); color: var(--green); border: 1px solid #bbf7d0; }
+  .tip-warn { background: var(--amber-soft); color: var(--amber); border: 1px solid #fde68a; }
+</style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span class="dot4"><i style="background:#2563eb"></i><i style="background:#ea4335"></i><i style="background:#fbbc05"></i><i style="background:#34a853"></i></span>
+      <span>Stitch Prompt Engineer · 四步增强台</span>
+    </div>
+    <div class="presets" id="presetBar">
+      <button type="button" data-p="login" class="active">01 模糊登录页</button>
+      <button type="button" data-p="search">02 单点加搜索框</button>
+      <button type="button" data-p="dash">03 深色观测看板</button>
+    </div>
+    <button type="button" class="doc-toggle" id="docToggle">设计规范文档：已注入</button>
+  </header>
+
+  <main>
+    <section class="col">
+      <div class="card">
+        <div class="c-hd"><h2>Step 1 · 原始口语输入与六要素诊断</h2><span class="mono" style="font-size:10.5px;color:var(--blue);" id="modeTag">整页起稿模式</span></div>
+        <div class="raw-box" id="rawInput">“给我做一个现代一点的登录页，中间放表单和按钮”</div>
+        <div class="six-grid" id="sixGrid"></div>
+      </div>
+
+      <div class="card" style="flex:1;">
+        <div class="c-hd"><h2>Step 3 · 专业术语替换与氛围放大</h2><span style="font-size:10.5px;color:var(--muted);">Vague → Stitch</span></div>
+        <div class="map-list" id="mapList"></div>
+        <div style="margin-top:9px;padding:7px 9px;background:#f8fafc;border:1px solid var(--line);border-radius:6px;font-size:11px;color:var(--muted);">
+          输出可选：默认返回文本直接复制，或按需落盘为下一步提示词文件衔接循环生成。
+        </div>
+      </div>
+    </section>
+
+    <section class="out-sheet">
+      <div>
+        <div class="c-hd" style="margin-bottom:6px;">
+          <h2>Step 4 · 增强后 Stitch 结构化提示词</h2>
+          <span class="mono" style="font-size:11px;color:var(--green);font-weight:700;">READY TO PASTE</span>
+        </div>
+        <div class="out-lead" id="outLead"></div>
+
+        <div class="sec-hd" id="sec1Hd">DESIGN SYSTEM (REQUIRED) · 色彩三段式（描述名 + 色码 + 用途）</div>
+        <div class="token-grid" id="tokenGrid"></div>
+
+        <div class="sec-hd" id="sec2Hd">PAGE STRUCTURE · 编号页面区块</div>
+        <div class="struct-list" id="structList"></div>
+      </div>
+
+      <div class="tip-bar tip-ok" id="tipBar"></div>
+    </section>
+  </main>
+
+<script>
+  const cases = {
+    login: {
+      mode: "整页起稿模式",
+      raw: "“给我做一个现代一点的登录页，中间放表单和按钮”",
+      six: [["平台",0],["页型",1],["编号结构",0],["氛围词",0],["色码角色",0],["专业组件",0]],
+      maps: [
+        ["现代一点", "洁净克制、充足留白、专业可信"],
+        ["表单", "带标签的邮箱/密码输入框与忘记密码链接"],
+        ["按钮", "全宽深蓝主行动按钮（圆角 8px）"],
+        ["中间卡片", "轻柔阴影居中表单卡（圆角 12px）"]
+      ],
+      lead: "一套简洁可信的桌面优先浅色登录页，采用居中表单卡片与克制品牌露出。",
+      sec1: "DESIGN SYSTEM (REQUIRED) · 三段式色彩与圆角令牌",
+      tokens: [
+        ["#ffffff", "洁净纯白 (#FFFFFF) — 页面主背景"],
+        ["#f9fafb", "柔浅灰 (#F9FAFB) — 登录表单卡片表面"],
+        ["#2563eb", "深海蓝 (#2563EB) — 主提交按钮与文字链接"],
+        ["#111827", "近黑墨 (#111827) — 标题与主文字（次级 #6B7280）"]
+      ],
+      sec2: "PAGE STRUCTURE · 编号页面结构",
+      structs: [
+        "<b>顶栏 Header：</b>极简品牌标志居中放置，零多余导航干扰。",
+        "<b>登录卡片 Login Card：</b>居中容器，含带标签邮箱与密码输入域及忘记密码入口。",
+        "<b>提交按钮 Submit CTA：</b>全宽深海蓝「登录」主按钮，8px 微圆角。",
+        "<b>页脚 Footer：</b>下方简洁呈现「还没有账号？立即注册」次级链接。"
+      ]
+    },
+    search: {
+      mode: "精准单点修改",
+      raw: "“给顶部加一个搜索框，别动别的地方”",
+      six: [["平台",1],["改动物",1],["精确位置",0],["胶囊样式",0],["交互宽度",0],["保留声明",1]],
+      maps: [
+        ["顶部", "顶栏导航右侧、用户头像之前"],
+        ["搜索框", "胶囊圆角输入框 + 左侧内置放大镜图标"],
+        ["行为（缺失）", "默认 240px，聚焦平滑延展至 320px 并浮轻影"],
+        ["别动别的", "显式声明：单点修改，完整保留全部既有元素"]
+      ],
+      lead: "定向单点修改：仅在顶栏导航新增胶囊搜索输入框，严格保留页面其余全部现有元素。",
+      sec1: "SPECIFIC CHANGES · 精确改动规格与色码",
+      tokens: [
+        ["#f3f4f6", "柔和浅灰 (#F3F4F6) — 胶囊搜索框填充底色"],
+        ["#9ca3af", "轻冷灰 (#9CA3AF) — 占位提示语 Search…"],
+        ["#2563eb", "主焦点蓝 (#2563EB) — 聚焦轮廓与激活态"],
+        ["#ffffff", "纯白浮层 (#FFFFFF) — 聚焦展宽 320px 阴影面"]
+      ],
+      sec2: "TARGETED SCOPE · 单点执行边界（禁止捆绑无关大改）",
+      structs: [
+        "<b>精准位置 Location：</b>固定在顶栏导航右侧、用户头像左侧，不挤压主菜单项。",
+        "<b>组件形态 Style：</b>胶囊圆角、左侧内置 16px 放大镜图标、默认宽度 240px。",
+        "<b>聚焦交互 Behavior：</b>获得焦点时扩展至 320px 并出现轻柔和阴影，失焦平滑收回。",
+        "<b>隔离声明 Context：</b>仅执行此单一新增，禁止修改现有配色、主内容区或页脚。"
+      ]
+    },
+    dash: {
+      mode: "整页起稿模式",
+      raw: "“做一个深色数据分析面板，上面看数下面放列表”",
+      six: [["平台",0],["页型",1],["编号结构",0],["氛围词",1],["色码角色",0],["专业组件",0]],
+      maps: [
+        ["深色", "深邃底板配高对比单强调与清晰细线分层"],
+        ["上面看数", "4 列紧凑指标卡 + 等宽数字与环比增幅"],
+        ["下面放列表", "可筛选数据表 + 固定表头与状态徽章"],
+        ["缺少侧栏", "补齐 240px 左侧导航与顶栏时间窗切换"]
+      ],
+      lead: "面向桌面端高频巡检的深色数据分析看板，以高对比清晰层次呈现核心指标与明细表。",
+      sec1: "DESIGN SYSTEM (REQUIRED) · 深色主题三段式令牌",
+      tokens: [
+        ["#0f172a", "深夜石板 (#0F172A) — 主画布背景"],
+        ["#1e293b", "沉稳暗蓝灰 (#1E293B) — 卡片与侧栏表面"],
+        ["#38bdf8", "冰青强调 (#38BDF8) — 主曲线与激活导航项"],
+        ["#f8fafc", "亮雪白 (#F8FAFC) — 核心数字与主标题"]
+      ],
+      sec2: "PAGE STRUCTURE · 编号页面结构",
+      structs: [
+        "<b>左侧导航 Sidebar：</b>240px 固定宽，含产品标志、四项主视图与底部环境标签。",
+        "<b>顶栏控制 Header：</b>页面标题、时间窗口切换分段与单一主导出按钮。",
+        "<b>指标与主图 Metrics：</b>4 列等宽数字统计卡衔接宽幅折线趋势图。",
+        "<b>明细数据表 Table：</b>支持状态筛选胶囊的明细表格，行高固定 40px 便于扫读。"
+      ]
+    }
+  };
+
+  let cur = "login", hasDoc = true;
+  function render() {
+    const c = cases[cur];
+    document.getElementById("modeTag").textContent = c.mode;
+    document.getElementById("rawInput").textContent = c.raw;
+    document.getElementById("sixGrid").innerHTML = c.six.map(([k, ok]) =>
+      '<div class="el-chip ' + (ok ? "el-ok" : "el-miss") + '"><span>' + k + '</span><span>' + (ok ? "已有" : "已补") + '</span></div>'
+    ).join("");
+    document.getElementById("mapList").innerHTML = c.maps.map(([a, b]) =>
+      '<div class="map-row"><span class="map-vague">' + a + '</span><span style="text-align:center;color:#94a3b8;">→</span><span class="map-enh">' + b + '</span></div>'
+    ).join("");
+    document.getElementById("outLead").textContent = c.lead;
+    document.getElementById("sec1Hd").textContent = c.sec1;
+    document.getElementById("sec2Hd").textContent = c.sec2;
+    document.getElementById("tokenGrid").innerHTML = c.tokens.map(([hex, txt]) =>
+      '<div class="tok-row"><span class="sw" style="background:' + hex + '"></span><span>' + txt + '</span></div>'
+    ).join("");
+    document.getElementById("structList").innerHTML = c.structs.map((s, i) =>
+      '<div class="st-item"><span class="st-num">' + (i + 1) + '</span><div>' + s + '</div></div>'
+    ).join("");
+
+    const tip = document.getElementById("tipBar");
+    if (cur === "search") {
+      tip.className = "tip-bar tip-ok";
+      tip.textContent = "✓ 单点编辑保护已开启：上下文已显式约束仅改动顶栏搜索框，其余既有界面元素零触碰。";
+    } else if (hasDoc) {
+      tip.className = "tip-bar tip-ok";
+      tip.textContent = "✓ 已自动读取项目设计规范文档，并将色板、排版与圆角规则注入上方必填设计系统区块。";
+    } else {
+      tip.className = "tip-bar tip-warn";
+      tip.textContent = "💡 提示：未检测到项目设计规范文档——如需多页面保持视觉一致，建议先用 design-md 技能建立共享设计系统规范。";
+    }
+  }
+
+  document.getElementById("presetBar").addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-p]");
+    if (!b) return;
+    cur = b.dataset.p;
+    document.querySelectorAll("#presetBar button").forEach(x => x.classList.toggle("active", x === b));
+    render();
+  });
+  document.getElementById("docToggle").addEventListener("click", (e) => {
+    hasDoc = !hasDoc;
+    e.currentTarget.classList.toggle("off", !hasDoc);
+    e.currentTarget.textContent = "设计规范文档：" + (hasDoc ? "已注入" : "未找到");
+    render();
+  });
+  render();
+</script>
+</body>
+</html>

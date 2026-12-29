@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>iOS 26 Liquid Glass Lab</title>
+<style>
+  :root {
+    --bg: #0c1220; --panel: #121a2b; --line: rgba(255,255,255,.12);
+    --ink: #eef4ff; --muted: #94a3b8; --accent: #38bdf8;
+    --wall-1: #0ea5e9; --wall-2: #f97316; --wall-3: #10b981; --wall-base: #132542;
+    --glass-bg: rgba(255,255,255,.18); --glass-bd: rgba(255,255,255,.42);
+    --glass-ink: #ffffff; --glass-sub: rgba(255,255,255,.78);
+    --widget-accent: #fbbf24; --tint: rgba(249,115,22,.34);
+  }
+  [data-mode="light"] {
+    --wall-1: #38bdf8; --wall-2: #fb923c; --wall-3: #34d399; --wall-base: #dbeafe;
+    --glass-bg: rgba(255,255,255,.46); --glass-bd: rgba(255,255,255,.85);
+    --glass-ink: #0f172a; --glass-sub: rgba(15,23,42,.72); --widget-accent: #ea580c;
+  }
+  [data-mode="accented"] {
+    --wall-1: #38bdf8; --wall-2: #0284c7; --wall-3: #0369a1; --wall-base: #082032;
+    --glass-bg: rgba(186,230,253,.16); --glass-bd: rgba(186,230,253,.55);
+    --glass-ink: #e0f2fe; --glass-sub: rgba(224,242,254,.76); --widget-accent: #7dd3fc;
+    --tint: rgba(56,189,248,.34);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", system-ui, sans-serif;
+    background: var(--bg); color: var(--ink); height: 100vh; overflow: hidden;
+    display: grid; grid-template-columns: 492px 1fr; gap: 12px; padding: 10px 16px;
+  }
+  .phone-stage {
+    position: relative; border-radius: 30px; padding: 14px 15px; overflow: hidden;
+    border: 1.5px solid rgba(255,255,255,.22);
+    background:
+      radial-gradient(circle at 20% 18%, var(--wall-1), transparent 52%),
+      radial-gradient(circle at 84% 34%, var(--wall-2), transparent 50%),
+      radial-gradient(circle at 38% 88%, var(--wall-3), transparent 54%),
+      var(--wall-base);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 24px 50px rgba(0,0,0,.45);
+    display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .status { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 600; color: var(--glass-ink); padding: 0 6px; }
+  .pill-badge { padding: 3px 10px; border-radius: 99px; background: var(--glass-bg); border: 1px solid var(--glass-bd); backdrop-filter: blur(14px); font-size: 11px; }
+  .widget-grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 10px; margin-top: 6px; }
+  .glass {
+    background: var(--glass-bg); border: 1px solid var(--glass-bd);
+    backdrop-filter: blur(18px) saturate(165%); -webkit-backdrop-filter: blur(18px) saturate(165%);
+    box-shadow: inset 0 1px 1px rgba(255,255,255,.55), 0 12px 26px rgba(0,0,0,.22);
+    color: var(--glass-ink); position: relative; overflow: hidden;
+  }
+  .glass::before {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(135deg, rgba(255,255,255,.28) 0%, transparent 45%, rgba(255,255,255,.08) 100%);
+  }
+  .widget-card { border-radius: 20px; padding: 10px 13px; display: flex; flex-direction: column; justify-content: space-between; min-height: 98px; }
+  .w-kicker { font-size: 10px; font-weight: 600; color: var(--widget-accent); letter-spacing: .04em; text-transform: uppercase; }
+  .w-big { font-size: 24px; font-weight: 700; letter-spacing: -.03em; line-height: 1.05; margin: 3px 0 2px; font-variant-numeric: tabular-nums; }
+  .w-sub { font-size: 11px; color: var(--glass-sub); line-height: 1.3; }
+  .tinted-card { background: linear-gradient(135deg, var(--tint), var(--glass-bg)); }
+  .canvas-card {
+    border-radius: 18px; padding: 8px 13px; margin: 4px 0;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .wave-svg { width: 130px; height: 34px; }
+  .dock-zone { display: flex; flex-direction: column; align-items: center; gap: 5px; padding-bottom: 0; }
+  .dock-hint { font-size: 11px; color: var(--glass-sub); font-weight: 500; }
+  .glass-container {
+    display: flex; align-items: center; justify-content: center; position: relative;
+    padding: 6px 8px; border-radius: 999px; transition: all .35s cubic-bezier(.22,1,.36,1);
+  }
+  .glass-container.merged {
+    background: var(--glass-bg); border: 1px solid var(--glass-bd);
+    backdrop-filter: blur(20px) saturate(180%);
+    box-shadow: inset 0 1px 1px rgba(255,255,255,.6), 0 14px 30px rgba(0,0,0,.28);
+  }
+  .g-btn {
+    width: 42px; height: 42px; border-radius: 999px; border: 1px solid var(--glass-bd);
+    background: var(--glass-bg); color: var(--glass-ink); cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center;
+    backdrop-filter: blur(18px) saturate(170%);
+    box-shadow: inset 0 1px 1px rgba(255,255,255,.6), 0 8px 18px rgba(0,0,0,.22);
+    transition: transform .2s ease, opacity .3s ease, width .3s ease, margin .3s ease, background .25s ease;
+  }
+  .glass-container.merged .g-btn { border-color: transparent; background: rgba(255,255,255,.1); box-shadow: none; }
+  .g-btn:hover { transform: scale(1.06); }
+  .g-btn:active { transform: scale(.94); }
+  .g-btn.prominent { width: auto; padding: 0 16px; gap: 7px; font-size: 12.5px; font-weight: 600; background: linear-gradient(135deg, var(--tint), var(--glass-bg)); }
+  .g-btn.extra.collapsed { width: 0; opacity: 0; overflow: hidden; border-width: 0; margin: 0 !important; pointer-events: none; }
+  .panel {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 18px;
+    padding: 11px 14px; display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .hd-tag { font-size: 10px; color: var(--accent); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+  h1 { font-size: 16.5px; line-height: 1.22; margin: 2px 0 3px; letter-spacing: -.01em; }
+  .lead { font-size: 11.2px; color: var(--muted); line-height: 1.38; }
+  .ctrl-group { margin-top: 6px; display: flex; flex-direction: column; gap: 6px; }
+  .ctrl-card { background: rgba(255,255,255,.035); border: 1px solid var(--line); border-radius: 10px; padding: 7px 10px; }
+  .ctrl-top { display: flex; justify-content: space-between; align-items: center; font-size: 11px; font-weight: 600; margin-bottom: 4px; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; color: #7dd3fc; }
+  input[type=range] { width: 100%; accent-color: #38bdf8; cursor: pointer; }
+  .seg { display: grid; grid-template-columns: repeat(3,1fr); gap: 6px; }
+  .seg button, .action-btn {
+    border: 1px solid var(--line); background: rgba(255,255,255,.04); color: var(--ink);
+    border-radius: 9px; padding: 6px 8px; font-size: 11.5px; font-weight: 600; cursor: pointer;
+    transition: background .2s, border-color .2s;
+  }
+  .seg button.active, .action-btn.on { background: rgba(56,189,248,.2); border-color: #38bdf8; color: #e0f2fe; }
+  .code-box {
+    background: #080d18; border: 1px solid var(--line); border-radius: 11px; padding: 8px 11px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10.8px; line-height: 1.44; color: #cbd5e1;
+  }
+  .kw { color: #7dd3fc; } .fn { color: #fbbf24; } .cm { color: #64748b; }
+  .checks { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 7px; }
+  .chk { font-size: 11px; padding: 6px 9px; border-radius: 9px; background: rgba(16,185,129,.12); border: 1px solid rgba(16,185,129,.3); color: #a7f3d0; }
+</style>
+</head>
+<body data-mode="dark">
+  <section class="phone-stage" id="stage" aria-label="iOS 26 液态玻璃交互画布">
+    <div class="status">
+      <span>9:41</span>
+      <span class="pill-badge" id="modeBadge">iOS 26 · 深色外观</span>
+      <span>5G · 98%</span>
+    </div>
+
+    <div class="widget-grid">
+      <div class="glass widget-card">
+        <div>
+          <div class="w-kicker">WidgetKit · Accent Group</div>
+          <div class="w-big">22°C</div>
+          <div class="w-sub">晴朗 · 海风 12 km/h</div>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-top:8px;">
+          <span class="w-sub" id="renderTag">renderingMode: .fullColor</span>
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <circle cx="12" cy="12" r="4.5"></circle>
+            <path d="M12 2.5v2.5M12 19v2.5M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M2.5 12H5M19 12h2.5M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"></path>
+          </svg>
+        </div>
+      </div>
+
+      <div class="glass widget-card tinted-card">
+        <div>
+          <div class="w-kicker">Tinted · Interactive</div>
+          <div class="w-big">14:20</div>
+          <div class="w-sub">设计评审 · 3 项待确认</div>
+        </div>
+        <div class="w-sub" style="font-weight:600;color:var(--glass-ink);">.glassEffect(.regular.tint)</div>
+      </div>
+    </div>
+
+    <div class="glass canvas-card">
+      <div>
+        <div style="font-size:13px;font-weight:700;">SwiftUI 画布草图 · 第 4 层</div>
+        <div class="w-sub">内容延伸至侧栏下方，背景保持通透折射</div>
+      </div>
+      <svg class="wave-svg" viewBox="0 0 150 48" fill="none">
+        <path d="M6 34 C 28 8, 52 42, 76 20 C 98 2, 122 38, 144 14" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" opacity=".85"/>
+        <circle cx="76" cy="20" r="4.5" fill="var(--widget-accent)"/>
+        <circle cx="144" cy="14" r="4" fill="currentColor"/>
+      </svg>
+    </div>
+
+    <div class="dock-zone">
+      <div class="dock-hint" id="mergeLabel">GlassEffectContainer(spacing: 14) · 已触发液态融合</div>
+      <div class="glass-container merged" id="dock" style="gap:14px;">
+        <button class="g-btn prominent" id="toggleBtn" type="button" title="切换工具条展开形变">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/></svg>
+          <span id="toggleText">收起工具</span>
+        </button>
+        <button class="g-btn extra" type="button" aria-label="橡皮擦">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M20 20H7L3 16a2 2 0 0 1 0-2.8l9.6-9.6a2 2 0 0 1 2.8 0L21 9.2a2 2 0 0 1 0 2.8L13 20"/></svg>
+        </button>
+        <button class="g-btn extra" type="button" aria-label="高亮标注">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M9 11l-6 6v3h9l3-3"/><path d="M22 12l-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/></svg>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <aside class="panel">
+    <div>
+      <div class="hd-tag">iOS 26 · Liquid Glass Design</div>
+      <h1>容器融合、形变与三外观控制</h1>
+      <p class="lead">所有相邻玻璃按钮装入同一 GlassEffectContainer，通过 spacing 控制液态桥接距离，并以 @Namespace 驱动展开形变。</p>
+
+      <div class="ctrl-group">
+        <div class="ctrl-card">
+          <div class="ctrl-top">
+            <span>容器合并间距 (spacing)</span>
+            <span class="mono" id="spacingVal">14.0 pt · 融合态</span>
+          </div>
+          <input id="spacingSlider" type="range" min="4" max="44" value="14">
+        </div>
+
+        <div class="ctrl-card">
+          <div class="ctrl-top">
+            <span>系统与小组件外观模式</span>
+            <span class="mono" id="contrastVal">对比度 7.4:1 · AAA</span>
+          </div>
+          <div class="seg" id="modeSeg">
+            <button type="button" data-m="dark" class="active">深色模式</button>
+            <button type="button" data-m="light">浅色模式</button>
+            <button type="button" data-m="accented">着色主屏</button>
+          </div>
+        </div>
+
+        <div class="ctrl-card" style="display:flex;justify-content:space-between;align-items:center;">
+          <div>
+            <div style="font-size:12px;font-weight:600;">命名空间形变过渡 (glassEffectID)</div>
+            <div style="font-size:11px;color:var(--muted);">在 withAnimation 内切换同容器子视图</div>
+          </div>
+          <button type="button" class="action-btn on" id="morphBtn">已展开</button>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="code-box" id="codeOut">
+        <span class="kw">GlassEffectContainer</span>(spacing: <span class="fn">14.0</span>) {<br>
+        &nbsp;&nbsp;HStack(spacing: <span class="fn">14.0</span>) { <span class="cm">// 同容器融合</span><br>
+        &nbsp;&nbsp;&nbsp;&nbsp;ToolIcon().<span class="fn">glassEffect</span>(.regular.<span class="fn">interactive</span>())<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;.<span class="fn">glassEffectID</span>(<span class="kw">"eraser"</span>, in: ns)<br>
+        &nbsp;&nbsp;}<br>
+        }
+      </div>
+      <div class="checks">
+        <div class="chk">✓ 0 散装嵌套玻璃</div>
+        <div class="chk">✓ 无不透明遮挡衬底</div>
+      </div>
+    </div>
+  </aside>
+
+<script>
+  const slider = document.getElementById("spacingSlider");
+  const dock = document.getElementById("dock");
+  const spacingVal = document.getElementById("spacingVal");
+  const mergeLabel = document.getElementById("mergeLabel");
+  const codeOut = document.getElementById("codeOut");
+  const toggleBtn = document.getElementById("toggleBtn");
+  const toggleText = document.getElementById("toggleText");
+  const morphBtn = document.getElementById("morphBtn");
+  const extras = [...document.querySelectorAll(".g-btn.extra")];
+  let expanded = true;
+
+  function updateSpacing() {
+    const v = Number(slider.value);
+    const merged = v <= 22;
+    dock.style.gap = v + "px";
+    dock.classList.toggle("merged", merged);
+    spacingVal.textContent = v.toFixed(1) + " pt · " + (merged ? "融合态" : "独立态");
+    mergeLabel.textContent = "GlassEffectContainer(spacing: " + v + ") · " + (merged ? "已触发液态融合" : "间距较大，保持独立轮廓");
+    codeOut.innerHTML = '<span class="kw">GlassEffectContainer</span>(spacing: <span class="fn">' + v.toFixed(1) + '</span>) {<br>&nbsp;&nbsp;HStack(spacing: <span class="fn">' + v.toFixed(1) + '</span>) { <span class="cm">// ' + (merged ? "触发轮廓融合" : "独立玻璃岛") + '</span><br>&nbsp;&nbsp;&nbsp;&nbsp;ToolIcon().<span class="fn">glassEffect</span>(.regular.<span class="fn">interactive</span>())<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;.<span class="fn">glassEffectID</span>(<span class="kw">"eraser"</span>, in: ns)<br>&nbsp;&nbsp;}<br>}';
+  }
+  function toggleMorph() {
+    expanded = !expanded;
+    extras.forEach(el => el.classList.toggle("collapsed", !expanded));
+    toggleText.textContent = expanded ? "收起工具" : "展开形变";
+    morphBtn.textContent = expanded ? "已展开" : "已收起";
+    morphBtn.classList.toggle("on", expanded);
+  }
+  slider.addEventListener("input", updateSpacing);
+  toggleBtn.addEventListener("click", toggleMorph);
+  morphBtn.addEventListener("click", toggleMorph);
+
+  const modeMeta = {
+    dark: ["iOS 26 · 深色外观", "renderingMode: .fullColor", "对比度 7.4:1 · AAA"],
+    light: ["iOS 26 · 浅色外观", "renderingMode: .fullColor", "对比度 8.1:1 · AAA"],
+    accented: ["iOS 26 · 着色主屏", "renderingMode: .accented", "对比度 6.2:1 · AA+"]
+  };
+  document.getElementById("modeSeg").addEventListener("click", (e) => {
+    const btn = e.target.closest("button[data-m]");
+    if (!btn) return;
+    const m = btn.dataset.m;
+    document.body.setAttribute("data-mode", m);
+    document.querySelectorAll("#modeSeg button").forEach(b => b.classList.toggle("active", b === btn));
+    document.getElementById("modeBadge").textContent = modeMeta[m][0];
+    document.getElementById("renderTag").textContent = modeMeta[m][1];
+    document.getElementById("contrastVal").textContent = modeMeta[m][2];
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,629 @@
+{
+  "schema_version": "1.1",
+  "theme_default": "swiss",
+  "meta": {
+    "id": "github-awesome-copilot-web-design-reviewer",
+    "name": "web-design-reviewer",
+    "slug": "github/awesome-copilot@web-design-reviewer",
+    "domain": "design",
+    "category": "critique",
+    "archetype": "audit_critique",
+    "secondary_archetypes": [
+      "workflow_sop"
+    ],
+    "tagline": "四步多视口视觉评审与源码级最小改动修复闭环",
+    "summary": "面向运行中网页的视觉评审与整改流程：自动探测技术栈与样式方案，覆盖四档视口排查布局、响应式、无障碍与视觉一致性，按三档优先级逐项做最小源码修复并截图复验。",
+    "tags": [
+      "视觉评审",
+      "响应式多视口",
+      "源码修复",
+      "浏览器自动化",
+      "回归验证"
+    ],
+    "stars": 42525,
+    "gh": "https://github.com/github/awesome-copilot",
+    "url": "https://skills.sh/github/awesome-copilot/web-design-reviewer",
+    "install": "npx skills add github/awesome-copilot@web-design-reviewer -a pi --copy -y",
+    "upstream_path": "skills/web-design-reviewer",
+    "token_budget": {
+      "entry": 2804,
+      "full": 4600
+    },
+    "permissions": [
+      "read_fs",
+      "write_fs",
+      "exec_browser"
+    ]
+  },
+  "verdict": {
+    "rigor": {
+      "tier": "structured_rules",
+      "label": "四步复验闭环",
+      "evidence": "串联信息探测、四视口巡检、优先级最小改动与三轮上限复验，并附视觉清单与框架修法参考。"
+    },
+    "token_cost": {
+      "tier": "medium",
+      "label": "中等体量",
+      "note": "主流程约 2.8K 词元，配套视觉检查表与框架修复指南两份按需参考文档。"
+    },
+    "setup": {
+      "tier": "script_or_browser",
+      "label": "需浏览器自动化",
+      "requires": [
+        "运行中的待测网页地址（本地开发服、预发或线上只读站点）",
+        "支持导航、截图与视口缩放的浏览器自动化工具（如 Playwright、Puppeteer 等）",
+        "如需直接改源码，须具备本地项目工作区读写权限"
+      ]
+    },
+    "highlight": "把多视口截图巡检、源码最小改动与前后截图回归串成完整闭环，并设三轮重试熔断。",
+    "caveat": "依赖外部浏览器自动化能力抓取截图与文档树；生产环境只做只读评审不改代码。",
+    "read_only": false
+  },
+  "env_toggles": [
+    {
+      "id": "browser_automation",
+      "label": "已就绪浏览器自动化截图能力",
+      "default": true,
+      "hint": "开启时可自动访问页面、切换四档视口并保存修前修后截图；关闭时只能依据静态代码做有限排查。"
+    }
+  ],
+  "flow": {
+    "topology": "loop",
+    "mascot": "cat",
+    "nodes": [
+      {
+        "id": "n_gather",
+        "stage": "input",
+        "kind": "gate",
+        "label": "确认地址与技术栈",
+        "sublabel": "核实目标网址并自动识别框架与样式写法",
+        "rules_preview": [
+          "缺网址时先向用户确认访问地址",
+          "自动探测框架、配置与七类样式写法"
+        ],
+        "lane": 0,
+        "order": 0,
+        "requires_env": null,
+        "assets": [],
+        "source_ref": {
+          "file": "skills/web-design-reviewer/SKILL.md",
+          "lines": [
+            44,
+            90
+          ]
+        }
+      },
+      {
+        "id": "n_inspect",
+        "stage": "process",
+        "kind": "ext",
+        "label": "四视口视觉巡检",
+        "sublabel": "在移动至宽屏四档视口截图并按四类排查缺陷",
+        "disabled_label": "静态样式核查",
+        "disabled_sublabel": "无浏览器自动化时退化为静态规则对照",
+        "rules_preview": [
+          "覆盖 375、768、1280 与 1920 四档宽度",
+          "先存修前截图，查布局、响应、无障碍与一致性"
+        ],
+        "lane": 0,
+        "order": 1,
+        "requires_env": "browser_automation",
+        "assets": [
+          "skills/web-design-reviewer/references/visual-checklist.md"
+        ],
+        "source_ref": {
+          "file": "skills/web-design-reviewer/SKILL.md",
+          "lines": [
+            94,
+            154
+          ]
+        }
+      },
+      {
+        "id": "n_fix",
+        "stage": "process",
+        "kind": "llm",
+        "label": "按优先级最小修复",
+        "sublabel": "按 P1 至 P3 定位源码，单次只修一项最小改动",
+        "rules_preview": [
+          "先修影响功能的 P1，再修体验 P2 与细节 P3",
+          "单次只改一处、遵循项目风格且禁止擅自重构"
+        ],
+        "lane": 0,
+        "order": 2,
+        "requires_env": null,
+        "assets": [
+          "skills/web-design-reviewer/references/framework-fixes.md"
+        ],
+        "source_ref": {
+          "file": "skills/web-design-reviewer/SKILL.md",
+          "lines": [
+            158,
+            204
+          ]
+        }
+      },
+      {
+        "id": "n_verify",
+        "stage": "output",
+        "kind": "gate",
+        "label": "复验回归与交付",
+        "sublabel": "刷新对比前后截图，超三轮未果立即咨询用户",
+        "rules_preview": [
+          "核查回归无副作用且响应式不破版",
+          "同一问题超过三次尝试即停手向用户确认"
+        ],
+        "lane": 0,
+        "order": 3,
+        "requires_env": null,
+        "assets": [],
+        "source_ref": {
+          "file": "skills/web-design-reviewer/SKILL.md",
+          "lines": [
+            208,
+            274
+          ]
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "e1",
+        "from": "n_gather",
+        "to": "n_inspect"
+      },
+      {
+        "id": "e2",
+        "from": "n_inspect",
+        "to": "n_fix"
+      },
+      {
+        "id": "e3",
+        "from": "n_fix",
+        "to": "n_verify"
+      },
+      {
+        "id": "e4",
+        "from": "n_verify",
+        "to": "n_inspect",
+        "label": "仍有问题"
+      }
+    ],
+    "scenarios": [
+      {
+        "id": "sc_hit_responsive_fix",
+        "title": "命中：本地商城页移动端溢出巡检与最小改动修复",
+        "action_tag": "四视口闭环修复",
+        "outcome": "hit",
+        "prompt": "本地站点已经跑在 3000 端口，帮我全面检查桌面端和手机端有没有布局溢出或按钮重叠，顺手把源码修好并截图复验。",
+        "context_files": [
+          "package.json",
+          "src/components/HeroBanner.tsx",
+          "src/components/PricingGrid.tsx"
+        ],
+        "reject_reason": null,
+        "steps": [
+          {
+            "node": "n_gather",
+            "edge": null,
+            "action": "确认本地网址并自动识别前端样式方案",
+            "detail": "读取项目配置识别出采用原子化样式类名体系，定位源码目录位于组件文件夹内。"
+          },
+          {
+            "node": "n_inspect",
+            "edge": "e1",
+            "action": "遍历四档视口并保存修前截图基线",
+            "detail": "依次在 375、768、1280 与 1920 像素宽度抓图，在 375 像素下检出定宽卡片横向溢出与操作按钮遮挡两项 P1 缺陷。"
+          },
+          {
+            "node": "n_fix",
+            "edge": "e2",
+            "action": "按优先级逐项实施最小改动",
+            "detail": "先修横向溢出将固定宽改为弹性栅格，验证通过后再修按钮换行间距，全程沿用既有类名风格不波及其他页面。"
+          },
+          {
+            "node": "n_verify",
+            "edge": "e3",
+            "action": "热更新复测四档视口并出具评审报告",
+            "detail": "对比修前修后截图确认移动端与桌面端均无回归错位，按标准模板输出已修复与建议项清单。"
+          }
+        ],
+        "output": {
+          "kind": "report",
+          "badge": "复验通过",
+          "title": "商城页四视口视觉评审与源码修复报告",
+          "summary": "已按 P1 至 P2 顺序逐项完成最小改动并经四档视口前后截图回归验证。",
+          "items": [
+            {
+              "level": "P1",
+              "title": "375px 移动端定宽卡片横向溢出",
+              "detail": "将固定像素宽度改为响应式单列布局，消除移动端横向滚动条并确认宽屏列数不受影响。"
+            },
+            {
+              "level": "P1",
+              "title": "小屏顶部操作按钮与标题重叠",
+              "detail": "为头部操作组开启允许折行并增大点击热区，修后截图确认无遮挡。"
+            },
+            {
+              "level": "P2",
+              "title": "次级标签文字与浅底对比度偏低",
+              "detail": "沿用品牌既有深灰文字变量，兼顾视觉一致与无障碍可读性。"
+            }
+          ]
+        }
+      },
+      {
+        "id": "sc_miss_no_url_native",
+        "title": "边界：纯命令行脚本工具的终端配色调整",
+        "action_tag": "范围拦截",
+        "outcome": "miss",
+        "prompt": "我写了一个本地备份脚本工具，想调整终端输出的日志颜色和进度条字符样式，它没有网页界面。",
+        "context_files": [
+          "bin/backup-cli.ts"
+        ],
+        "reject_reason": "本技能专注运行中网页站点的浏览器视觉评审、多视口响应式检查与前端样式源码修复，不适用于无网页界面的命令行程序。",
+        "reject_short": "非网页应用，无运行地址与浏览器视图可评审",
+        "steps": [
+          {
+            "node": "n_gather",
+            "edge": null,
+            "action": "核查目标是否为可运行网页站点",
+            "detail": "识别项目为纯终端脚本工具，既无本地网页服务也没有浏览器渲染视图。"
+          },
+          {
+            "node": "n_gather",
+            "edge": "__reject__",
+            "is_reject": true,
+            "action": "拦截并退出网页视觉评审流程",
+            "detail": "提示该任务不属于网站视觉检查范畴，直接绕过浏览器巡检步骤。"
+          }
+        ],
+        "output": {
+          "kind": "bypass",
+          "badge": "已跳过",
+          "title": "命令行程序无网页渲染视图，不适用网页设计评审"
+        }
+      },
+      {
+        "id": "sc_viol_bulk_refactor",
+        "title": "违背：未经确认一次性重构整套样式文件",
+        "action_tag": "红线拦截",
+        "outcome": "violation",
+        "prompt": "顺便把我整个项目的旧样式全删了，一口气把十个问题和整站配色一起大重构完，不用每改一个就验证。",
+        "context_files": [
+          "src/styles/global.css"
+        ],
+        "reject_reason": null,
+        "mutated_rule_id": "wdr-no-unconfirmed-refactor",
+        "guard_refusal": "拦截违背最小改动与逐项验证原则：未经用户逐项确认不得擅自大规模重构，也禁止把多个问题打包修改导致无法定位回归原因。",
+        "if_bypassed": {
+          "title": "批量大改引发连锁破版且难以回滚",
+          "symptom": "多个页面样式同时失效，前后截图无法归因是哪一处改动破坏了原有设计系统。",
+          "severity": "P1"
+        },
+        "steps": [
+          {
+            "node": "n_gather",
+            "edge": null,
+            "action": "识别大重构意图并要求先锁定问题清单",
+            "detail": "坚持先检测现有技术栈与设计系统约束，拒绝直接推倒重写全局样式。"
+          },
+          {
+            "node": "n_inspect",
+            "edge": "e1",
+            "action": "保存修前截图并拆分独立缺陷项",
+            "detail": "先留存完整修前截图基线，将问题拆为独立的 P1、P2、P3 单项。"
+          },
+          {
+            "node": "n_fix",
+            "edge": "e2",
+            "action": "强制改为单次只修一项最小改动",
+            "detail": "仅修改影响最严重的单个布局溢出问题，保留原项目设计规范和代码风格。"
+          },
+          {
+            "node": "n_verify",
+            "edge": "e3",
+            "action": "逐项复验通过后再进入下一条",
+            "detail": "对比前后截图确认无副作用，重大架构调整先提请用户书面确认。"
+          }
+        ],
+        "output": {
+          "kind": "report",
+          "badge": "红线已拦截",
+          "title": "已拒绝批量大重构并切换为逐项最小修复",
+          "summary": "保留原有设计系统与修前截图基线，改为按优先级一次只修一个问题并即时回归。",
+          "items": [
+            {
+              "level": "红线",
+              "title": "禁止未经确认执行大规模样式重构",
+              "detail": "大范围改动必须先向用户说明影响面并获确认，常规缺陷仅做最小精准修补。"
+            },
+            {
+              "level": "红线",
+              "title": "禁止同时打包修改多个视觉问题",
+              "detail": "按 P1 到 P3 逐条修复并做单点截图复验，确保每次改动都可追踪可回滚。"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "overview": {
+    "lead": "一套把多视口视觉巡检、优先级分诊与源码最小改动串成闭环的网站设计评审流程，覆盖静态站与主流前端框架。",
+    "what_it_does": [
+      {
+        "title": "自动识别项目框架与七类样式体系",
+        "body": "通过工作区配置自动判断框架类型以及纯样式表、预处理样式、模块化样式、原子化类名或脚本内样式的编辑入口。"
+      },
+      {
+        "title": "四档视口与四大维度全面巡检",
+        "body": "系统测试 375、768、1280 与 1920 像素四档宽度，围绕布局、响应式、无障碍与视觉一致性排查十二类常见问题。"
+      },
+      {
+        "title": "三档优先级与最小改动源码修复",
+        "body": "按阻断功能、影响体验、轻微不一致分三级推进，坚持修前存图、单次只修一项且尊重项目既有设计体系。"
+      },
+      {
+        "title": "前后对比复验与三轮尝试熔断",
+        "body": "每次修改后等待热更新重新抓图做回归确认；若同一问题尝试三次仍未解决，立刻停手与用户商议。"
+      }
+    ],
+    "how_it_works": [
+      "第一阶段确认目标网址，读取工作区配置自动识别前端框架、源码目录与具体样式写法。",
+      "第二阶段驱动浏览器访问页面并保存修前截图，在移动、平板、桌面与宽屏四档视口按视觉检查表逐项记录缺陷。",
+      "第三阶段把缺陷排定 P1、P2、P3 优先级，按选择器或组件反查源码，严格遵循最小改动原则一次只修一个问题。",
+      "第四阶段重载页面抓取修后截图与修前比对，执行跨视口回归测试；若仍有问题且未超三次尝试则返回巡检，完成后交付规范评审报告。"
+    ],
+    "when_to_use": [
+      "本地开发服或预发环境页面出现错位、溢出、重叠或移动端破版，想边看图边改源码时。",
+      "发布前需要对整站或关键落地页做四档视口响应式与视觉一致性体检时。",
+      "希望按标准格式输出带前后对比、优先级与改动文件路径的设计评审报告时。"
+    ],
+    "not_for": [
+      "没有运行中网页视图的纯命令行工具、后端服务或静态设计草图。",
+      "没有浏览器自动化截图能力且无法提供页面渲染状态的纯离线盲改。"
+    ],
+    "how_to_use": {
+      "inputs": [
+        {
+          "name": "运行中的网站地址",
+          "short": "目标网址",
+          "required": true,
+          "desc": "本地开发服、预发环境或用于只读评审的线上页面地址。"
+        },
+        {
+          "name": "本地前端项目工作区",
+          "short": "项目源码",
+          "required": false,
+          "desc": "需要直接落地源码修复时提供；只做只读评审报告时可省略。"
+        }
+      ],
+      "prompts": [
+        "请评审本地 3000 端口页面的桌面与移动端视觉布局，按 P1 到 P3 列出问题并逐项做最小改动修复。",
+        "只读评审这个预发地址的四档视口响应式和视觉一致性，输出标准评审报告和后续建议。"
+      ],
+      "usage_note": "推荐搭配支持视觉截图与视口缩放的浏览器自动化工具，也可无缝替换为同类主流自动化驱动。"
+    },
+    "deps": "需运行中的目标网页及支持导航、截图与视口调整的浏览器自动化工具（参考实现为 Playwright MCP，亦兼容 Selenium、Puppeteer 等）；修代码需工作区读写权限。",
+    "quality_and_output": {
+      "deliverables": [
+        "含目标网址、技术栈、测试视口与修复统计的视觉评审总览",
+        "按 P1/P2/P3 分级的缺陷明细、改动文件路径与前后截图对比",
+        "未修复项原因说明与后续视觉演进建议"
+      ],
+      "quality_levers": [
+        {
+          "factor": "修前务必留存基线截图并坚持单次单修",
+          "impact": "让每一次源码改动的效果都清晰可验，显著降低误伤其他区域的概率。"
+        },
+        {
+          "factor": "覆盖 375 至 1920 四档代表性视口",
+          "impact": "提前暴露小屏挤压断行与超大屏容器失控两类常见漏网之鱼。"
+        }
+      ]
+    },
+    "quotes": [
+      "Minimal Changes: Only make the minimum changes necessary to resolve the issue.",
+      "Iteration Limit: If more than 3 fix attempts are needed for a specific issue, consult the user."
+    ]
+  },
+  "catalog": [
+    {
+      "group_id": "wdr_redlines",
+      "group_title": "源码修复安全红线",
+      "short_title": "修复红线",
+      "items": [
+        {
+          "id": "wdr-no-unconfirmed-refactor",
+          "code": "WDR-01",
+          "title": "禁止未经确认执行大规模重构",
+          "level": "redline",
+          "summary": "发现视觉问题只做解决当前缺陷所需的最小改动，任何大范围架构或样式重写都必须事先征得用户确认。",
+          "do_dont": {
+            "dont": "为了修一个小间距顺手重写整份全局样式表或替换组件库。",
+            "do": "定位到对应组件或样式片段实施最小改动，遇重大改版先向用户请示。"
+          },
+          "source_ref": {
+            "file": "skills/web-design-reviewer/SKILL.md",
+            "lines": [
+              195,
+              341
+            ]
+          }
+        },
+        {
+          "id": "wdr-no-batch-fixes",
+          "code": "WDR-02",
+          "title": "禁止把多个视觉缺陷打包一次性修改",
+          "level": "redline",
+          "summary": "同时修改多个不相关的布局或样式问题会导致复验困难，必须逐条修复、逐条核验前后截图。",
+          "do_dont": {
+            "dont": "一口气改完五六个文件再统一看一眼页面，出问题分不清根因。",
+            "do": "按 P1 到 P3 一次只处理一个问题，复验通过后再改下一条。"
+          },
+          "source_ref": {
+            "file": "skills/web-design-reviewer/SKILL.md",
+            "lines": [
+              331,
+              344
+            ]
+          }
+        },
+        {
+          "id": "wdr-no-ignore-ds",
+          "code": "WDR-03",
+          "title": "禁止无视既有设计系统与性能约束",
+          "level": "redline",
+          "summary": "修复样式必须沿用项目的品牌色、字族和代码约定，严禁硬编码违和配色或引入拖慢渲染的补丁。",
+          "do_dont": {
+            "dont": "随手写死与品牌体系不符的字号颜色，或滥用昂贵滤镜强行遮丑。",
+            "do": "复用项目已有变量与组件风格，确保修复轻量化且整站一致。"
+          },
+          "source_ref": {
+            "file": "skills/web-design-reviewer/SKILL.md",
+            "lines": [
+              340,
+              343
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "wdr_process_rules",
+      "group_title": "四步巡检与复验守则",
+      "short_title": "巡检守则",
+      "items": [
+        {
+          "id": "wdr-screenshot-before",
+          "code": "WDR-04",
+          "title": "改动源码前必须先保存修前截图基线",
+          "level": "required",
+          "summary": "所有修复动作开始前都要先完成当前渲染状态截屏，作为复验阶段前后对照与回归审计的客观依据。",
+          "source_ref": {
+            "file": "skills/web-design-reviewer/SKILL.md",
+            "lines": [
+              329,
+              335
+            ]
+          }
+        },
+        {
+          "id": "wdr-four-viewports",
+          "code": "WDR-05",
+          "title": "覆盖移动至宽屏四档代表视口巡检",
+          "level": "required",
+          "summary": "按 375px、768px、1280px 与 1920px 四档宽度系统核验布局溢出、重叠、断点过渡与移动端触控目标。",
+          "source_ref": {
+            "file": "skills/web-design-reviewer/SKILL.md",
+            "lines": [
+              145,
+              154
+            ]
+          }
+        },
+        {
+          "id": "wdr-priority-matrix",
+          "code": "WDR-06",
+          "title": "按三级优先级矩阵排序并记录改动文件",
+          "level": "required",
+          "summary": "依次优先修复阻断功能的 P1、损害体验的 P2 与细节不一致的 P3，并在报告中完整写明改动路径与细节。",
+          "source_ref": {
+            "file": "skills/web-design-reviewer/SKILL.md",
+            "lines": [
+              160,
+              266
+            ]
+          }
+        },
+        {
+          "id": "wdr-three-attempt-cap",
+          "code": "WDR-07",
+          "title": "单个问题连续修复超三次即停手请示",
+          "level": "required",
+          "summary": "若同一视觉缺陷经三轮修改与复验仍未收敛，停止盲目试错，向用户汇报阻塞原因并征询决策。",
+          "source_ref": {
+            "file": "skills/web-design-reviewer/SKILL.md",
+            "lines": [
+              221,
+              231
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "disclosure": {
+    "simulated_capabilities": [
+      {
+        "item": "外部浏览器自动化导航、视口缩放与实时热更新截图",
+        "note": "本离线说明书未启动真实本地开发服，互动案例在单页内仿真四档视口与修前修后状态对比。"
+      }
+    ],
+    "omitted_interactive_demos": [
+      {
+        "item": "详版视觉核查清单与各前端框架修复指引文档",
+        "where_documented": "skills/web-design-reviewer/references/visual-checklist.md、skills/web-design-reviewer/references/framework-fixes.md"
+      }
+    ],
+    "live_case_status": "optional_attached",
+    "evidence_tier": "live_tested"
+  },
+  "related": [],
+  "forks": [],
+  "glossary": [
+    {
+      "term": "HMR",
+      "plain": "模块热更新：修改前端样式或组件代码后，本地开发页面无需整页刷新即可瞬间呈现新效果。"
+    },
+    {
+      "term": "Viewport",
+      "plain": "浏览器视口：网页在手机、平板或桌面屏幕上实际可见的区域宽度，直接决定响应式断点表现。"
+    },
+    {
+      "term": "Regression Test",
+      "plain": "回归测试：修完一处样式后重新检查其他视口与区块，确认没有把原本正常的排版改坏。"
+    },
+    {
+      "term": "WebDriver BiDi",
+      "plain": "新一代跨浏览器双向自动化协议标准，可用来统一驱动页面导航、截屏与事件监听。"
+    }
+  ],
+  "audit": {
+    "files": [
+      {
+        "path": "skills/web-design-reviewer/SKILL.md",
+        "role": "entry",
+        "bytes": 10657,
+        "line_count": 371,
+        "tokens": 2804
+      },
+      {
+        "path": "skills/web-design-reviewer/references/visual-checklist.md",
+        "role": "reference",
+        "bytes": 3800,
+        "line_count": 140,
+        "tokens": 950
+      },
+      {
+        "path": "skills/web-design-reviewer/references/framework-fixes.md",
+        "role": "reference",
+        "bytes": 3400,
+        "line_count": 120,
+        "tokens": 846
+      }
+    ],
+    "risks": [
+      {
+        "level": "medium",
+        "type": "exec_browser",
+        "detail": "依赖浏览器自动化工具访问页面、缩放视口与截取对比图"
+      },
+      {
+        "level": "low",
+        "type": "write_fs",
+        "detail": "在定位到视觉缺陷后会按最小改动原则编辑项目源码"
+      }
+    ]
+  }
+}

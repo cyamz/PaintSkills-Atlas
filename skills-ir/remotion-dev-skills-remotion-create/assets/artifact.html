@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Remotion 安全建项与先预览决策工作台</title>
+<style>
+  :root{--bg:#f5f6f8;--card:#ffffff;--ink:#111827;--muted:#64748b;--line:#dce1ea;--blue:#0b84f3;--green:#059669;--amber:#d97706;--red:#dc2626;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--ink);font:12.5px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;height:600px;overflow:hidden;display:flex;flex-direction:column;}
+  .top{display:flex;justify-content:space-between;align-items:center;padding:9px 16px;background:var(--card);border-bottom:1px solid var(--line);}
+  .top h1{font-size:14px;font-weight:800;display:flex;align-items:center;gap:8px;}
+  .pill{font-size:10.5px;padding:2px 8px;border-radius:99px;background:#eff6ff;color:var(--blue);border:1px solid #bfdbfe;font-weight:700;}
+  .dirs{display:flex;gap:6px;}
+  .dbtn{border:1px solid var(--line);background:#fff;color:var(--muted);padding:5px 10px;border-radius:7px;font-size:11.5px;cursor:pointer;font-weight:700;}
+  .dbtn.active{background:var(--ink);color:#fff;border-color:var(--ink);}
+  .main{flex:1;display:grid;grid-template-columns:1.08fr 1.22fr;gap:12px;padding:12px 16px;min-height:0;}
+  .col{display:flex;flex-direction:column;gap:10px;min-height:0;}
+  .box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:11px 12px;display:flex;flex-direction:column;gap:8px;}
+  .sh{display:flex;justify-content:space-between;align-items:center;}
+  .sh h2{font-size:12.5px;font-weight:800;}
+  .fs-list{background:#f8fafc;border:1px solid var(--line);border-radius:7px;padding:8px 10px;font:11.5px/1.6 ui-monospace,Consolas,monospace;min-height:76px;}
+  .hid{color:var(--amber);font-weight:700;}
+  .cmd{background:#0f172a;color:#7dd3fc;border-radius:8px;padding:9px 11px;font:11.5px/1.5 ui-monospace,Consolas,monospace;white-space:pre-wrap;}
+  .warn-strip{padding:7px 9px;border-radius:7px;font-size:11.5px;font-weight:600;background:#fffbeb;border:1px solid #fde68a;color:#92400e;}
+  .warn-strip.ok{background:#ecfdf5;border-color:#a7f3d0;color:#065f46;}
+  .gate{display:flex;justify-content:space-between;align-items:center;padding:9px 12px;border-radius:9px;border:1.5px solid var(--amber);background:#fffbeb;}
+  .gate.on{border-color:var(--green);background:#ecfdf5;}
+  .sbtn{border:none;background:var(--blue);color:#fff;padding:6px 12px;border-radius:7px;font-size:11.5px;font-weight:700;cursor:pointer;}
+  .sbtn.live{background:var(--green);}
+  .arch-tabs{display:flex;gap:6px;}
+  .atab{border:1px solid var(--line);background:#f8fafc;color:var(--muted);padding:4px 9px;border-radius:6px;font-size:11px;cursor:pointer;font-weight:700;}
+  .atab.active{background:var(--blue);color:#fff;border-color:var(--blue);}
+  .code{background:#0b1120;color:#e2e8f0;border-radius:8px;padding:10px;font:11.2px/1.5 ui-monospace,Consolas,monospace;white-space:pre-wrap;flex:1;overflow:auto;position:relative;}
+  .locked{opacity:.38;filter:blur(1.2px);}
+  .checks{display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:11px;}
+  .ck{background:#f8fafc;border:1px solid var(--line);border-radius:6px;padding:6px 8px;}
+  .ck b{display:block;color:var(--ink);}
+  .ck span{color:var(--muted);font-size:10.5px;}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Remotion 安全建项与“先开预览再编码”工作台 <span class="pill">禁加 --skills · 隐藏文件判空</span></h1>
+  <div class="dirs" id="dirBtns">
+    <button class="dbtn active" data-d="hidden">场景 A · 含隐藏文件</button>
+    <button class="dbtn" data-d="empty">场景 B · 完全空目录</button>
+    <button class="dbtn" data-d="exists">场景 C · 已有工程</button>
+  </div>
+</header>
+
+<main class="main">
+  <section class="col">
+    <div class="box">
+      <div class="sh">
+        <h2>步骤 1 · 目录体检（含隐藏文件）</h2>
+        <span style="font:700 10.5px monospace;color:var(--green);">Node.js ✓ · Git ✓</span>
+      </div>
+      <div class="fs-list" id="fsList"></div>
+      <div class="warn-strip" id="dirAdvice"></div>
+    </div>
+
+    <div class="box" style="flex:1;">
+      <div class="sh">
+        <h2>步骤 2 · 安全脚手架命令（无冗余标志）</h2>
+        <span style="font-size:11px;color:var(--red);font-weight:700;">绝不加 --skills</span>
+      </div>
+      <pre class="cmd" id="scafCmd"></pre>
+      <div class="checks">
+        <div class="ck"><b>建项前征询告知</b><span>说明落点、装依赖与 Git 初始化</span></div>
+        <div class="ck"><b>装包失败兜底</b><span>日志报错时在工程目录补跑 npm i</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="col">
+    <div class="gate on" id="studioGate">
+      <div>
+        <div id="gTitle" style="font-size:12.5px;font-weight:800;color:#065f46;">✓ 步骤 3 · Remotion Studio 实时预览已常驻运行</div>
+        <div id="gSub" style="font-size:11px;color:#047857;">编码前已打开本地预览地址 localhost:3000，用户可边改边看并随时纠偏</div>
+      </div>
+      <button class="sbtn live" id="studioToggle">切换未开预览态</button>
+    </div>
+
+    <div class="box" style="flex:1;min-height:0;">
+      <div class="sh">
+        <h2>步骤 4 · 视频优先架构路由（Studio 默认可编辑）</h2>
+        <div class="arch-tabs" id="archTabs">
+          <button class="atab active" data-a="timeline">多片段时间线</button>
+          <button class="atab" data-a="multiscene">多场景衔接</button>
+          <button class="atab" data-a="tailwind">可选 Tailwind</button>
+        </div>
+      </div>
+      <pre class="code" id="codeView"></pre>
+      <div style="font-size:11px;color:var(--muted);">收尾交接：首次创建完成后，后续修改与精修转由 <b>remotion-best-practices</b> 跟进。</div>
+    </div>
+  </section>
+</main>
+
+<script>
+const DIRS = {
+  hidden:{
+    files:`$ ls -la\n  drwxr-xr-x  .git/      <span class="hid">← 隐藏目录（判定为非空！）</span>\n  -rw-r--r--  .gitignore <span class="hid">← 隐藏文件（须原样保留）</span>\n  -rw-r--r--  README.md`,
+    advice:"检测到隐藏文件与既有说明：严禁原地建项，必须保留原文件并新建独立子目录 my-video。",
+    ok:false,
+    cmd:`# 保留当前目录原文件，初始化到新建子文件夹\nnpx create-video@latest --yes --blank --no-tailwind my-video\ncd my-video\n# 如依赖安装日志报错，立即执行: npm i`
+  },
+  empty:{
+    files:`$ ls -la\n  (0 visible files, 0 hidden files)\n  ✓ 当前目录彻底为空，可直接原地初始化`,
+    advice:"目录完全为空（含隐藏文件）：可直接在当前目录原地生成空白工程，且不附带 --skills。",
+    ok:true,
+    cmd:`# 在完全空目录原地初始化空白工程（不带 Tailwind 与 --skills）\nnpx create-video@latest --yes --blank --no-tailwind .`
+  },
+  exists:{
+    files:`$ ls -la\n  package.json  remotion.config.ts  src/Root.tsx\n  ✓ 检测到已有 Remotion 工程`,
+    advice:"项目已存在：直接跳过脚手架步骤，但在修改任何合成前仍须先打开 Studio 预览！",
+    ok:true,
+    cmd:`# 已有项目无需再次运行 create-video\n# 直接进入步骤 3：在编辑合成前先启动 Remotion Studio 预览\nnpx remotion studio`
+  }
+};
+
+const ARCHS = {
+  timeline:`// 多片段时间线：每个需独立编辑的片段各写专属 JSX 节点\n<AbsoluteFill>\n  <Sequence from={0} durationInFrames={90} name="Clip 1 - Intro">\n    <OffthreadVideo src={staticFile("intro.mp4")} />\n  </Sequence>\n  <Sequence from={90} durationInFrames={120} name="Clip 2 - Demo">\n    <OffthreadVideo src={staticFile("demo.mp4")} />\n  </Sequence>\n  <Sequence from={210} durationInFrames={60} name="Clip 3 - CTA">\n    <TitleLockup headline="Ready in Studio" />\n  </Sequence>\n</AbsoluteFill>`,
+  multiscene:`// 多场景衔接：先在 Root.tsx 注册 Composition，按场景组件组织\nexport const RemotionRoot = () => (\n  <Composition\n    id="ProductLaunch"\n    component={MultiSceneVideo}\n    durationInFrames={300}\n    fps={30} width={1920} height={1080}\n    defaultProps={{ brandColor: "#0b84f3", title: "Launch" }}\n  />\n);`,
+  tailwind:`// 仅在用户主动提出需要 TailwindCSS 时按 tailwind.md 启用\n// 脚手架默认保持 --no-tailwind 轻量空白模板\n<AbsoluteFill className="bg-slate-950 flex items-center justify-center">\n  <h1 className="text-7xl font-extrabold tracking-tight text-white">\n    视频优先大字号与留白\n  </h1>\n</AbsoluteFill>`
+};
+
+let dirKey = "hidden", archKey = "timeline", studioOn = true;
+
+function renderDir(){
+  const d = DIRS[dirKey];
+  document.getElementById("fsList").innerHTML = d.files;
+  const adv = document.getElementById("dirAdvice");
+  adv.textContent = d.advice;
+  adv.className = "warn-strip" + (d.ok ? " ok" : "");
+  document.getElementById("scafCmd").textContent = d.cmd;
+}
+
+function renderRight(){
+  const g = document.getElementById("studioGate");
+  const btn = document.getElementById("studioToggle");
+  const cv = document.getElementById("codeView");
+  g.className = "gate" + (studioOn ? " on" : "");
+  btn.className = "sbtn" + (studioOn ? " live" : "");
+  btn.textContent = studioOn ? "切换未开预览态" : "▶ 立即开启 Studio";
+  document.getElementById("gTitle").textContent = studioOn
+    ? "✓ 步骤 3 · Remotion Studio 实时预览已常驻运行"
+    : "⚠ 门禁提醒 · 请在编写合成代码前先启动 Studio 预览！";
+  document.getElementById("gTitle").style.color = studioOn ? "#065f46" : "#92400e";
+  document.getElementById("gSub").textContent = studioOn
+    ? "编码前已打开本地预览地址，用户可实时看见改动并随时调整方向"
+    : "按官方规范，只要工程能运行就应先开预览再改动画，禁止盲写到最后才看图";
+  document.getElementById("gSub").style.color = studioOn ? "#047857" : "#b45309";
+  cv.textContent = ARCHS[archKey];
+  cv.classList.toggle("locked", !studioOn);
+}
+
+document.querySelectorAll(".dbtn").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".dbtn").forEach(x => x.classList.remove("active"));
+  b.classList.add("active"); dirKey = b.dataset.d; renderDir();
+});
+document.querySelectorAll(".atab").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".atab").forEach(x => x.classList.remove("active"));
+  b.classList.add("active"); archKey = b.dataset.a; renderRight();
+});
+document.getElementById("studioToggle").onclick = () => { studioOn = !studioOn; renderRight(); };
+
+renderDir();
+renderRight();
+</script>
+</body>
+</html>

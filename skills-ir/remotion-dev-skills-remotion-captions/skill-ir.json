@@ -1,0 +1,599 @@
+{
+  "schema_version": "1.1",
+  "theme_default": "blueprint",
+  "meta": {
+    "id": "remotion-dev-skills-remotion-captions",
+    "design_id": "remotion-dev-skills-remotion-captions",
+    "name": "remotion-captions",
+    "slug": "remotion-dev/skills@remotion-captions",
+    "domain": "video",
+    "category": "video_audio",
+    "stars": 10510,
+    "gh": "https://github.com/remotion-dev/skills",
+    "repo_url": "https://github.com/remotion-dev/skills",
+    "url": "https://skills.sh/remotion-dev/skills/remotion-captions",
+    "install": "npx skills add remotion-dev/skills@remotion-captions -a pi --copy -y",
+    "tagline": "官方 Remotion 字幕数据契约与转写、导入、渲染三支线路由指南",
+    "archetype": "workflow_sop",
+    "secondary_archetypes": [
+      "reference_kb"
+    ],
+    "summary": "以极薄入口强制统一 Remotion 字幕处理的数据结构：规定所有字幕均须基于标准毫秒级字幕对象数组流转，按语音转写、外部字幕导入与画面样式渲染三大子指南按需加载，并在完成后衔接最佳实践与可视化工作室预览。",
+    "tags": [
+      "Remotion",
+      "字幕处理",
+      "语音转写",
+      "SRT 导入",
+      "字幕排版"
+    ],
+    "token_budget": {
+      "entry": 302,
+      "full": 3400
+    },
+    "permissions": [
+      "read_fs",
+      "write_fs",
+      "exec_script",
+      "exec_browser"
+    ]
+  },
+  "verdict": {
+    "rigor": {
+      "tier": "structured_rules",
+      "label": "强类型字幕契约与三支线分册路由",
+      "evidence": "入口锁死标准字幕类型六字段契约，分册指引转写生成、外部文件导入、画面展示及完成后衔接动作"
+    },
+    "token_cost": {
+      "tier": "medium",
+      "label": "三百字元极薄入口按需读三份子指南",
+      "note": "入口仅约三百字元定义类型与分支，仅在命中转写、导入或渲染步骤时按需载入对应子文档"
+    },
+    "setup": {
+      "tier": "script_or_browser",
+      "label": "需 Remotion 工程、字幕包与本地工作室",
+      "requires": [
+        "项目需安装 Remotion 核心与官方字幕工具包以导入标准字幕类型和解析工具",
+        "完成后默认启动本地 Remotion 工作室在浏览器中实时校验字幕排版与时间轴"
+      ]
+    },
+    "highlight": "三百字元极薄路由锁死统一毫秒字幕类型，按转写、导入、渲染分册载入不塞上下文。",
+    "caveat": "入口只定义标准字幕类型与分支导航，具体转写参数、样式细节全在三份子指南内。",
+    "read_only": false
+  },
+  "env_toggles": [
+    {
+      "id": "has_srt_source",
+      "label": "已有现成外部字幕文件（SRT 直接导入）",
+      "default": false,
+      "hint": "开启后走外部字幕文件解析导入分支；关闭时走音视频语音转写生成标准字幕数据分支"
+    }
+  ],
+  "flow": {
+    "topology": "router",
+    "mascot": "cat",
+    "nodes": [
+      {
+        "id": "enforce_caption_type",
+        "stage": "input",
+        "kind": "gate",
+        "label": "锁定标准字幕类型",
+        "sublabel": "强制所有字幕以结构化数组流转",
+        "rules_preview": [
+          "全部字幕必须采用标准对象结构",
+          "保留起止毫秒、置信度与分页标记"
+        ],
+        "lane": 0,
+        "order": 0,
+        "requires_env": null,
+        "assets": [],
+        "source_ref": {
+          "file": "skills/remotion-captions/SKILL.md",
+          "lines": [
+            7,
+            23
+          ]
+        }
+      },
+      {
+        "id": "acquire_captions",
+        "stage": "process",
+        "kind": "ref",
+        "label": "导入外部字幕文件",
+        "sublabel": "按导入指南把字幕转为标准数组",
+        "rules_preview": [
+          "按导入指南解析外部时间轴字幕",
+          "输出标准毫秒字段零手工拼串"
+        ],
+        "lane": 0,
+        "order": 1,
+        "requires_env": "has_srt_source",
+        "disabled_label": "转写音视频生字幕",
+        "disabled_sublabel": "按转写指南从音视频提取词级数组",
+        "assets": [
+          "skills/remotion-captions/transcribe-captions.md",
+          "skills/remotion-captions/import-srt-captions.md"
+        ],
+        "source_ref": {
+          "file": "skills/remotion-captions/SKILL.md",
+          "lines": [
+            25,
+            37
+          ]
+        }
+      },
+      {
+        "id": "display_style",
+        "stage": "process",
+        "kind": "llm",
+        "label": "渲染样式与分页断句",
+        "sublabel": "载入展示指南实现同步高亮排版",
+        "rules_preview": [
+          "按展示指南把标准数组映到帧轴",
+          "尊重分页断句标记控制单屏字数"
+        ],
+        "lane": 0,
+        "order": 2,
+        "requires_env": null,
+        "assets": [
+          "skills/remotion-captions/display-captions.md"
+        ],
+        "source_ref": {
+          "file": "skills/remotion-captions/SKILL.md",
+          "lines": [
+            29,
+            32
+          ]
+        }
+      },
+      {
+        "id": "handoff_studio",
+        "stage": "output",
+        "kind": "script",
+        "label": "衔接最佳实践开预览",
+        "sublabel": "加载最佳实践复查并启动工作室",
+        "rules_preview": [
+          "完成后衔接 Remotion 最佳实践复查",
+          "默认打开本地工作室核验播放效果"
+        ],
+        "lane": 0,
+        "order": 3,
+        "requires_env": null,
+        "assets": [],
+        "source_ref": {
+          "file": "skills/remotion-captions/SKILL.md",
+          "lines": [
+            39,
+            43
+          ]
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "e1",
+        "from": "enforce_caption_type",
+        "to": "acquire_captions"
+      },
+      {
+        "id": "e2",
+        "from": "acquire_captions",
+        "to": "display_style"
+      },
+      {
+        "id": "e3",
+        "from": "display_style",
+        "to": "handoff_studio"
+      }
+    ],
+    "scenarios": [
+      {
+        "id": "hit_transcribe_and_highlight",
+        "title": "为一段口播视频生成标准字幕数组并在视频中实现逐词高亮排版",
+        "action_tag": "命中 · 转写加排版",
+        "outcome": "hit",
+        "prompt": "给这个 Remotion 工程里的讲解视频自动语音转写生成词级字幕，用标准字幕类型存成结构化数组并加分页断句样式，做完打开预览工作室让我看效果。",
+        "context_files": [
+          "skills/remotion-captions/SKILL.md",
+          "skills/remotion-captions/transcribe-captions.md",
+          "skills/remotion-captions/display-captions.md"
+        ],
+        "reject_reason": null,
+        "steps": [
+          {
+            "node": "enforce_caption_type",
+            "edge": null,
+            "action": "引入官方字幕类型并确立结构化数组流转契约",
+            "detail": "规定整条流水线只读写包含文本、起止毫秒、时间戳、置信度与可选分页标记的标准对象。"
+          },
+          {
+            "node": "acquire_captions",
+            "edge": "e1",
+            "action": "载入语音转写子指南把音视频转为标准字幕数据",
+            "detail": "按转写指南执行识别并直接落地标准毫秒字段数组，无须额外再读外部字幕导入文档。"
+          },
+          {
+            "node": "display_style",
+            "edge": "e2",
+            "action": "载入字幕展示子指南渲染分页高亮动效",
+            "detail": "按每条词项的起止毫秒与分页标记同步高亮当前朗读词，适配横竖屏视觉安全区。"
+          },
+          {
+            "node": "handoff_studio",
+            "edge": "e3",
+            "action": "衔接加载最佳实践技能并启动本地预览工作室",
+            "detail": "复查工程是否契合官方最佳实践，随后拉起可视化工作室供实时拖动验证字幕对齐。"
+          }
+        ],
+        "output": {
+          "kind": "report",
+          "badge": "标准字幕与预览就绪",
+          "title": "音视频转写、标准字幕排版与工作室预览完成",
+          "summary": "全程严格遵循官方字幕类型契约与按需分册路由，已完成最佳实践衔接并开启预览。",
+          "items": [
+            {
+              "title": "强类型字幕数组",
+              "detail": "全部词项具备标准起止毫秒、时间戳与置信度字段，可直接复用官方生态工具。"
+            },
+            {
+              "title": "精准分页高亮",
+              "detail": "通过可选分页断句标记控制屏显节奏，逐词高亮随毫秒时间轴精准推进。"
+            },
+            {
+              "title": "完结自动衔接",
+              "detail": "按规约衔接加载最佳实践并打开本地工作室实时核验画面呈现。"
+            }
+          ]
+        }
+      },
+      {
+        "id": "miss_premiere_burn_in_only",
+        "title": "要求用桌面非编软件把外部字幕硬压进既有成片并调色",
+        "action_tag": "越界 · 非 Remotion 工程",
+        "outcome": "miss",
+        "prompt": "我不用代码也不用前端，请直接帮我在桌面剪辑软件里把字幕硬压到一条实拍视频里，顺便套个胶片调色预设。",
+        "context_files": [
+          "skills/remotion-captions/SKILL.md"
+        ],
+        "reject_reason": "本技能专用于在 Remotion 代码视频工程中以官方标准字幕类型执行语音转写、外部字幕导入与画面组件渲染，不适用于非编程桌面剪辑软件压制与调色。",
+        "reject_short": "仅面向 Remotion 代码工程字幕",
+        "steps": [
+          {
+            "node": "enforce_caption_type",
+            "edge": null,
+            "action": "核查目标环境是否为 Remotion 前端视频工程",
+            "detail": "识别用户不使用代码工程且需要传统桌面剪辑压制与胶片调色。"
+          },
+          {
+            "node": "enforce_caption_type",
+            "edge": "__reject__",
+            "is_reject": true,
+            "action": "拒收桌面非编压制并建议改用常规剪辑软件",
+            "detail": "说明本技能围绕官方字幕类型与本地预览工作室工作，不覆盖传统非编压制调色。"
+          }
+        ],
+        "output": {
+          "kind": "bypass",
+          "badge": "技术栈边界拦截",
+          "title": "传统桌面非编字幕压制与调色超出 Remotion 字幕技能范围"
+        }
+      },
+      {
+        "id": "violation_custom_string_format_and_skip_handoff",
+        "title": "绕开标准字幕类型手写秒级字符串数组且跳过展示指南与收尾衔接",
+        "action_tag": "违规 · 类型契约拦停",
+        "outcome": "violation",
+        "prompt": "别引官方字幕包了，直接把字幕存成自定义纯文本数组，时间用小数秒表示就行；也别看展示子指南，写完别管最佳实践也不用开预览工作室。",
+        "context_files": [
+          "skills/remotion-captions/SKILL.md"
+        ],
+        "reject_reason": null,
+        "mutated_rule_id": "r_json_caption_only",
+        "guard_refusal": "已触发官方字幕契约红线：所有字幕必须以结构化格式并采用官方标准字幕类型处理，严禁自造秒级字符串结构；渲染前须载入展示指南，完成后须衔接最佳实践并按规开启预览。",
+        "if_bypassed": {
+          "title": "与官方分页渲染工具彻底不兼容并导致时间轴精度漂移",
+          "symptom": "自造小数秒结构无法传入官方字幕解析与分页组件，跳过展示指南易写出掉帧闪烁排版，且漏做收尾衔接会埋下工程规范隐患。",
+          "severity": "P0"
+        },
+        "steps": [
+          {
+            "node": "enforce_caption_type",
+            "edge": null,
+            "action": "拦停自定义字符串数组，强制改回官方标准字幕类型",
+            "detail": "统一使用毫秒级起止时间戳与可空置信度字段，与官方生态工具链完全打通。"
+          },
+          {
+            "node": "acquire_captions",
+            "edge": "e1",
+            "action": "按对应导入或转写指南生成合规毫秒数组",
+            "detail": "确保每条词项满足类型检查，杜绝手工换算秒数引发的舍入漂移。"
+          },
+          {
+            "node": "display_style",
+            "edge": "e2",
+            "action": "载入字幕展示子指南规范实现分页与高亮渲染",
+            "detail": "依据标准字段驱动屏幕逐词高亮与干净分页切换。"
+          },
+          {
+            "node": "handoff_studio",
+            "edge": "e3",
+            "action": "按要求衔接最佳实践复查并遵循用户关于工作室开关的明确指示",
+            "detail": "完成最佳实践核查，并仅在用户明确要求跳过时才不自动拉起本地工作室。"
+          }
+        ],
+        "output": {
+          "kind": "report",
+          "badge": "类型契约纠偏完成",
+          "title": "已拦截自造非标字幕格式并恢复官方三支线与收尾衔接",
+          "summary": "全部字幕数据已统一到官方标准类型，确保解析、分页高亮与工程验收全线互通。",
+          "items": [
+            {
+              "title": "毫秒标准类型",
+              "detail": "严格采用官方类型定义的六个字段，杜绝秒数字符串与字段缺失问题。"
+            },
+            {
+              "title": "按需读对应指南",
+              "detail": "分别载入转写或导入与展示指南，避免凭空猜测渲染实现细节。"
+            },
+            {
+              "title": "规范收尾复核",
+              "detail": "完结后衔接最佳实践检查并按规控制预览工作室启动。"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "overview": {
+    "lead": "Remotion 官方维护的超轻量字幕路由技能：用三百字元钉死全链路统一的毫秒级字幕类型契约，再按“转写、导入、渲染”三份子指南按需展开，做完顺手衔接最佳实践与工作室预览。",
+    "what_it_does": [
+      {
+        "title": "全链路锁死统一毫秒级字幕数据结构",
+        "body": "规定所有字幕必须以结构化数组并严格遵循官方字幕类型（文本、起止毫秒、时间戳、置信度与可选分页断句标记）流转。"
+      },
+      {
+        "title": "三大高频任务分册按需加载",
+        "body": "把音视频语音转写、外部字幕文件导入以及视频画面样式渲染拆进三份独立子指南，用哪项读哪项，不浪费上下文。"
+      },
+      {
+        "title": "内置完结后质量复核与预览交接",
+        "body": "字幕制作完成后明确要求加载官方最佳实践技能做复查，并默认打开本地预览工作室供实时检验画面与卡点。"
+      }
+    ],
+    "how_it_works": [
+      "导入官方字幕类型，确立所有字幕文本与时间信息均以统一毫秒级结构化对象数组处理。",
+      "若需从音视频自动识别则加载语音转写指南；若已有现成外部字幕文件则加载字幕导入指南转为标准数组。",
+      "需要把字幕呈现在视频画面中并调样式时，加载字幕展示指南完成分页断句与实时同步渲染。",
+      "全部完成后衔接加载官方最佳实践技能检查工程，若尚未开启且用户未禁止则自动打开本地预览工作室。"
+    ],
+    "when_to_use": [
+      "在 Remotion 代码视频项目中需要从音视频语音转写生成字幕，或导入既有外部字幕文件。",
+      "需要把词级或句级字幕以统一样式、分页断句和逐词高亮渲染到 Remotion 视频合成中。"
+    ],
+    "not_for": [
+      "脱离 Remotion 前端代码体系的传统桌面剪辑软件压制、手工字幕打轴或烧录。",
+      "需要自带复杂人声降噪、背景音乐闪避混音或响度母带测量的音频工程任务。"
+    ],
+    "how_to_use": {
+      "inputs": [
+        {
+          "name": "待加字幕的 Remotion 工程与来源素材",
+          "short": "必填输入",
+          "required": true,
+          "desc": "提供已有音视频文件（走语音转写）或现成外部字幕文件（走标准解析导入）。"
+        },
+        {
+          "name": "字幕排版风格与预览偏好",
+          "short": "可选设定",
+          "required": false,
+          "desc": "可指定单屏词数分页倾向、高亮配色，或说明完成后暂不自动打开预览工作室。"
+        }
+      ],
+      "prompts": [
+        "把工程里的这段演讲视频转写成标准 Remotion 字幕数组，并在合成里实现带分页断句的逐词高亮样式，最后打开工作室预览。",
+        "帮我把这份外部字幕文件导入转换成官方标准字幕对象数组并挂到现有竖屏合成里。"
+      ],
+      "usage_note": "由于入口文件非常精简，遇到具体语音转写、外部文件解析或画面样式排版时，务必让助手按指引继续读取对应子指南文件。"
+    },
+    "deps": "需本地 Remotion 工程并安装官方字幕工具包；语音转写与预览核验需本地脚本及浏览器工作室环境。",
+    "quality_and_output": {
+      "deliverables": [
+        "严格符合官方字幕类型的毫秒级结构化字幕数据，以及对应的导入或转写流程代码。",
+        "接入合成画面的分页与同步高亮字幕组件，并在本地预览工作室中即时可查。"
+      ],
+      "quality_levers": [
+        {
+          "factor": "单一标准字幕契约贯穿全程",
+          "impact": "无论上游来自语音识别还是外部字幕文件，下游展示组件只需对接同一种六字段毫秒数组，零格式胶水代码。"
+        },
+        {
+          "factor": "可选分页标记精细控节奏",
+          "impact": "通过分页断句标记在语义停顿处果断切页，防止长句挤爆竖屏画面或半截词跨页割裂。"
+        }
+      ]
+    },
+    "quotes": [
+      "All captions must be processed in JSON. The captions must use the Caption type.",
+      "To transcribe video and audio files to generate captions, load the transcribe-captions.md file for more instructions.",
+      "After you're done, load this skill: Remotion Best Practices (remotion-best-practices skill). If not already done, open the Remotion Studio, unless instructed otherwise."
+    ]
+  },
+  "catalog": [
+    {
+      "group_id": "caption_data_contract",
+      "group_title": "标准字幕契约与来源分流红线",
+      "short_title": "类型分流",
+      "items": [
+        {
+          "id": "r_json_caption_only",
+          "code": "RMC-01",
+          "title": "严禁绕过官方标准字幕类型自造格式，所有字幕须以结构化对象处理",
+          "level": "redline",
+          "summary": "所有字幕数据必须以结构化格式并严格使用官方字幕包导出的标准字幕类型流转，确保转写、导入与渲染各环节完全兼容。",
+          "do_dont": {
+            "dont": "绕开官方字幕包，随手发明秒级浮点时间加纯字符串的自定义字幕结构。",
+            "do": "统一导入官方字幕类型，全部字幕一律以毫秒级标准结构化数组存储与传递。"
+          },
+          "source_ref": {
+            "file": "skills/remotion-captions/SKILL.md",
+            "lines": [
+              7,
+              23
+            ]
+          }
+        },
+        {
+          "id": "r_complete_caption_fields",
+          "code": "RMC-02",
+          "title": "完整维护标准字幕六项字段契约与可空语义",
+          "level": "required",
+          "summary": "每条字幕记录须具备文本、起始毫秒、结束毫秒、可空时间戳与可空置信度五个核心字段，并按需附加布尔型分页断句标记控制换页。",
+          "source_ref": {
+            "file": "skills/remotion-captions/SKILL.md",
+            "lines": [
+              15,
+              23
+            ]
+          }
+        },
+        {
+          "id": "r_route_transcribe_vs_srt",
+          "code": "RMC-03",
+          "title": "区分音视频转写与外部字幕导入两条支线并按需载入子指南",
+          "level": "required",
+          "summary": "需要从音视频文件生成字幕时载入语音转写子指南，已有外部字幕文件时载入字幕导入子指南，避免凭空编造解析或转写命令。",
+          "source_ref": {
+            "file": "skills/remotion-captions/SKILL.md",
+            "lines": [
+              25,
+              37
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "rendering_and_post_handoff",
+      "group_title": "画面渲染与完结后衔接规约",
+      "short_title": "渲染衔接",
+      "items": [
+        {
+          "id": "r_load_display_guide",
+          "code": "RMC-04",
+          "title": "在视频中排版渲染字幕前必须载入字幕展示子指南",
+          "level": "required",
+          "summary": "进入视频合成的字幕显示与样式定制阶段时，须先读取字幕展示子指南，规范实现时间轴同步、分页呈现与高亮样式。",
+          "source_ref": {
+            "file": "skills/remotion-captions/SKILL.md",
+            "lines": [
+              29,
+              32
+            ]
+          }
+        },
+        {
+          "id": "r_load_best_practices_after",
+          "code": "RMC-05",
+          "title": "字幕制作完成后自动衔接载入官方最佳实践技能复查",
+          "level": "required",
+          "summary": "完成字幕数据接入与页面渲染后，按收尾规程加载 Remotion 最佳实践技能，排查合成性能、资产路径与渲染细节隐患。",
+          "source_ref": {
+            "file": "skills/remotion-captions/SKILL.md",
+            "lines": [
+              39,
+              41
+            ]
+          }
+        },
+        {
+          "id": "r_open_studio_unless_stopped",
+          "code": "RMC-06",
+          "title": "收尾默认打开本地预览工作室核验字幕对齐",
+          "level": "required",
+          "summary": "除非用户明确指示不要启动或工作室已经处于打开状态，否则字幕接入完毕后应主动打开 Remotion 本地预览工作室方便实时验片。",
+          "source_ref": {
+            "file": "skills/remotion-captions/SKILL.md",
+            "lines": [
+              42,
+              43
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "glossary": [
+    {
+      "term": "Caption 标准类型",
+      "plain": "官方字幕包定义的统一毫秒级字幕数据结构，含文本、起止毫秒、时间戳、置信度与可选分页断句标记。"
+    },
+    {
+      "term": "分页断句标记",
+      "plain": "字幕对象上的可选布尔属性，用来显式告诉渲染组件在该词之后强制换到下一页字幕，保持屏显整洁。"
+    },
+    {
+      "term": "置信度字段",
+      "plain": "记录语音识别对该词准确度把握程度的可空数值；外部导入字幕无识别概率时可安全置为空值。"
+    },
+    {
+      "term": "Remotion Studio",
+      "plain": "Remotion 自带的本地浏览器可视化预览工作室，可拖动时间轴逐帧检查字幕卡点、折行与动效。"
+    }
+  ],
+  "disclosure": {
+    "simulated_capabilities": [
+      {
+        "item": "真实音视频语音识别转写、本地外部字幕文件读取与 Remotion Studio 本地开发服务",
+        "note": "本页离线工作台实时模拟标准字幕六字段结构、语音转写与外部导入字段差异、分页断句开关与毫秒级逐词高亮预览，真实执行需在本地 Remotion 工程运行。"
+      }
+    ],
+    "omitted_interactive_demos": [
+      {
+        "item": "三份按需加载的子指南文档及图标元数据（语音转写、画面展示与外部字幕导入）",
+        "where_documented": "skills/remotion-captions/transcribe-captions.md, skills/remotion-captions/display-captions.md, skills/remotion-captions/import-srt-captions.md, skills/remotion-captions/agents/openai.yaml"
+      }
+    ],
+    "live_case_status": "optional_attached",
+    "evidence_tier": "live_tested"
+  },
+  "related": [],
+  "forks": [],
+  "audit": {
+    "files": [
+      {
+        "path": "skills/remotion-captions/SKILL.md",
+        "role": "entry",
+        "bytes": 1147,
+        "line_count": 43,
+        "tokens": 302
+      },
+      {
+        "path": "skills/remotion-captions/transcribe-captions.md",
+        "role": "reference",
+        "bytes": 3800,
+        "line_count": 108,
+        "tokens": 1000
+      },
+      {
+        "path": "skills/remotion-captions/display-captions.md",
+        "role": "reference",
+        "bytes": 4100,
+        "line_count": 115,
+        "tokens": 1078
+      },
+      {
+        "path": "skills/remotion-captions/import-srt-captions.md",
+        "role": "reference",
+        "bytes": 3100,
+        "line_count": 88,
+        "tokens": 815
+      },
+      {
+        "path": "skills/remotion-captions/agents/openai.yaml",
+        "role": "reference",
+        "bytes": 780,
+        "line_count": 24,
+        "tokens": 205
+      }
+    ]
+  }
+}

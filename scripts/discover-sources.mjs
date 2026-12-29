@@ -187,7 +187,7 @@ async function listRepoSkillPaths(fullName, maxPaths = 40) {
       return parsed.tree
         .filter((t) => t.type === "blob" && /(^|\/)SKILL\.md$/i.test(t.path))
         .map((t) => t.path)
-        .filter((p) => !/(\.test|__fixtures__|evals|template|example|node_modules)/i.test(p))
+        .filter((p) => !/(\.test|__fixtures__|evals|template|example|node_modules|^docs\/[a-z]{2}-[A-Z]{2}\/)/i.test(p))
         .slice(0, maxPaths);
     } catch {
       continue;

@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>/design-system · Audit · Document · Extend</title>
+<style>
+  :root {
+    --bg: #f6f4ef; --card: #ffffff; --sub: #f0ede6; --line: #dfd9ce;
+    --ink: #1e1d1a; --muted: #666158; --terra: #c25934; --terra-soft: #faeae3;
+    --green: #1e6b48; --green-soft: #e6f4ec; --amber: #9c6216; --amber-soft: #fdf3dc; --red: #b42318; --red-soft: #fee4e2;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif;
+    background: var(--bg); color: var(--ink); height: 100vh; overflow: hidden;
+    display: grid; grid-template-rows: 52px 1fr; padding: 14px 18px; gap: 12px;
+  }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  header {
+    background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+    padding: 0 15px; display: flex; align-items: center; justify-content: space-between;
+  }
+  .cmd-brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 14px; }
+  .slash { background: var(--ink); color: #fff; padding: 2px 8px; border-radius: 6px; font-size: 12px; }
+  .tabs { display: flex; background: var(--sub); padding: 3px; border-radius: 8px; gap: 4px; }
+  .tabs button {
+    border: 0; background: transparent; padding: 6px 13px; border-radius: 6px;
+    font-size: 12px; font-weight: 700; color: var(--muted); cursor: pointer;
+  }
+  .tabs button.active { background: #fff; color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.07); }
+
+  .view { display: none; height: 100%; overflow: hidden; gap: 12px; }
+  .view.active { display: grid; }
+  #v-audit { grid-template-columns: 1.25fr 1fr; }
+  #v-doc { grid-template-columns: 1.15fr 1fr; }
+  #v-ext { grid-template-columns: 1.15fr 1fr; }
+  .col { display: flex; flex-direction: column; gap: 11px; overflow: hidden; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 13px 15px; }
+  .c-hd { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .c-hd h2 { font-size: 12.5px; font-weight: 800; }
+  .score-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .sc-box { background: var(--sub); border: 1px solid var(--line); border-radius: 8px; padding: 9px 11px; }
+  .sc-box span { display: block; font-size: 11px; color: var(--muted); }
+  .sc-box b { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  table { width: 100%; border-collapse: collapse; font-size: 11.8px; }
+  th { text-align: left; font-size: 10.8px; color: var(--muted); padding: 5px 6px; border-bottom: 1px solid var(--line); }
+  td { padding: 6px; border-bottom: 1px solid #f1eee7; vertical-align: middle; }
+  .pill { display: inline-block; padding: 1px 7px; border-radius: 4px; font-size: 10.5px; font-weight: 700; }
+  .p-ok { background: var(--green-soft); color: var(--green); }
+  .p-warn { background: var(--amber-soft); color: var(--amber); }
+  .p-bad { background: var(--red-soft); color: var(--red); }
+  .prio { display: flex; flex-direction: column; gap: 7px; }
+  .prio-item { display: flex; gap: 9px; align-items: flex-start; padding: 8px 10px; border-radius: 7px; background: var(--sub); font-size: 12px; line-height: 1.45; }
+  .prio-n { width: 20px; height: 20px; border-radius: 50%; background: var(--terra); color: #fff; font-size: 11px; font-weight: 800; display: grid; place-items: center; flex-shrink: 0; }
+
+  /* Document interactive state stage */
+  .state-stage {
+    background: var(--sub); border: 1px solid var(--line); border-radius: 8px; padding: 14px;
+    display: flex; align-items: center; justify-content: space-between; margin-bottom: 9px;
+  }
+  .demo-btn {
+    padding: 9px 18px; border-radius: 7px; border: 1px solid transparent; font-size: 13px; font-weight: 700;
+    background: var(--terra); color: #fff; cursor: pointer; transition: all .15s;
+  }
+  .demo-btn.s-hover { background: #a84826; }
+  .demo-btn.s-active { background: #8e3b1d; transform: scale(.97); }
+  .demo-btn.s-disabled { background: #d6cfc2; color: #7a746a; cursor: not-allowed; }
+  .demo-btn.s-loading { background: var(--terra); opacity: .78; }
+  .st-pills { display: flex; gap: 4px; flex-wrap: wrap; }
+  .st-p {
+    border: 1px solid var(--line); background: #fff; color: var(--muted); padding: 4px 8px;
+    border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer;
+  }
+  .st-p.active { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .dd-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 11.5px; line-height: 1.48; }
+  .dd-do { background: var(--green-soft); border: 1px solid #b8dfc8; padding: 8px 10px; border-radius: 7px; color: #164932; }
+  .dd-dont { background: var(--red-soft); border: 1px solid #f7c0bb; padding: 8px 10px; border-radius: 7px; color: #7a1c14; }
+  .a11y-list { font-size: 12px; line-height: 1.62; color: #36332e; }
+  .q-item { padding: 8px 10px; border-left: 3px solid var(--terra); background: var(--sub); border-radius: 0 7px 7px 0; font-size: 12px; line-height: 1.48; margin-bottom: 7px; }
+</style>
+</head>
+<body>
+  <header>
+    <div class="cmd-brand">
+      <span class="slash mono">/design-system</span>
+      <span>设计系统三指令治理台</span>
+      <span style="font-size:11.5px;color:var(--muted);font-weight:500;">一致优先 · 万物建档 · 覆盖胜过精雕</span>
+    </div>
+    <div class="tabs" id="cmdTabs">
+      <button type="button" data-v="audit" class="active">1. audit 系统审计</button>
+      <button type="button" data-v="doc">2. document 组件建档</button>
+      <button type="button" data-v="ext">3. extend 模式扩展</button>
+    </div>
+  </header>
+
+  <section class="view active" id="v-audit">
+    <div class="col">
+      <div class="card">
+        <div class="c-hd"><h2>审计总览 · Design System Audit</h2><span class="pill p-warn">需重点清理硬编码</span></div>
+        <div class="score-strip">
+          <div class="sc-box"><span>审查组件数</span><b class="mono">18</b></div>
+          <div class="sc-box"><span>定位问题数</span><b class="mono" style="color:var(--terra);">14</b></div>
+          <div class="sc-box"><span>系统健康分</span><b class="mono" style="color:var(--green);">78/100</b></div>
+        </div>
+      </div>
+
+      <div class="card" style="flex:1;">
+        <div class="c-hd"><h2>令牌覆盖率与硬编码检出</h2><span class="mono" style="font-size:11px;color:var(--muted);">Token Coverage</span></div>
+        <table>
+          <thead><tr><th>令牌类别</th><th>已定义</th><th>检出硬编码实例</th><th>建议归口</th></tr></thead>
+          <tbody>
+            <tr><td><b>颜色 Colors</b></td><td class="mono">36</td><td><span class="pill p-bad">9 处十六进制写死</span></td><td>统一回收到语义表面与边框变量</td></tr>
+            <tr><td><b>间距 Spacing</b></td><td class="mono">12</td><td><span class="pill p-warn">3 处任意像素</span></td><td>替换 13px/21px 为标准 12/20px</td></tr>
+            <tr><td><b>排版 Typography</b></td><td class="mono">10</td><td><span class="pill p-warn">2 处散落字号</span></td><td>并入模块字阶并删除孤立字重</td></tr>
+            <tr><td><b>圆角与阴影</b></td><td class="mono">8</td><td><span class="pill p-ok">0 处越界</span></td><td>保持现有四档圆角与三层高度</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="col">
+      <div class="card">
+        <div class="c-hd"><h2>组件完备度矩阵</h2><span class="mono" style="font-size:11px;color:var(--muted);">状态 · 变体 · 文档</span></div>
+        <table>
+          <thead><tr><th>组件</th><th>状态</th><th>变体</th><th>文档</th><th>评分</th></tr></thead>
+          <tbody>
+            <tr><td><b>Button</b></td><td><span class="pill p-ok">齐全</span></td><td><span class="pill p-ok">齐全</span></td><td><span class="pill p-warn">缺正反例</span></td><td class="mono">8/10</td></tr>
+            <tr><td><b>Input</b></td><td><span class="pill p-ok">齐全</span></td><td><span class="pill p-warn">缺前缀</span></td><td><span class="pill p-bad">缺失</span></td><td class="mono">5/10</td></tr>
+            <tr><td><b>Modal</b></td><td><span class="pill p-warn">缺加载</span></td><td><span class="pill p-ok">齐全</span></td><td><span class="pill p-ok">齐全</span></td><td class="mono">8/10</td></tr>
+            <tr><td><b>Table</b></td><td><span class="pill p-warn">缺空态</span></td><td><span class="pill p-warn">命名混</span></td><td><span class="pill p-bad">缺失</span></td><td class="mono">5/10</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card" style="flex:1;">
+        <div class="c-hd"><h2>前三项优先治理行动</h2><span style="font-size:11px;color:var(--muted);">80% 覆盖优先</span></div>
+        <div class="prio">
+          <div class="prio-item"><span class="prio-n">1</span><div><b>收敛 9 处硬编码色值：</b>优先修复 Input 与 Table 的边框与占位色，打通深色换肤。</div></div>
+          <div class="prio-item"><span class="prio-n">2</span><div><b>统一弱按钮命名：</b>把混用的 subtle / text 变体统一收归 ghost，附迁移映射表。</div></div>
+          <div class="prio-item"><span class="prio-n">3</span><div><b>补齐高频组件文档：</b>先为 Input 与 Table 补齐基础七段规格，提升全库文档覆盖至 83%。</div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="view" id="v-doc">
+    <div class="col">
+      <div class="card">
+        <div class="c-hd"><h2>Component: Button · 五态交互预览</h2><span class="mono" style="font-size:11px;color:var(--terra);">/design-system document Button</span></div>
+        <div class="state-stage">
+          <button type="button" class="demo-btn" id="demoBtn">提交评审</button>
+          <div class="st-pills" id="stPills">
+            <button type="button" class="st-p active" data-st="default">Default</button>
+            <button type="button" class="st-p" data-st="hover">Hover</button>
+            <button type="button" class="st-p" data-st="active">Active</button>
+            <button type="button" class="st-p" data-st="disabled">Disabled</button>
+            <button type="button" class="st-p" data-st="loading">Loading</button>
+          </div>
+        </div>
+        <div style="font-size:12px;color:var(--muted);" id="stNote">默认态：采用主强调令牌，承担单视图内最高优先级核心提交动作。</div>
+      </div>
+
+      <div class="card" style="flex:1;">
+        <div class="c-hd"><h2>属性接口（Props）与变体时机</h2></div>
+        <table>
+          <thead><tr><th>属性</th><th>类型</th><th>默认</th><th>用途说明</th></tr></thead>
+          <tbody>
+            <tr><td class="mono">variant</td><td class="mono">primary | secondary | ghost</td><td class="mono">primary</td><td>主操作唯一用 primary，次级操作用 secondary</td></tr>
+            <tr><td class="mono">size</td><td class="mono">sm | md | lg</td><td class="mono">md</td><td>工具栏紧凑用 sm，表单主提交用 md</td></tr>
+            <tr><td class="mono">loading</td><td class="mono">boolean</td><td class="mono">false</td><td>锁定重复提交并向读屏播报「正在提交」</td></tr>
+            <tr><td class="mono">disabled</td><td class="mono">boolean</td><td class="mono">false</td><td>不可交互并移出键盘焦点序列</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="col">
+      <div class="card">
+        <div class="c-hd"><h2>无障碍规约（Accessibility）</h2><span class="pill p-ok">ARIA 完整</span></div>
+        <div class="a11y-list">
+          <div><b>角色 Role：</b>原生 <code>&lt;button&gt;</code>，严禁用可点击 <code>&lt;div&gt;</code> 替代。</div>
+          <div><b>键盘 Keyboard：</b>Tab 聚焦并显 2px 高对比聚焦环，Enter / Space 均可触发。</div>
+          <div><b>读屏 Screen Reader：</b>播报按钮文本与状态；加载态附加 <code>aria-busy="true"</code>。</div>
+        </div>
+      </div>
+
+      <div class="card" style="flex:1;">
+        <div class="c-hd"><h2>正反用例对照（Do's &amp; Don'ts）</h2></div>
+        <div class="dd-grid">
+          <div class="dd-do"><b>✓ 正确做法</b><br>同一弹窗或区块仅放一个 Primary 按钮，动词简洁明确（如「保存配置」）。</div>
+          <div class="dd-dont"><b>× 避免做法</b><br>并排放置三个同级 Primary 按钮争抢焦点，或仅放图标却不写无障碍标签。</div>
+        </div>
+        <div style="margin-top:10px;padding:9px 11px;background:var(--sub);border-radius:7px;font-size:11.5px;color:var(--muted);">
+          <b>版本迁移提示：</b>废弃 <code>variant="text"</code>，统一映射至 <code>variant="ghost"</code>，保留一版兼容告警。
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="view" id="v-ext">
+    <div class="col">
+      <div class="card">
+        <div class="c-hd"><h2>New Pattern: FilterBar · 现有模式差异论证</h2><span class="mono" style="font-size:11px;color:var(--terra);">/design-system extend</span></div>
+        <p style="font-size:12px;color:var(--muted);margin-bottom:8px;"><b>待解缺口：</b>列表页高频多条件组合筛选当前由各业务自拼，标签换行与清空动作不统一。</p>
+        <table>
+          <thead><tr><th>既有相关组件</th><th>共享能力</th><th>为何无法直接替代</th></tr></thead>
+          <tbody>
+            <tr><td><b>SearchInput</b></td><td>关键词输入与清空</td><td>不支持多选条件胶囊、区间筛选与已选计数汇总</td></tr>
+            <tr><td><b>Tabs</b></td><td>单维状态快速切换</td><td>互斥单选模型，无法承载多维度叠加组合查询</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card" style="flex:1;">
+        <div class="c-hd"><h2>拟议接口与复用令牌（绝不另起炉灶）</h2></div>
+        <div class="a11y-list">
+          <div><b>核心 Props：</b><code>filters[]</code>、<code>activeValues</code>、<code>onResetAll</code>、<code>maxVisibleChips=4</code></div>
+          <div><b>复用色彩令牌：</b>表面 <code>--bg-subtle</code>、选中胶囊 <code>--accent-soft</code>、边框 <code>--border-default</code></div>
+          <div><b>复用间距与字阶：</b>行内间隙 <code>--space-2 (8px)</code>，胶囊字号 <code>--font-sm (14px)</code></div>
+          <div><b>无障碍设计：</b>外层 <code>role="region"</code> 标注筛选区，删除胶囊后焦点平滑移至相邻项或重置按钮。</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col">
+      <div class="card" style="flex:1;">
+        <div class="c-hd"><h2>待设计评审开放问题（Open Questions）</h2><span class="pill p-warn">3 项待拍板</span></div>
+        <div class="q-item"><b>1. 窄屏折叠策略：</b>当激活条件超过 4 项时，移动端是横向滚动还是收纳进「更多筛选」抽屉？</div>
+        <div class="q-item"><b>2. 筛选触发时机：</b>多选下拉框勾选后立即发请求刷新，还是统一由「应用」按钮提交？</div>
+        <div class="q-item"><b>3. 网址参数同步：</b>组件只管受控回调，还是内置与路由查询参数双向同步的辅助钩子？</div>
+        <div style="margin-top:10px;padding:10px 12px;border-radius:8px;background:var(--green-soft);color:var(--green);font-size:12px;line-height:1.5;">
+          <b>连接器就绪说明：</b>若接入设计工具与知识库连接器，定稿后可自动同步组件属性到设计稿库并发布维基文档页。
+        </div>
+      </div>
+    </div>
+  </section>
+
+<script>
+  document.getElementById("cmdTabs").addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-v]");
+    if (!b) return;
+    const v = b.dataset.v;
+    document.querySelectorAll("#cmdTabs button").forEach(x => x.classList.toggle("active", x === b));
+    document.querySelectorAll(".view").forEach(el => el.classList.toggle("active", el.id === "v-" + v));
+  });
+
+  const stNotes = {
+    default: ["提交评审", "默认态：采用主强调令牌，承担单视图内最高优先级核心提交动作。"],
+    hover: ["提交评审", "悬停态：底色加深一阶给出清晰指针反馈，文字对比度仍高于 5.4:1。"],
+    active: ["提交评审", "激活态：轻微压暗并微缩 0.97 传达按压确认。"],
+    disabled: ["提交评审", "禁用态：降低对比度并阻断指针与键盘聚焦，防止误触。"],
+    loading: ["提交中…", "加载态：锁定宽度防抖动，同时置 aria-busy 告知读屏等待结果。"]
+  };
+  document.getElementById("stPills").addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-st]");
+    if (!b) return;
+    const st = b.dataset.st;
+    document.querySelectorAll("#stPills button").forEach(x => x.classList.toggle("active", x === b));
+    const btn = document.getElementById("demoBtn");
+    btn.className = "demo-btn" + (st === "default" ? "" : " s-" + st);
+    btn.textContent = stNotes[st][0];
+    document.getElementById("stNote").textContent = stNotes[st][1];
+  });
+</script>
+</body>
+</html>

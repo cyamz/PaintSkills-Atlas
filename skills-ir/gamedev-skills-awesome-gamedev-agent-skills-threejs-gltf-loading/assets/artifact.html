@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Three.js r188 glTF 骨骼动画与解码管线检视台</title>
+<style>
+  :root{--bg:#0b101b;--panel:#131b2b;--panel2:#1a253a;--line:#283754;--ink:#eaf1fb;--muted:#93a6c4;--cyan:#38bdf8;--ok:#34d399;--warn:#fbbf24;--bad:#f87171;--vio:#a78bfa;--mono:ui-monospace,SFMono-Regular,Consolas,monospace;}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);padding:15px 18px;line-height:1.42}
+  .top{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding-bottom:9px;margin-bottom:11px;gap:10px}
+  h1{font-size:17.5px;font-weight:800}
+  .sub{font-size:11px;color:var(--muted);font-family:var(--mono);margin-top:2px}
+  .pills{display:flex;gap:5px;flex-wrap:wrap}
+  .pill{font-size:10.5px;font-weight:800;padding:3px 8px;border-radius:999px;font-family:var(--mono);background:rgba(56,189,248,.14);color:var(--cyan);border:1px solid rgba(56,189,248,.38)}
+  .pill.ok{background:rgba(52,211,153,.14);color:var(--ok);border-color:rgba(52,211,153,.4)}
+  .grid{display:grid;grid-template-columns:1.38fr 1fr;gap:12px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:11px 12px}
+  .card h2{font-size:12.5px;font-weight:800;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center}
+  canvas{width:100%;height:300px;display:block;border-radius:8px;border:1px solid #2b3d5c;background:#080d17}
+  .bar{display:flex;gap:5px;flex-wrap:wrap;margin-top:8px;align-items:center}
+  .btn{background:var(--panel2);color:var(--muted);border:1px solid var(--line);padding:5px 9px;border-radius:6px;font-size:11.5px;font-weight:700;cursor:pointer}
+  .btn.active{background:var(--cyan);color:#06121f;border-color:var(--cyan)}
+  .btn.bad.active{background:var(--bad);color:#1f0707;border-color:var(--bad)}
+  .btn.ok.active{background:var(--ok);color:#041a12;border-color:var(--ok)}
+  .stat-row{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:9px}
+  .st{background:var(--panel2);border:1px solid var(--line);border-radius:7px;padding:6px 8px}
+  .st small{display:block;font-size:10px;color:var(--muted)}
+  .st b{font-family:var(--mono);font-size:12.5px;color:#fff}
+  .w-row{display:flex;align-items:center;gap:7px;margin-bottom:5px;font-size:11px;font-family:var(--mono)}
+  .track{flex:1;height:7px;background:#090e18;border-radius:999px;overflow:hidden;border:1px solid var(--line)}
+  .track i{display:block;height:100%;background:linear-gradient(90deg,var(--cyan),var(--vio))}
+  .dec{display:flex;gap:5px;flex-wrap:wrap;margin:8px 0}
+  .dtag{font-size:10.5px;font-family:var(--mono);padding:3px 7px;border-radius:5px;background:#0e1726;border:1px solid #334a6e;color:#bae6fd}
+  pre{background:#080d17;border:1px solid var(--line);border-radius:7px;padding:8px 9px;font-family:var(--mono);font-size:10.5px;color:#cbd5e1;white-space:pre-wrap;line-height:1.42}
+</style>
+</head>
+<body>
+  <header class="top">
+    <div>
+      <h1>Three.js r188 glTF 骨骼动画与解码管线 3D 检视台</h1>
+      <div class="sub">GLTFLoader (Shared) · DRACO + KTX2 + Meshopt · THREE.Timer + AnimationMixer · SkeletonUtils.clone</div>
+    </div>
+    <div class="pills">
+      <span class="pill ok">meshes: 14 · mixerAdvanced: true</span>
+      <span class="pill">Box3: 0.94 × 1.82 × 0.56 m</span>
+    </div>
+  </header>
+
+  <main class="grid">
+    <section class="card" aria-label="实时三维骨骼动画视口">
+      <h2><span id="vpTitle">主实例 (左) 与 克隆实例 (右) · 独立骨骼混合</span><span id="cloneTag" class="pill ok">SkeletonUtils.clone ✓</span></h2>
+      <canvas id="cv" width="560" height="300"></canvas>
+      <div class="bar">
+        <button type="button" class="btn active" data-clip="Idle">动作：Idle 待机</button>
+        <button type="button" class="btn" data-clip="Run">动作：Run 奔跑</button>
+        <button type="button" class="btn" data-clip="Wave">动作：Wave 挥手</button>
+        <button type="button" class="btn ok active" id="btnSkel">骨骼克隆 (独立)</button>
+        <button type="button" class="btn bad" id="btnBug">普通 .clone() 缺陷</button>
+        <button type="button" class="btn active" id="btnBox">Box3 米制框</button>
+      </div>
+    </section>
+
+    <section class="card" aria-label="混合权重与保节点守卫">
+      <h2><span>AnimationMixer 实时探针与保节点瘦身</span><span style="font-family:var(--mono);font-size:11px;color:var(--cyan)" id="clk">t = 0.00s</span></h2>
+      <div class="stat-row">
+        <div class="st"><small>计时器 (r183+)</small><b>THREE.Timer</b></div>
+        <div class="st"><small>过渡时长</small><b>0.30 s</b></div>
+        <div class="st"><small>缩放校验</small><b style="color:var(--ok)">1.82 m</b></div>
+      </div>
+      <div id="weights"></div>
+      <div class="dec">
+        <span class="dtag">✓ DRACO_GLTF_CONFIG</span>
+        <span class="dtag">✓ KTX2Loader</span>
+        <span class="dtag">✓ MeshoptDecoder</span>
+        <span class="dtag">✓ 共享单一 Loader</span>
+      </div>
+      <pre id="optBox"># 保节点安全压缩 (严禁默认展平/命名合并)
+npx @gltf-transform/cli optimize robot.glb out.glb \
+  --compress meshopt --texture-compress webp \
+  --flatten false --join-named false --instance false
+# 完好保留命名节点: Torso / Head / Arm_R / Wheel_FL</pre>
+    </section>
+  </main>
+
+<script>
+const cv=document.getElementById("cv"), ctx=cv.getContext("2d");
+let targetClip="Idle", skelClone=true, showBox=true;
+const w={Idle:1,Run:0,Wave:0};
+let simTime=1.45, lastTs=performance.now();
+
+function proj(x,y,z,yaw){
+  const cy=Math.cos(yaw), sy=Math.sin(yaw);
+  const rx=x*cy-z*sy, rz=x*sy+z*cy+5.2;
+  const f=245/rz;
+  return [cv.width*0.5+rx*f, cv.height*0.80-y*f, rz];
+}
+function seg(a,b,col,lw){
+  ctx.strokeStyle=col;ctx.lineWidth=lw;ctx.lineCap="round";
+  ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke();
+}
+function joint(p,r,col){
+  ctx.fillStyle=col;ctx.beginPath();ctx.arc(p[0],p[1],r,0,Math.PI*2);ctx.fill();
+}
+function drawBot(ox,phase,clipW,yaw,col,label){
+  const t=phase;
+  const runS=Math.sin(t*7.5), idleB=Math.sin(t*2.4)*0.04, waveA=Math.sin(t*6.5);
+  const bob=clipW.Run*Math.abs(runS)*0.12 + clipW.Idle*idleB;
+  const hip=[ox,0.95+bob,0], chest=[ox,1.48+bob,0], head=[ox,1.74+bob,0];
+  const legL=[ox-0.18,0.45+bob,clipW.Run*runS*0.36], footL=[ox-0.18,0.04+Math.max(0,clipW.Run*runS)*0.18,clipW.Run*runS*0.52];
+  const legR=[ox+0.18,0.45+bob,-clipW.Run*runS*0.36], footR=[ox+0.18,0.04+Math.max(0,-clipW.Run*runS)*0.18,-clipW.Run*runS*0.52];
+  const shL=[ox-0.34,1.44+bob,0], shR=[ox+0.34,1.44+bob,0];
+  const handL=[ox-0.42,0.96+bob,-clipW.Run*runS*0.42];
+  const handR=[ox+0.44+clipW.Wave*waveA*0.18, 0.96+bob+clipW.Wave*0.86, clipW.Run*runS*0.42];
+  const P=v=>proj(v[0],v[1],v[2],yaw);
+  const pH=P(hip),pC=P(chest),pHd=P(head),pLL=P(legL),pFL=P(footL),pLR=P(legR),pFR=P(footR),pSL=P(shL),pSR=P(shR),pHL=P(handL),pHR=P(handR);
+  seg(pH,pC,col,6); seg(pSL,pSR,col,5); seg(pC,pHd,col,4);
+  seg(pH,pLL,col,4.5); seg(pLL,pFL,col,4); seg(pH,pLR,col,4.5); seg(pLR,pFR,col,4);
+  seg(pSL,pHL,col,4); seg(pSR,pHR,"#fbbf24",4.5);
+  [pH,pC,pSL,pSR,pLL,pLR,pHL,pHR].forEach(pt=>joint(pt,3.8,"#eaf1fb"));
+  joint(pHd,10,col);
+  if(showBox){
+    const c=[[-0.5,0,-0.35],[0.5,0,-0.35],[0.5,0,0.35],[-0.5,0,0.35],[-0.5,1.85,-0.35],[0.5,1.85,-0.35],[0.5,1.85,0.35],[-0.5,1.85,0.35]].map(v=>P([ox+v[0],v[1],v[2]]));
+    [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]].forEach(e=>seg(c[e[0]],c[e[1]],"rgba(56,189,248,0.35)",1));
+  }
+  const lb=P([ox,2.04,0]);
+  ctx.fillStyle="#eaf1fb";ctx.font="bold 11px ui-monospace,monospace";ctx.textAlign="center";
+  ctx.fillText(label,lb[0],lb[1]);
+  ctx.fillStyle="#fbbf24";ctx.font="10px ui-monospace,monospace";
+  ctx.fillText("Arm_R",pHR[0]+20,pHR[1]-6);
+}
+
+function renderFrame(now){
+  const dt=Math.min(Math.max((now-lastTs)/1000,0),0.05);
+  lastTs=now; simTime+=dt;
+  for(const k of ["Idle","Run","Wave"]){
+    const tgt=k===targetClip?1:0;
+    w[k]+= (tgt-w[k])*Math.min(1,dt/0.12);
+  }
+  ctx.clearRect(0,0,cv.width,cv.height);
+  const yaw=Math.sin(simTime*0.35)*0.28;
+  for(let g=-3;g<=3;g++){
+    seg(proj(g,0,-2.4,yaw),proj(g,0,2.4,yaw),"rgba(148,163,184,0.14)",1);
+    seg(proj(-3,0,g*0.8,yaw),proj(3,0,g*0.8,yaw),"rgba(148,163,184,0.14)",1);
+  }
+  drawBot(-1.15, simTime, w, yaw, "#38bdf8", "Root #1 (Mixer A)");
+  const cloneW=skelClone?{Idle:0.15,Run:0.85,Wave:0}:w;
+  const cloneT=skelClone?simTime+1.8:simTime;
+  drawBot(1.15, cloneT, cloneW, yaw, skelClone?"#34d399":"#f87171", skelClone?"Clone #2 (Mixer B 独立)":"Clone #2 (共享骨架锁死!)");
+
+  document.getElementById("clk").textContent=`mixer.time = ${simTime.toFixed(2)}s`;
+  document.getElementById("weights").innerHTML=["Idle","Run","Wave"].map(k=>`<div class="w-row">
+    <span style="width:44px">${k}</span><div class="track"><i style="width:${Math.round(w[k]*100)}%"></i></div><span style="width:36px;text-align:right">${Math.round(w[k]*100)}%</span>
+  </div>`).join("");
+  requestAnimationFrame(renderFrame);
+}
+
+document.querySelectorAll("[data-clip]").forEach(b=>b.addEventListener("click",()=>{
+  targetClip=b.dataset.clip;
+  document.querySelectorAll("[data-clip]").forEach(x=>x.classList.toggle("active",x.dataset.clip===targetClip));
+}));
+document.getElementById("btnSkel").addEventListener("click",()=>{
+  skelClone=true;
+  document.getElementById("btnSkel").classList.add("active");document.getElementById("btnBug").classList.remove("active");
+  document.getElementById("cloneTag").textContent="SkeletonUtils.clone ✓";document.getElementById("cloneTag").className="pill ok";
+  document.getElementById("vpTitle").textContent="主实例 (左) 与 克隆实例 (右) · 独立骨骼混合";
+});
+document.getElementById("btnBug").addEventListener("click",()=>{
+  skelClone=false;
+  document.getElementById("btnBug").classList.add("active");document.getElementById("btnSkel").classList.remove("active");
+  document.getElementById("cloneTag").textContent="普通 .clone() 骨架冲突!";document.getElementById("cloneTag").className="pill";
+  document.getElementById("vpTitle").textContent="缺陷演示：普通 .clone() 导致两角色共享同一骨架同步僵硬";
+});
+document.getElementById("btnBox").addEventListener("click",()=>{
+  showBox=!showBox;document.getElementById("btnBox").classList.toggle("active",showBox);
+});
+renderFrame(performance.now());
+</script>
+</body>
+</html>

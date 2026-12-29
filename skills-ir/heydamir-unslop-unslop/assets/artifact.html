@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Meridian Telemetry · Unslop 9-Pass Morph</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif;
+    background: #0d0d0f; color: #ececef; height: 100vh; overflow: hidden;
+    display: grid; grid-template-rows: 38px 1fr;
+  }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums; }
+  /* Top morph scrubber bar (tool chrome) */
+  .scrubber {
+    background: #141417; border-bottom: 1px solid rgba(255,255,255,.08);
+    padding: 0 16px; display: flex; align-items: center; justify-content: space-between; font-size: 11.5px;
+  }
+  .steps { display: flex; gap: 4px; }
+  .st-btn {
+    border: 1px solid rgba(255,255,255,.1); background: transparent; color: #9a9aa3;
+    padding: 4px 9px; border-radius: 6px; font-size: 11.5px; font-weight: 600; cursor: pointer;
+    transition: background .2s, color .2s, border-color .2s;
+  }
+  .st-btn.active { background: #ececef; color: #111114; border-color: #ececef; }
+  .rl-btn {
+    border: 1px solid rgba(239,68,68,.4); background: rgba(239,68,68,.12); color: #fca5a5;
+    padding: 4px 10px; border-radius: 6px; font-size: 11px; font-weight: 600; cursor: pointer;
+  }
+  .rl-btn.off { border-color: rgba(255,255,255,.12); background: transparent; color: #8e8e98; }
+
+  /* Step 0: Real vibecoded slop baseline */
+  .app {
+    display: grid; grid-template-columns: 224px 1fr; height: 100%; overflow: hidden;
+    background: #120d26; position: relative; transition: background-color .45s ease;
+  }
+  .slop-wash {
+    position: absolute; inset: 0; pointer-events: none; opacity: 1; transition: opacity .45s ease;
+    background:
+      radial-gradient(circle at 18% 12%, rgba(168,85,247,.36), transparent 44%),
+      radial-gradient(circle at 86% 24%, rgba(59,130,246,.3), transparent 46%);
+  }
+  .sidebar {
+    padding: 13px 11px; border-right: 1px solid rgba(168,85,247,.35);
+    display: flex; flex-direction: column; justify-content: space-between; position: relative; z-index: 2;
+    background: rgba(26,18,54,.72); transition: all .4s ease;
+  }
+  .brand-row { display: flex; align-items: center; gap: 9px; padding: 5px 7px; }
+  .logo-box {
+    width: 26px; height: 26px; border-radius: 13px; display: grid; place-items: center; font-size: 13px;
+    background: linear-gradient(135deg, #a855f7, #3b82f6); box-shadow: 0 0 18px rgba(168,85,247,.65);
+    transition: all .4s ease;
+  }
+  .brand-name { font-size: 14px; font-weight: 800; letter-spacing: -.01em; transition: font-weight .35s; }
+  .nav-sec { margin-top: 13px; }
+  .nav-lbl { font-size: 10px; text-transform: uppercase; letter-spacing: .14em; color: #a78bfa; padding: 0 8px 9px; transition: all .35s; }
+  .nav-item {
+    display: flex; align-items: center; gap: 9px; height: 39px; padding: 0 9px; border-radius: 19px;
+    font-size: 12.5px; color: #c4b5fd; margin-bottom: 5px; transition: all .35s ease;
+  }
+  .nav-item.cur { background: linear-gradient(90deg, rgba(168,85,247,.35), rgba(59,130,246,.22)); color: #fff; box-shadow: 0 0 14px rgba(139,92,246,.32); }
+  .ic-wrap { position: relative; width: 16px; height: 16px; flex-shrink: 0; display: grid; place-items: center; }
+  .ic-em { position: absolute; font-size: 13px; opacity: 1; transition: opacity .35s; }
+  .ic-svg { position: absolute; opacity: 0; transition: opacity .35s; color: currentColor; }
+
+  .main { padding: 17px 19px; display: flex; flex-direction: column; gap: 13px; position: relative; z-index: 2; overflow: hidden; transition: all .4s ease; }
+  .m-hd { display: flex; justify-content: space-between; align-items: center; }
+  .h-title {
+    font-size: 23px; font-weight: 900; letter-spacing: -.02em; transition: all .35s;
+    color: #e9d5ff;
+  }
+  .new-badge {
+    display: inline-block; margin-left: 8px; padding: 2px 9px; border-radius: 11px; font-size: 10.5px;
+    background: linear-gradient(90deg, #a855f7, #ec4899); color: #fff; font-weight: 700;
+    transition: opacity .3s, transform .3s;
+  }
+  .pri-btn {
+    border: 0; height: 34px; padding: 0 14px; border-radius: 17px; font-size: 12px; font-weight: 700;
+    background: linear-gradient(90deg, #9333ea, #2563eb); color: #fff; box-shadow: 0 0 18px rgba(147,51,234,.45);
+    transition: all .35s ease; cursor: pointer;
+  }
+
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 11px; transition: gap .35s; }
+  .stat {
+    background: rgba(31,22,63,.76); border: 1px solid rgba(168,85,247,.32); border-radius: 22px;
+    padding: 13px 15px; box-shadow: 0 6px 24px rgba(124,58,237,.18); position: relative; transition: all .4s ease;
+  }
+  .stat-l { font-size: 10px; text-transform: uppercase; letter-spacing: .12em; color: #c4b5fd; transition: all .35s; }
+  .stat-v { font-size: 22px; font-weight: 800; margin: 5px 0 3px; font-variant-numeric: tabular-nums; transition: font-weight .35s; }
+  .stat-d { font-size: 11px; color: #a78bfa; transition: color .35s; }
+  .mini-spark { height: 14px; margin-top: 5px; opacity: .9; transition: opacity .3s, height .3s; }
+
+  .lower { display: grid; grid-template-columns: 1.55fr 1fr; gap: 11px; flex: 1; min-height: 0; transition: gap .35s; }
+  .panel {
+    background: rgba(31,22,63,.76); border: 1px solid rgba(168,85,247,.32); border-radius: 22px;
+    padding: 15px 17px; display: flex; flex-direction: column; justify-content: space-between;
+    box-shadow: 0 6px 24px rgba(124,58,237,.18); transition: all .4s ease;
+  }
+  .p-hd { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .p-hd b { font-size: 13px; font-weight: 700; transition: font-weight .35s; }
+  .p-meta { font-size: 11px; color: #a78bfa; }
+
+  .rank-list { display: flex; flex-direction: column; gap: 9px; }
+  .rk-row { display: flex; flex-direction: column; gap: 4px; }
+  .rk-top { display: flex; justify-content: space-between; font-size: 12px; }
+  .rk-bar { height: 5px; border-radius: 3px; background: rgba(255,255,255,.08); overflow: hidden; }
+  .rk-fill { height: 100%; border-radius: 3px; background: linear-gradient(90deg, #a855f7, #38bdf8); transition: background .4s; }
+
+  .sig-dot {
+    width: 7px; height: 7px; border-radius: 50%; background: #22c55e; display: inline-block;
+    margin-right: 6px; vertical-align: middle; opacity: 0; transition: opacity .35s;
+  }
+  .dir-foot {
+    padding: 10px 12px; border-radius: 10px; background: rgba(255,255,255,.03);
+    border: 1px solid rgba(255,255,255,.07); font-size: 11px; color: #9a9aa4; line-height: 1.5;
+  }
+  .rl-tag {
+    position: absolute; top: -9px; right: 10px; background: #dc2626; color: #fff;
+    font-size: 9.5px; font-weight: 700; padding: 1px 5px; border-radius: 3px;
+    font-family: ui-monospace, Menlo, monospace; opacity: 0; pointer-events: none; transition: opacity .25s;
+  }
+  .show-rl .rl-tag { opacity: 1; }
+  .show-rl .stat, .show-rl .panel { outline: 1px dashed rgba(239,68,68,.55); }
+
+  /* S1: Pass 1 Spacing (4px grid) */
+  .s1 .sidebar { padding: 14px 12px; }
+  .s1 .nav-sec { margin-top: 16px; }
+  .s1 .nav-lbl { padding: 0 8px 6px; }
+  .s1 .nav-item { height: 32px; margin-bottom: 4px; padding: 0 8px; }
+  .s1 .main { padding: 12px 18px; gap: 10px; }
+  .s1 .stats, .s1 .lower { gap: 10px; }
+  .s1 .stat { padding: 10px 13px; }
+  .s1 .panel { padding: 10px 14px; }
+
+  /* S2: Pass 2+3 Color & Icons (Graphite ramp + 1 accent + line icons) */
+  .s2.app { background: #111214; }
+  .s2 .slop-wash { opacity: 0; }
+  .s2 .sidebar { background: #151619; border-right-color: rgba(255,255,255,.08); }
+  .s2 .logo-box { background: #23252a; box-shadow: none; border-radius: 8px; }
+  .s2 .nav-lbl { color: #71717a; }
+  .s2 .nav-item { color: #a1a1aa; }
+  .s2 .nav-item.cur { background: linear-gradient(180deg, #27292e, #202227); color: #f4f4f5; box-shadow: inset 0 1px 0 rgba(255,255,255,.08); }
+  .s2 .ic-em { opacity: 0; }
+  .s2 .ic-svg { opacity: 1; }
+  .s2 .h-title { color: #f4f4f5; }
+  .s2 .pri-btn { background: #f4f4f5; color: #111214; box-shadow: none; }
+  .s2 .stat, .s2 .panel { background: #18191d; border-color: rgba(255,255,255,.08); box-shadow: none; }
+  .s2 .stat-l, .s2 .stat-d, .s2 .p-meta { color: #8b8d97; }
+  .s2 .rk-fill { background: #525560; }
+  .s2 .rk-row.lead .rk-fill { background: #38bdf8; }
+
+  /* S3: Pass 4+5 Copy & Type (No hype, sentence case, weight 400-500) */
+  .s3 .brand-name { font-weight: 600; }
+  .s3 .nav-lbl, .s3 .stat-l { text-transform: none; letter-spacing: 0; font-size: 11.5px; }
+  .s3 .h-title { font-size: 20px; font-weight: 500; }
+  .s3 .new-badge { opacity: 0; transform: scale(.8); pointer-events: none; }
+  .s3 .stat-v { font-weight: 500; }
+  .s3 .p-hd b { font-weight: 500; }
+
+  /* S4: Pass 7+8+9 Details, Moments & Signature (Nested radius, strip sparklines, live dot) */
+  .s4 .nav-item, .s4 .pri-btn { border-radius: 8px; }
+  .s4 .stat { border-radius: 12px; }
+  .s4 .panel { border-radius: 16px; }
+  .s4 .mini-spark { opacity: 0; height: 0; margin-top: 0; overflow: hidden; }
+  .s4 .sig-dot { opacity: 1; }
+  .s4 .stat-d.good { color: #4ade80; }
+</style>
+</head>
+<body>
+  <div class="scrubber">
+    <div class="steps" id="stepBar">
+      <button type="button" class="st-btn" data-st="0">0 原屏模板感</button>
+      <button type="button" class="st-btn" data-st="1">1 四像素间距</button>
+      <button type="button" class="st-btn" data-st="2">2 石墨色阶与图标</button>
+      <button type="button" class="st-btn" data-st="3">3 文案与克制字重</button>
+      <button type="button" class="st-btn active" data-st="4">4 嵌套圆角与高光时刻</button>
+    </div>
+    <button type="button" class="rl-btn off" id="rlBtn">红线标尺：关</button>
+  </div>
+
+  <div class="app s1 s2 s3 s4" id="app">
+    <div class="slop-wash"></div>
+    <aside class="sidebar">
+      <div>
+        <div class="brand-row">
+          <div class="logo-box" id="logoMark"><span class="ic-em">✨</span><svg class="ic-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#e4e4e7" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></div>
+          <span class="brand-name">Meridian Telemetry</span>
+        </div>
+
+        <div class="nav-sec">
+          <div class="nav-lbl" id="navLbl">观测视图</div>
+          <div class="nav-item cur">
+            <span class="ic-wrap"><span class="ic-em">🚀</span><svg class="ic-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg></span>
+            <span>推理延迟总览</span>
+          </div>
+          <div class="nav-item">
+            <span class="ic-wrap"><span class="ic-em">⚡</span><svg class="ic-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 10h10M7 14h6"/></svg></span>
+            <span>模型路由表</span>
+          </div>
+          <div class="nav-item">
+            <span class="ic-wrap"><span class="ic-em">🔥</span><svg class="ic-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
+            <span>Token 成本账单</span>
+          </div>
+          <div class="nav-item">
+            <span class="ic-wrap"><span class="ic-em">🛡️</span><svg class="ic-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 3l7 4v5c0 5-3.5 8-7 9-3.5-1-7-4-7-9V7l7-4z"/></svg></span>
+            <span>限流熔断规则</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="dir-foot">
+        <div style="color:#d4d4d8;font-weight:600;margin-bottom:3px;">五句方向 · 夜班仪器世界</div>
+        石墨中性外壳 · 唯一主图高光 · 实时状态点标志 · 致谢 @heydamir
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="m-hd">
+        <div>
+          <span class="sig-dot"></span>
+          <span class="h-title" id="mainHeading">2026 年 12 月 · 亚太推理集群</span>
+          <span class="new-badge">AI-Powered ✨</span>
+        </div>
+        <button type="button" class="pri-btn">导出采样报告</button>
+      </div>
+
+      <div class="stats">
+        <div class="stat">
+          <span class="rl-tag">r:12px · pad:16px</span>
+          <div class="stat-l">首字延迟 P95</div>
+          <div class="stat-v mono">294 ms</div>
+          <div class="stat-d good">-18 ms 较昨日</div>
+          <svg class="mini-spark" viewBox="0 0 100 16"><path d="M2 12 L24 6 L48 11 L74 4 L98 9" fill="none" stroke="#a855f7" stroke-width="2"/></svg>
+        </div>
+        <div class="stat">
+          <span class="rl-tag">tabular-nums</span>
+          <div class="stat-l">每百万 Token 成本</div>
+          <div class="stat-v mono">$2.36</div>
+          <div class="stat-d good">-5.4% 较上周</div>
+          <svg class="mini-spark" viewBox="0 0 100 16"><path d="M2 8 L28 12 L52 5 L78 10 L98 4" fill="none" stroke="#38bdf8" stroke-width="2"/></svg>
+        </div>
+        <div class="stat">
+          <div class="stat-l">推理成功率</div>
+          <div class="stat-v mono">99.91%</div>
+          <div class="stat-d">3 个区域全部在线</div>
+          <svg class="mini-spark" viewBox="0 0 100 16"><path d="M2 6 L34 7 L62 4 L98 5" fill="none" stroke="#ec4899" stroke-width="2"/></svg>
+        </div>
+        <div class="stat">
+          <div class="stat-l">日活跃请求</div>
+          <div class="stat-v mono">482,910</div>
+          <div class="stat-d">+9.1% 较上周</div>
+          <svg class="mini-spark" viewBox="0 0 100 16"><path d="M2 13 L30 9 L64 7 L98 3" fill="none" stroke="#22c55e" stroke-width="2"/></svg>
+        </div>
+      </div>
+
+      <div class="lower">
+        <div class="panel">
+          <span class="rl-tag">r:16px · 单一主图高光</span>
+          <div class="p-hd">
+            <b>延迟分位趋势（主高光时刻）</b>
+            <span class="p-meta mono">P95 亮青强调 · P50 中性基线</span>
+          </div>
+          <svg viewBox="0 0 420 175" style="width:100%;height:128px;">
+            <defs>
+              <linearGradient id="areaG" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#38bdf8" stop-opacity=".28"/>
+                <stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/>
+              </linearGradient>
+            </defs>
+            <line x1="30" y1="30" x2="412" y2="30" stroke="rgba(255,255,255,.07)"/>
+            <line x1="30" y1="84" x2="412" y2="84" stroke="rgba(255,255,255,.07)"/>
+            <line x1="30" y1="138" x2="412" y2="138" stroke="rgba(255,255,255,.09)"/>
+            <path d="M36 112 C 88 106, 128 84, 178 90 C 228 96, 268 58, 318 64 C 358 68, 384 48, 408 42 L 408 138 L 36 138 Z" fill="url(#areaG)"/>
+            <path d="M36 112 C 88 106, 128 84, 178 90 C 228 96, 268 58, 318 64 C 358 68, 384 48, 408 42" fill="none" stroke="#38bdf8" stroke-width="2.2"/>
+            <path d="M36 128 C 92 124, 146 118, 210 120 C 276 122, 336 110, 408 108" fill="none" stroke="#52525b" stroke-width="1.6"/>
+            <circle cx="408" cy="42" r="4" fill="#38bdf8"/>
+            <text x="2" y="34" font-size="10" fill="#71717a" font-family="monospace">500</text>
+            <text x="2" y="88" font-size="10" fill="#71717a" font-family="monospace">300</text>
+            <text x="2" y="142" font-size="10" fill="#71717a" font-family="monospace">100</text>
+            <text x="36" y="162" font-size="10" fill="#71717a" font-family="monospace">00:00</text>
+            <text x="152" y="162" font-size="10" fill="#71717a" font-family="monospace">08:00</text>
+            <text x="276" y="162" font-size="10" fill="#71717a" font-family="monospace">16:00</text>
+            <text x="378" y="162" font-size="10" fill="#71717a" font-family="monospace">23:59</text>
+          </svg>
+        </div>
+
+        <div class="panel">
+          <span class="rl-tag">错落辅助榜单</span>
+          <div class="p-hd"><b>高频路由占比</b><span class="p-meta mono">近 24 小时</span></div>
+          <div class="rank-list">
+            <div class="rk-row lead">
+              <div class="rk-top"><span>chat/prod-fast</span><span class="mono">54%</span></div>
+              <div class="rk-bar"><div class="rk-fill" style="width:54%"></div></div>
+            </div>
+            <div class="rk-row">
+              <div class="rk-top"><span>responses/reason-v2</span><span class="mono">28%</span></div>
+              <div class="rk-bar"><div class="rk-fill" style="width:28%"></div></div>
+            </div>
+            <div class="rk-row">
+              <div class="rk-top"><span>embeddings/batch</span><span class="mono">13%</span></div>
+              <div class="rk-bar"><div class="rk-fill" style="width:13%"></div></div>
+            </div>
+            <div class="rk-row">
+              <div class="rk-top"><span>vision/extract</span><span class="mono">5%</span></div>
+              <div class="rk-bar"><div class="rk-fill" style="width:5%"></div></div>
+            </div>
+          </div>
+          <div style="font-size:11px;color:#71717a;border-top:1px solid rgba(255,255,255,.06);padding-top:8px;">
+            单一主图配细条榜单，避免两张等大图互相抢戏
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+<script>
+  const app = document.getElementById("app");
+  const heading = document.getElementById("mainHeading");
+  const navLbl = document.getElementById("navLbl");
+
+  function setStep(n) {
+    app.classList.remove("s1", "s2", "s3", "s4");
+    for (let i = 1; i <= n; i++) app.classList.add("s" + i);
+    heading.textContent = n >= 3 ? "2026 年 12 月 · 亚太推理集群" : "Welcome back, Ops Team! 👋";
+    navLbl.textContent = n >= 3 ? "观测视图" : "NAVIGATION";
+    document.querySelectorAll("#stepBar .st-btn").forEach(b => b.classList.toggle("active", Number(b.dataset.st) === n));
+  }
+  document.getElementById("stepBar").addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-st]");
+    if (b) setStep(Number(b.dataset.st));
+  });
+  document.getElementById("rlBtn").addEventListener("click", (e) => {
+    const on = app.classList.toggle("show-rl");
+    e.currentTarget.classList.toggle("off", !on);
+    e.currentTarget.textContent = "红线标尺：" + (on ? "开" : "关");
+  });
+</script>
+</body>
+</html>

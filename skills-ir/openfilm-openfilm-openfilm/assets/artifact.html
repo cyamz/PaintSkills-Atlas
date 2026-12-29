@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OpenFilm 动态引导探测与网页影片调度台</title>
+<style>
+  :root{--bg:#f4f4f2;--card:#ffffff;--ink:#141413;--muted:#6f6e69;--line:#dfddd6;--red:#d93829;--teal:#0f766e;--amber:#b45309;--dark:#121316;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--ink);font:12.5px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;height:600px;overflow:hidden;display:flex;flex-direction:column;}
+  .top{display:flex;justify-content:space-between;align-items:center;padding:9px 16px;background:var(--card);border-bottom:1px solid var(--line);}
+  .top h1{font-size:14px;font-weight:800;display:flex;align-items:center;gap:8px;}
+  .mark{background:var(--ink);color:#fff;padding:2px 7px;border-radius:5px;font:800 11px monospace;}
+  .toggles{display:flex;gap:6px;align-items:center;}
+  .btn{border:1px solid var(--line);background:#fff;color:var(--ink);padding:4px 10px;border-radius:6px;font-size:11.5px;cursor:pointer;font-weight:700;}
+  .btn.active{background:var(--ink);color:#fff;border-color:var(--ink);}
+  .btn.teal{background:#ecfdf5;color:var(--teal);border-color:#99f6e4;}
+  .main{flex:1;display:grid;grid-template-columns:1.15fr 1.1fr;gap:12px;padding:12px 16px;min-height:0;}
+  .col{display:flex;flex-direction:column;gap:10px;min-height:0;}
+  .box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:11px 12px;display:flex;flex-direction:column;gap:8px;}
+  .sh{display:flex;justify-content:space-between;align-items:center;}
+  .sh h2{font-size:12.5px;font-weight:800;}
+  .cmd-line{background:var(--dark);color:#f3f4f6;border-radius:8px;padding:9px 11px;font:12px/1.5 ui-monospace,Consolas,monospace;}
+  .cmd-line .p{color:#34d399;font-weight:700;}
+  .cmd-line .c{color:#9ca3af;font-size:11px;display:block;margin-top:3px;}
+  .sub-list{display:flex;flex-direction:column;gap:7px;}
+  .sub{border:1.5px solid var(--line);background:#fafaf8;border-radius:8px;padding:8px 10px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;transition:.15s;}
+  .sub:hover{border-color:var(--ink);}
+  .sub.read{border-color:var(--teal);background:#f0fdfa;}
+  .sub b{font-size:12px;display:block;}
+  .sub span{font-size:11px;color:var(--muted);}
+  .pill{font-size:10.5px;padding:2px 8px;border-radius:99px;font-weight:700;}
+  .p-wait{background:#fef3c7;color:var(--amber);}
+  .p-ok{background:#ccfbf1;color:var(--teal);}
+  .stage{flex:1;background:var(--dark);border-radius:9px;padding:12px;color:#fff;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden;}
+  .slate{border:1px solid #2b2f3a;border-radius:7px;padding:12px;background:radial-gradient(circle at 20% 20%,#292544,#101218 75%);flex:1;display:flex;flex-direction:column;justify-content:space-between;}
+  .film-top{display:flex;justify-content:space-between;font:10.5px monospace;color:#9ca3af;}
+  .film-mid{text-align:center;margin:8px 0;}
+  .film-mid h3{font-size:20px;font-weight:800;letter-spacing:-.3px;}
+  .film-mid p{font-size:11.5px;color:#cbd5e1;margin-top:4px;}
+  .gate-bar{padding:8px 10px;border-radius:8px;font-size:11.5px;font-weight:700;display:flex;justify-content:space-between;align-items:center;}
+  .g-lock{background:#fef2f2;color:var(--red);border:1px solid #fecaca;}
+  .g-open{background:#ecfdf5;color:var(--teal);border:1px solid #99f6e4;}
+  .scrub{display:flex;align-items:center;gap:8px;font:11px monospace;color:#cbd5e1;margin-top:8px;}
+  .scrub input{flex:1;accent-color:var(--red);cursor:pointer;}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1><span class="mark">OPENFILM</span> 动态引导探测与网页影片调度台</h1>
+  <div class="toggles">
+    <button class="btn active" id="osUnix">macOS / Linux</button>
+    <button class="btn" id="osWin">Windows</button>
+    <button class="btn teal" id="deskBtn">桌面端已装：是</button>
+  </div>
+</header>
+
+<main class="main">
+  <section class="col">
+    <div class="box">
+      <div class="sh">
+        <h2>第 1 步 · 探测本地启动器并执行</h2>
+        <span id="routeLbl" style="font-size:11px;color:var(--teal);font-weight:700;">命中桌面端完整内置环境</span>
+      </div>
+      <div class="cmd-line" id="cmdOut"></div>
+    </div>
+
+    <div class="box" style="flex:1;">
+      <div class="sh">
+        <h2>第 2 步 · 实时输出的子技能清单（点击阅读解锁）</h2>
+        <button class="btn" id="refreshBtn" style="padding:2px 8px;font-size:11px;">↻ 重跑刷新清单</button>
+      </div>
+      <div style="font-size:11px;color:var(--muted);">规范要求：动工前先阅读本次任务对应的子技能，需要目录时随时重跑命令。</div>
+      <div class="sub-list" id="subList"></div>
+    </div>
+  </section>
+
+  <section class="col">
+    <div class="gate-bar g-lock" id="gateBar">
+      <span id="gateTxt">门禁锁定：请先在左侧点读至少一项对应子技能</span>
+      <span id="gateStat">0 / 3 已读</span>
+    </div>
+
+    <div class="box" style="flex:1;">
+      <div class="sh">
+        <h2>第 3 步 · 网页影片接口预演（film.html / window.film）</h2>
+        <span style="font:10.5px monospace;color:var(--muted);">300 tokens 极轻入口</span>
+      </div>
+      <div class="stage">
+        <div class="slate">
+          <div class="film-top"><span>window.film.seek(t)</span><span id="modeTag">待阅读子技能</span></div>
+          <div class="film-mid">
+            <svg viewBox="0 0 280 76" style="width:88%;height:74px;margin-bottom:4px;">
+              <rect x="8" y="8" width="264" height="60" rx="8" fill="#181c28" stroke="#334155"/>
+              <rect id="progBar" x="20" y="46" width="110" height="10" rx="5" fill="#d93829"/>
+              <circle id="dotNode" cx="130" cy="51" r="6" fill="#fff"/>
+              <text x="20" y="31" fill="#e2e8f0" font-size="12" font-weight="700" id="svgTitle">发布片 · 网页即确定性影片</text>
+            </svg>
+            <h3 id="fHeadline">网页即是可编辑影片</h3>
+            <p id="fSub">支持制作、剪辑、核查、渲染与打开 OpenFilm 工作台</p>
+          </div>
+          <div class="film-top"><span>1920×1080 · WEB PAGE FILM</span><span id="frameRead">t = 2.4s</span></div>
+        </div>
+        <div class="scrub">
+          <span>film.t</span>
+          <input type="range" id="tSlider" min="0" max="10" step="0.1" value="2.4">
+          <span>10.0s</span>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+const SUBS = [
+  {id:"make", title:"制片子技能 · How a film is made", desc:"定义网页影片结构、时间轴节拍、场景转场与出片流程", read:true},
+  {id:"media", title:"媒体子技能 · Its media", desc:"处理音视频素材、配乐、画外音与本地静态资源引用", read:false},
+  {id:"canvas", title:"画布子技能 · Its canvas", desc:"控制画布坐标、分层排版、动态图形与预览工作台交互", read:false}
+];
+
+let os = "unix", hasDesk = true;
+
+function updateCmd(){
+  let cmd = "", note = "", lbl = "";
+  if(hasDesk){
+    cmd = os === "unix" ? "~/.openfilm/bin/openfilm" : "~/.openfilm/bin/openfilm.cmd";
+    note = "# 已命中桌面应用自带可执行程序（内置完整运行依赖，无需临时下载）";
+    lbl = "命中桌面端内置环境";
+  } else {
+    cmd = "npx -y openfilm@latest";
+    note = "# 未检测到本地桌面端，自动回退按需运行最新版命令";
+    lbl = "回退 npx 按需运行";
+  }
+  document.getElementById("routeLbl").textContent = lbl;
+  document.getElementById("cmdOut").innerHTML = `<span class="p">$</span> ${cmd}<span class="c">${note}</span>`;
+}
+
+function renderSubs(){
+  document.getElementById("subList").innerHTML = SUBS.map(s => `
+    <div class="sub ${s.read?'read':''}" data-id="${s.id}">
+      <div><b>${s.title}</b><span>${s.desc}</span></div>
+      <span class="pill ${s.read?'p-ok':'p-wait'}">${s.read?'✓ 已读':'点击阅读'}</span>
+    </div>`).join("");
+  document.querySelectorAll(".sub").forEach(el => el.onclick = () => {
+    const item = SUBS.find(x => x.id === el.dataset.id);
+    item.read = !item.read;
+    renderSubs();
+  });
+  const cnt = SUBS.filter(x => x.read).length;
+  const gb = document.getElementById("gateBar");
+  gb.className = "gate-bar " + (cnt > 0 ? "g-open" : "g-lock");
+  document.getElementById("gateTxt").textContent = cnt > 0
+    ? "✓ 已完成对应子技能前置阅读：准予编辑、核查或渲染网页影片"
+    : "✕ 门禁锁定：动工前请先点击阅读对应任务的子技能";
+  document.getElementById("gateStat").textContent = `${cnt} / 3 已读`;
+  document.getElementById("modeTag").textContent = cnt > 0 ? "READY · 可编辑渲染" : "LOCKED · 待读子技能";
+}
+
+function updateFilm(){
+  const t = parseFloat(document.getElementById("tSlider").value);
+  const w = Math.round(24 + (t / 10) * 212);
+  document.getElementById("progBar").setAttribute("width", w);
+  document.getElementById("dotNode").setAttribute("cx", 20 + w);
+  document.getElementById("frameRead").textContent = `t = ${t.toFixed(1)}s`;
+  const titles = ["开场定调 · 网页即影片", "中段演进 · 实时动效与媒体", "收尾核查 · 启动工作台渲染"];
+  const idx = t < 3.5 ? 0 : t < 7.2 ? 1 : 2;
+  document.getElementById("svgTitle").textContent = titles[idx];
+}
+
+document.getElementById("osUnix").onclick = () => {
+  os = "unix";
+  document.getElementById("osUnix").classList.add("active");
+  document.getElementById("osWin").classList.remove("active");
+  updateCmd();
+};
+document.getElementById("osWin").onclick = () => {
+  os = "win";
+  document.getElementById("osWin").classList.add("active");
+  document.getElementById("osUnix").classList.remove("active");
+  updateCmd();
+};
+document.getElementById("deskBtn").onclick = (e) => {
+  hasDesk = !hasDesk;
+  e.target.textContent = hasDesk ? "桌面端已装：是" : "桌面端已装：否 (npx 回退)";
+  e.target.classList.toggle("teal", hasDesk);
+  updateCmd();
+};
+document.getElementById("refreshBtn").onclick = () => {
+  document.getElementById("fSub").textContent = "已重新执行引导命令：刷新最新协作指引与 3 条子技能目录";
+};
+document.getElementById("tSlider").oninput = updateFilm;
+
+updateCmd();
+renderSubs();
+updateFilm();
+</script>
+</body>
+</html>

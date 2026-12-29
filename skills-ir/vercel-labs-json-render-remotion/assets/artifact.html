@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>json-render Remotion 声明式时间轴预演台</title>
+<style>
+  :root{--bg:#0B0E14;--panel:#121722;--card:#181F2E;--ink:#F1F5F9;--muted:#8B98B1;--line:#263146;--cyan:#22D3EE;--indigo:#818CF8;--mint:#34D399;--rose:#FB7185;--amber:#FBBF24}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);height:100vh;overflow:hidden;display:flex;flex-direction:column;padding:11px 14px;gap:9px}
+  header{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding-bottom:7px}
+  .hd h1{font-size:15px;font-weight:800;letter-spacing:-.01em}
+  .hd p{font-size:11px;color:var(--muted)}
+  .meta-pills{display:flex;gap:6px;font-family:Consolas,monospace;font-size:10px}
+  .pill{background:var(--panel);border:1px solid var(--line);padding:3px 8px;border-radius:4px;color:var(--muted)}
+  .pill b{color:var(--cyan)}
+  .grid{flex:1;min-height:0;display:grid;grid-template-columns:255px 1fr;gap:11px}
+  .pane{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:8px;min-height:0}
+  .phd{display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:800;color:var(--cyan)}
+  .comp-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+  .cbtn{background:var(--card);border:1px solid var(--line);color:var(--muted);padding:6px 7px;border-radius:5px;text-align:left;cursor:pointer;font-family:inherit;display:flex;flex-direction:column;gap:2px}
+  .cbtn strong{font-size:10px;color:var(--ink);font-family:Consolas,monospace}
+  .cbtn span{font-size:9px}
+  .cbtn.active{border-color:var(--cyan);background:rgba(34,211,238,.12)}
+  .cbtn.active strong{color:var(--cyan)}
+  .sw-box{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:7px 9px;display:flex;flex-direction:column;gap:6px;font-size:10px}
+  .sw-row{display:flex;justify-content:space-between;align-items:center;cursor:pointer}
+  .status-box{margin-top:auto;border-radius:6px;padding:7px 9px;font-size:10px;line-height:1.4;border:1px solid rgba(52,211,153,.4);background:rgba(52,211,153,.09);color:#A7F3D0}
+  .status-box.err{border-color:rgba(251,113,133,.6);background:rgba(251,113,133,.12);color:#FECDD3}
+  .stage-wrap{display:grid;grid-template-columns:1.18fr 0.82fr;gap:9px;height:212px}
+  .player{background:#06080D;border:1px solid var(--line);border-radius:7px;position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;padding:10px 12px}
+  .p-top{display:flex;justify-content:space-between;font-size:9px;font-family:Consolas,monospace;color:var(--muted)}
+  .p-canvas{flex:1;display:flex;align-items:center;justify-content:center;position:relative}
+  .lower-third{position:absolute;left:10px;bottom:8px;background:rgba(15,23,42,.92);border-left:3px solid var(--cyan);padding:4px 9px;border-radius:0 4px 4px 0;font-size:10px;transition:.2s}
+  .lower-third b{display:block;color:#fff;font-size:10px}
+  .lower-third span{color:var(--muted);font-size:9px}
+  .json-box{background:#090C12;border:1px solid var(--line);border-radius:7px;padding:8px 10px;font-family:Consolas,monospace;font-size:10px;line-height:1.45;color:#CBD5E1;overflow:hidden;white-space:pre}
+  .json-box .k{color:#7DD3FC}.json-box .s{color:#A7F3D0}.json-box .n{color:#FBBF24}.json-box .e{color:#FB7185;font-weight:700}
+  .scrub-bar{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:6px 10px;font-size:10px;font-family:Consolas,monospace}
+  .scrub-bar input{flex:1;accent-color:var(--cyan)}
+  .tracks{display:flex;flex-direction:column;gap:5px;flex:1;min-height:0}
+  .trow{display:grid;grid-template-columns:68px 1fr;gap:7px;align-items:center}
+  .tname{font-size:10px;color:var(--muted);font-weight:700}
+  .tline{height:28px;background:#080B10;border:1px solid var(--line);border-radius:5px;position:relative;overflow:hidden}
+  .clip{position:absolute;top:3px;bottom:3px;border-radius:4px;font-size:9px;font-weight:700;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0 4px;white-space:nowrap;overflow:hidden;border:1px solid transparent}
+  .clip.scene{background:rgba(129,140,248,.22);border-color:var(--indigo);color:#E0E7FF}
+  .clip.custom{background:rgba(251,191,36,.18);border-color:var(--amber);color:#FEF3C7}
+  .clip.custom.broken{background:rgba(251,113,133,.22);border-color:var(--rose);color:#FFE4E6}
+  .clip.overlay{background:rgba(34,211,238,.18);border-color:var(--cyan);color:#CFFAFE}
+  .clip.audio{background:rgba(52,211,153,.16);border-color:var(--mint);color:#D1FAE5}
+  .clip.sel{box-shadow:0 0 0 1.5px #fff}
+  .playhead{position:absolute;top:0;bottom:0;width:2px;background:var(--rose);pointer-events:none;z-index:5}
+</style>
+</head>
+<body>
+<header>
+  <div class="hd">
+    <h1>@json-render/remotion · 声明式时间轴与组件目录预演台</h1>
+    <p>TimelineSpec 驱动 Remotion Player · 八类标准组件注册表 · 自定义片段双端校验</p>
+  </div>
+  <div class="meta-pills">
+    <span class="pill">画幅 <b>1920×1080</b></span>
+    <span class="pill">帧率 <b>30 fps</b></span>
+    <span class="pill">总帧数 <b>300 f (10.0s)</b></span>
+  </div>
+</header>
+
+<main class="grid">
+  <section class="pane">
+    <div class="phd"><span>标准组件目录 (8 类预置)</span><span style="color:var(--muted)">defineCatalog</span></div>
+    <div class="comp-grid" id="compGrid"></div>
+    <div class="sw-box">
+      <label class="sw-row"><span><strong>透传自定义组件映射</strong> (CustomBadge)</span><input type="checkbox" id="chkMap" checked></label>
+      <label class="sw-row"><span>启用前景叠加轨 (LowerThird)</span><input type="checkbox" id="chkOv" checked></label>
+    </div>
+    <div class="status-box" id="statBox">
+      <strong>目录与渲染器映射闭合 ✓</strong><br>
+      标准 8 类组件与 CustomBadge 均已注册并绑定有效轨道，0 悬空引用。
+    </div>
+  </section>
+
+  <section class="pane">
+    <div class="phd"><span id="actTitle">Player 实时合成预演 · TitleCard</span><span id="frameTag" style="font-family:Consolas,monospace;color:var(--amber)">Frame 045 / 300 (1.50s)</span></div>
+    <div class="stage-wrap">
+      <div class="player">
+        <div class="p-top"><span id="pComp">component: TitleCard</span><span>useTransition · ClipWrapper</span></div>
+        <div class="p-canvas" id="pCanvas"></div>
+        <div class="lower-third" id="pLower"><b>Lin Chen · 架构演示</b><span>@json-render/remotion · Overlay Track</span></div>
+      </div>
+      <div class="json-box" id="jsonBox"></div>
+    </div>
+
+    <div class="scrub-bar">
+      <span>PLAYHEAD</span>
+      <input type="range" id="scrubber" min="0" max="299" value="45">
+      <span id="secRead">01.50s</span>
+    </div>
+
+    <div class="tracks" id="tracksWrap">
+      <div class="trow"><span class="tname">V1 主视频</span><div class="tline" id="trMain"></div></div>
+      <div class="trow"><span class="tname">V2 叠加层</span><div class="tline" id="trOv"></div></div>
+      <div class="trow"><span class="tname">A1 音轨</span><div class="tline" id="trAud"></div></div>
+    </div>
+  </section>
+</main>
+
+<script>
+const STD = [
+  { id:"TitleCard", type:"scene", zh:"全屏主副标题", f:25 },
+  { id:"TypingText", type:"scene", zh:"终端逐字打字", f:95 },
+  { id:"StatCard", type:"scene", zh:"动态数据统计", f:165 },
+  { id:"SplitScreen", type:"scene", zh:"双栏画面对比", f:225 },
+  { id:"QuoteCard", type:"scene", zh:"引言署名卡片", f:25 },
+  { id:"ImageSlide", type:"image", zh:"全屏图像展示", f:95 },
+  { id:"TextOverlay", type:"overlay", zh:"前景文字浮层", f:165 },
+  { id:"LowerThird", type:"overlay", zh:"左下角铭牌条", f:110 }
+];
+const CLIPS = [
+  { id:"clip-1", track:"main", comp:"TitleCard", from:0, dur:75, cls:"scene", props:{ title:"JSON 即视频时间轴", subtitle:"声明式编排 1080p 合成" } },
+  { id:"clip-2", track:"main", comp:"TypingText", from:75, dur:75, cls:"scene", props:{ text:"$ defineCatalog(schema, { components })" } },
+  { id:"clip-3", track:"main", comp:"StatCard", from:150, dur:75, cls:"scene", props:{ value:"8+N", label:"标准与自定义组件实时渲染" } },
+  { id:"clip-4", track:"main", comp:"CustomBadge", from:225, dur:75, cls:"custom", props:{ badge:"Zod 校验通过", tag:"Custom Clip" } }
+];
+let frame = 45, previewOverride = null;
+
+function renderCatalog() {
+  const g = document.getElementById("compGrid");
+  g.innerHTML = STD.map(c => `<button class="cbtn ${previewOverride===c.id?'active':''}" data-c="${c.id}" data-f="${c.f}"><strong>${c.id}</strong><span>${c.type} · ${c.zh}</span></button>`).join("");
+  g.querySelectorAll(".cbtn").forEach(b => b.onclick = () => {
+    previewOverride = b.dataset.c;
+    frame = +b.dataset.f;
+    document.getElementById("scrubber").value = frame;
+    renderAll();
+  });
+}
+
+function drawPreview(comp, props, mapOk) {
+  if (comp === "CustomBadge" && !mapOk) {
+    return `<div style="text-align:center;border:1.5px dashed #FB7185;padding:14px 18px;border-radius:7px;background:rgba(251,113,133,.1)"><div style="color:#FB7185;font-weight:800;font-size:13px">✗ 未传入组件实现映射 (Blank Frame)</div><div style="color:#FECDD3;font-size:10px;margin-top:4px">请在 Player inputProps.components 注册 CustomBadge</div></div>`;
+  }
+  if (comp === "TypingText") {
+    return `<div style="width:92%;background:#0F172A;border:1px solid #334155;border-radius:6px;padding:12px;font-family:Consolas,monospace;font-size:11px;color:#34D399">&gt; ${props.text || "$ npx json-render build"}<span style="display:inline-block;width:7px;height:12px;background:#22D3EE;vertical-align:middle;margin-left:4px"></span></div>`;
+  }
+  if (comp === "StatCard") {
+    return `<div style="text-align:center"><div style="font-size:34px;font-weight:900;color:#22D3EE;line-height:1">${props.value || "99.4%"}</div><div style="font-size:11px;color:#CBD5E1;margin-top:6px">${props.label || "结构化时间轴编译成功率"}</div></div>`;
+  }
+  if (comp === "SplitScreen") {
+    return `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;width:92%;height:96px"><div style="background:#1E293B;border:1px solid #475569;border-radius:5px;padding:10px;font-size:10px"><b style="color:#818CF8">左栏 · Spec JSON</b><div style="color:#94A3B8;margin-top:4px">tracks + clips</div></div><div style="background:#0F2933;border:1px solid #22D3EE;border-radius:5px;padding:10px;font-size:10px"><b style="color:#22D3EE">右栏 · Remotion</b><div style="color:#A5F3FC;margin-top:4px">实时帧输出</div></div></div>`;
+  }
+  if (comp === "QuoteCard") {
+    return `<div style="width:88%;border-left:3px solid #818CF8;padding-left:12px"><div style="font-size:13px;font-weight:700;color:#F8FAFC">“用声明式 JSON 约束视频镜头，稳定可控。”</div><div style="font-size:10px;color:#94A3B8;margin-top:5px">— QuoteCard 标准组件</div></div>`;
+  }
+  if (comp === "ImageSlide") {
+    return `<svg viewBox="0 0 260 110" style="width:88%;height:105px"><rect width="260" height="110" rx="6" fill="#172033" stroke="#38BDF8"/><polygon points="20,92 92,34 152,76 196,46 242,92" fill="#1E3A5F"/><circle cx="205" cy="30" r="11" fill="#FBBF24"/><text x="130" y="102" text-anchor="middle" fill="#94A3B8" font-size="9">ImageSlide · 全屏图页预演</text></svg>`;
+  }
+  if (comp === "CustomBadge") {
+    return `<div style="text-align:center;border:1.5px solid #FBBF24;background:rgba(251,191,36,.12);padding:12px 20px;border-radius:8px"><div style="font-size:15px;font-weight:800;color:#FEF3C7">★ CustomBadge 自定义片段</div><div style="font-size:10px;color:#FDE68A;margin-top:4px">Zod props 校验通过 · 已传入 Renderer components</div></div>`;
+  }
+  return `<div style="text-align:center"><div style="font-size:19px;font-weight:900;color:#fff;letter-spacing:-.01em">${props.title || "JSON 即视频时间轴"}</div><div style="font-size:11px;color:#94A3B8;margin-top:5px">${props.subtitle || "TitleCard · 全屏主副标题场景"}</div></div>`;
+}
+
+function renderAll() {
+  const mapOk = document.getElementById("chkMap").checked;
+  const ovOn = document.getElementById("chkOv").checked;
+  const activeClip = CLIPS.find(c => frame >= c.from && frame < c.from + c.dur) || CLIPS[0];
+  const showComp = previewOverride && !["LowerThird","TextOverlay"].includes(previewOverride) ? previewOverride : activeClip.comp;
+  document.getElementById("frameTag").textContent = `Frame ${String(frame).padStart(3,"0")} / 300 (${(frame/30).toFixed(2)}s)`;
+  document.getElementById("secRead").textContent = (frame/30).toFixed(2) + "s";
+  document.getElementById("actTitle").textContent = `Player 实时合成预演 · ${showComp}`;
+  document.getElementById("pComp").textContent = `component: ${showComp} · trackId: main`;
+  document.getElementById("pCanvas").innerHTML = drawPreview(showComp, activeClip.props, mapOk);
+
+  const showLower = ovOn && (frame >= 70 && frame <= 210 || previewOverride === "LowerThird" || previewOverride === "TextOverlay");
+  document.getElementById("pLower").style.opacity = showLower ? "1" : "0.12";
+
+  const sb = document.getElementById("statBox");
+  if (mapOk) {
+    sb.className = "status-box";
+    sb.innerHTML = "<strong>目录与渲染器映射闭合 ✓</strong><br>标准 8 类组件与 CustomBadge 均已成对注册并绑定有效轨道，0 悬空引用。";
+  } else {
+    sb.className = "status-box err";
+    sb.innerHTML = "<strong>红线告警：CustomBadge 漏传实现 ✗</strong><br>225–300 帧将渲染为空白帧！须在 inputProps.components 补全映射。";
+  }
+
+  const pct = (frame / 300) * 100;
+  document.getElementById("trMain").innerHTML = CLIPS.map(c => {
+    const cls = c.cls === "custom" && !mapOk ? "clip custom broken" : "clip " + c.cls;
+    const sel = activeClip.id === c.id ? " sel" : "";
+    return `<div class="${cls}${sel}" data-f="${c.from+15}" style="left:${c.from/3}%;width:${c.dur/3 - 0.6}%">${c.comp}</div>`;
+  }).join("") + `<div class="playhead" style="left:${pct}%"></div>`;
+  document.getElementById("trOv").innerHTML = (ovOn ? `<div class="clip overlay" data-f="110" style="left:23.3%;width:46.6%">LowerThird (70–210f)</div>` : `<div style="font-size:9px;color:#64748B;padding:7px 10px">叠加层轨道已禁用 (enabled: false)</div>`) + `<div class="playhead" style="left:${pct}%"></div>`;
+  document.getElementById("trAud").innerHTML = `<div class="clip audio" style="left:0;width:100%">audio.tracks[0] · 背景音轨对齐 300 帧</div><div class="playhead" style="left:${pct}%"></div>`;
+
+  document.querySelectorAll("#trMain .clip, #trOv .clip").forEach(el => el.onclick = () => {
+    previewOverride = null;
+    frame = +el.dataset.f;
+    document.getElementById("scrubber").value = frame;
+    renderAll();
+  });
+
+  document.getElementById("jsonBox").innerHTML =
+`{
+  <span class="k">"composition"</span>: {
+    <span class="k">"fps"</span>: <span class="n">30</span>, <span class="k">"width"</span>: <span class="n">1920</span>,
+    <span class="k">"durationInFrames"</span>: <span class="n">300</span>
+  },
+  <span class="k">"tracks"</span>: [
+    { <span class="k">"id"</span>: <span class="s">"main"</span>, <span class="k">"enabled"</span>: <span class="n">true</span> },
+    { <span class="k">"id"</span>: <span class="s">"ov"</span>, <span class="k">"enabled"</span>: <span class="n">${ovOn}</span> }
+  ],
+  <span class="k">"activeClip"</span>: {
+    <span class="k">"id"</span>: <span class="s">"${activeClip.id}"</span>, <span class="k">"component"</span>: <span class="s">"${showComp}"</span>,
+    <span class="k">"from"</span>: <span class="n">${activeClip.from}</span>, <span class="k">"dur"</span>: <span class="n">${activeClip.dur}</span>
+  },
+  <span class="k">"map"</span>: ${mapOk ? '<span class="s">"CustomBadge ✓"</span>' : '<span class="e">"MISSING ✗"</span>'}
+}`;
+  renderCatalog();
+}
+
+document.getElementById("scrubber").addEventListener("input", e => { previewOverride = null; frame = +e.target.value; renderAll(); });
+document.getElementById("chkMap").addEventListener("change", renderAll);
+document.getElementById("chkOv").addEventListener("change", renderAll);
+renderAll();
+</script>
+</body>
+</html>

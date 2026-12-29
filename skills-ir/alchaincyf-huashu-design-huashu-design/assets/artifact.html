@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Meridian Telemetry · 花叔设计三方向门</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif;
+    background: #101216; color: #f1f5f9; height: 100vh; overflow: hidden;
+    display: grid; grid-template-rows: 42px 1fr 34px;
+  }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums; }
+  .gate-bar {
+    background: #171a20; border-bottom: 1px solid #282d38; padding: 0 16px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .dir-tabs { display: flex; gap: 6px; }
+  .d-btn {
+    border: 1px solid #303746; background: #1e222b; color: #94a3b8;
+    padding: 5px 11px; border-radius: 7px; font-size: 12px; font-weight: 700; cursor: pointer;
+    transition: all .2s;
+  }
+  .d-btn.active { background: #f8fafc; color: #0f172a; border-color: #f8fafc; }
+  .scrub { display: flex; align-items: center; gap: 8px; font-size: 11.5px; color: #cbd5e1; }
+  .scrub input { width: 118px; accent-color: #38bdf8; cursor: pointer; }
+
+  .stage { position: relative; overflow: hidden; height: 100%; }
+  .board { display: none; height: 100%; width: 100%; padding: 12px 16px; overflow: hidden; }
+  .board.active { display: grid; }
+
+  /* Direction A: Avionics Black-Box Instrument */
+  #dir-a {
+    background: #071019; color: #e2f1ff; grid-template-columns: 1.35fr 1fr; gap: 12px;
+    background-image: linear-gradient(rgba(56,189,248,.05) 1px, transparent 1px), linear-gradient(90deg, rgba(56,189,248,.05) 1px, transparent 1px);
+    background-size: 28px 28px;
+  }
+  .av-panel {
+    background: rgba(9,22,35,.88); border: 1px solid rgba(56,189,248,.32);
+    border-radius: 6px; padding: 11px 14px; display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .av-tag { font-size: 10.5px; color: #38bdf8; font-weight: 700; letter-spacing: .08em; }
+  .av-title { font-size: 19px; font-weight: 800; letter-spacing: -.01em; margin: 3px 0; }
+  .av-readouts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 4px; }
+  .av-box { background: #040b12; border: 1px solid rgba(56,189,248,.22); padding: 7px 9px; border-radius: 4px; }
+  .av-box span { display: block; font-size: 10.5px; color: #7ca3c4; }
+  .av-box b { font-size: 18px; color: #e2f1ff; }
+  .av-list { display: flex; flex-direction: column; gap: 8px; }
+  .av-row { display: flex; justify-content: space-between; align-items: center; padding: 9px 11px; background: #040b12; border-left: 3px solid #38bdf8; font-size: 13px; }
+
+  /* Direction B: Swiss Editorial Financial Broadsheet */
+  #dir-b {
+    background: #f5f2ea; color: #121210; grid-template-rows: auto 1fr; gap: 12px;
+    font-family: Georgia, "Songti SC", serif;
+  }
+  .sw-mast { border-top: 3px solid #121210; border-bottom: 1px solid #121210; padding: 8px 0; display: flex; justify-content: space-between; align-items: baseline; }
+  .sw-mast h1 { font-size: 26px; letter-spacing: -.02em; }
+  .sw-cols { display: grid; grid-template-columns: 1.15fr 1.15fr .85fr; gap: 16px; overflow: hidden; }
+  .sw-col { border-right: 1px solid #cfc8b8; padding-right: 14px; display: flex; flex-direction: column; justify-content: space-between; }
+  .sw-col:last-child { border-right: 0; padding-right: 0; }
+  .sw-k { font-family: -apple-system, sans-serif; font-size: 11px; font-weight: 800; color: #c8231c; letter-spacing: .06em; text-transform: uppercase; }
+  .sw-num { font-size: 46px; font-weight: 800; line-height: 1; letter-spacing: -.04em; margin: 6px 0; }
+  .sw-copy { font-family: -apple-system, sans-serif; font-size: 13.5px; line-height: 1.55; color: #36342e; }
+  .sw-table { width: 100%; border-collapse: collapse; font-family: -apple-system, sans-serif; font-size: 12.5px; }
+  .sw-table td { padding: 7px 2px; border-bottom: 1px solid #d7d0c0; }
+
+  /* Direction C: Industrial Phosphor Oscilloscope */
+  #dir-c {
+    background: #141a14; color: #d9f99d; grid-template-columns: 280px 1fr; gap: 16px;
+  }
+  .osc-side {
+    background: #1b231b; border: 1px solid #354735; border-radius: 8px; padding: 14px 16px;
+    display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .osc-screen {
+    background: #0b110b; border: 2px solid #3f573f; border-radius: 10px; padding: 14px 16px;
+    box-shadow: inset 0 0 36px rgba(132,204,22,.12); display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .osc-pill { display: inline-block; padding: 2px 8px; border: 1px solid #65a30d; color: #bef264; font-size: 11px; border-radius: 3px; }
+  .osc-metric { padding: 9px 10px; background: #101710; border: 1px solid #2d3e2d; border-radius: 5px; margin-bottom: 8px; }
+  .osc-metric span { display: block; font-size: 11px; color: #86a37f; }
+  .osc-metric b { font-size: 20px; color: #ecfccb; }
+
+  .why-line { font-size: 12px; padding: 7px 10px; border-radius: 6px; margin-top: 6px; }
+  #dir-a .why-line { background: rgba(56,189,248,.12); color: #bae6fd; }
+  #dir-b .why-line { background: #e9e4d7; color: #2b2923; font-family: -apple-system, sans-serif; }
+  #dir-c .why-line { background: #182318; color: #bef264; border: 1px solid #354735; }
+
+  footer {
+    background: #171a20; border-top: 1px solid #282d38; padding: 0 16px;
+    display: flex; align-items: center; justify-content: space-between; font-size: 11.5px; color: #94a3b8;
+  }
+  .gates { display: flex; gap: 10px; }
+  .g-ok { color: #4ade80; font-weight: 700; }
+</style>
+</head>
+<body>
+  <header class="gate-bar">
+    <div class="dir-tabs" id="dirTabs">
+      <button type="button" class="d-btn active" data-d="a">方向 A · 航电黑匣子（最佳设计师）</button>
+      <button type="button" class="d-btn" data-d="b">方向 B · 瑞士数据报刊（现实参照）</button>
+      <button type="button" class="d-btn" data-d="c">方向 C · 工业示波器（风格轮盘）</button>
+    </div>
+    <div class="scrub">
+      <span>拨动并发负载</span>
+      <input id="loadRange" type="range" min="25" max="98" value="64">
+      <span class="mono" id="loadTxt" style="color:#38bdf8;font-weight:700;">64%</span>
+    </div>
+  </header>
+
+  <main class="stage">
+    <!-- Direction A -->
+    <section class="board active" id="dir-a">
+      <div class="av-panel">
+        <div>
+          <div class="av-tag mono">MERIDIAN FLIGHT RECORDER · APAC-01</div>
+          <div class="av-title">实时推理遥测黑匣子</div>
+          <div class="why-line">题材专属机制：把推理超时与分流阈值做成航电高度刻度与雷达扫描弧，拨动负载即见告警线抬升。</div>
+        </div>
+        <svg viewBox="0 0 470 175" style="width:100%;height:126px;" id="svgA"></svg>
+        <div class="av-readouts">
+          <div class="av-box"><span>首字延迟 P95</span><b class="mono" id="aLat">318 ms</b></div>
+          <div class="av-box"><span>每百万成本</span><b class="mono" id="aCost">$2.42</b></div>
+          <div class="av-box"><span>分流安全余量</span><b class="mono" id="aMar" style="color:#34d399;">36%</b></div>
+        </div>
+      </div>
+
+      <div class="av-panel">
+        <div>
+          <div class="av-tag mono">ROUTING TELEMETRY CHANNELS</div>
+          <div style="font-size:15px;font-weight:700;margin:4px 0 12px;">多区域模型航道与熔断状态</div>
+          <div class="av-list">
+            <div class="av-row"><span>东京 ap-ne1 · prod-fast</span><b class="mono" id="aR1">284 ms</b></div>
+            <div class="av-row" style="border-left-color:#f59e0b;"><span>法兰克福 eu-c1 · reason-v2</span><b class="mono" id="aR2">356 ms</b></div>
+            <div class="av-row" style="border-left-color:#34d399;"><span>新加坡 ap-se1 · batch-idx</span><b class="mono" id="aR3">198 ms</b></div>
+            <div class="av-row" style="border-left-color:#94a3b8;"><span>备用兜底池 · fallback-lite</span><b class="mono">待命 100%</b></div>
+          </div>
+        </div>
+        <div style="font-size:12px;color:#7ca3c4;border-top:1px solid rgba(56,189,248,.2);padding-top:10px;">
+          避开暖奶油默认脸 · 正文 14px · 离线样本数据已标明
+        </div>
+      </div>
+    </section>
+
+    <!-- Direction B -->
+    <section class="board" id="dir-b">
+      <div class="sw-mast">
+        <h1>MERIDIAN 推理观测专刊</h1>
+        <span class="mono" style="font-size:12px;">第 48 期 · 实时负载 <b id="bLoad">64%</b> · 瑞士网格印刷体</span>
+      </div>
+      <div class="sw-cols">
+        <div class="sw-col">
+          <div>
+            <div class="sw-k">头版核心指标 · P95 LATENCY</div>
+            <div class="sw-num mono" id="bLat">318ms</div>
+            <p class="sw-copy">打破「监控台必须黑底发光」的惯性，用印刷报刊级对比度与红线警戒标尺直接呈现延迟与成本权衡，高管评审与值班打印两相宜。</p>
+          </div>
+          <div class="why-line">题材专属机制：朱红 SLA 红线横贯全栏，拨动顶部负载即刻看到越线压迫感。</div>
+        </div>
+        <div class="sw-col">
+          <div class="sw-k">双轨成本与延迟对照图</div>
+          <svg viewBox="0 0 300 220" style="width:100%;height:220px;" id="svgB"></svg>
+          <div style="font-family:sans-serif;font-size:12px;color:#57534e;">黑线：首字延迟分位 · 红虚线：450ms SLA 警戒线</div>
+        </div>
+        <div class="sw-col">
+          <div>
+            <div class="sw-k">区域路由账单</div>
+            <table class="sw-table">
+              <tr><td>东京快路由</td><td class="mono" style="text-align:right;" id="bCost">$2.42/M</td></tr>
+              <tr><td>法兰克福推理</td><td class="mono" style="text-align:right;">$4.18/M</td></tr>
+              <tr><td>新加坡向量</td><td class="mono" style="text-align:right;">$0.64/M</td></tr>
+              <tr><td>当前余量</td><td class="mono" style="text-align:right;color:#c8231c;" id="bMar">36%</td></tr>
+            </table>
+          </div>
+          <div style="font-family:sans-serif;font-size:12px;color:#57534e;border-top:1px solid #cfc8b8;padding-top:8px;">
+            零紫渐变 · 零假标志墙 · 对比度 14.6:1
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Direction C -->
+    <section class="board" id="dir-c">
+      <div class="osc-side">
+        <div>
+          <span class="osc-pill mono">STYLE ROULETTE · CH-01</span>
+          <div style="font-size:19px;font-weight:800;margin:8px 0 6px;color:#ecfccb;">Meridian 磷光示波台</div>
+          <div class="why-line">题材专属机制：借物理示波器网格呈现高频 Token 流脉冲，高负载时波形密度与振幅同步加剧。</div>
+        </div>
+        <div>
+          <div class="osc-metric"><span>P95 脉冲峰值</span><b class="mono" id="cLat">318 ms</b></div>
+          <div class="osc-metric"><span>每百万 Token 成本</span><b class="mono" id="cCost">$2.42</b></div>
+          <div class="osc-metric" style="margin-bottom:0;"><span>自动限流阈值</span><b class="mono" id="cState">安全巡航</b></div>
+        </div>
+      </div>
+
+      <div class="osc-screen">
+        <div style="display:flex;justify-content:space-between;font-size:11.5px;color:#a3e635;" class="mono">
+          <span>TIMEBASE: 50ms/DIV · GAIN: LIVE</span>
+          <span id="cTrig">TRIG: NORMAL (64%)</span>
+        </div>
+        <svg viewBox="0 0 560 270" style="width:100%;height:265px;" id="svgC"></svg>
+        <div style="display:flex;justify-content:space-between;font-size:11.5px;color:#86a37f;">
+          <span>拨动顶部并发负载可即时观察示波轨迹重构</span>
+          <span class="mono">对比度 12.1:1 · 离线样本</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="gates">
+      <span class="g-ok">✓ 三方向门待选</span>
+      <span class="g-ok">✓ 0 AI默认脸</span>
+      <span class="g-ok">✓ 画面可拨动</span>
+      <span>检查点落盘：direction-approved · polish-log</span>
+    </div>
+    <span class="mono">花叔Design · Huashu-Design v4.1</span>
+  </footer>
+
+<script>
+  const slider = document.getElementById("loadRange");
+  function updateAll() {
+    const L = Number(slider.value);
+    const lat = Math.round(170 + L * 2.35 + (L > 80 ? (L - 80) * 5.2 : 0));
+    const cost = (1.85 + L * 0.009).toFixed(2);
+    const mar = Math.max(2, 100 - L);
+    const high = lat >= 440;
+    document.getElementById("loadTxt").textContent = L + "%";
+    ["aLat","bLat","cLat"].forEach(id => document.getElementById(id).textContent = lat + (id === "bLat" ? "ms" : " ms"));
+    document.getElementById("aCost").textContent = "$" + cost;
+    document.getElementById("bCost").textContent = "$" + cost + "/M";
+    document.getElementById("cCost").textContent = "$" + cost;
+    document.getElementById("aMar").textContent = mar + "%";
+    document.getElementById("aMar").style.color = high ? "#f87171" : "#34d399";
+    document.getElementById("bMar").textContent = mar + "%";
+    document.getElementById("bLoad").textContent = L + "%";
+    document.getElementById("aR1").textContent = Math.round(lat * 0.89) + " ms";
+    document.getElementById("aR2").textContent = Math.round(lat * 1.12) + " ms";
+    document.getElementById("aR3").textContent = Math.round(lat * 0.62) + " ms";
+    document.getElementById("cState").textContent = high ? "触发自动分流" : "安全巡航";
+    document.getElementById("cState").style.color = high ? "#fbbf24" : "#bef264";
+    document.getElementById("cTrig").textContent = "TRIG: " + (high ? "OVERLOAD" : "NORMAL") + " (" + L + "%)";
+
+    const amp = 18 + L * 0.82;
+    const yBase = 152 - L * 0.72;
+    const ptsA = [0,1,2,3,4,5,6,7,8,9].map(i => (24 + i * 48) + "," + Math.round(Math.max(24, yBase - Math.sin(i * 0.95 + L * 0.08) * amp * 0.55))).join(" ");
+    document.getElementById("svgA").innerHTML =
+      '<line x1="18" y1="52" x2="458" y2="52" stroke="#f87171" stroke-dasharray="5 4" stroke-opacity=".8"/>' +
+      '<text x="366" y="45" font-size="10.5" fill="#fca5a5" font-family="monospace">SLA 450ms</text>' +
+      '<polyline points="' + ptsA + '" fill="none" stroke="' + (high ? "#f87171" : "#38bdf8") + '" stroke-width="2.6"/>' +
+      '<circle cx="456" cy="' + ptsA.split(" ").pop().split(",")[1] + '" r="5" fill="' + (high ? "#f87171" : "#38bdf8") + '"/>';
+
+    const bars = [0,1,2,3,4,5,6].map(i => {
+      const h = Math.min(182, Math.round(52 + L * 1.1 + ((i * 29 + L) % 42)));
+      const col = h > 142 ? "#c8231c" : "#121210";
+      return '<rect x="' + (18 + i * 39) + '" y="' + (196 - h) + '" width="26" height="' + h + '" fill="' + col + '"/>';
+    }).join("");
+    document.getElementById("svgB").innerHTML =
+      bars + '<line x1="8" y1="54" x2="292" y2="54" stroke="#c8231c" stroke-width="1.6" stroke-dasharray="4 3"/>' +
+      '<line x1="8" y1="196" x2="292" y2="196" stroke="#121210" stroke-width="1.5"/>';
+
+    let pathC = "M 14 140";
+    for (let x = 14; x <= 546; x += 12) {
+      const y = 140 - Math.sin(x * (0.03 + L * 0.0004)) * (26 + L * 0.72) - Math.cos(x * 0.09) * 14;
+      pathC += " L " + x + " " + Math.round(Math.max(18, Math.min(252, y)));
+    }
+    document.getElementById("svgC").innerHTML =
+      '<line x1="0" y1="70" x2="560" y2="70" stroke="#243824"/><line x1="0" y1="140" x2="560" y2="140" stroke="#314d31"/>' +
+      '<line x1="0" y1="210" x2="560" y2="210" stroke="#243824"/><line x1="186" y1="0" x2="186" y2="270" stroke="#243824"/>' +
+      '<line x1="373" y1="0" x2="373" y2="270" stroke="#243824"/>' +
+      '<path d="' + pathC + '" fill="none" stroke="' + (high ? "#facc15" : "#a3e635") + '" stroke-width="2.4"/>';
+  }
+
+  document.getElementById("dirTabs").addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-d]");
+    if (!b) return;
+    const d = b.dataset.d;
+    document.querySelectorAll("#dirTabs button").forEach(x => x.classList.toggle("active", x === b));
+    document.querySelectorAll(".board").forEach(el => el.classList.toggle("active", el.id === "dir-" + d));
+  });
+  slider.addEventListener("input", updateAll);
+  updateAll();
+</script>
+</body>
+</html>

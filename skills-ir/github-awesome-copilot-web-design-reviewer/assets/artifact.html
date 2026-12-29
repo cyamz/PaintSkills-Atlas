@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>四视口网页视觉评审与最小改动工作台</title>
+<style>
+  :root{--bg:#f4f5f9;--card:#fff;--ink:#111827;--muted:#4b5563;--line:#dce0ea;--brand:#4338ca;--p1:#dc2626;--p2:#d97706;--ok:#059669;--mono:ui-monospace,SFMono-Regular,Consolas,monospace;}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);padding:16px 18px;line-height:1.45}
+  .head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:10px;border-bottom:2px solid var(--ink);padding-bottom:9px}
+  h1{font-size:18px;font-weight:800}
+  .meta-bar{display:flex;gap:6px;flex-wrap:wrap;font-size:11px;font-family:var(--mono)}
+  .chip{padding:3px 8px;border-radius:6px;background:#e0e7ff;color:#312e81;font-weight:700}
+  .controls{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+  .grp{display:flex;gap:5px;flex-wrap:wrap}
+  .btn{border:1px solid var(--line);background:#fff;color:var(--muted);padding:5px 10px;border-radius:7px;font-size:12px;font-weight:700;cursor:pointer}
+  .btn.active{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .btn.good.active{background:var(--ok);border-color:var(--ok);color:#fff}
+  .btn.bad.active{background:var(--p1);border-color:var(--p1);color:#fff}
+  .layout{display:grid;grid-template-columns:1.18fr 1fr;gap:13px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 13px}
+  .card h2{font-size:13px;font-weight:800;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center}
+  .stage-shell{background:#e9ecf4;border:1px solid #cfd5e3;border-radius:9px;padding:12px;display:flex;justify-content:center;align-items:flex-start;min-height:375px;overflow:hidden}
+  .vp-frame{background:#fff;border:1px solid #cbd5e1;border-radius:8px;box-shadow:0 6px 18px rgba(17,24,39,.09);transition:width .2s ease;overflow:hidden}
+  .vp-top{background:#f8fafc;border-bottom:1px solid #e2e8f0;padding:5px 9px;display:flex;justify-content:space-between;font-size:10.5px;font-family:var(--mono);color:var(--muted)}
+  .vp-body{padding:11px;position:relative}
+  .site-nav{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #eef0f6;padding-bottom:8px;margin-bottom:10px;gap:6px}
+  .site-nav.broken{flex-wrap:nowrap}
+  .site-nav.fixed{flex-wrap:wrap}
+  .logo{font-weight:800;font-size:13px;color:var(--brand);white-space:nowrap}
+  .nav-btns{display:flex;gap:5px}
+  .nbtn{padding:4px 8px;border-radius:5px;font-size:10.5px;font-weight:700;white-space:nowrap}
+  .nbtn.overlap{margin-left:-16px;background:#fee2e2;color:#991b1b;border:1px solid #f87171}
+  .nbtn.clean{background:#4338ca;color:#fff;min-height:26px}
+  .hero-t{font-size:15px;font-weight:800;margin-bottom:4px}
+  .hero-p{font-size:11.5px;margin-bottom:10px}
+  .hero-p.lowc{color:#b8c0cc}
+  .hero-p.goodc{color:#374151}
+  .plans{display:grid;gap:8px}
+  .plans.broken-mob{grid-template-columns:155px 155px;width:320px;border:1.5px dashed #ef4444;padding:4px;border-radius:6px;background:#fff5f5}
+  .plans.fixed-mob{grid-template-columns:1fr}
+  .plans.grid2{grid-template-columns:1fr 1fr}
+  .plans.grid3{grid-template-columns:repeat(3,1fr)}
+  .plan{border:1px solid #e2e8f0;border-radius:7px;padding:8px;background:#fafbfe}
+  .plan strong{font-size:12px;display:block}
+  .plan .price{font-size:15px;font-weight:800;color:var(--brand);margin:2px 0}
+  .plan .cta{display:inline-block;margin-top:4px;border-radius:5px;font-size:10px;font-weight:700;background:#111827;color:#fff}
+  .plan .cta.tiny{padding:2px 5px;font-size:9px;background:#9ca3af}
+  .plan .cta.norm{padding:5px 10px}
+  .overflow-flag{position:absolute;right:6px;bottom:8px;background:#dc2626;color:#fff;font-size:10px;font-weight:800;padding:2px 7px;border-radius:999px}
+  .issue{border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-bottom:7px;background:#fcfcfd}
+  .issue-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:3px}
+  .sev{font-size:10px;font-weight:800;padding:2px 6px;border-radius:5px;font-family:var(--mono)}
+  .sev.p1{background:#fee2e2;color:var(--p1)}.sev.p2{background:#fef3c7;color:var(--p2)}.sev.ok{background:#d1fae5;color:var(--ok)}
+  .issue p{font-size:11.5px;color:var(--muted)}
+  .guard{margin-top:8px;padding:8px 10px;border-radius:8px;background:#f0fdf4;border:1px solid #bbf7d0;font-size:11.5px;color:#065f46;display:flex;justify-content:space-between;align-items:center}
+</style>
+</head>
+<body>
+  <header class="head">
+    <div>
+      <h1>四视口网页视觉评审与源码最小改动工作台</h1>
+    </div>
+    <div class="meta-bar">
+      <span class="chip">框架: React + Vite</span>
+      <span class="chip">样式: Tailwind</span>
+      <span class="chip">迭代上限: ≤3 轮</span>
+    </div>
+  </header>
+
+  <section class="controls" aria-label="视口与状态切换">
+    <div class="grp" id="vpBtns">
+      <button type="button" class="btn active" data-vp="375">375px 移动</button>
+      <button type="button" class="btn" data-vp="768">768px 平板</button>
+      <button type="button" class="btn" data-vp="1280">1280px 桌面</button>
+      <button type="button" class="btn" data-vp="1920">1920px 宽屏</button>
+    </div>
+    <div class="grp">
+      <button type="button" class="btn bad active" id="modeBefore">修前基线 (4 项缺陷)</button>
+      <button type="button" class="btn good" id="modeAfter">最小改动修后 (已复验)</button>
+    </div>
+  </section>
+
+  <main class="layout">
+    <section class="card" aria-label="视口画布预览">
+      <h2><span id="vpLabel">当前巡检：Mobile 375px · 修前基线</span><span id="vpStatus" class="sev p1">存在 P1 破版</span></h2>
+      <div class="stage-shell">
+        <div class="vp-frame" id="vpFrame" style="width:248px">
+          <div class="vp-top"><span id="urlTag">localhost:3000/pricing</span><span id="wTag">375px</span></div>
+          <div class="vp-body" id="vpBody"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" aria-label="P1 至 P3 修复清单">
+      <h2><span>优先级分诊与单次单修记录</span><span id="fixSummary" class="sev p1">0 / 4 已修</span></h2>
+      <div id="issueList"></div>
+      <div class="guard">
+        <span><strong>复验守卫：</strong>单缺陷 1 轮收敛（未触及 3 次重试熔断），已留存前后截图基线。</span>
+        <span style="font-family:var(--mono);font-weight:800">1/3 轮</span>
+      </div>
+    </section>
+  </main>
+
+<script>
+let vp=375, fixed=false;
+const VP_W={375:246,768:355,1280:435,1920:475};
+const ISSUES=[
+  {sev:"P1",title:"375px 定宽两列卡片横向溢出视口",file:"PricingGrid.tsx",before:"固定列宽撑出右侧边界，移动端出现横向滚动条。",after:"改为响应式单列栅格（最小改动 1 行类名），四视口零溢出。"},
+  {sev:"P1",title:"小屏顶栏主操作按钮与次按钮重叠",file:"HeroBanner.tsx",before:"未允许换行且负外边距导致按钮互相遮挡。",after:"开启折行并恢复标准间距，移动与平板端完整清晰。"},
+  {sev:"P2",title:"副标题浅灰文字对比度不足 (2.4:1)",file:"PricingGrid.tsx",before:"浅灰 #b8c0cc 置于白底难以辨认。",after:"替换为品牌既有深灰变量 #374151（对比度 10.2:1）。"},
+  {sev:"P2",title:"移动端购买按钮热区过小 (18px 高)",file:"PlanCard.tsx",before:"按钮内边距偏小，手指在 375px 屏极易误触。",after:"补齐标准内边距，扩大触控热区且保持整站圆角一致。"}
+];
+
+function render(){
+  const frame=document.getElementById("vpFrame");
+  frame.style.width=VP_W[vp]+"px";
+  document.getElementById("wTag").textContent=vp+"px";
+  document.getElementById("vpLabel").textContent=`当前巡检：${vp===375?"移动":vp===768?"平板":vp===1280?"桌面":"宽屏"} ${vp}px · ${fixed?"最小改动修后":"修前基线"}`;
+  const st=document.getElementById("vpStatus");
+  st.textContent=fixed?"四视口回归通过":(vp===375?"存在 P1 溢出+重叠":"存在 P2 对比度/热区");
+  st.className="sev "+(fixed?"ok":(vp===375?"p1":"p2"));
+  const fs=document.getElementById("fixSummary");
+  fs.textContent=fixed?"4 / 4 复验通过":"待按 P1→P2 逐项修复";
+  fs.className="sev "+(fixed?"ok":"p1");
+
+  const gridCls=vp===375?(fixed?"fixed-mob":"broken-mob"):(vp===768?"grid2":"grid3");
+  const navOverlap=!fixed && vp===375;
+  document.getElementById("vpBody").innerHTML=`
+    <div class="site-nav ${fixed?"fixed":"broken"}">
+      <span class="logo">NimbusUI 协作版</span>
+      <div class="nav-btns">
+        <span class="nbtn" style="background:#eef2ff;color:#3730a3">登录</span>
+        <span class="nbtn ${navOverlap?"overlap":"clean"}">免费试用</span>
+      </div>
+    </div>
+    <div class="hero-t">按团队规模灵活计费</div>
+    <div class="hero-p ${fixed?"goodc":"lowc"}">所有套餐均含实时协作画板与版本回溯，随时升降档。</div>
+    <div class="plans ${gridCls}">
+      <div class="plan"><strong>基础版</strong><div class="price">¥99/月</div><span class="cta ${fixed?"norm":"tiny"}">立即开通</span></div>
+      <div class="plan"><strong>专业版</strong><div class="price">¥299/月</div><span class="cta ${fixed?"norm":"tiny"}">立即开通</span></div>
+      ${vp>=1280?`<div class="plan"><strong>企业版</strong><div class="price">¥899/月</div><span class="cta ${fixed?"norm":"tiny"}">联系顾问</span></div>`:""}
+    </div>
+    ${(!fixed && vp===375)?'<div class="overflow-flag">横向溢出 +74px</div>':""}`;
+
+  document.getElementById("issueList").innerHTML=ISSUES.map(it=>`
+    <div class="issue">
+      <div class="issue-top">
+        <strong style="font-size:12px">${it.title}</strong>
+        <span class="sev ${fixed?"ok":it.sev.toLowerCase()}">${fixed?"已复验":it.sev}</span>
+      </div>
+      <p>${fixed?it.after:it.before} <span style="font-family:var(--mono);color:#4338ca">(${it.file})</span></p>
+    </div>`).join("");
+
+  document.querySelectorAll("[data-vp]").forEach(b=>b.classList.toggle("active",Number(b.dataset.vp)===vp));
+  document.getElementById("modeBefore").classList.toggle("active",!fixed);
+  document.getElementById("modeAfter").classList.toggle("active",fixed);
+}
+document.querySelectorAll("[data-vp]").forEach(b=>b.addEventListener("click",()=>{vp=Number(b.dataset.vp);render();}));
+document.getElementById("modeBefore").addEventListener("click",()=>{fixed=false;render();});
+document.getElementById("modeAfter").addEventListener("click",()=>{fixed=true;render();});
+render();
+</script>
+</body>
+</html>

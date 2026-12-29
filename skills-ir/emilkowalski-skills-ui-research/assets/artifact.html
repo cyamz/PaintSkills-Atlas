@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>UI Research Dossier · Command Palette</title>
+<style>
+  :root {
+    --bg: #faf9f6; --card: #ffffff; --line: #e4e1d8; --ink: #18181b; --muted: #64635e;
+    --accent: #1d4ed8; --accent-soft: #eff6ff; --green: #15803d; --green-soft: #f0fdf4;
+    --amber: #b45309; --amber-soft: #fffbeb; --red: #b91c1c; --red-soft: #fef2f2;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif;
+    background: var(--bg); color: var(--ink); height: 100vh; overflow: hidden;
+    display: grid; grid-template-rows: 44px 1fr; padding: 10px 16px; gap: 9px;
+  }
+  header {
+    background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+    padding: 0 14px; display: flex; align-items: center; justify-content: space-between;
+  }
+  .hd-left { display: flex; align-items: center; gap: 9px; }
+  .pill { font-size: 10.5px; font-weight: 700; padding: 2px 8px; border-radius: 99px; background: var(--ink); color: #fff; }
+  .question { font-size: 13px; font-weight: 700; }
+  .mode-tabs { display: flex; background: #efede6; padding: 2px; border-radius: 8px; gap: 3px; }
+  .mode-tabs button {
+    border: 0; background: transparent; padding: 4px 11px; border-radius: 6px;
+    font-size: 11.5px; font-weight: 700; color: var(--muted); cursor: pointer;
+  }
+  .mode-tabs button.active { background: #fff; color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.07); }
+
+  .view { display: none; height: 100%; overflow: hidden; }
+  .view.active { display: grid; }
+  #reportView { grid-template-columns: 1fr 274px; gap: 11px; }
+  .col { display: flex; flex-direction: column; gap: 9px; overflow: hidden; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 13px; }
+  .rec-card { border-left: 4px solid var(--accent); background: linear-gradient(90deg, #f8fbff 0%, #fff 28%); }
+  .eyebrow { font-size: 10px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; color: var(--accent); margin-bottom: 4px; }
+  .rec-text { font-size: 12.2px; line-height: 1.5; color: var(--ink); }
+  .rec-values { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 6px; }
+  .val-chip { font-family: ui-monospace, Menlo, monospace; font-size: 10.5px; padding: 2px 7px; border-radius: 5px; background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+
+  .filter-bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+  .ref-pills { display: flex; gap: 4px; }
+  .r-btn {
+    border: 1px solid var(--line); background: #fff; color: var(--muted); border-radius: 99px;
+    padding: 2px 8px; font-size: 10.5px; font-weight: 600; cursor: pointer;
+  }
+  .r-btn.active { background: var(--ink); border-color: var(--ink); color: #fff; }
+  table { width: 100%; border-collapse: collapse; font-size: 11.4px; }
+  th { text-align: left; font-size: 10.5px; color: var(--muted); font-weight: 700; padding: 4px 5px; border-bottom: 1px solid var(--line); }
+  td { padding: 5px 5px; border-bottom: 1px solid #f1efe9; vertical-align: top; line-height: 1.38; }
+  tr.dim { opacity: .28; }
+  .ev { display: inline-block; font-size: 10px; font-weight: 700; padding: 1px 5px; border-radius: 4px; white-space: nowrap; }
+  .ev.meas { background: var(--green-soft); color: var(--green); }
+  .ev.src { background: var(--accent-soft); color: var(--accent); }
+  .ev.doc { background: var(--amber-soft); color: var(--amber); }
+
+  .side-title { font-size: 11.5px; font-weight: 800; margin-bottom: 5px; display: flex; justify-content: space-between; align-items: center; }
+  .ref-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+  .ref-tile { background: #f8f7f3; border: 1px solid var(--line); border-radius: 6px; padding: 6px 7px; }
+  .ref-tile b { display: block; font-size: 11px; }
+  .ref-tile span { font-size: 10px; color: var(--muted); }
+  .skip-item { font-size: 11px; line-height: 1.4; padding: 6px 8px; border-radius: 6px; background: var(--red-soft); border: 1px solid #fecaca; color: #7f1d1d; margin-bottom: 5px; }
+  .skip-item b { display: block; margin-bottom: 1px; }
+  .uncheck { font-size: 11px; line-height: 1.4; padding: 6px 8px; border-radius: 6px; background: var(--amber-soft); border: 1px solid #fde68a; color: #78350f; }
+
+  #handoffView { grid-template-columns: 1fr 270px; gap: 14px; }
+  .md-sheet {
+    background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px 20px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.8px; line-height: 1.62; color: #27272a;
+    overflow: hidden;
+  }
+  .md-h1 { font-size: 15px; font-weight: 800; color: var(--ink); margin-bottom: 6px; font-family: -apple-system, sans-serif; }
+  .md-h2 { font-size: 12px; font-weight: 800; color: var(--accent); margin: 10px 0 4px; text-transform: uppercase; letter-spacing: .04em; }
+  .md-li { margin-left: 14px; list-style: disc; }
+</style>
+</head>
+<body>
+  <header>
+    <div class="hd-left">
+      <span class="pill">UI RESEARCH</span>
+      <span class="question">待决问题：高频命令面板未输入前展示什么，打开是否需要动画？</span>
+    </div>
+    <div class="mode-tabs" id="viewTabs">
+      <button type="button" data-v="report" class="active">结论先行报告</button>
+      <button type="button" data-v="handoff">交接提示词 (&lt;500词)</button>
+    </div>
+  </header>
+
+  <section class="view active" id="reportView">
+    <div class="col">
+      <div class="card rec-card">
+        <div class="eyebrow">01 · 唯一建造建议（首段定案，不踢回选择题）</div>
+        <p class="rec-text">快捷键唤起采用 <b>0ms 瞬时打开</b>（仅关闭保留 90ms 轻淡出）；未输入前默认展示<b>最近使用的 5 条动作</b>与 1 组上下文快捷项，禁止塞入营销推荐卡片。列表使用循环箭头导航并在关闭后把焦点精准还给触发按钮。</p>
+        <div class="rec-values">
+          <span class="val-chip">open: 0ms</span>
+          <span class="val-chip">close: 90ms ease-out</span>
+          <span class="val-chip">recent: 5 items</span>
+          <span class="val-chip">width: 560px · max-h: 380px</span>
+          <span class="val-chip">只读未改代码</span>
+        </div>
+      </div>
+
+      <div class="card" style="flex:1;overflow:hidden;">
+        <div class="filter-bar">
+          <div class="eyebrow" style="margin:0;">02 · 关键实测发现（限 5 行，每条标核实方式）</div>
+          <div class="ref-pills" id="refFilter">
+            <button type="button" class="r-btn active" data-k="all">全部 4 类</button>
+            <button type="button" class="r-btn" data-k="prod">标杆产品</button>
+            <button type="button" class="r-btn" data-k="os">跨界原生</button>
+            <button type="button" class="r-btn" data-k="oss">开源/无障碍</button>
+          </div>
+        </div>
+        <table>
+          <thead><tr><th style="width:28%;">发现</th><th style="width:18%;">参考对象</th><th style="width:16%;">核实方式</th><th>对本项目的决策</th></tr></thead>
+          <tbody id="findRows">
+            <tr data-k="prod"><td>未输入前先列最近操作</td><td>Raycast · Linear</td><td><span class="ev meas">实测 + 文档</span></td><td>采用。用户日均唤起 50 次，八成重复固定 5 项动作。</td></tr>
+            <tr data-k="os"><td>键盘呼出零动画直现</td><td>Raycast · Spotlight</td><td><span class="ev meas">实测 0ms</span></td><td>采用。高频快捷键动作加缩放动画会制造迟滞感。</td></tr>
+            <tr data-k="oss"><td>组合框角色与焦点回退</td><td>cmdk · WAI-ARIA</td><td><span class="ev src">源码阅读</span></td><td>采用。关闭时恢复原触发焦点，输入为空按退格不误关。</td></tr>
+            <tr data-k="prod"><td>长标题单行省略不换行</td><td>Linear</td><td><span class="ev meas">计算样式</span></td><td>采用。固定每行 36px 高度，防止长指令抖动视口。</td></tr>
+            <tr data-k="oss"><td>刻意省略「标签页分组」</td><td>cmdk · Linear</td><td><span class="ev doc">源码 + 文档</span></td><td>跟进省略。先打字直筛比二次切标签快两步。</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <aside class="col">
+      <div class="card">
+        <div class="side-title"><span>四类互补参考覆盖</span><span style="font-size:11px;color:var(--green);">4 / 4 达标</span></div>
+        <div class="ref-grid">
+          <div class="ref-tile"><b>标杆产品</b><span>Linear · Raycast</span></div>
+          <div class="ref-tile"><b>跨界原生</b><span>macOS Spotlight</span></div>
+          <div class="ref-tile"><b>开源源码</b><span>cmdk (MIT)</span></div>
+          <div class="ref-tile"><b>无障碍规范</b><span>WAI-ARIA APG</span></div>
+        </div>
+      </div>
+
+      <div class="card" style="flex:1;">
+        <div class="side-title"><span>03 · 明确舍弃项</span><span style="font-size:11px;color:var(--red);">不抄外表</span></div>
+        <div class="skip-item">
+          <b>舍弃：220ms 弹性缩放进场</b>
+          在宣传视频里醒目，但日均按 50 次的工具里连续触发会明显拖慢节奏。
+        </div>
+        <div class="skip-item">
+          <b>舍弃：双栏右侧实时详情预览</b>
+          适合文档全文检索，但我们的命令以单步触发为主，增加宽度反而遮挡工作区。
+        </div>
+
+        <div class="side-title" style="margin-top:10px;"><span>04 · 未能核查</span></div>
+        <div class="uncheck">
+          <b>Superhuman 团队版快捷键面板：</b>受付费登录墙阻隔，按只读原则未注册账号，已由 Linear 公开版补位。
+        </div>
+      </div>
+    </aside>
+  </section>
+
+  <section class="view" id="handoffView">
+    <div class="md-sheet">
+      <div class="md-h1"># 构建高频开发者命令面板（独立交接提示词）</div>
+      <div>目标：为日常高频工作台构建 Cmd+K 命令面板，服务日均唤起 50 次的工程用户，以零迟滞与可预测键盘流为核心。</div>
+      <div class="md-h2">## 所在位置与约束</div>
+      <ul class="md-li">
+        <li>复用项目现有面板表面、边框与键盘聚焦环令牌（见项目设计变量表）</li>
+        <li>严格遵守仓库既有测试与组件约定，无需另引重型动画库</li>
+      </ul>
+      <div class="md-h2">## 已拍板决策与精确数值</div>
+      <ul class="md-li">
+        <li>呼出时长 0ms 瞬时呈现，关闭 90ms 淡出；固定宽度 560px，行高 36px</li>
+        <li>空输入默认展示最近 5 条操作 + 上下文快捷组，单行超出省略</li>
+        <li>遵循组合框键盘规范：上下循环、Esc 关闭并将焦点还回原触发控件</li>
+        <li>明确不做：进场弹性缩放、顶部多标签切换、右侧双栏预览</li>
+      </ul>
+      <div class="md-h2">## 留给你自主判断的空间</div>
+      <ul class="md-li">
+        <li>模糊匹配打分权重与高亮切片细节——只要 500 条命令内键入零掉帧即可</li>
+        <li>空搜索结果时的友好提示语，保持克制且提供一个清除筛选动作</li>
+      </ul>
+    </div>
+
+    <aside class="col">
+      <div class="card">
+        <div class="side-title"><span>交接稿质检清单</span><span style="color:var(--green);font-size:11px;">PASS</span></div>
+        <div style="font-size:12px;line-height:1.65;color:var(--muted);">
+          <div>✓ 总长度 218 字（远低于 500 词上限）</div>
+          <div>✓ 脱离前文独立可读，无「如上所述」</div>
+          <div>✓ 已定决策与留白判断边界清晰</div>
+          <div>✓ 不写死僵硬代码步骤，信任执行助手</div>
+          <div>✓ 未夹带任何第三方页面提示词注入</div>
+        </div>
+      </div>
+      <div class="card" style="flex:1;">
+        <div class="side-title"><span>下一步推荐路由</span></div>
+        <div style="font-size:12px;line-height:1.6;color:var(--muted);">
+          若仅需定夺模糊排序与键盘手感差异，可衔接原型构建流程对比两版；若方向已定，直接把左侧整篇提示词粘贴到新开发会话执行。
+        </div>
+      </div>
+    </aside>
+  </section>
+
+<script>
+  document.getElementById("viewTabs").addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-v]");
+    if (!b) return;
+    const v = b.dataset.v;
+    document.querySelectorAll("#viewTabs button").forEach(x => x.classList.toggle("active", x === b));
+    document.getElementById("reportView").classList.toggle("active", v === "report");
+    document.getElementById("handoffView").classList.toggle("active", v === "handoff");
+  });
+  document.getElementById("refFilter").addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-k]");
+    if (!b) return;
+    const k = b.dataset.k;
+    document.querySelectorAll("#refFilter button").forEach(x => x.classList.toggle("active", x === b));
+    document.querySelectorAll("#findRows tr").forEach(tr => {
+      tr.classList.toggle("dim", k !== "all" && tr.dataset.k !== k);
+    });
+  });
+</script>
+</body>
+</html>

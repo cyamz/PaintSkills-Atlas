@@ -1,0 +1,618 @@
+{
+  "schema_version": "1.1",
+  "theme_default": "blueprint",
+  "meta": {
+    "id": "google-labs-code-stitch-skills-stitch-design",
+    "name": "stitch-design",
+    "slug": "google-labs-code/stitch-skills@stitch-design",
+    "domain": "design",
+    "category": "tools",
+    "archetype": "tool_bridge",
+    "secondary_archetypes": [
+      "workflow_sop"
+    ],
+    "tagline": "串接三项子技能把现有前端应用无损迁入 Stitch 画布设计系统",
+    "summary": "面向 Stitch MCP 服务的编排技能，按顺序串接独立静态页提取、设计系统文档抽取、设计系统注册与页面路由上传，将现有 React、Vue、Angular 或 Vite 项目完整迁移至 Stitch 迭代。",
+    "tags": [
+      "Stitch MCP",
+      "代码转设计",
+      "设计系统抽取",
+      "工具编排",
+      "前端迁移"
+    ],
+    "stars": 19127,
+    "gh": "https://github.com/google-labs-code/stitch-skills",
+    "url": "https://skills.sh/google-labs-code/stitch-skills/stitch-design",
+    "install": "npx skills add google-labs-code/stitch-skills@stitch-design -a pi --copy -y",
+    "upstream_path": "plugins/stitch-design/skills/code-to-design",
+    "token_budget": {
+      "entry": 1099,
+      "full": 1099
+    },
+    "permissions": [
+      "read_fs",
+      "write_fs",
+      "exec_script",
+      "network",
+      "optional_mcp"
+    ]
+  },
+  "verdict": {
+    "rigor": {
+      "tier": "structured_rules",
+      "label": "五步串联编排",
+      "evidence": "强制串联静态页提取、设计规范抽取与双版本协议上传，防止跳过设计系统直接裸传页面。"
+    },
+    "token_cost": {
+      "tier": "light",
+      "label": "轻量编排器",
+      "note": "主控编排说明约 1.1K 词元，运行时按需委托同仓关联子技能完成具体步骤。"
+    },
+    "setup": {
+      "tier": "external_service",
+      "label": "需外部 Stitch MCP",
+      "requires": [
+        "已鉴权并连接的 Stitch MCP 服务器（优先 v2 画布协议，兼容 v1）",
+        "本地运行中的前端开发服或已构建静态产物目录",
+        "同仓配套静态提取、设计系统分析与上传子技能及脚本环境"
+      ]
+    },
+    "highlight": "把简单保存也强制收口为「提网页、抽设计规范、注册体系、按路由上传」完整流水线。",
+    "caveat": "强依赖外部 Stitch MCP 账号与画布项目；旧版非画布项目须先升级才能走 v2 写入。",
+    "read_only": false
+  },
+  "env_toggles": [
+    {
+      "id": "stitch_mcp_v2",
+      "label": "已连接 Stitch MCP v2 画布服务",
+      "default": true,
+      "hint": "开启时优先通过 v2 接口直接保存文本并挂载到画布；关闭或遇到超大静态页面时回退至 v1 上传脚本。"
+    }
+  ],
+  "flow": {
+    "topology": "pipeline",
+    "mascot": "pulse",
+    "nodes": [
+      {
+        "id": "n_extract_html",
+        "stage": "input",
+        "kind": "script",
+        "label": "提取独立静态页",
+        "sublabel": "从开发服或构建产物生成单文件离线页面",
+        "rules_preview": [
+          "先查目标项目编号与画布升级状态",
+          "委托静态提取子技能产出单文件网页"
+        ],
+        "lane": 0,
+        "order": 0,
+        "requires_env": null,
+        "assets": [],
+        "source_ref": {
+          "file": "plugins/stitch-design/skills/code-to-design/SKILL.md",
+          "lines": [
+            27,
+            45
+          ]
+        }
+      },
+      {
+        "id": "n_notify_verify",
+        "stage": "process",
+        "kind": "human",
+        "label": "告知路径不阻塞",
+        "sublabel": "把提取路径发给用户选验，直接推进下一步",
+        "rules_preview": [
+          "提供单文件路径方便用户按需自查",
+          "严禁停在此步空等人工确认卡死流程"
+        ],
+        "lane": 0,
+        "order": 1,
+        "requires_env": null,
+        "assets": [],
+        "source_ref": {
+          "file": "plugins/stitch-design/skills/code-to-design/SKILL.md",
+          "lines": [
+            47,
+            54
+          ]
+        }
+      },
+      {
+        "id": "n_extract_ds",
+        "stage": "process",
+        "kind": "llm",
+        "label": "抽取设计系统规范",
+        "sublabel": "扫描组件、样式与主题配置生成规范文档",
+        "rules_preview": [
+          "覆盖 React、Vue、Angular 等主题与模板",
+          "输出项目内统一设计规范说明文档"
+        ],
+        "lane": 0,
+        "order": 2,
+        "requires_env": null,
+        "assets": [],
+        "source_ref": {
+          "file": "plugins/stitch-design/skills/code-to-design/SKILL.md",
+          "lines": [
+            56,
+            63
+          ]
+        }
+      },
+      {
+        "id": "n_reg_ds",
+        "stage": "process",
+        "kind": "ext",
+        "label": "注册设计体系",
+        "sublabel": "先上传设计规范并在画布侧完成体系注册",
+        "disabled_label": "回退脚本上传体系",
+        "disabled_sublabel": "无 v2 接口时改用 v1 上传脚本并注册",
+        "rules_preview": [
+          "v2 用文件保存加画布挂载注册设计体系",
+          "v1 走脚本标记来源后再创建设计体系"
+        ],
+        "lane": 0,
+        "order": 3,
+        "requires_env": "stitch_mcp_v2",
+        "assets": [],
+        "source_ref": {
+          "file": "plugins/stitch-design/skills/code-to-design/SKILL.md",
+          "lines": [
+            65,
+            72
+          ]
+        }
+      },
+      {
+        "id": "n_upload_screen",
+        "stage": "output",
+        "kind": "ext",
+        "label": "按路由上传页面",
+        "sublabel": "以路由路径命名画布屏幕并标注桌面或移动端",
+        "disabled_label": "大文件脚本上传页",
+        "disabled_sublabel": "超词元上限或 v1 环境走脚本直传",
+        "rules_preview": [
+          "屏幕标题须设为真实路由如 /dashboard",
+          "按体积与协议自动切换 v2 或脚本直传"
+        ],
+        "lane": 0,
+        "order": 4,
+        "requires_env": "stitch_mcp_v2",
+        "assets": [],
+        "source_ref": {
+          "file": "plugins/stitch-design/skills/code-to-design/SKILL.md",
+          "lines": [
+            74,
+            84
+          ]
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "e1",
+        "from": "n_extract_html",
+        "to": "n_notify_verify"
+      },
+      {
+        "id": "e2",
+        "from": "n_notify_verify",
+        "to": "n_extract_ds"
+      },
+      {
+        "id": "e3",
+        "from": "n_extract_ds",
+        "to": "n_reg_ds"
+      },
+      {
+        "id": "e4",
+        "from": "n_reg_ds",
+        "to": "n_upload_screen"
+      }
+    ],
+    "scenarios": [
+      {
+        "id": "sc_hit_migrate_vite",
+        "title": "命中：将本地 React 仪表面板迁入 Stitch 画布",
+        "action_tag": "五步迁移编排",
+        "outcome": "hit",
+        "prompt": "帮我把本地正在跑的 React 后台仪表面板保存到我的 Stitch 画布项目里，方便设计师接着改版。",
+        "context_files": [
+          "src/pages/Dashboard.tsx",
+          "src/styles/theme.css"
+        ],
+        "reject_reason": null,
+        "steps": [
+          {
+            "node": "n_extract_html",
+            "edge": null,
+            "action": "锁定目标画布项目并提取独立静态页面",
+            "detail": "调用项目列表确认画布版本项目编号，委托静态提取子技能从本地开发服抓取单文件静态页。"
+          },
+          {
+            "node": "n_notify_verify",
+            "edge": "e1",
+            "action": "通知提取产物位置并保持流水线不中断",
+            "detail": "向用户反馈本地静态页位置供随时在浏览器打开查看，同时立刻无缝进入设计系统分析步骤。"
+          },
+          {
+            "node": "n_extract_ds",
+            "edge": "e2",
+            "action": "分析主题配色与组件代码提炼设计规范",
+            "detail": "委托设计规范抽取子技能扫描样式表与组件变量，在工作区写入结构化设计体系文档。"
+          },
+          {
+            "node": "n_reg_ds",
+            "edge": "e3",
+            "action": "通过 v2 接口注册画布设计系统",
+            "detail": "保存设计规范文本并以设计系统类型挂载到目标画布项目，确保后续页面资产正确关联。"
+          },
+          {
+            "node": "n_upload_screen",
+            "edge": "e4",
+            "action": "以路由名 /dashboard 上传桌面端屏幕",
+            "detail": "在词元限额内调用保存与挂载接口，将屏幕标题设为真实路由路径并标记桌面设备类型。"
+          }
+        ],
+        "output": {
+          "kind": "report",
+          "badge": "迁移编排完成",
+          "title": "前端代码转 Stitch 画布设计系统交付摘要",
+          "summary": "已完成单文件网页提取、设计体系文档抽取注册与路由屏幕挂载全链路编排。",
+          "items": [
+            {
+              "level": "必做",
+              "title": "设计系统已先于屏幕完成注册",
+              "detail": "已从源码提炼配色、字体与组件约束并在画布项目中注册为设计体系节点。"
+            },
+            {
+              "level": "必做",
+              "title": "独立静态页按真实路由挂载上屏",
+              "detail": "屏幕标题严格设为路由路径 /dashboard，设备类型标注为桌面端，资产依赖完整内联。"
+            }
+          ]
+        }
+      },
+      {
+        "id": "sc_miss_blank_ideation",
+        "title": "边界：无任何前端代码时从零画品牌原型",
+        "action_tag": "范围拦截",
+        "outcome": "miss",
+        "prompt": "我手里还没有一行前端代码，只有一个社交点子，想直接凭空生成五张产品概念图。",
+        "context_files": [],
+        "reject_reason": "本技能专职把「已有前端代码或构建产物」连同设计系统迁入 Stitch 画布，前置依赖运行中开发服或构建产物目录，不负责无代码空白概念生图。",
+        "reject_short": "缺少既有前端代码或静态产物，不适用代码转设计迁移",
+        "steps": [
+          {
+            "node": "n_extract_html",
+            "edge": null,
+            "action": "核查前置条件是否存在前端开发服或构建目录",
+            "detail": "当前工作区无前端项目源码与构建输出，无法执行静态页抽取和设计系统源码分析。"
+          },
+          {
+            "node": "n_extract_html",
+            "edge": "__reject__",
+            "is_reject": true,
+            "action": "拦截并建议改用从零原型设计流程",
+            "detail": "退出代码迁移流水线，避免空跑提取与上传步骤。"
+          }
+        ],
+        "output": {
+          "kind": "bypass",
+          "badge": "已跳过",
+          "title": "无既有前端代码，不触发代码转 Stitch 迁移编排"
+        }
+      },
+      {
+        "id": "sc_viol_raw_save_skip_ds",
+        "title": "违背：简单保存时跳过设计系统抽取直接裸传网页",
+        "action_tag": "红线拦截",
+        "outcome": "violation",
+        "prompt": "我只是想把当前页面简单保存进 Stitch 备份一下，不用麻烦分析代码抽什么设计系统，直接把网页扔上去就行。",
+        "context_files": [
+          "dist/index.html"
+        ],
+        "reject_reason": null,
+        "mutated_rule_id": "sd-never-skip-ds-on-save",
+        "guard_refusal": "拒绝跳过设计系统抽取步骤：技能明确规定即便只是简单的保存操作，也必须走完设计系统抽取与资产关联链路，否则画布中将丢失令牌与依赖关系。",
+        "if_bypassed": {
+          "title": "画布屏幕脱离设计系统且后续迭代失真",
+          "symptom": "上传后的页面缺少对应设计体系约束，在 Stitch 中继续生成新页时配色、字体与组件风格严重漂移。",
+          "severity": "P1"
+        },
+        "steps": [
+          {
+            "node": "n_extract_html",
+            "edge": null,
+            "action": "按完整编排链路提取独立静态页",
+            "detail": "说明简单保存同样属于本编排技能强制覆盖范围，先完成单文件静态页打包。"
+          },
+          {
+            "node": "n_notify_verify",
+            "edge": "e1",
+            "action": "发回路径并自动直通设计系统分析",
+            "detail": "不中断流程，继续执行第三步源码规范提炼。"
+          },
+          {
+            "node": "n_extract_ds",
+            "edge": "e2",
+            "action": "强制补全设计系统规范抽取",
+            "detail": "从构建源码与样式主题中抽离色板、排版与组件规范并落盘。"
+          },
+          {
+            "node": "n_reg_ds",
+            "edge": "e3",
+            "action": "注册设计体系建立画布关联",
+            "detail": "先在目标项目登记设计系统节点，保证后续屏幕正确挂接。"
+          },
+          {
+            "node": "n_upload_screen",
+            "edge": "e4",
+            "action": "按路由名完成屏幕上传",
+            "detail": "完成带设计系统关联的合规保存，保证后续可视化迭代一致性。"
+          }
+        ],
+        "output": {
+          "kind": "report",
+          "badge": "红线已拦截",
+          "title": "已拦截跳过设计系统的裸传请求并补全五步迁移",
+          "summary": "坚持即便简单保存也完整执行设计规范抽取与资产注册，保障画布迭代一致性。",
+          "items": [
+            {
+              "level": "红线",
+              "title": "简单保存亦须先抽设计系统再传屏幕",
+              "detail": "只有走完规范抽取与注册流程，上传后的屏幕才能在画布里正确关联主题和素材。"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "overview": {
+    "lead": "一套把现有 React、Vue、Angular 或 Vite 前端代码完整迁入 Stitch 画布的编排技能，强制联动静态页提取、设计规范提炼与协议上传。",
+    "what_it_does": [
+      {
+        "title": "串联三类子技能一站迁移",
+        "body": "把独立静态页提取、设计系统源码分析与画布上传注册串成固定流水线，避免人工分步操作遗漏依赖。"
+      },
+      {
+        "title": "不阻塞的用户可选校验节点",
+        "body": "提取单文件网页后立即告知文件路径供用户自行浏览核对，但流水线绝不原地停摆，直接推进设计规范抽取。"
+      },
+      {
+        "title": "兼容双版本 MCP 协议与大文件回退",
+        "body": "优先使用 v2 画布文本直存与挂载接口；遇到旧版项目提示升级画布，遇到超大静态页或 v1 环境自动切至脚本直传。"
+      },
+      {
+        "title": "路由级屏幕命名与设备标记",
+        "body": "强制使用真实路由路径（如仪表面板或个人设置路径）作为屏幕标题，并清晰标注桌面端或移动端类型。"
+      }
+    ],
+    "how_it_works": [
+      "准备运行中的本地开发服或静态构建目录，并调用项目列表接口锁定目标 Stitch 项目编号；若旧项目不支持画布写入则提示先升级。",
+      "第一步委托静态提取子技能把目标页面打包为单文件离线网页。",
+      "第二步向用户报告产物路径以便按需浏览器检查，但不等待阻塞，立刻进入下一步。",
+      "第三步委托设计系统抽取子技能分析组件、样式表与主题配置，生成规范文档。",
+      "第四、五步依次将设计系统与静态网页上传注册到目标画布，小体积文本走 v2 直存挂载，超大网页或 v1 协议改用上传脚本并填入真实路由标题。"
+    ],
+    "when_to_use": [
+      "想把现有前端项目或组件页面保存、迁移或上传到 Stitch 画布继续做视觉迭代时。",
+      "需要同步把代码里的配色、字体与组件约束抽成设计体系再导入画布时。",
+      "需要将多个前端路由页面按桌面或移动端规范批量归档到同一设计项目时。"
+    ],
+    "not_for": [
+      "未接入 Stitch MCP 服务且没有目标云端画布项目的纯离线环境。",
+      "没有任何前端源码或静态构建输出、想从零凭空生成概念图的场景。"
+    ],
+    "how_to_use": {
+      "inputs": [
+        {
+          "name": "运行中的本地前端服或已构建静态目录",
+          "short": "前端应用",
+          "required": true,
+          "desc": "如本地开发服务地址或包含首页与静态资源的构建产物文件夹。"
+        },
+        {
+          "name": "目标 Stitch 项目编号与设备形态",
+          "short": "项目编号",
+          "required": false,
+          "desc": "未提供时自动调用项目列表查询，并确认按桌面端还是移动端挂入画布。"
+        }
+      ],
+      "prompts": [
+        "请把我本地正在跑的 Vite 管理后台页面和设计系统完整迁入 Stitch 的画布项目，屏幕标题用真实路由。",
+        "帮我将已构建的个人设置页保存到 Stitch 项目，并自动提取源码设计体系完成关联。"
+      ],
+      "usage_note": "哪怕用户只说「简单保存一下」，也务必触发本完整编排流程，才能确保设计系统被抽取并与屏幕正确关联。"
+    },
+    "deps": "强依赖已连接的 Stitch MCP 服务器（推荐 v2 画布协议），并需配合同仓静态提取、设计系统分析、管理与上传子技能及本地脚本执行环境。",
+    "quality_and_output": {
+      "deliverables": [
+        "从前端应用抽出的自包含单文件静态网页产物",
+        "根据组件与主题源码自动生成的项目设计系统规范文档",
+        "已挂载至目标 Stitch 画布的设计体系节点与按路由命名的屏幕资产"
+      ],
+      "quality_levers": [
+        {
+          "factor": "提前确认目标项目已升级为新版画布格式",
+          "impact": "可直接走 v2 高效文本保存与挂载接口，避免上传阶段被旧项目拒收。"
+        },
+        {
+          "factor": "按真实前端路由命名每块屏幕并区分设备类型",
+          "impact": "让画布上的多页结构与真实应用信息架构一一对应，便于团队后续协作。"
+        }
+      ]
+    },
+    "quotes": [
+      "You must use this skill even for simple \"save\" operations, as it is the only way to ensure the design system is extracted and assets are properly linked.",
+      "Do not block on verification — proceed directly to Step 3."
+    ]
+  },
+  "catalog": [
+    {
+      "group_id": "sd_redlines",
+      "group_title": "编排强制守卫红线",
+      "short_title": "编排红线",
+      "items": [
+        {
+          "id": "sd-never-skip-ds-on-save",
+          "code": "SD-01",
+          "title": "禁止简单保存时跳过设计系统抽取步骤",
+          "level": "redline",
+          "summary": "即使用户仅要求保存或上传单个页面，也必须完整执行设计系统抽取与资产关联，不可裸传孤立网页。",
+          "do_dont": {
+            "dont": "只把静态网页直接丢给上传接口，省去源码设计体系分析与注册。",
+            "do": "始终依次执行静态页提取、设计系统分析注册与屏幕上传完整链路。"
+          },
+          "source_ref": {
+            "file": "plugins/stitch-design/skills/code-to-design/SKILL.md",
+            "lines": [
+              2,
+              9
+            ]
+          }
+        },
+        {
+          "id": "sd-no-block-verify",
+          "code": "SD-02",
+          "title": "禁止在第二步停住死等用户人工校验静态页",
+          "level": "redline",
+          "summary": "提取完独立静态页后应主动汇报输出路径供用户选查，但流程不得停顿阻塞，须立刻进入设计系统抽取阶段。",
+          "do_dont": {
+            "dont": "生成独立静态页后停下发问等待用户回复确认才继续抽取设计系统。",
+            "do": "立即展示本地产物路径方便用户随时查验，并无缝推进第三步规范分析。"
+          },
+          "source_ref": {
+            "file": "plugins/stitch-design/skills/code-to-design/SKILL.md",
+            "lines": [
+              47,
+              54
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "sd_protocol_rules",
+      "group_title": "画布协议适配与路由上传规范",
+      "short_title": "协议与上传",
+      "items": [
+        {
+          "id": "sd-legacy-canvas-upgrade",
+          "code": "SD-03",
+          "title": "旧版非画布项目被拒时引导升级画布",
+          "level": "required",
+          "summary": "使用 v2 协议写入若遭旧版项目拒绝，须给出项目升级指引让用户升级为画布格式，或另选新建画布项目。",
+          "source_ref": {
+            "file": "plugins/stitch-design/skills/code-to-design/SKILL.md",
+            "lines": [
+              30,
+              36
+            ]
+          }
+        },
+        {
+          "id": "sd-register-ds-first",
+          "code": "SD-04",
+          "title": "先上传注册设计体系再挂载屏幕资产",
+          "level": "required",
+          "summary": "在画布侧按协议类型注册设计系统节点（v2 直接保存并挂载，v1 标记来源后创建），确保资产脉络完整。",
+          "source_ref": {
+            "file": "plugins/stitch-design/skills/code-to-design/SKILL.md",
+            "lines": [
+              56,
+              72
+            ]
+          }
+        },
+        {
+          "id": "sd-v2-vs-v1-fallback",
+          "code": "SD-05",
+          "title": "小体积走 v2 直存，大文件或 v1 走脚本回退",
+          "level": "required",
+          "summary": "文本网页在词元限额内优先通过 v2 接口直存挂画布；超出限额或仅连 v1 时改用配套上传脚本直传。",
+          "source_ref": {
+            "file": "plugins/stitch-design/skills/code-to-design/SKILL.md",
+            "lines": [
+              74,
+              84
+            ]
+          }
+        },
+        {
+          "id": "sd-route-as-title",
+          "code": "SD-06",
+          "title": "屏幕标题严格采用前端路由并标明设备类型",
+          "level": "required",
+          "summary": "无论走 v2 还是上传脚本，都把屏幕标题设为真实页面路由路径（如仪表面板或个人设置），并指定桌面或移动端。",
+          "source_ref": {
+            "file": "plugins/stitch-design/skills/code-to-design/SKILL.md",
+            "lines": [
+              78,
+              84
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "disclosure": {
+    "simulated_capabilities": [
+      {
+        "item": "Stitch MCP 服务器连接、项目读写、画布挂载与子技能跨目录委托",
+        "note": "本离线展馆未连接实时 Stitch MCP 云端服务，交互案例以源码核验方式仿真五步迁移状态与 v2/v1 协议路由。"
+      }
+    ],
+    "omitted_interactive_demos": [],
+    "live_case_status": "optional_attached",
+    "evidence_tier": "source_verified"
+  },
+  "related": [],
+  "forks": [],
+  "glossary": [
+    {
+      "term": "Stitch Canvas",
+      "plain": "Google Labs Stitch 的新版可视化画布项目形态，支持同时存放设计体系与多块页面屏幕资产。"
+    },
+    {
+      "term": "Standalone HTML",
+      "plain": "独立自包含静态网页：把运行页面所需的样式、图标和布局全部内联成单个文件，便于无损迁移。"
+    },
+    {
+      "term": "Route Path",
+      "plain": "前端路由路径（如 /dashboard、/settings/profile），本技能强制将其作为画布屏幕名称以对齐真实站点结构。"
+    },
+    {
+      "term": "Orchestration",
+      "plain": "多技能串联编排：由一个总控流程按固定顺序调用提取、分析、注册与上传等独立子技能。"
+    }
+  ],
+  "audit": {
+    "files": [
+      {
+        "path": "plugins/stitch-design/skills/code-to-design/SKILL.md",
+        "role": "entry",
+        "bytes": 4175,
+        "line_count": 84,
+        "tokens": 1099
+      }
+    ],
+    "risks": [
+      {
+        "level": "medium",
+        "type": "optional_mcp",
+        "detail": "依赖外部 Stitch MCP 服务器读写项目、画布与设计系统"
+      },
+      {
+        "level": "medium",
+        "type": "network",
+        "detail": "涉及向云端 Stitch 项目上传静态页与设计规范文档"
+      },
+      {
+        "level": "low",
+        "type": "exec_script",
+        "detail": "大文件或 v1 回退模式需执行本地静态提取与上传脚本"
+      }
+    ]
+  }
+}
