@@ -254,6 +254,7 @@ function buildCuratedCatalog(all, discovered, irIds, irSlugs, irRepoCounts, star
   // Merge high-signal entries from 4-source discovery (catalog/discovered-skills.json)
   let addedDiscovered = 0;
   const perRepoCap = new Map(irRepoCounts);
+  const NEW_DOMAINS = new Set(["writing", "decision", "gamedev", "engineering"]);
   for (const d of discovered) {
     const idLow = String(d.id || "").toLowerCase();
     const slugLow = String(d.slug || "").toLowerCase();
@@ -261,26 +262,37 @@ function buildCuratedCatalog(all, discovered, irIds, irSlugs, irRepoCounts, star
     if (excluded.has(idLow)) continue;
     const rk = repoKeyFromGh(d.gh).toLowerCase();
     const stars = rk && typeof starMap[rk] === "number" ? starMap[rk] : (typeof d.stars === "number" ? d.stars : null);
-    const isAllowVideo = d.domain === "video" && (d.curatedAllowlisted || allowVideoRepos.has(rk));
+    const override = curation.reclassify[d.id] || {};
+    const finalDomain = override.domain || d.domain || "video";
+    const finalCategory = override.category || d.category || "video_code";
+    const isAllowVideo = finalDomain === "video" && (d.curatedAllowlisted || allowVideoRepos.has(rk));
     const isLocalCurated = Array.isArray(d.discoverySources) && d.discoverySources.includes("local_curated");
-    const isHighSignalVideo = d.domain === "video" && stars >= curation.minStars && ((d.installs || 0) >= 1500 || stars >= 3000);
-    const isHighSignalDesign = d.domain === "design" && stars >= 10000 && (d.installs || 0) >= 5000;
-    if (!(isLocalCurated && (stars >= curation.minStars || isAllowVideo)) && !isHighSignalVideo && !isHighSignalDesign) continue;
-    // Avoid flooding catalog with 15 sub-skills from a single mega-repo unless curated locally
-    if (!isLocalCurated) {
+    const isExplicitCurated = Boolean(curation.reclassify[d.id]);
+    const isHighSignalVideo = finalDomain === "video" && stars >= curation.minStars && ((d.installs || 0) >= 1500 || stars >= 3000);
+    const isHighSignalDesign = finalDomain === "design" && stars >= 10000 && (d.installs || 0) >= 5000;
+    const isHighSignalOffice = finalDomain === "office" && stars >= curation.minStars && ((d.installs || 0) >= 5000 || stars >= 10000);
+    const isHighSignalNewDomain = NEW_DOMAINS.has(finalDomain) && stars >= curation.minStars && ((d.installs || 0) >= 3000 || stars >= 5000);
+    if (!(isLocalCurated && (stars >= curation.minStars || isAllowVideo)) && !isExplicitCurated && !isHighSignalVideo && !isHighSignalDesign && !isHighSignalOffice && !isHighSignalNewDomain) continue;
+    // Avoid flooding catalog with dozens of sub-skills from a single mega-repo unless curated explicitly
+    if (!isLocalCurated && !isExplicitCurated) {
+      const cap = NEW_DOMAINS.has(finalDomain) ? 5 : 4;
       const cnt = perRepoCap.get(rk) || 0;
-      if (cnt >= 4) continue;
+      if (cnt >= cap) continue;
       perRepoCap.set(rk, cnt + 1);
     }
-    const override = curation.reclassify[d.id] || {};
     seenIds.add(idLow);
     if (slugLow) seenSlugs.add(slugLow);
+    const SOURCE_ALIAS = { skills_sh_cli: "skills_sh", local_curated: "video_curated" };
+    const normSources = [...new Set((Array.isArray(d.discoverySources) ? d.discoverySources : []).map((s) => SOURCE_ALIAS[s] || s).filter(Boolean))];
+    if (typeof d.url === "string" && d.url.includes("skills.sh") && !normSources.includes("skills_sh")) {
+      normSources.push("skills_sh");
+    }
     catalog.push({
       id: d.id,
       name: d.name || d.id,
       slug: d.slug || d.id,
-      domain: override.domain || d.domain || "video",
-      category: override.category || d.category || "video_code",
+      domain: finalDomain,
+      category: finalCategory,
       tier: stars >= 5000 ? "recommended" : null,
       stars,
       installs: typeof d.installs === "number" && Number.isFinite(d.installs) ? d.installs : null,
@@ -291,7 +303,7 @@ function buildCuratedCatalog(all, discovered, irIds, irSlugs, irRepoCounts, star
       gh: d.gh || null,
       install: d.install || null,
       snapshotDate: d.pushedAt || snapshotDate,
-      sources: Array.isArray(d.discoverySources) ? d.discoverySources : [],
+      sources: normSources,
     });
     addedDiscovered++;
   }
@@ -320,20 +332,33 @@ for (const d of discovered) {
 }
 
 let starMap = Object.create(null);
+let prevHealth = Object.create(null);
 if (existsSync(starsPath)) {
   const cached = JSON.parse(readFileSync(starsPath, "utf-8"));
   Object.assign(starMap, cached.repos || {});
+  Object.assign(prevHealth, cached.repoHealth || {});
+}
+for (const d of discovered) {
+  const rk = repoKeyFromGh(d.gh).toLowerCase();
+  if (rk && typeof d.stars === "number" && !starMap[rk]) starMap[rk] = d.stars;
 }
 
 if (!process.argv.includes("--skip-stars")) {
   const repoEntries = [...repoSet.entries()].sort((a, b) => a[0].localeCompare(b[0]));
   const { repos, repoHealth } = fetchStarsViaGraphQL(repoEntries);
   starMap = { ...starMap, ...repos };
+  const mergedHealth = { ...prevHealth, ...repoHealth };
+  const sortedStars = Object.create(null);
+  const sortedHealth = Object.create(null);
+  for (const k of Object.keys(starMap).sort()) {
+    sortedStars[k] = starMap[k];
+    if (mergedHealth[k]) sortedHealth[k] = mergedHealth[k];
+  }
   const payload = {
     updatedAt: new Date().toISOString().slice(0, 10),
-    count: Object.keys(starMap).length,
-    repos: starMap,
-    repoHealth,
+    count: Object.keys(sortedStars).length,
+    repos: sortedStars,
+    repoHealth: sortedHealth,
   };
   writeFileSync(starsPath, JSON.stringify(payload, null, 2) + "\n", "utf-8");
   console.log(`[sync] wrote GitHub Stars & health cache (${payload.count} repos) -> ${starsPath}`);

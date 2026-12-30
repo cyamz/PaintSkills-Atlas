@@ -1,0 +1,423 @@
+{
+  "schema_version": "1.1",
+  "theme_default": "paper",
+  "meta": {
+    "id": "mattpocock-skills-grilling",
+    "name": "grilling",
+    "slug": "mattpocock/skills@grilling",
+    "tagline": "把任意计划或想法展开成决策树，按未决前沿分轮追问压测直到消除所有隐含假设",
+    "archetype": "facilitator",
+    "secondary_archetypes": [],
+    "domain": "decision",
+    "category": "dec_grill",
+    "stars": 360260,
+    "installs": 1347376,
+    "installs_text": "1.3M",
+    "source_fingerprint": "sha256:2bcbd290b964",
+    "token_budget": {
+      "entry": 501,
+      "full": 530
+    },
+    "permissions": [
+      "read_fs"
+    ],
+    "tags": [
+      "深度追问",
+      "决策树",
+      "方案压测"
+    ],
+    "summary": "高星通用决策压测技能：按依赖顺序展开决策树，每轮只问前提已落定的问题并附推荐答案，自己能查的事实绝不丢给用户。",
+    "install": "npx skills add mattpocock/skills@grilling -a pi --copy -y",
+    "url": "https://skills.sh/mattpocock/skills/grilling",
+    "gh": "https://github.com/mattpocock/skills",
+    "repo_url": "https://github.com/mattpocock/skills",
+    "owner": "mattpocock/skills",
+    "snapshot_date": "2026-12-29"
+  },
+  "verdict": {
+    "rigor": {
+      "tier": "structured_rules",
+      "label": "决策树前沿分轮协议",
+      "evidence": "29 行精炼写死决策树展开、前沿提问格式、查证与决策分工和收敛红线。"
+    },
+    "token_cost": {
+      "tier": "light",
+      "label": "轻 · 全量约 530",
+      "note": "入口常驻约 501 个词元；按需读完附属参考约 530 个词元。"
+    },
+    "setup": {
+      "tier": "zero_dep",
+      "label": "纯提示词 · 零依赖",
+      "requires": []
+    },
+    "highlight": "仅 501 Token 却立住铁律：事实 AI 自己查，决策按依赖前沿逐轮问清",
+    "caveat": "只做方案压测与共识收敛，确认共识前不会直接替你动手实施",
+    "read_only": true
+  },
+  "overview": {
+    "lead": "把模糊计划拆成一棵决策树，分轮只问当下该决定的问题并附推荐选项，直到零隐含假设",
+    "what_it_does": [
+      {
+        "title": "把方案画成决策树",
+        "body": "识别每个决定背后挂着哪些下游分支，按依赖顺序逐步推进而不是乱序发散。"
+      },
+      {
+        "title": "每轮只问前沿并给推荐",
+        "body": "只把前提已落定的问题放进本轮，逐题编号并附上 AI 的推荐选项，降低思考摩擦。"
+      },
+      {
+        "title": "严守查证与决策分工",
+        "body": "文件系统和代码里能查到的事实由 AI 自行查证，绝不拿客观事实去反问用户。"
+      }
+    ],
+    "how_it_works": [
+      "接收用户的计划、方案或想法，梳理出所有未决分支与前后依赖关系。",
+      "提取当前前提已落定的「前沿问题」，按固定编号格式逐题给出选项和推荐答案。",
+      "若某分支依赖环境事实，立即派子代理或工具自行查证，其余不依赖该事实的前沿照常先问。",
+      "根据用户回答重算决策树前沿，循环追问直到整棵树再无未决分支，经确认后再行动。"
+    ],
+    "when_to_use": [
+      "动手做重要决定、写方案、立项或改架构前想做压力测试",
+      "想法还比较模糊，担心遗漏隐藏前提或边界条件"
+    ],
+    "not_for": [
+      "需求已完全确定、只需要马上执行的简单操作",
+      "纯客观信息查询任务"
+    ],
+    "how_to_use": {
+      "inputs": [
+        {
+          "name": "待压测的计划或想法",
+          "desc": "一句话目标、草稿方案或待权衡的决策项均可",
+          "required": true
+        }
+      ],
+      "prompts": [
+        "用 grilling 帮我压测一下这个新产品的收费与免费版边界方案",
+        "动手前先 grill 我几轮，把这次重构的隐含风险全问出来"
+      ],
+      "usage_note": "本技能只读不改文件，直到所有分支聊透并得到你确认共识前都不会自作主张开工。"
+    },
+    "deps": "纯提示词规则，无本地脚本、浏览器或外部服务依赖。",
+    "quality_and_output": {
+      "deliverables": [
+        "分轮编号、带推荐选项的决策树追问记录",
+        "所有分支已敲定、无静默假设的共识清单"
+      ],
+      "quality_levers": [
+        {
+          "factor": "是否严格区分前沿与下游问题",
+          "impact": "不提前问尚未解锁的下游问题，大幅减少无效对话"
+        },
+        {
+          "factor": "事实是否由 AI 自行查证",
+          "impact": "不把能查到的代码和配置细节甩给用户回答"
+        }
+      ]
+    },
+    "quotes": [
+      "Map this as a design tree: every decision branches into the decisions that hang off it.",
+      "Finding facts is your job, never the user's.",
+      "Do not act on it until the user confirms you have reached a shared understanding."
+    ]
+  },
+  "env_toggles": [],
+  "flow": {
+    "topology": "loop",
+    "mascot": "cat",
+    "nodes": [
+      {
+        "id": "tree",
+        "label": "梳理决策树前沿",
+        "sublabel": "找出前提已定的未决分支",
+        "kind": "llm",
+        "stage": "input",
+        "order": 0,
+        "lane": 0,
+        "rules_preview": [
+          "按依赖关系分层",
+          "下游问题留到后轮"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            6,
+            10
+          ]
+        }
+      },
+      {
+        "id": "fact",
+        "label": "自行查证环境事实",
+        "sublabel": "不向用户问可查的事实",
+        "kind": "ext",
+        "stage": "process",
+        "order": 1,
+        "lane": 1,
+        "rules_preview": [
+          "查文件/代码不阻塞本轮",
+          "只锁下游依赖题"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            25,
+            26
+          ]
+        }
+      },
+      {
+        "id": "ask",
+        "label": "分轮提问附推荐",
+        "sublabel": "固定格式逐题等待决策",
+        "kind": "human",
+        "stage": "process",
+        "order": 1,
+        "lane": 0,
+        "rules_preview": [
+          "每题给推荐答案",
+          "答完重算下一轮前沿"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            11,
+            24
+          ]
+        }
+      },
+      {
+        "id": "confirm",
+        "label": "确认达成共识",
+        "sublabel": "前沿清空前绝不擅自动工",
+        "kind": "gate",
+        "stage": "output",
+        "order": 2,
+        "lane": 0,
+        "rules_preview": [
+          "不留静默假设",
+          "获用户确认才行动"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            27,
+            29
+          ]
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "e1",
+        "from": "tree",
+        "to": "ask",
+        "label": "提取前沿"
+      },
+      {
+        "id": "e2",
+        "from": "tree",
+        "to": "fact",
+        "label": "需查事实"
+      },
+      {
+        "id": "e3",
+        "from": "fact",
+        "to": "ask",
+        "label": "事实回流"
+      },
+      {
+        "id": "e4",
+        "from": "ask",
+        "to": "tree",
+        "label": "重算下轮"
+      },
+      {
+        "id": "e5",
+        "from": "ask",
+        "to": "confirm",
+        "label": "前沿已空"
+      }
+    ],
+    "scenarios": [
+      {
+        "id": "hit_grill",
+        "title": "压测多领域改版方案",
+        "outcome": "hit",
+        "action_tag": "分轮追问",
+        "prompt": "我想给网站新增四个大分类，先用 grilling 帮我把边界聊透",
+        "context_files": [],
+        "steps": [
+          {
+            "node": "tree",
+            "edge": null,
+            "action": "拆出顶层未决决策",
+            "detail": "区分本轮需拍板的分类范围与依赖它的下游筛选逻辑。"
+          },
+          {
+            "node": "ask",
+            "edge": "e1",
+            "action": "输出第一轮前沿问题",
+            "detail": "给出 2 个带推荐选项的编号问题并等待回答。"
+          },
+          {
+            "node": "tree",
+            "edge": "e4",
+            "action": "按回答展开下游分支",
+            "detail": "基于已定分类重算第二轮细粒度边界问题。"
+          },
+          {
+            "node": "ask",
+            "edge": "e1",
+            "action": "收敛最后边界项",
+            "detail": "敲定单仓配额与排除清单。"
+          },
+          {
+            "node": "confirm",
+            "edge": "e5",
+            "action": "确认零隐含假设",
+            "detail": "列出全部已决事项，待用户确认后进入执行。"
+          }
+        ],
+        "output": {
+          "kind": "report",
+          "badge": "共识达成",
+          "title": "决策树收敛清单",
+          "items": [
+            {
+              "title": "前沿分支全清零",
+              "detail": "两轮追问覆盖范围、边界与配额三大分支。"
+            },
+            {
+              "title": "事实零打扰",
+              "detail": "现有代码结构由 AI 自行查完，未向用户发问。"
+            }
+          ]
+        }
+      },
+      {
+        "id": "miss_premature",
+        "title": "未聊透就直接动手写码",
+        "outcome": "miss",
+        "action_tag": "红线拦截",
+        "prompt": "需求里还有三个关键分支没拍板，AI 打算先按猜测开始写代码",
+        "context_files": [],
+        "reject_short": "禁止静默假设",
+        "reject_reason": "原文红线规定：决策树前沿未清空、用户未确认共识前，不得擅自开始实施。",
+        "steps": [
+          {
+            "node": "confirm",
+            "edge": null,
+            "action": "检查前沿状态",
+            "detail": "检测到仍有未决分支未被用户确认。"
+          },
+          {
+            "node": "confirm",
+            "edge": "__reject__",
+            "action": "拦截提前动工",
+            "detail": "中止实施，继续发问直到前沿清空。",
+            "is_reject": true
+          }
+        ],
+        "output": {
+          "kind": "bypass",
+          "badge": "已拦截",
+          "title": "共识未确认禁止开工"
+        }
+      }
+    ]
+  },
+  "catalog": [
+    {
+      "group_id": "core",
+      "group_title": "追问协议红线",
+      "short_title": "追问红线",
+      "items": [
+        {
+          "id": "r1",
+          "code": "GR-01",
+          "title": "严禁把可查证的事实丢给用户回答",
+          "summary": "文件系统、代码或配置中能查到的事实必须由 AI 自行获取，用户只负责做决策。",
+          "level": "redline",
+          "do_dont": {
+            "dont": "问用户「你们现在用的是哪个版本、有哪些目录」。",
+            "do": "自己先读目录和配置，只向用户请示业务取舍。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              25,
+              26
+            ]
+          }
+        },
+        {
+          "id": "r2",
+          "code": "GR-02",
+          "title": "严禁在共识未确认前擅自动工",
+          "summary": "必须遍历整棵决策树、不留静默假设，并经用户明确确认后才进入实施。",
+          "level": "redline",
+          "do_dont": {
+            "dont": "刚问完第一轮就自己脑补剩余细节开始改文件。",
+            "do": "全部未决分支收口并复述共识，获准后再动手。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              27,
+              29
+            ]
+          }
+        },
+        {
+          "id": "r3",
+          "code": "GR-03",
+          "title": "按前沿分轮提问并附推荐答案",
+          "summary": "每轮只问前提已落定的问题，依赖本轮答案的下游问题留到下一轮再问。",
+          "level": "required",
+          "do_dont": {
+            "dont": "一口气甩出 15 个互相依赖的问题把用户问晕。",
+            "do": "每轮只抛当前前沿 2–4 题，每题附明确推荐选项。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              8,
+              24
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "glossary": [
+    {
+      "term": "前沿（Frontier）",
+      "plain": "决策树里所有前提已经拍板、当下立刻就能问清楚的一批问题。"
+    }
+  ],
+  "disclosure": {
+    "simulated_capabilities": [],
+    "omitted_interactive_demos": [],
+    "live_case_status": "disabled_to_save_tokens",
+    "evidence_tier": "source_verified"
+  },
+  "audit": {
+    "files": [
+      {
+        "path": "agents/openai.yaml",
+        "role": "asset",
+        "bytes": 116,
+        "tokens": 29,
+        "line_count": 4
+      },
+      {
+        "path": "SKILL.md",
+        "role": "entry",
+        "bytes": 2015,
+        "tokens": 501,
+        "line_count": 29
+      }
+    ]
+  }
+}

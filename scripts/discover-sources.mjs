@@ -1,10 +1,11 @@
-// 4-source automated skill discovery for PaintSkills-Atlas:
-//   1. skills_sh_cli : `npx skills find <query>` (skills.sh leaderboard/index + install counts)
-//   2. github_search : `gh search repos` (>= minStars, verified SKILL.md presence)
-//   3. org_repos     : flagship multi-skill repository tree discovery via `gh api`
+// 4-source automated skill discovery for PaintSkills-Atlas (7 domains: design, video, office, writing, decision, gamedev, engineering):
+//   1. skills_sh     : https://skills.sh/ Top 600 + https://skills.sh/api/search?q=... (install counts + official flags)
+//   2. github_search : GitHub Search API (`gh search repos` or public REST fallback, >= minStars, SKILL.md verified)
+//   3. org_repos     : official/flagship multi-skill repository discovery (via `gh api` or skills.sh/official index)
 //   4. local_curated : read-only scan of F:\ai_videos open-source skill registries
 //                      (strictly ignores 02_素材与作品 personal videos & local-only private skills)
 //
+// Strictly excludes cloud/infra/devops, marketing/SEO/finance, scientific/academic research, and offensive cyber/red-team.
 // Outputs: catalog/discovered-skills.json (curated, deduplicated, GitHub-star verified).
 // Usage: node scripts/discover-sources.mjs [--skip-cli] [--skip-gh-search] [--skip-org]
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
@@ -14,6 +15,7 @@ import { execFile } from "node:child_process";
 const repoRoot = resolve(import.meta.dirname, "..");
 const catalogDir = join(repoRoot, "catalog");
 const sourcesPath = join(catalogDir, "sources.json");
+const starsPath = join(catalogDir, "github-stars.json");
 const outPath = join(catalogDir, "discovered-skills.json");
 
 const cfg = JSON.parse(readFileSync(sourcesPath, "utf-8"));
@@ -64,14 +66,11 @@ function makeId(repo, skillName) {
   return `${slugify(repo)}-${slugify(skillName)}`;
 }
 
-function parseInstalls(str) {
-  if (!str) return { num: null, text: null };
-  const s = String(str).trim().toUpperCase();
-  const m = s.match(/^([\d.]+)\s*([KM])?$/);
-  if (!m) return { num: null, text: s };
-  const n = parseFloat(m[1]);
-  const mult = m[2] === "M" ? 1_000_000 : m[2] === "K" ? 1_000 : 1;
-  return { num: Math.round(n * mult), text: s };
+function formatInstalls(n) {
+  if (typeof n !== "number" || !Number.isFinite(n)) return null;
+  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1).replace(/\.0$/, "")}M`;
+  if (n >= 1_000) return `${(n / 1_000).toFixed(1).replace(/\.0$/, "")}K`;
+  return String(Math.round(n));
 }
 
 function repoFromUrl(u) {
@@ -79,16 +78,80 @@ function repoFromUrl(u) {
   return m ? m[1].replace(/\.git$/i, "") : "";
 }
 
-// Keep discovery focused on our 3 visual/creative domains (design, video, office slides/docs)
-const RELEVANT_RE = /(video|motion|remotion|hyperframes|ffmpeg|manim|storyboard|sound|foley|audio|music|subtitle|srt|caption|clip|cut|edit|reel|mv|movie|film|cinema|explainroo|explainer|shotcraft|onetake|opus|dashi|huashu|bang-motion|map-motion|tracking|gsap|lottie|animate|animation|transition|gesture|ui|ux|design|css|tailwind|shadcn|frontend|web|landing|mobile|ios|android|flutter|swiftui|figma|penpot|wireframe|prototype|stitch|typo|font|color|palette|theme|dark-mode|brand|logo|poster|zine|print|ad-creative|packaging|canvas|illustrat|image|banana|art|threejs|blender|3d|shader|floorplan|spatial|teardown|chart|diagram|infographic|kpi|dashboard|dataviz|archify|a11y|accessibility|wcag|audit|critique|heuristic|taste|unslop|impeccable|slide|pptx|presentation|keynote|marp|deck|office)/i;
+// Strict domain-exclusion guard: drops cloud/infra/devops, marketing/SEO/finance, scientific/academic research, and offensive security
+const EXCLUDED_DOMAIN_RE = /(azure-|aws-|cloudflare|wrangler|workers-best-practices|durable-objects|firebase|terraform|kubernetes|k8s|docker|helm|datadog|launchdarkly|axiomhq|dash0|sentry-for-ai|neon-postgres|claimable-postgres|convex-|deploy-to-vercel|appinsights|entra-|airunway|cloud-migrate|cloud-infra|seo-audit|programmatic-seo|ai-seo|\bseo\b|cold-email|ad-creative|marketing-psychology|community-marketing|churn-prevention|lead-magnets|lead-gen|sales-enablement|conversion-audit|growth-hacking|amazon-product|financial-services|equity-research|earnings-analysis|dcf-model|comps-analysis|fixed-income|macro-rates|coinbase|send-usdc|pay-for-service|monetize-service|stripe-best-practices|upgrade-stripe|stripe-projects|scientific-|academic-humanizer|aiscientists|orchestra-research|research-ideas|bioinformatics|nature-skills|pubmed|arxiv|clinical-trial|academic-research|reverse-skill|bughunter|cybersecurity|mitre-att|pentest|penetration|exploit|fingerprint-audit|playwright-stealth|solana-dev|crypto-trading|blockchain|defi|aave)/i;
 
-const NOISE_NAME_RE = /^(mcp-builder|skill-creator|find-skills|pdf|docx|xlsx|internal-comms|doc-coauthoring|slack-gif-creator|webapp-testing|vercel-react-best-practices|vercel-composition-patterns|vercel-react-native-skills|next-best-practices|supabase|postgres|stripe|docker|kubernetes|terraform|security-review|tdd|git-commit|code-review|pr-review|deploy-to-vercel|claude-api|gemini-api-dev|gemini-api-cli|gemini-embeddings-rag|gemini-live-api-dev|genie-4-live-world|fix-dependabot|pr-name|update-version|make-pr|find-unplanned-issues|merge|release|checkout|formatting|issue|pr|pr-ready|version|add-bug|add-cli-option|add-new-package|update-chrome-binaries-test-region|update-stars|upgrade-caniuse|upgrade-mediabunny|upload-r2|deprecate-api|writing-tests|writing-docs|v5-breaking-changes|vercel|flake|nullable-new-params|issue-management|skill-locations|studio-config-option-lifecycle|update-from-upstream-main|homepage-video-assets|web-renderer-test|docs|docs-demo|player-example|add-expert|studio-css-reset|academy-guide)$/i;
-const NOISE_REPO_RE = /^(remotion-dev\/remotion)$/i;
+// Keep discovery focused on our 7 domains: design, video, office, writing, decision, gamedev, engineering
+const RELEVANT_RE = /(video|motion|remotion|hyperframes|ffmpeg|manim|storyboard|sound|foley|audio|music|subtitle|srt|caption|clip|cut|edit|reel|mv|movie|film|cinema|explainroo|explainer|shotcraft|onetake|opus|dashi|huashu|bang-motion|map-motion|tracking|gsap|lottie|animate|animation|transition|gesture|ui|ux|design|css|tailwind|shadcn|frontend|web|landing|mobile|ios|android|flutter|swiftui|figma|penpot|wireframe|prototype|stitch|typo|font|color|palette|theme|dark-mode|brand|logo|poster|zine|print|packaging|canvas|illustrat|image|banana|art|threejs|blender|3d|shader|floorplan|spatial|teardown|chart|diagram|infographic|kpi|dashboard|dataviz|archify|a11y|accessibility|wcag|audit|critique|heuristic|taste|unslop|impeccable|slide|pptx|presentation|keynote|marp|deck|office|pdf|docx|xlsx|doc-coauthoring|copywriting|copy-edit|ux-writing|humanizer|technical-writ|documentation|docs-writer|readme|obsidian|book-to-skill|i-have-adhd|grill|brainstorm|decision|nuwa|mental|teach|to-spec|to-prd|to-tickets|\bprd\b|planning|writing-plans|executing-plans|handoff|godot|unity|unreal|gamedev|game-dev|game-ai|game-feel|game-ui|game-asset|game-studio|meshy|sprite|tilemap|architecture|domain-model|codebase|refactor|ponytail|graphify|understand-anything|git-commit|worktree|turborepo|nx-workspace|react-best-practices|composition-patterns|next-best-practices|modern-web|typescript|expo|react-native|kotlin|fastify|graphql|apollo|prisma|supabase|postgres|code-review|gstack|simplifier|find-bugs|review-loop|security-review|tdd|debug|triage|playwright|webapp-testing|agent-browser|find-skills|skill-creator|mcp-builder|mcp-apps|caveman|karpathy|ecc|ai-sdk)/i;
 
-function inferDomainCategory(repo, skillName, text, fallbackDomain = "video", fallbackCategory = "video_promo") {
-  const hay = `${repo} ${skillName} ${text || ""}`.toLowerCase();
-  if (/^taste$/i.test(skillName)) return { domain: "design", category: "taste" };
-  if (/(sound-design|foley|music-supervision|scoring|video2srt|subtitle|srt|music-mv|audio-craft|sfx|bgm|real-sound|sound-effects|openscreen-sound|remotion-captions|game-audio|acestep)/.test(hay)) {
+const NOISE_NAME_RE = /^(internal-comms|slack-gif-creator|fix-dependabot|pr-name|update-version|make-pr|find-unplanned-issues|merge|release|checkout|formatting|issue|pr|pr-ready|version|add-bug|add-cli-option|add-new-package|update-chrome-binaries-test-region|update-stars|upgrade-caniuse|upgrade-mediabunny|upload-r2|deprecate-api|writing-tests|writing-docs|v5-breaking-changes|vercel|flake|nullable-new-params|issue-management|skill-locations|studio-config-option-lifecycle|update-from-upstream-main|homepage-video-assets|web-renderer-test|docs|docs-demo|player-example|add-expert|studio-css-reset|academy-guide|__proto__|setup-matt-pocock-skills|ask-matt|wayfinder|wizard)$/i;
+const NOISE_REPO_RE = /^(remotion-dev\/remotion|godotengine\/godot|bevyengine\/bevy|ocornut\/imgui|fastapi\/fastapi)$/i;
+
+function inferDomainCategory(repo, skillName, text, fallbackDomain = "engineering", fallbackCategory = "eng_arch") {
+  const rLow = String(repo || "").toLowerCase();
+  const nLow = String(skillName || "").toLowerCase();
+  const hay = `${rLow} ${nLow} ${String(text || "").toLowerCase()}`;
+
+  // Always drop excluded domains (allow pure copywriting/copy-editing even from marketingskills)
+  const isPureCopywriting = /^(copywriting|copy-editing|taste-copywriting|antislop-copywriting|ux-writing|brand-voice)$/.test(nLow);
+  if (!isPureCopywriting && EXCLUDED_DOMAIN_RE.test(`${rLow} ${nLow}`)) {
+    return null;
+  }
+
+  // Exact high-precision overrides for well-known repos/skills
+  if (/^taste$/i.test(nLow)) return { domain: "design", category: "taste" };
+  if (/^(pdf|docx|xlsx)$/.test(nLow) && /anthropics\/skills|openai\/skills/.test(rLow)) {
+    return { domain: "office", category: "office_docs" };
+  }
+  if (/^(doc-coauthoring|documentation-writer|docs-writer|docs-changelog|documentation-and-adrs|technical-writing|create-readme|golang-documentation)$/.test(nLow)) {
+    return { domain: "writing", category: "writing_docs" };
+  }
+  if (/(humanizer|i-have-adhd)/.test(`${rLow} ${nLow}`)) {
+    return { domain: "writing", category: "writing_humanize" };
+  }
+  if (/(obsidian|book-to-skill)/.test(`${rLow} ${nLow}`)) {
+    return { domain: "writing", category: "writing_pkm" };
+  }
+  if (/(ux-writing|brand-voice)/.test(`${rLow} ${nLow}`)) {
+    return { domain: "writing", category: "copy_brand" };
+  }
+  if (isPureCopywriting) {
+    return { domain: "writing", category: "copy_content" };
+  }
+
+  // Decision domain
+  if (/(grilling|grill-me|grill-with-docs|brainstorming|idea-refine)/.test(nLow)) {
+    return { domain: "decision", category: "dec_grill" };
+  }
+  if (/(nuwa-skill|decision-mapping|recording-decisions|^teach$)/.test(`${rLow} ${nLow}`)) {
+    return { domain: "decision", category: "dec_mental" };
+  }
+  if (/(to-spec|to-prd|to-tickets|^prd$|breakdown-feature-prd|pm-skills|spec-driven-development)/.test(`${rLow} ${nLow}`)) {
+    return { domain: "decision", category: "dec_spec" };
+  }
+  if (/(planning-with-files|writing-plans|executing-plans|planning-and-task-breakdown|^handoff$|task-management)/.test(`${rLow} ${nLow}`)) {
+    return { domain: "decision", category: "dec_plan" };
+  }
+
+  // GameDev domain
+  if (/(game-ui-ux|godot-ui-control)/.test(nLow)) {
+    return { domain: "gamedev", category: "game_ui" };
+  }
+  if (/(game-feel|godot-shaders|shader-programming|threejs-shaders)/.test(nLow)) {
+    return { domain: "gamedev", category: "game_feel_shader" };
+  }
+  if (/(game-ai|gameplay-systems)/.test(nLow)) {
+    return { domain: "gamedev", category: "game_systems" };
+  }
+  if (/(create-game-assets|blender-modeling|blender-materials|blender-animation|blender-core|blender-mcp|meshyai|game-assets)/.test(`${rLow} ${nLow}`)) {
+    return { domain: "gamedev", category: "game_assets_3d" };
+  }
+  if (/(godot|\bunity-|game-studios|gamedev|game-development|threejs-fundamentals|threejs-geometry|threejs-interaction|threejs-materials)/.test(`${rLow} ${nLow}`)) {
+    return { domain: "gamedev", category: "game_engine" };
+  }
+
+  // Video domain
+  if (/(sound-design|foley|music-supervision|scoring|video2srt|subtitle|srt|music-mv|audio-craft|sfx|bgm|real-sound|sound-effects|openscreen-sound|remotion-captions|acestep)/.test(hay)) {
     return { domain: "video", category: "video_audio" };
   }
   if (/(storyboard|motion-prompt|scripting-and-storyboarding|drama-skills|shot-list|camera-move|seedance|novel-storyboard|novel-art|short-drama)/.test(hay)) {
@@ -106,24 +169,54 @@ function inferDomainCategory(repo, skillName, text, fallbackDomain = "video", fa
   if (/(remotion|hyperframes|openmotion|moviepy|motion-doctrine|css-animations|waapi)/.test(hay) && !/(hyperframes-creative|openmotion-production)/.test(hay)) {
     return { domain: "video", category: "video_engine" };
   }
-  if (/(video-shotcraft|onetake|guizang-product-video|brand-launch-video|brand-promo-video|product-launch|promo|mg-video|mg-styles|lemo-opuscar|xilo-opus-video|bang-motion|motionmaxxing|huashu-motion|code-video|stageshow|hyperframes-creative|openmotion-production|video-production|video-creator|motion-graphics|animation-video|video)/.test(hay)) {
+  if (/(video-shotcraft|onetake|guizang-product-video|brand-launch-video|brand-promo-video|product-launch|promo|mg-video|mg-styles|lemo-opuscar|xilo-opus-video|bang-motion|motionmaxxing|huashu-motion|code-video|stageshow|hyperframes-creative|openmotion-production|video-production|video-creator|motion-graphics|animation-video)/.test(hay)) {
     return { domain: "video", category: "video_promo" };
   }
+
+  // Office domain
   if (/(slide|pptx|presentation|keynote|marp|deck)/.test(hay)) {
     return { domain: "office", category: /(html|web|slidev|marp)/.test(hay) ? "slides_web" : "slides_deck" };
   }
+
+  // Engineering domain
+  if (/(find-skills|skill-creator|writing-skills|mcp-builder|mcp-apps|caveman|andrej-karpathy|subagent-driven-development|dispatching-parallel-agents|ai-sdk|claude-md-improver|context-engineering)/.test(`${rLow} ${nLow}`)) {
+    return { domain: "engineering", category: "eng_agent_dev" };
+  }
+  if (/(code-review|requesting-code-review|receiving-code-review|open-code-review|code-simplifier|find-bugs|review-loop|gstack|security-review|coderabbit)/.test(`${rLow} ${nLow}`)) {
+    return { domain: "engineering", category: "eng_review" };
+  }
+  if (/(^tdd$|tdd-workflow|test-driven-development|systematic-debugging|diagnosing-bugs|debugging-and-error-recovery|^triage$|verification-before-completion|webapp-testing|playwright|agent-browser|browser-use)/.test(`${rLow} ${nLow}`)) {
+    return { domain: "engineering", category: "eng_test_debug" };
+  }
+  if (/(git-commit|git-guardrails|using-git-worktrees|finishing-a-development-branch|gh-cli|gh-fix-ci|turborepo|nx-workspace|git-workflow|pr-writer)/.test(`${rLow} ${nLow}`)) {
+    return { domain: "engineering", category: "eng_git" };
+  }
+  if (/(improve-codebase-architecture|domain-modeling|codebase-design|ponytail|graphify|understand-anything|api-and-interface-design|architecture-decision-records|safe-refactor)/.test(`${rLow} ${nLow}`)) {
+    return { domain: "engineering", category: "eng_arch" };
+  }
+  if (/(vercel-react-best-practices|vercel-composition-patterns|vercel-react-view-transitions|next-best-practices|next-cache-components|modern-web-guidance|typescript-advanced-types|performance-optimization)/.test(`${rLow} ${nLow}`)) {
+    return { domain: "engineering", category: "eng_frontend" };
+  }
+  if (/(flutter-apply-architecture|flutter-building-layouts|flutter-architecting-apps|flutter-managing-state|expo-dev-client|expo-module|expo-cicd|building-native-ui|vercel-react-native-skills|react-native-best-practices|kotlin-)/.test(`${rLow} ${nLow}`)) {
+    return { domain: "engineering", category: "eng_mobile" };
+  }
+  if (/(fastify-best-practices|apollo-client|graphql-schema|rust-best-practices|prisma-client-api|prisma-database-setup|prisma-cli|supabase-postgres-best-practices|fastapi-templates|shopify-dev|wp-plugin-development)/.test(`${rLow} ${nLow}`)) {
+    return { domain: "engineering", category: "eng_backend" };
+  }
+
+  // Design domain
   if (/(gsap|lottie|motion|animate|gesture|transition)/.test(hay)) return { domain: "design", category: "motion" };
   if (/(threejs|blender|3d|shader|floorplan|spatial|teardown)/.test(hay)) return { domain: "design", category: "spatial" };
-  if (/(chart|diagram|infographic|kpi|dashboard|dataviz|archify|explainer)/.test(hay)) return { domain: "design", category: "dataviz" };
+  if (/(chart|diagram|infographic|kpi|dashboard|dataviz|archify|anatomy|mermaid)/.test(hay)) return { domain: "design", category: "dataviz" };
   if (/(a11y|accessibility|wcag|audit|critique|review|heuristic)/.test(hay)) return { domain: "design", category: "critique" };
   if (/(typography|font|color|palette|dark-mode|theme)/.test(hay)) return { domain: "design", category: "typecolor" };
   if (/(logo|brand)/.test(hay)) return { domain: "design", category: "brand" };
-  if (/(poster|zine|ad-creative|packaging|print|canvas-design)/.test(hay)) return { domain: "design", category: "print" };
+  if (/(poster|zine|packaging|print|canvas-design)/.test(hay)) return { domain: "design", category: "print" };
   if (/(figma|penpot|wireframe|prototype|stitch)/.test(hay)) return { domain: "design", category: "tools" };
   if (/(ios|android|flutter|expo|swiftui|mobile)/.test(hay)) return { domain: "design", category: "mobile" };
   if (/(design-system|tokens|tailwind|shadcn)/.test(hay)) return { domain: "design", category: "systems" };
   if (/(image-gen|imagegen|illustration|gpt-image|banana|algorithmic-art|image-edit)/.test(hay)) return { domain: "design", category: "image" };
-  if (/(taste|unslop|aesthetic|impeccable)/.test(hay)) return { domain: "design", category: "taste" };
+  if (/(taste|unslop|aesthetic|impeccable|hallmark)/.test(hay)) return { domain: "design", category: "taste" };
   return { domain: fallbackDomain, category: fallbackCategory };
 }
 
@@ -131,11 +224,12 @@ const candidates = new Map();
 
 function upsertCandidate(entry) {
   if (!entry.repo || !entry.name) return;
-  if (/[\s()（）+]/.test(entry.name)) return; // skip composite display labels like "hyperframes (10件套)"
+  if (/[\s()（）+]/.test(entry.name)) return;
   const repoLow = entry.repo.toLowerCase();
   const nameLow = entry.name.toLowerCase();
   if (excludeRepos.has(repoLow) || excludeNames.has(nameLow) || NOISE_NAME_RE.test(nameLow) || NOISE_REPO_RE.test(repoLow)) return;
-  if (entry.source !== "local_curated" && !RELEVANT_RE.test(`${entry.repo} ${entry.name}`)) return;
+  if (!entry.domain || !entry.category) return;
+  if (!entry.curated && entry.source !== "local_curated" && !RELEVANT_RE.test(`${entry.repo} ${entry.name}`)) return;
 
   const key = `${repoLow}@${nameLow}`;
   const prev = candidates.get(key);
@@ -150,7 +244,7 @@ function upsertCandidate(entry) {
       summary: entry.summary || null,
       tags: Array.isArray(entry.tags) ? [...new Set(entry.tags)] : [],
       installs: entry.installs ?? null,
-      installsText: entry.installsText || null,
+      installsText: entry.installsText || formatInstalls(entry.installs),
       url: entry.url || `https://github.com/${entry.repo}`,
       gh: `https://github.com/${entry.repo}`,
       install: entry.install || `npx skills add ${entry.repo}@${entry.name} -a pi --copy -y`,
@@ -164,7 +258,7 @@ function upsertCandidate(entry) {
     if (entry.summary && (!prev.summary || entry.source === "local_curated")) prev.summary = entry.summary;
     if (entry.installs != null && (prev.installs == null || entry.installs > prev.installs)) {
       prev.installs = entry.installs;
-      prev.installsText = entry.installsText;
+      prev.installsText = entry.installsText || formatInstalls(entry.installs);
     }
     if (entry.url && entry.url.includes("skills.sh")) prev.url = entry.url;
     if (entry.skillPath && !prev.skillPath) prev.skillPath = entry.skillPath;
@@ -175,6 +269,93 @@ function upsertCandidate(entry) {
       prev.category = entry.category;
     }
   }
+}
+
+function extractJsonArrayAfter(str, marker) {
+  const idx = str.indexOf(marker);
+  if (idx < 0) return null;
+  const start = str.indexOf("[", idx + marker.length);
+  if (start < 0) return null;
+  let depth = 0, inStr = false, esc = false;
+  for (let j = start; j < str.length; j++) {
+    const ch = str[j];
+    if (inStr) {
+      if (esc) esc = false;
+      else if (ch === "\\") esc = true;
+      else if (ch === '"') inStr = false;
+    } else {
+      if (ch === '"') inStr = true;
+      else if (ch === "[") depth++;
+      else if (ch === "]") {
+        depth--;
+        if (depth === 0) return JSON.parse(str.slice(start, j + 1));
+      }
+    }
+  }
+  return null;
+}
+
+// ---- Source 1: skills.sh Top 600 leaderboard + /api/search queries ----
+async function runSkillsShDiscovery() {
+  let hitCount = 0;
+  try {
+    const res = await fetch("https://skills.sh/", { headers: { "User-Agent": "Mozilla/5.0 PaintSkills-Atlas" } });
+    if (res.ok) {
+      const html = await res.text();
+      const chunks = [];
+      const pushRe = /self\.__next_f\.push\(\[1,"([\s\S]*?)"\]\)/g;
+      let pm;
+      while ((pm = pushRe.exec(html)) !== null) {
+        try { chunks.push(JSON.parse(`"${pm[1]}"`)); } catch { chunks.push(pm[1]); }
+      }
+      const arr = extractJsonArrayAfter(chunks.join("\n"), '"initialSkills":') || [];
+      for (const it of arr) {
+        if (!it?.source || !it?.skillId) continue;
+        const dc = inferDomainCategory(it.source, it.skillId, it.name || "", null, null);
+        if (!dc) continue;
+        upsertCandidate({
+          repo: it.source,
+          name: it.skillId,
+          domain: dc.domain,
+          category: dc.category,
+          installs: typeof it.installs === "number" ? it.installs : null,
+          url: `https://skills.sh/${it.source}/${it.skillId}`,
+          source: "skills_sh_cli",
+          tags: it.isOfficial ? ["official"] : [],
+        });
+        hitCount++;
+      }
+    }
+  } catch (e) {
+    console.warn(`[discover:skills.sh] leaderboard fetch failed: ${e.message}`);
+  }
+
+  await mapLimit(cfg.skillsShQueries || [], 6, async (item) => {
+    try {
+      const r = await fetch(`https://skills.sh/api/search?q=${encodeURIComponent(item.query)}&limit=18`, {
+        headers: { "User-Agent": "Mozilla/5.0 PaintSkills-Atlas" },
+      });
+      if (!r.ok) return;
+      const j = await r.json();
+      for (const it of j.skills || []) {
+        if (!it?.source || !it?.skillId) continue;
+        const dc = inferDomainCategory(it.source, it.skillId, item.query, item.defaultDomain, item.defaultCategory);
+        if (!dc) continue;
+        upsertCandidate({
+          repo: it.source,
+          name: it.skillId,
+          domain: dc.domain,
+          category: dc.category,
+          installs: typeof it.installs === "number" ? it.installs : null,
+          url: `https://skills.sh/${it.source}/${it.skillId}`,
+          source: "skills_sh_cli",
+          tags: [item.query],
+        });
+        hitCount++;
+      }
+    } catch {}
+  });
+  console.log(`[discover:skills.sh] parsed ${hitCount} live results from leaderboard + ${(cfg.skillsShQueries || []).length} search queries.`);
 }
 
 async function listRepoSkillPaths(fullName, maxPaths = 40) {
@@ -194,43 +375,6 @@ async function listRepoSkillPaths(fullName, maxPaths = 40) {
     }
   }
   return [];
-}
-
-// ---- Source 1: npx skills find (skills.sh CLI, parallel 5) ----
-async function runSkillsShDiscovery() {
-  let hitCount = 0;
-  const cmd = process.platform === "win32" ? "npx.cmd" : "npx";
-  await mapLimit(cfg.skillsShQueries || [], 5, async (item) => {
-    const res = await execAsync(cmd, ["--yes", "skills", "find", item.query], {
-      shell: process.platform === "win32",
-      timeout: 22000,
-    });
-    const out = res.stdout + "\n" + res.stderr;
-    const lines = out.split(/\r?\n/);
-    for (let i = 0; i < lines.length; i++) {
-      const clean = lines[i].replace(/\x1b\[[0-9;]*m/g, "").trim();
-      const m = clean.match(/^([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)@([A-Za-z0-9_.-]+)\s+([\d.]+[KM]?)\s+installs/i);
-      if (!m) continue;
-      const [, repo, name, instRaw] = m;
-      const nextLine = (lines[i + 1] || "").replace(/\x1b\[[0-9;]*m/g, "").trim();
-      const urlMatch = nextLine.match(/https:\/\/skills\.sh\/\S+/);
-      const { num, text } = parseInstalls(instRaw);
-      const dc = inferDomainCategory(repo, name, item.query, item.defaultDomain, item.defaultCategory);
-      upsertCandidate({
-        repo,
-        name,
-        domain: dc.domain,
-        category: dc.category,
-        installs: num,
-        installsText: text,
-        url: urlMatch ? urlMatch[0] : `https://skills.sh/${repo}/${name}`,
-        source: "skills_sh_cli",
-        tags: [item.query],
-      });
-      hitCount++;
-    }
-  });
-  console.log(`[discover:skills.sh] parsed ${hitCount} CLI results from ${(cfg.skillsShQueries || []).length} queries.`);
 }
 
 // ---- Source 2: GitHub Search API (gh search repos) ----
@@ -258,6 +402,7 @@ async function runGitHubSearchDiscovery() {
       const parts = sp.split("/");
       const skillName = parts.length >= 2 ? parts[parts.length - 2] : fullName.split("/")[1];
       const dc = inferDomainCategory(fullName, skillName, description || item.query, item.defaultDomain, item.defaultCategory);
+      if (!dc) continue;
       upsertCandidate({
         repo: fullName,
         name: skillName,
@@ -273,15 +418,55 @@ async function runGitHubSearchDiscovery() {
   console.log(`[discover:github_search] probed ${uniqueRepos.size} repos -> verified ${added} SKILL.md entries.`);
 }
 
-// ---- Source 3: Official / Flagship Org Repo Tree Scan ----
+// ---- Source 3: Official / Flagship Org Repo Discovery (skills.sh/official + gh tree fallback) ----
 async function runOrgRepoDiscovery() {
+  const officialByRepo = new Map();
+  try {
+    const r = await fetch("https://skills.sh/official", { headers: { "User-Agent": "Mozilla/5.0 PaintSkills-Atlas" } });
+    if (r.ok) {
+      const html = await r.text();
+      const chunks = [];
+      const pushRe = /self\.__next_f\.push\(\[1,"([\s\S]*?)"\]\)/g;
+      let pm;
+      while ((pm = pushRe.exec(html)) !== null) {
+        try { chunks.push(JSON.parse(`"${pm[1]}"`)); } catch { chunks.push(pm[1]); }
+      }
+      const owners = extractJsonArrayAfter(chunks.join("\n"), '"owners":') || [];
+      for (const o of owners) {
+        for (const rep of o.repos || []) {
+          if (rep?.repo) officialByRepo.set(rep.repo.toLowerCase(), rep.skills || []);
+        }
+      }
+    }
+  } catch {}
+
   let added = 0;
   await mapLimit(cfg.orgRepos || [], 5, async (org) => {
+    const low = org.repo.toLowerCase();
+    const offSkills = officialByRepo.get(low);
+    if (Array.isArray(offSkills) && offSkills.length > 0) {
+      for (const sk of offSkills.slice(0, 25)) {
+        const dc = inferDomainCategory(org.repo, sk.name, sk.name, org.domain, org.category);
+        if (!dc) continue;
+        upsertCandidate({
+          repo: org.repo,
+          name: sk.name,
+          domain: dc.domain,
+          category: dc.category,
+          installs: typeof sk.installs === "number" ? sk.installs : null,
+          url: `https://skills.sh/${org.repo}/${sk.name}`,
+          source: "org_repos",
+        });
+        added++;
+      }
+      return;
+    }
     const skillPaths = await listRepoSkillPaths(org.repo, 40);
     for (const sp of skillPaths) {
       const parts = sp.split("/");
       const skillName = parts.length >= 2 ? parts[parts.length - 2] : org.repo.split("/")[1];
       const dc = inferDomainCategory(org.repo, skillName, sp, org.domain, org.category);
+      if (!dc) continue;
       upsertCandidate({
         repo: org.repo,
         name: skillName,
@@ -293,7 +478,7 @@ async function runOrgRepoDiscovery() {
       added++;
     }
   });
-  console.log(`[discover:org_repos] scanned ${(cfg.orgRepos || []).length} flagship repos -> ${added} SKILL.md entries.`);
+  console.log(`[discover:org_repos] scanned ${(cfg.orgRepos || []).length} flagship repos -> ${added} entries.`);
 }
 
 // ---- Source 4: Read-only Local Curated F:\ai_videos ----
@@ -315,6 +500,7 @@ function runLocalAiVideosDiscovery() {
           const repo = repoFromUrl(s.repoUrl) || (s.repo && s.repo.includes("/") ? s.repo : "");
           if (!repo) continue;
           const dc = inferDomainCategory(repo, s.name, `${s.cnTitle || ""} ${s.summary || ""}`, "video", "video_code");
+          if (!dc) continue;
           const neutralVid = (s.videos || []).find((v) => typeof v.src === "string" && v.src.startsWith("out/"));
           upsertCandidate({
             repo,
@@ -340,6 +526,7 @@ function runLocalAiVideosDiscovery() {
     for (const [name, info] of Object.entries(lock.skills || {})) {
       if (!info || !info.source) continue;
       const dc = inferDomainCategory(info.source, name, info.skillPath || "", "video", "video_storyboard");
+      if (!dc) continue;
       upsertCandidate({
         repo: info.source,
         name,
@@ -361,6 +548,7 @@ function runLocalAiVideosDiscovery() {
       const name = it.skill || it.name || it.id;
       if (!repo || !name) continue;
       const dc = inferDomainCategory(repo, name, `${it.summary || it.one_liner || it.desc || ""}`, "video", "video_code");
+      if (!dc) continue;
       upsertCandidate({
         repo,
         name,
@@ -376,11 +564,33 @@ function runLocalAiVideosDiscovery() {
 }
 
 async function fetchRepoStarsAndHealth(repoMap) {
-  const entries = [...repoMap.entries()].sort((a, b) => a[0].localeCompare(b[0]));
   const result = new Map();
+  // Seed from existing github-stars.json cache first (protects against expired gh CLI token)
+  if (existsSync(starsPath)) {
+    try {
+      const cached = JSON.parse(readFileSync(starsPath, "utf-8"));
+      const repos = cached.repos || {};
+      const health = cached.repoHealth || {};
+      for (const [low] of repoMap.entries()) {
+        if (typeof repos[low] === "number") {
+          result.set(low, {
+            stars: repos[low],
+            forks: health[low]?.forks ?? null,
+            pushedAt: health[low]?.pushedAt ?? null,
+            archived: Boolean(health[low]?.archived),
+            description: null,
+            license: health[low]?.license ?? null,
+          });
+        }
+      }
+    } catch {}
+  }
+
+  const entries = [...repoMap.entries()].sort((a, b) => a[0].localeCompare(b[0]));
   const batchSize = 40;
   const batches = [];
   for (let i = 0; i < entries.length; i += batchSize) batches.push(entries.slice(i, i + batchSize));
+  let graphqlOk = 0;
   await mapLimit(batches, 4, async (chunk) => {
     const fields = chunk.map(([, full], idx) => {
       const [owner, name] = full.split("/");
@@ -394,6 +604,7 @@ async function fetchRepoStarsAndHealth(repoMap) {
     chunk.forEach(([low], idx) => {
       const node = data[`r${idx}`];
       if (node && typeof node.stargazerCount === "number") {
+        graphqlOk++;
         result.set(low, {
           stars: node.stargazerCount,
           forks: node.forkCount ?? null,
@@ -405,11 +616,54 @@ async function fetchRepoStarsAndHealth(repoMap) {
       }
     });
   });
-  console.log(`[discover:graphql] verified ${result.size} / ${entries.length} unique GitHub repos.`);
+
+  // Fallback for any repo still missing stars: fetch GitHub repo page HTML ("stargazerCount")
+  const missing = entries.filter(([low]) => !result.has(low));
+  if (missing.length > 0) {
+    let htmlOk = 0;
+    await mapLimit(missing, 8, async ([low, full]) => {
+      try {
+        const r = await fetch(`https://github.com/${full}`, {
+          headers: { "User-Agent": "Mozilla/5.0 PaintSkills-Atlas" },
+        });
+        if (!r.ok) return;
+        const html = await r.text();
+        const sm = html.match(/"stargazerCount":(\d+)/);
+        if (!sm) return;
+        const fm = html.match(/"forksCount":(\d+)/);
+        const am = html.match(/"isArchived":(true|false)/);
+        const dm = html.match(/<meta\s+name="description"\s+content="([^"]*)"/i);
+        htmlOk++;
+        result.set(low, {
+          stars: Number(sm[1]),
+          forks: fm ? Number(fm[1]) : null,
+          pushedAt: null,
+          archived: am ? am[1] === "true" : false,
+          description: dm ? dm[1].replace(/\s*-\s*[^-]+$/, "").trim() : null,
+          license: null,
+        });
+      } catch {}
+    });
+    console.log(`[discover:html-fallback] verified ${htmlOk} / ${missing.length} uncached GitHub repos.`);
+  }
+  console.log(`[discover:stars] verified ${result.size} / ${entries.length} unique GitHub repos (graphql=${graphqlOk}).`);
   return result;
 }
 
 runLocalAiVideosDiscovery();
+// Seed curated high-signal community skills across writing/decision/gamedev/engineering
+for (const item of cfg.curatedCommunitySkills || []) {
+  upsertCandidate({
+    repo: item.repo,
+    name: item.name,
+    domain: item.domain,
+    category: item.category,
+    summary: item.summary || null,
+    url: `https://github.com/${item.repo}`,
+    source: "github_search",
+    curated: true,
+  });
+}
 if (!skipCli) await runSkillsShDiscovery();
 if (!skipOrg) await runOrgRepoDiscovery();
 if (!skipGhSearch) await runGitHubSearchDiscovery();
@@ -420,96 +674,24 @@ for (const c of candidates.values()) {
 }
 const ghMeta = await fetchRepoStarsAndHealth(repoMap);
 
-function parseFrontmatterDescription(md) {
-  if (!md || typeof md !== "string") return null;
-  const fm = md.match(/^---\r?\n([\s\S]*?)\r?\n---/);
-  if (!fm) return null;
-  const body = fm[1];
-  const m = body.match(/^description:\s*(?:([|>][-+]?)\s*\r?\n((?:[ \t]+[^\r\n]*\r?\n?)+)|([^\r\n]+))/m);
-  if (!m) return null;
-  let desc = m[2] ? m[2].replace(/^[ \t]+/gm, "").replace(/\r?\n+/g, " ") : (m[3] || "");
-  desc = desc.trim().replace(/^["']|["']$/g, "").replace(/\s+/g, " ").trim();
-  return desc.length >= 12 ? desc.slice(0, 260) : null;
-}
-
-async function fetchPerSkillDescriptions(items) {
-  // Reuse previously cached per-skill descriptions to keep runs fast & quota-friendly
-  const prevCache = new Map();
-  if (existsSync(outPath)) {
-    try {
-      const prev = JSON.parse(readFileSync(outPath, "utf-8"));
-      for (const it of Array.isArray(prev.items) ? prev.items : []) {
-        if (it.id && it.skillSummary) prevCache.set(it.id, { summary: it.skillSummary, skillPath: it.skillPath || null });
-      }
-    } catch {}
-  }
-  const repoFreq = new Map();
-  for (const it of items) {
-    const k = it.repo.toLowerCase();
-    repoFreq.set(k, (repoFreq.get(k) || 0) + 1);
-  }
-  const need = [];
-  for (const it of items) {
-    if (it._hasOwnSummary) continue;
-    const hit = prevCache.get(it.id);
-    if (hit) {
-      it.summary = hit.summary;
-      it.skillSummary = hit.summary;
-      if (!it.skillPath && hit.skillPath) it.skillPath = hit.skillPath;
-      it._hasOwnSummary = true;
-      continue;
-    }
-    const isHighSignal = (it.domain === "video" && ((it.installs || 0) >= 1500 || it.stars >= 3000))
-      || (it.domain === "design" && it.stars >= 10000 && (it.installs || 0) >= 5000)
-      || (repoFreq.get(it.repo.toLowerCase()) || 0) > 1 && it.stars >= 3000;
-    if (isHighSignal) need.push(it);
-  }
-  if (!need.length) return;
-  const byRepo = new Map();
-  for (const it of need) {
-    const k = it.repo.toLowerCase();
-    if (!byRepo.has(k)) byRepo.set(k, { repo: it.repo, items: [] });
-    byRepo.get(k).items.push(it);
-  }
-  let filled = 0;
-  await mapLimit([...byRepo.values()], 8, async ({ repo, items: repoItems }) => {
-    let treePaths = null;
-    for (const it of repoItems.slice(0, 8)) {
-      let sp = it.skillPath;
-      if (!sp) {
-        if (!treePaths) treePaths = await listRepoSkillPaths(repo, 120);
-        const low = it.name.toLowerCase();
-        sp = treePaths.find((p) => {
-          const parts = p.toLowerCase().split("/");
-          return parts.length >= 2 && parts[parts.length - 2] === low;
-        }) || (treePaths.length === 1 ? treePaths[0] : null);
-        if (sp) it.skillPath = sp;
-      }
-      if (!sp) continue;
-      const res = await execAsync("gh", ["api", `repos/${repo}/contents/${sp}`, "--jq", ".content"], { timeout: 10000 });
-      if (!res.ok || !res.stdout.trim()) continue;
-      try {
-        const md = Buffer.from(res.stdout.replace(/\s+/g, ""), "base64").toString("utf-8");
-        const desc = parseFrontmatterDescription(md);
-        if (desc) {
-          it.summary = desc;
-          it.skillSummary = desc;
-          it._hasOwnSummary = true;
-          filled++;
-        }
-      } catch {
-        continue;
-      }
-    }
-  });
-  console.log(`[discover:frontmatter] fetched unique SKILL.md descriptions for ${filled} / ${need.length} high-signal entries.`);
-}
-
 const minStars = cfg.minStars || 500;
 const kept = [];
 let droppedLow = 0;
 let droppedArchived = 0;
 let keptCuratedAllowlist = 0;
+
+// Reuse previously cached summaries from discovered-skills.json
+const prevSummaries = new Map();
+if (existsSync(outPath)) {
+  try {
+    const prev = JSON.parse(readFileSync(outPath, "utf-8"));
+    for (const it of Array.isArray(prev.items) ? prev.items : []) {
+      if (it.id && (it.skillSummary || it.summary)) {
+        prevSummaries.set(it.id, { summary: it.skillSummary || it.summary, skillPath: it.skillPath || null });
+      }
+    }
+  } catch {}
+}
 
 for (const c of candidates.values()) {
   const meta = ghMeta.get(c.repo.toLowerCase());
@@ -521,23 +703,22 @@ for (const c of candidates.values()) {
     continue;
   }
   if (meta.stars < minStars && isAllow) keptCuratedAllowlist++;
+  const prevHit = prevSummaries.get(c.id);
   kept.push({
     id: c.id,
     name: c.name,
-    repo: c.repo,
     slug: c.slug,
     domain: c.domain,
     category: c.category,
     stars: meta.stars,
     installs: c.installs,
     installsText: c.installsText,
-    summary: c.summary || meta.description || null,
-    _hasOwnSummary: Boolean(c.summary),
+    summary: c.summary || prevHit?.summary || meta.description || null,
     tags: c.tags,
     url: c.url,
     gh: c.gh,
     install: c.install,
-    skillPath: c.skillPath,
+    skillPath: c.skillPath || prevHit?.skillPath || null,
     license: meta.license,
     pushedAt: meta.pushedAt,
     discoverySources: [...c.sources].sort(),
@@ -545,9 +726,6 @@ for (const c of candidates.values()) {
     localNeutralDemo: c.localNeutralDemo,
   });
 }
-
-await fetchPerSkillDescriptions(kept);
-for (const it of kept) { delete it._hasOwnSummary; delete it.repo; }
 
 kept.sort((a, b) => (b.stars - a.stars) || ((b.installs || 0) - (a.installs || 0)) || a.id.localeCompare(b.id));
 

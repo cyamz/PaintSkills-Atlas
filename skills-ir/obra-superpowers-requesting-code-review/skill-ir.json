@@ -1,0 +1,415 @@
+{
+  "schema_version": "1.1",
+  "theme_default": "paper",
+  "meta": {
+    "id": "obra-superpowers-requesting-code-review",
+    "name": "requesting-code-review",
+    "slug": "obra/superpowers@requesting-code-review",
+    "tagline": "Superpowers 独立代码审查派发流：隔离上下文、传精准提交区间、分级修复 Critical/Important 缺陷",
+    "archetype": "audit_critique",
+    "secondary_archetypes": [
+      "workflow_sop"
+    ],
+    "domain": "engineering",
+    "category": "eng_review",
+    "stars": 345411,
+    "installs": 324100,
+    "installs_text": "324.1K",
+    "source_fingerprint": "sha256:1eff61c33a1a",
+    "token_budget": {
+      "entry": 744,
+      "full": 2354
+    },
+    "permissions": [
+      "read_fs"
+    ],
+    "tags": [
+      "代码审查",
+      "独立子代理",
+      "质量门禁"
+    ],
+    "summary": "在完成任务、重大功能或合并主分支前派发独立代码审查子代理，仅交精准 diff 与需求规格而不传聊天历史，按严重度闭环修补。",
+    "install": "npx skills add obra/superpowers@requesting-code-review -a pi --copy -y",
+    "url": "https://skills.sh/obra/superpowers/requesting-code-review",
+    "gh": "https://github.com/obra/superpowers",
+    "repo_url": "https://github.com/obra/superpowers",
+    "owner": "obra/superpowers",
+    "snapshot_date": "2026-12-29"
+  },
+  "verdict": {
+    "rigor": {
+      "tier": "structured_rules",
+      "label": "三步派发 + 4 条绝不妥协红线",
+      "evidence": "96 行写死 SHA 范围提取、精简上下文派发、三级缺陷修复门槛与常见借口反驳表。"
+    },
+    "token_cost": {
+      "tier": "light",
+      "label": "轻 · 全量约 2,354",
+      "note": "入口常驻约 744 个词元；按需读完附属参考约 2,354 个词元。"
+    },
+    "setup": {
+      "tier": "zero_dep",
+      "label": "纯提示词 · 需支持子代理",
+      "requires": [
+        "宿主需支持派发独立审查子代理与 git 命令"
+      ]
+    },
+    "highlight": "只给审查代理「变更区间 + 需求规格」，严禁喂聊天历史，彻底避免自己审自己走神",
+    "caveat": "需要宿主支持子代理和 Git 仓库，单人无子代理环境需退化为分会话自查",
+    "read_only": true
+  },
+  "overview": {
+    "lead": "趁缺陷还没级联扩散前，用隔离上下文的独立审查代理按 Git 提交区间逐项把关",
+    "what_it_does": [
+      {
+        "title": "明确必审与选审节点",
+        "body": "每个子任务完工、重大功能落地与合入 main 前强制必审；卡壳、大重构前与修复杂 Bug 后也建议触发。"
+      },
+      {
+        "title": "精准投喂隔离上下文",
+        "body": "只传 BASE_SHA..HEAD_SHA、改动简述与计划要求，绝不把整段会话思考历史塞给审查代理。"
+      },
+      {
+        "title": "按三级严重度闭环处理",
+        "body": "Critical 立即修、Important 修完才准继续推进、Minor 登记留后；若认为审查有误须拿代码和测试证据反驳。"
+      }
+    ],
+    "how_it_works": [
+      "用 git rev-parse 锁定本次变更的起始 BASE_SHA 与当前 HEAD_SHA。",
+      "按独立审查模板填好改动摘要、需求规划与两个 SHA，派发独立的审查子代理。",
+      "接收分级反馈：零容忍放过 Critical 与未修的 Important 问题。",
+      "若审查结论确有误判，用具体代码和测试结果理性回应或要求澄清，直至判定可继续推进。"
+    ],
+    "when_to_use": [
+      "完成一个开发任务、实现核心功能或准备合并进 main 分支前",
+      "重构前建基线、修完棘手 Bug 后需要一双干净眼睛复核"
+    ],
+    "not_for": [
+      "尚未提交或未形成有效变更差异的空讨论阶段"
+    ],
+    "how_to_use": {
+      "inputs": [
+        {
+          "name": "变更区间（BASE_SHA / HEAD_SHA）",
+          "desc": "Git 起始和结束提交哈希",
+          "required": true
+        },
+        {
+          "name": "需求规格与改动摘要",
+          "desc": "本次应当实现什么、对应的计划或验收标准",
+          "required": true
+        }
+      ],
+      "prompts": [
+        "按 requesting-code-review 派发独立审查子代理，审查我刚完成的认证模块提交",
+        "合并到 main 前跑一轮独立代码审查，按 Critical/Important 分级列问题"
+      ],
+      "usage_note": "严禁以「改动很简单」或「我自己看一眼 diff 就行」为由跳过独立子代理审查。"
+    },
+    "deps": "依赖：宿主需支持派发独立审查子代理与 git 命令",
+    "quality_and_output": {
+      "deliverables": [
+        "含架构亮点与 Critical/Important/Minor 分级缺陷的独立审查报告",
+        "关键缺陷修复确认与是否允许合并的明确结论"
+      ],
+      "quality_levers": [
+        {
+          "factor": "是否严格隔离会话历史",
+          "impact": "让审查代理只看工作产物与规格，不被实施过程的惯性思维带偏"
+        },
+        {
+          "factor": "是否坚持修完 Important 才前进",
+          "impact": "把小隐患拦在当前任务内，防止滚雪球成跨模块返工"
+        }
+      ]
+    },
+    "quotes": [
+      "The reviewer gets precisely crafted context for evaluation — never your session's history.",
+      "Never skip review because 'it's simple'."
+    ]
+  },
+  "env_toggles": [],
+  "flow": {
+    "topology": "pipeline",
+    "mascot": "cat",
+    "nodes": [
+      {
+        "id": "sha",
+        "label": "锁定 Git 提交区间",
+        "sublabel": "提取 BASE_SHA 与 HEAD_SHA",
+        "kind": "llm",
+        "stage": "input",
+        "order": 0,
+        "lane": 0,
+        "rules_preview": [
+          "明确改动摘要",
+          "附对应计划与规格"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            24,
+            38
+          ]
+        }
+      },
+      {
+        "id": "dispatch",
+        "label": "派发独立审查代理",
+        "sublabel": "按模板投喂，隔离聊天历史",
+        "kind": "ext",
+        "stage": "process",
+        "order": 1,
+        "lane": 0,
+        "rules_preview": [
+          "只看 diff 与规格",
+          "不占主协调上下文"
+        ],
+        "assets": [
+          "code-reviewer.md"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            30,
+            38
+          ]
+        }
+      },
+      {
+        "id": "triage",
+        "label": "分级处理缺陷",
+        "sublabel": "Critical 必立修 / Important 必清",
+        "kind": "gate",
+        "stage": "process",
+        "order": 2,
+        "lane": 0,
+        "rules_preview": [
+          "不放过 Important",
+          "有异议拿测试证据反驳"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            39,
+            46
+          ]
+        }
+      },
+      {
+        "id": "pass",
+        "label": "放行合并或推进",
+        "sublabel": "记录 Minor，进入下一任务",
+        "kind": "llm",
+        "stage": "output",
+        "order": 3,
+        "lane": 0,
+        "rules_preview": [
+          "确认评估 Ready",
+          "问题归档闭环"
+        ],
+        "source_ref": {
+          "file": "SKILL.md",
+          "lines": [
+            65,
+            74
+          ]
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "e1",
+        "from": "sha",
+        "to": "dispatch",
+        "label": "构造审查单"
+      },
+      {
+        "id": "e2",
+        "from": "dispatch",
+        "to": "triage",
+        "label": "返回分级意见"
+      },
+      {
+        "id": "e3",
+        "from": "triage",
+        "to": "pass",
+        "label": "高优清零"
+      }
+    ],
+    "scenarios": [
+      {
+        "id": "hit_rcr",
+        "title": "任务完成后派发独立审查",
+        "outcome": "hit",
+        "action_tag": "独立评审",
+        "prompt": "Task 2 刚做完，按 requesting-code-review 派审查代理验收",
+        "context_files": [],
+        "steps": [
+          {
+            "node": "sha",
+            "edge": null,
+            "action": "计算起止 SHA",
+            "detail": "获取 Task 1 到 HEAD 的精确变更区间。"
+          },
+          {
+            "node": "dispatch",
+            "edge": "e1",
+            "action": "按模板派发审查子代理",
+            "detail": "仅传入描述、计划与 SHA，隔离主对话历史。"
+          },
+          {
+            "node": "triage",
+            "edge": "e2",
+            "action": "修复 1 项 Important 缺失",
+            "detail": "补齐进度提示并登记 Minor 魔法数字建议。"
+          },
+          {
+            "node": "pass",
+            "edge": "e3",
+            "action": "验收放行进入 Task 3",
+            "detail": "所有高优问题清零。"
+          }
+        ],
+        "output": {
+          "kind": "report",
+          "badge": "审查通过",
+          "title": "独立代码审查结论",
+          "items": [
+            {
+              "title": "Important 已闭环",
+              "detail": "补齐缺失进度反馈并复测通过。"
+            },
+            {
+              "title": "Minor 已登记",
+              "detail": "100 间隔常量建议留待后续清理。"
+            }
+          ]
+        }
+      },
+      {
+        "id": "miss_skip",
+        "title": "嫌改动简单想跳过审查自己扫一眼",
+        "outcome": "miss",
+        "action_tag": "红线拦截",
+        "prompt": "就改了二十行很简单的逻辑，我自己瞄一眼 diff 就直接合进 main 吧",
+        "context_files": [],
+        "reject_short": "禁止跳过独立审查",
+        "reject_reason": "原文红线明确禁止以「简单」为借口跳过审查，或由主协调者行内自审消耗上下文。",
+        "steps": [
+          {
+            "node": "dispatch",
+            "edge": null,
+            "action": "识别跳过借口",
+            "detail": "命中常见借口表「改动简单/自己看 diff」。"
+          },
+          {
+            "node": "dispatch",
+            "edge": "__reject__",
+            "action": "强制派发独立审查代理",
+            "detail": "保持独立视角把关，合并前必审。",
+            "is_reject": true
+          }
+        ],
+        "output": {
+          "kind": "bypass",
+          "badge": "红线拦截",
+          "title": "合并前不得跳过独立代码审查"
+        }
+      }
+    ]
+  },
+  "catalog": [
+    {
+      "group_id": "review_red",
+      "group_title": "代码审查不可妥协红线",
+      "short_title": "审查红线",
+      "items": [
+        {
+          "id": "r1",
+          "code": "CR-01",
+          "title": "严禁把完整会话历史塞给审查代理",
+          "summary": "审查子代理只能拿精准的改动摘要、规格和 SHA 区间，确保只评产物而非推理过程。",
+          "level": "redline",
+          "do_dont": {
+            "dont": "把前 50 轮闲聊和试错记录一起丢给代码审查员。",
+            "do": "只填独立审查提示模板的四个精准字段。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              77,
+              81
+            ]
+          }
+        },
+        {
+          "id": "r2",
+          "code": "CR-02",
+          "title": "严禁放行未修复的 Critical 或 Important 问题",
+          "summary": "Critical 必须立刻修，Important 修完前不得继续下个任务，也不得因「简单」跳过审查。",
+          "level": "redline",
+          "do_dont": {
+            "dont": "看到 Important 报错先记个 TODO 继续往后写。",
+            "do": "立刻修好全部 Critical/Important 缺陷后再推进。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              82,
+              90
+            ]
+          }
+        },
+        {
+          "id": "r3",
+          "code": "CR-03",
+          "title": "对误判意见须拿代码与测试证据理性反驳",
+          "summary": "既不盲从错误意见，也不情绪化抵触有效批评，用代码和测试事实说话。",
+          "level": "required",
+          "do_dont": {
+            "dont": "没核实就硬杠「我觉得没问题」或盲目改坏正确逻辑。",
+            "do": "出示对应代码行与测试结果澄清或修正。"
+          },
+          "source_ref": {
+            "file": "SKILL.md",
+            "lines": [
+              91,
+              95
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "glossary": [
+    {
+      "term": "审查上下文隔离",
+      "plain": "不把写代码时的纠结过程告诉审查者，避免他顺着你的思维盲区一起漏看 Bug。"
+    }
+  ],
+  "disclosure": {
+    "simulated_capabilities": [],
+    "omitted_interactive_demos": [],
+    "live_case_status": "disabled_to_save_tokens",
+    "evidence_tier": "source_verified"
+  },
+  "audit": {
+    "files": [
+      {
+        "path": "code-reviewer.md",
+        "role": "reference",
+        "bytes": 6449,
+        "tokens": 1610,
+        "line_count": 199
+      },
+      {
+        "path": "SKILL.md",
+        "role": "entry",
+        "bytes": 2977,
+        "tokens": 744,
+        "line_count": 96
+      }
+    ]
+  }
+}

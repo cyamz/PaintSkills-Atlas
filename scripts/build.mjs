@@ -25,7 +25,27 @@ const DOMAINS = [
   {
     id: "office",
     label: "演示文稿与办公",
-    desc: "原生 PPTX 商业/学术演示稿、Slidev / HTML 网页幻灯片与品牌文案办公排版",
+    desc: "原生 PPTX 商业/学术演示稿、Slidev / HTML 网页幻灯片与 PDF / Word / Excel 办公文档处理",
+  },
+  {
+    id: "writing",
+    label: "文案与写作",
+    desc: "品牌语调与产品微文案、长文与口播内容写作、去 AI 味润色、技术文档手册与 Obsidian 知识笔记整理（两大中类、5 个细分分类）",
+  },
+  {
+    id: "decision",
+    label: "思考与决策",
+    desc: "多轮深度追问与方案压测（grilling / brainstorming）、思维模型蒸馏、需求规格收敛与多步计划追踪（两大中类、4 个细分分类）",
+  },
+  {
+    id: "gamedev",
+    label: "游戏开发",
+    desc: "Godot / Unity / Three.js 游戏引擎编程、游戏 AI 与玩法系统、打击手感与 Shader 着色器、游戏 3D 美术资产与 HUD 界面（两大中类、5 个细分分类）",
+  },
+  {
+    id: "engineering",
+    label: "软件工程",
+    desc: "代码架构与知识图谱、Git/Monorepo 协作、前后端与移动端工程、代码审查与 TDD 排障、编码 Agent 提效与 Skill/MCP 开发（三大中类、8 个细分分类）",
   },
 ];
 
@@ -71,7 +91,61 @@ const CATEGORY_GROUPS = [
     id: "office_all",
     domain: "office",
     label: "演示文稿与办公",
-    categories: ["slides_deck", "slides_web", "copy_office"],
+    categories: ["slides_deck", "slides_web", "office_docs", "copy_office"],
+  },
+  {
+    id: "writing_copy",
+    domain: "writing",
+    label: "商业与内容文案",
+    categories: ["copy_brand", "copy_content"],
+  },
+  {
+    id: "writing_polish",
+    domain: "writing",
+    label: "润色、文档与知识写作",
+    categories: ["writing_humanize", "writing_docs", "writing_pkm"],
+  },
+  {
+    id: "decision_think",
+    domain: "decision",
+    label: "访谈压测与思维方法",
+    categories: ["dec_grill", "dec_mental"],
+  },
+  {
+    id: "decision_plan",
+    domain: "decision",
+    label: "需求收敛与计划编排",
+    categories: ["dec_spec", "dec_plan"],
+  },
+  {
+    id: "game_code",
+    domain: "gamedev",
+    label: "游戏引擎与玩法编程",
+    categories: ["game_engine", "game_systems", "game_feel_shader"],
+  },
+  {
+    id: "game_art_ui",
+    domain: "gamedev",
+    label: "游戏美术、3D 资产与界面",
+    categories: ["game_assets_3d", "game_ui"],
+  },
+  {
+    id: "eng_arch_flow",
+    domain: "engineering",
+    label: "架构设计与研发流程",
+    categories: ["eng_arch", "eng_git"],
+  },
+  {
+    id: "eng_stacks",
+    domain: "engineering",
+    label: "前后端与多端开发",
+    categories: ["eng_frontend", "eng_mobile", "eng_backend"],
+  },
+  {
+    id: "eng_quality_tools",
+    domain: "engineering",
+    label: "审查、测试与编码工具",
+    categories: ["eng_review", "eng_test_debug", "eng_agent_dev"],
   },
 ];
 
@@ -149,7 +223,11 @@ for (const dir of readdirSync(irRootDir)) {
   }
   const hasAny = Boolean(sourcesById[dir.toLowerCase()]?.length || (meta.slug && sourcesById[String(meta.slug).toLowerCase()]?.length));
   if (!hasAny) {
-    const fallbackSrc = meta.domain === "video" ? "video_curated" : "design_skills";
+    const fallbackSrc = meta.domain === "video"
+      ? "video_curated"
+      : meta.domain === "design"
+        ? "design_skills"
+        : "github_search";
     addSource(dir, fallbackSrc);
     if (meta.slug) addSource(meta.slug, fallbackSrc);
   }
@@ -177,14 +255,15 @@ const SPOTLIGHT = {
 const SCENARIOS = [
   { id: "sc-explainer", label: "口播 / 科普解说动画", domain: "video", cat: "video_explainer", desc: "15–60s 中文口播配画、财经长文解读、数学公式与火柴人科普动画" },
   { id: "sc-promo", label: "产品宣传片 / MG 短片", domain: "video", cat: "video_promo", desc: "产品发布宣传片、品牌短片与多画风 MG 艺术短片" },
-  { id: "sc-vfx", label: "特效 / 片头 / 地图镜头", domain: "video", cat: "video_vfx", desc: "聚光灯扫字、片头片尾、粒子转场、3D 地球与地图航拍" },
   { id: "sc-edit", label: "对话剪辑 / 去静音 / FFmpeg", domain: "video", cat: "video_edit", desc: "录屏实拍精剪、自动去静音口误、FFmpeg 与剪映自动化" },
-  { id: "sc-story", label: "写分镜 / 查运镜词典", domain: "video", cat: "video_storyboard", desc: "短剧连戏分镜、AV 脚本与 264 项运镜动效可视词典" },
-  { id: "sc-audio", label: "配乐 / 音效 / 语义字幕", domain: "video", cat: "video_audio", desc: "电影声音设计、拟音层叠、配乐测拍与词级字幕" },
   { id: "sc-taste", label: "网页去 AI 味", domain: "design", cat: "taste", desc: "破除通用模板感，建立高辨识度审美红线" },
   { id: "sc-dataviz", label: "画架构 / 图表 / 仪表盘", domain: "design", cat: "dataviz", desc: "架构图、信息图、KPI 仪表盘与原理图解" },
-  { id: "sc-brand", label: "做品牌 / Logo / 海报", domain: "design", cat: "brand", desc: "品牌识别规范、Logo 构思与平面视觉体系" },
-  { id: "sc-slides", label: "做 PPT / 网页幻灯片", domain: "office", desc: "原生 PowerPoint、Slidev 与 HTML 交互演示稿" },
+  { id: "sc-slides", label: "做 PPT / 办公文档", domain: "office", desc: "原生 PowerPoint、HTML 幻灯片与 PDF/Word/Excel 文档处理" },
+  { id: "sc-writing", label: "文案润色 / 去 AI 味 / 文档", domain: "writing", cat: "writing_humanize", desc: "清除文章 AI 模板腔、撰写技术文档与 Obsidian 知识笔记" },
+  { id: "sc-grill", label: "深度追问 / 方案压测", domain: "decision", cat: "dec_grill", desc: "动手前多轮递归追问、思维模型拆解与文件化任务规划" },
+  { id: "sc-gamedev", label: "游戏开发 / 手感与 3D 资产", domain: "gamedev", desc: "Godot / Unity / Three.js 游戏工程、AI 行为树、手感着色器与美术资产" },
+  { id: "sc-review", label: "代码审查 / TDD 排障", domain: "engineering", cat: "eng_review", desc: "PR 质量门禁、TDD 测试驱动、系统性调试与浏览器端到端验收" },
+  { id: "sc-arch", label: "架构重构 / Agent 提效", domain: "engineering", cat: "eng_arch", desc: "代码库图谱、领域建模、Skill/MCP 构建与 Token 压缩优化" },
 ];
 
 // 清掉上次构建的残留（例如已删样例的旧目录），再整体重建；site/ 整个目录都是构建产物（在 .gitignore 里）
