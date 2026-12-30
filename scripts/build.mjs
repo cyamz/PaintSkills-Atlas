@@ -238,7 +238,7 @@ const SPOTLIGHT = {
   badge: "本图谱由 PaintSkills 自动生成",
   title: "PaintSkills",
   subtitle: "开源 Agent Skill · 零依赖技能可视化编译器",
-  desc: "把任意纯文本 SKILL.md 目录编译为 5/6 标签页离线交互说明书与 README 矢量卡片。右侧已备好给 AI 助手的一键安装提示词，直接复制发给你的 Claude Code / Cursor / Codex / Antigravity 即可在本机装好并顺手点 Star。",
+  desc: "把任意纯文本 SKILL.md 目录编译为多页签离线交互说明书（5 大核心页签 + 可选模板图鉴，超 12 项另出独立 templates.html）与 README 矢量卡片。右侧已备好给 AI 助手的一键安装提示词，直接复制发给你的 Claude Code / Cursor / Codex / Antigravity 即可在本机装好并顺手点 Star。",
   manualHref: "./paintskills/index.html",
   manualLabel: "查看 PaintSkills 自身说明书 ›",
   ghHref: "https://github.com/cyamz/PaintSkills",
