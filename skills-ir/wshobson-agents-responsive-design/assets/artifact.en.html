@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Meridian Telemetry — Responsive Container Query and Multi-Breakpoint Live Workbench</title>
+<style>
+  :root {
+    --shell-bg: #0f172a;
+    --shell-bar: #1e293b;
+    --shell-border: #334155;
+    --shell-fg: #f1f5f9;
+    --shell-muted: #94a3b8;
+    --cyan: #38bdf8;
+    --emerald: #34d399;
+    --amber: #fbbf24;
+
+    /* Inner Meridian app tokens */
+    --bg: #f8fafc;
+    --surface: #ffffff;
+    --ink: #0f172a;
+    --muted: #475569;
+    --line: #e2e8f0;
+    --accent: #0284c7;
+    --accent-soft: #e0f2fe;
+    --ok: #047857;
+    --ok-soft: #ecfdf5;
+    --warn: #b45309;
+    --warn-soft: #fffbeb;
+    --font-sans: "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+    --font-mono: "Cascadia Code", "SFMono-Regular", Consolas, monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    min-height: 100dvh;
+    background: var(--shell-bg);
+    color: var(--shell-fg);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    line-height: 1.45;
+  }
+  :focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+
+  .workbench {
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Top Engineering Viewport Controller */
+  .ctrl-bar {
+    background: var(--shell-bar);
+    border-bottom: 1px solid var(--shell-border);
+    padding: 9px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .ctrl-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .wb-title {
+    font-weight: 700;
+    font-size: 13px;
+    color: #ffffff;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-right: 4px;
+  }
+  .vp-seg {
+    display: inline-flex;
+    background: #0f172a;
+    border: 1px solid var(--shell-border);
+    border-radius: 7px;
+    padding: 2px;
+    gap: 2px;
+  }
+  .vp-btn {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    color: var(--shell-muted);
+    font-family: inherit;
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 5px 10px;
+    border-radius: 5px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .vp-btn:hover { color: #ffffff; }
+  .vp-btn[aria-pressed="true"] {
+    background: var(--accent);
+    color: #ffffff;
+  }
+  .slider-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: var(--cyan);
+  }
+  .slider-wrap input[type="range"] {
+    width: 118px;
+    accent-color: var(--cyan);
+  }
+
+  .ctrl-right {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex-wrap: wrap;
+  }
+  .hud-pill {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    padding: 3px 8px;
+    border-radius: 99px;
+    background: rgba(15, 23, 42, 0.72);
+    border: 1px solid var(--shell-border);
+    color: var(--shell-fg);
+    white-space: nowrap;
+  }
+  .hud-pill.ok { border-color: rgba(52, 211, 153, 0.4); color: var(--emerald); }
+  .hud-btn {
+    border: 1px solid var(--shell-border);
+    background: #0f172a;
+    color: var(--shell-fg);
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 4px 9px;
+    border-radius: 6px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .hud-btn[aria-pressed="true"] {
+    border-color: var(--amber);
+    color: var(--amber);
+    background: rgba(251, 191, 36, 0.12);
+  }
+
+  /* Stage Well */
+  .stage-well {
+    flex: 1;
+    padding: 12px 14px 16px;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    overflow-x: auto;
+    background:
+      radial-gradient(circle at 1px 1px, rgba(148, 163, 184, 0.14) 1px, transparent 0);
+    background-size: 18px 18px;
+  }
+
+  /* Resizable Simulated Viewport with REAL CSS Container Query context (RD-02) */
+  .viewport-frame {
+    width: 920px;
+    max-width: 100%;
+    background: var(--bg);
+    color: var(--ink);
+    border-radius: 10px;
+    border: 1px solid #475569;
+    box-shadow: 0 18px 44px rgba(0, 0, 0, 0.38);
+    overflow: hidden;
+    transition: width 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    container-type: inline-size;
+    container-name: stage;
+  }
+
+  .device-chrome {
+    background: #f1f5f9;
+    border-bottom: 1px solid var(--line);
+    padding: 6px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: var(--muted);
+  }
+  .dots { display: inline-flex; gap: 5px; }
+  .dots i { width: 8px; height: 8px; border-radius: 50%; background: #cbd5e1; display: block; }
+
+  /* Inner Meridian Responsive App */
+  .m-app {
+    padding: clamp(10px, 2cqi, 16px);
+    display: flex;
+    flex-direction: column;
+    gap: clamp(10px, 1.8cqi, 14px);
+  }
+
+  /* Mobile-first App Header (collapses cleanly below 580px container width) */
+  .m-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 8px 12px;
+  }
+  .m-brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .m-logo {
+    width: 26px;
+    height: 26px;
+    border-radius: 6px;
+    background: var(--accent);
+    color: #ffffff;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+  }
+  .m-title {
+    /* Fluid clamp() typography driven by container inline size (RD-03) */
+    font-size: clamp(13.5px, 2.2cqi, 16px);
+    font-weight: 700;
+    letter-spacing: -0.015em;
+  }
+  .m-links { display: none; gap: 14px; font-size: 12px; color: var(--muted); }
+  .m-links span.on { color: var(--accent); font-weight: 700; }
+
+  /* Touch-safe 44x44px minimum target (RD-05 REDLINE) */
+  .touch-btn {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: 7px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+  }
+  .touch-btn.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #ffffff;
+  }
+  .m-menu-btn { display: inline-flex; }
+  .m-drawer {
+    display: none;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 8px;
+    gap: 6px;
+    flex-direction: column;
+  }
+  .m-drawer.open { display: flex; }
+
+  @container stage (min-width: 580px) {
+    .m-links { display: flex; }
+    .m-menu-btn { display: none; }
+    .m-drawer.open { display: none; }
+  }
+
+  /* Dual Named-Container Proof Grid: Wide Main Slot vs Narrow Sidebar Slot */
+  .dual-proof {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  @container stage (min-width: 720px) {
+    .dual-proof { grid-template-columns: 1.65fr 1fr; }
+  }
+
+  .slot-box {
+    container-type: inline-size;
+    container-name: trace-slot;
+    background: #f1f5f9;
+    border: 1px dashed #cbd5e1;
+    border-radius: 9px;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .slot-cap {
+    display: flex;
+    justify-content: space-between;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--muted);
+  }
+  .slot-cap b { color: var(--accent); }
+
+  /* THE EXACT SAME REUSABLE COMPONENT INSIDE BOTH SLOTS — adapts purely via @container trace-slot */
+  .cq-card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 11px 12px;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .cq-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+  }
+  .cq-name {
+    font-size: clamp(13px, 3.2cqi, 15px);
+    font-weight: 700;
+  }
+  .cq-badge {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 99px;
+    background: var(--ok-soft);
+    color: var(--ok);
+    white-space: nowrap;
+  }
+  .cq-metrics {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .cq-kv {
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 6px 8px;
+  }
+  .cq-kv small { display: block; font-size: 10px; color: var(--muted); }
+  .cq-kv strong { font-family: var(--font-mono); font-size: 14px; }
+  .cq-spark { display: none; }
+  .cq-mode-pill {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--accent);
+    background: var(--accent-soft);
+    padding: 2px 6px;
+    border-radius: 4px;
+    align-self: start;
+  }
+  .cq-mode-pill::after { content: "@container < 420px · vertical stack"; }
+
+  /* Container query threshold: morph card horizontally when parent slot >= 420px */
+  @container trace-slot (min-width: 420px) {
+    .cq-card {
+      grid-template-columns: 1.25fr 1fr;
+      align-items: center;
+    }
+    .cq-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .cq-spark { display: block; }
+    .cq-mode-pill::after { content: "@container ≥ 420px · horizontal expand + trend chart"; }
+  }
+
+  /* Responsive Telemetry Table -> Stacked Cards below 580px container (RD-04) */
+  .tbl-panel {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 10px 12px;
+  }
+  .tbl-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+    gap: 8px;
+  }
+  .tbl-head h2 { font-size: 13px; font-weight: 700; }
+  .tbl-mode { font-family: var(--font-mono); font-size: 10.5px; color: var(--muted); }
+  .tbl-mode::after { content: "Mobile card mode (zero horizontal scroll)"; }
+
+  .r-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .r-table thead { display: none; }
+  .r-table tbody { display: grid; grid-template-columns: 1fr; gap: 8px; }
+  .r-table tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px 10px;
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    padding: 8px 10px;
+    background: var(--bg);
+  }
+  .r-table td { display: flex; flex-direction: column; font-variant-numeric: tabular-nums; }
+  .r-table td::before {
+    content: attr(data-label);
+    font-size: 10px;
+    color: var(--muted);
+  }
+  .mono { font-family: var(--font-mono); font-size: 11.5px; }
+  .st-ok { color: var(--ok); font-weight: 700; }
+  .st-warn { color: var(--warn); font-weight: 700; }
+
+  @container stage (min-width: 580px) {
+    .tbl-mode::after { content: "Widescreen table mode (5 columns aligned)"; }
+    .r-table thead { display: table-header-group; }
+    .r-table tbody { display: table-row-group; }
+    .r-table tr {
+      display: table-row;
+      border: 0;
+      border-radius: 0;
+      padding: 0;
+      background: transparent;
+    }
+    .r-table th {
+      text-align: left;
+      font-size: 10.5px;
+      color: var(--muted);
+      padding: 6px 8px;
+      border-bottom: 1px solid var(--line);
+    }
+    .r-table td {
+      display: table-cell;
+      padding: 7px 8px;
+      border-bottom: 1px solid var(--line);
+    }
+    .r-table td::before { content: none; }
+    .r-table tbody tr:last-child td { border-bottom: 0; }
+  }
+
+  /* Inspector overlay mode highlighting @container & 44px touch targets */
+  .inspect-on .slot-box {
+    border: 2px solid #0284c7;
+    background: rgba(2, 132, 199, 0.08);
+  }
+  .inspect-on .touch-btn {
+    box-shadow: 0 0 0 2px #f59e0b;
+  }
+</style>
+</head>
+<body>
+<div class="workbench" id="workbench">
+  <header class="ctrl-bar">
+    <div class="ctrl-left">
+      <span class="wb-title">Meridian responsive container query workbench</span>
+      <div class="vp-seg" role="group" aria-label="Preset viewport width">
+        <button type="button" class="vp-btn" data-w="920" aria-pressed="true">Desktop 920px</button>
+        <button type="button" class="vp-btn" data-w="680" aria-pressed="false">Tablet 680px</button>
+        <button type="button" class="vp-btn" data-w="375" aria-pressed="false">Phone 375px</button>
+      </div>
+      <label class="slider-wrap">
+        <input type="range" id="w-slider" min="320" max="920" step="5" value="920" aria-label="Drag freely to preview width" />
+        <span id="w-readout">920px</span>
+      </label>
+    </div>
+
+    <div class="ctrl-right">
+      <span class="hud-pill" id="bp-pill">Desktop multi-column ≥720px</span>
+      <span class="hud-pill ok" id="ov-pill">Horizontal overflow 0px ✓</span>
+      <span class="hud-pill ok">Touch target ≥44px ✓</span>
+      <button type="button" class="hud-btn" id="btn-inspect" aria-pressed="false">Show container and touch-target rulers</button>
+    </div>
+  </header>
+
+  <main class="stage-well">
+    <div class="viewport-frame" id="vp-frame">
+      <div class="device-chrome">
+        <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span>container-name: stage · <strong id="chrome-w">920px</strong> · 100dvh safe viewport</span>
+        <span id="chrome-fs">Title clamp: 16px</span>
+      </div>
+
+      <div class="m-app">
+        <nav class="m-nav" aria-label="Meridian top navigation">
+          <div class="m-brand">
+            <div class="m-logo" aria-hidden="true">
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+                <path d="M2 11.5L5.5 5L9 9.5L12 4.5L14 11.5" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <span class="m-title" id="fluid-title">Meridian Telemetry</span>
+          </div>
+          <div class="m-links">
+            <span class="on">Trace observability</span>
+            <span>Latency percentiles</span>
+            <span>Cost attribution</span>
+          </div>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <button type="button" class="touch-btn m-menu-btn" id="btn-mobile-menu" aria-expanded="false" aria-label="Expand mobile navigation">☰</button>
+            <button type="button" class="touch-btn primary" id="btn-cta">Integrate SDK</button>
+          </div>
+        </nav>
+
+        <div class="m-drawer" id="mobile-drawer">
+          <button type="button" class="touch-btn" style="justify-content:flex-start;">Trace observability (current)</button>
+          <button type="button" class="touch-btn" style="justify-content:flex-start;">Latency percentiles and cost attribution</button>
+        </div>
+
+        <!-- Same reusable component inside two containers of different widths -->
+        <section class="dual-proof" aria-label="Same component across container queries proof">
+          <div class="slot-box" id="slot-wide">
+            <div class="slot-cap"><span>Main content slot (wide container)</span><b id="wide-px">-- px</b></div>
+            <article class="cq-card">
+              <div>
+                <div class="cq-head">
+                  <span class="cq-name">Claude-3.7 production inference pool</span>
+                  <span class="cq-badge">SLA 99.94%</span>
+                </div>
+                <div style="margin:6px 0;"><span class="cq-mode-pill"></span></div>
+                <div class="cq-metrics">
+                  <div class="cq-kv"><small>P95 first token</small><strong>342ms</strong></div>
+                  <div class="cq-kv"><small>Throughput</small><strong>14.8k/s</strong></div>
+                  <div class="cq-kv"><small>Avg per million</small><strong>$1.84</strong></div>
+                </div>
+              </div>
+              <div class="cq-spark">
+                <svg viewBox="0 0 210 74" width="100%" height="74" role="img" aria-label="Wide-container adaptive latency trend chart">
+                  <rect x="0" y="0" width="210" height="74" rx="6" fill="#f8fafc" stroke="#e2e8f0"/>
+                  <polygon points="10,64 10,48 48,42 86,50 124,24 162,36 200,32 200,64" fill="rgba(2,132,199,0.12)"/>
+                  <polyline fill="none" stroke="#0284c7" stroke-width="2" points="10,48 48,42 86,50 124,24 162,36 200,32"/>
+                  <circle cx="124" cy="24" r="3" fill="#0284c7"/>
+                  <text x="12" y="16" font-size="9" fill="#475569" font-family="monospace">P95 LATENCY (15m)</text>
+                </svg>
+              </div>
+            </article>
+          </div>
+
+          <div class="slot-box" id="slot-narrow">
+            <div class="slot-cap"><span>Sidebar slot (narrow container · same source)</span><b id="narrow-px">-- px</b></div>
+            <article class="cq-card">
+              <div>
+                <div class="cq-head">
+                  <span class="cq-name">DeepSeek-R1 inference pool</span>
+                  <span class="cq-badge" style="background:var(--warn-soft);color:var(--warn);">Slow warning</span>
+                </div>
+                <div style="margin:6px 0;"><span class="cq-mode-pill"></span></div>
+                <div class="cq-metrics">
+                  <div class="cq-kv"><small>P95 first token</small><strong>684ms</strong></div>
+                  <div class="cq-kv"><small>Cache hit</small><strong>38%</strong></div>
+                </div>
+              </div>
+              <div class="cq-spark">
+                <svg viewBox="0 0 210 74" width="100%" height="74" role="img" aria-label="Trend chart">
+                  <rect x="0" y="0" width="210" height="74" rx="6" fill="#f8fafc" stroke="#e2e8f0"/>
+                  <polyline fill="none" stroke="#b45309" stroke-width="2" points="10,50 50,46 95,30 140,22 200,34"/>
+                </svg>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <!-- Container-responsive table -> mobile card list -->
+        <section class="tbl-panel">
+          <div class="tbl-head">
+            <h2>Adaptive inference trace details (table ↔ mobile cards)</h2>
+            <span class="tbl-mode"></span>
+          </div>
+          <table class="r-table">
+            <thead>
+              <tr><th>Trace ID</th><th>Routing scenario</th><th>Model</th><th>First token / total time</th><th>Status</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td data-label="Trace ID" class="mono">tr_89a4f1</td>
+                <td data-label="Routing scenario">/v1/agent/sql-copilot</td>
+                <td data-label="Model" class="mono">Claude-3.7</td>
+                <td data-label="First token / total time" class="mono">312 / 1180 ms</td>
+                <td data-label="Status"><span class="st-ok">Normal</span></td>
+              </tr>
+              <tr>
+                <td data-label="Trace ID" class="mono">tr_89a4e8</td>
+                <td data-label="Routing scenario">/v1/rag/contract-diff</td>
+                <td data-label="Model" class="mono">DeepSeek-R1</td>
+                <td data-label="First token / total time" class="mono">684 / 2140 ms</td>
+                <td data-label="Status"><span class="st-warn">Slow</span></td>
+              </tr>
+              <tr>
+                <td data-label="Trace ID" class="mono">tr_89a4d2</td>
+                <td data-label="Routing scenario">/v1/chat/triage</td>
+                <td data-label="Model" class="mono">Gemini-2.5</td>
+                <td data-label="First token / total time" class="mono">185 / 610 ms</td>
+                <td data-label="Status"><span class="st-ok">Normal</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+(function () {
+  const frame = document.getElementById("vp-frame");
+  const slider = document.getElementById("w-slider");
+  const readout = document.getElementById("w-readout");
+  const chromeW = document.getElementById("chrome-w");
+  const bpPill = document.getElementById("bp-pill");
+  const ovPill = document.getElementById("ov-pill");
+  const chromeFs = document.getElementById("chrome-fs");
+  const widePx = document.getElementById("wide-px");
+  const narrowPx = document.getElementById("narrow-px");
+
+  function measure() {
+    const w = Math.round(frame.getBoundingClientRect().width);
+    chromeW.textContent = `${w}px`;
+    bpPill.textContent = w >= 720 ? "Desktop multi-column ≥720px" : w >= 580 ? "Tablet dual-form ≥580px" : "Mobile single-column <580px";
+    const overflow = Math.max(0, Math.round(frame.scrollWidth - frame.clientWidth));
+    ovPill.textContent = `Horizontal overflow ${overflow}px ${overflow === 0 ? "✓" : "!"}`;
+    const fs = parseFloat(getComputedStyle(document.getElementById("fluid-title")).fontSize).toFixed(1);
+    chromeFs.textContent = `Title clamp: ${fs}px`;
+    widePx.textContent = `${Math.round(document.getElementById("slot-wide").getBoundingClientRect().width)} px`;
+    narrowPx.textContent = `${Math.round(document.getElementById("slot-narrow").getBoundingClientRect().width)} px`;
+  }
+
+  function setWidth(px) {
+    frame.style.width = `${px}px`;
+    slider.value = String(px);
+    readout.textContent = `${px}px`;
+    document.querySelectorAll(".vp-btn").forEach((b) => {
+      b.setAttribute("aria-pressed", String(Number(b.dataset.w) === px));
+    });
+    setTimeout(measure, 240);
+  }
+
+  document.querySelectorAll(".vp-btn").forEach((btn) => {
+    btn.addEventListener("click", () => setWidth(Number(btn.dataset.w)));
+  });
+  slider.addEventListener("input", (e) => {
+    const v = Number(e.target.value);
+    frame.style.width = `${v}px`;
+    readout.textContent = `${v}px`;
+    document.querySelectorAll(".vp-btn").forEach((b) => b.setAttribute("aria-pressed", "false"));
+    measure();
+  });
+
+  const inspectBtn = document.getElementById("btn-inspect");
+  inspectBtn.addEventListener("click", () => {
+    const on = inspectBtn.getAttribute("aria-pressed") !== "true";
+    inspectBtn.setAttribute("aria-pressed", String(on));
+    document.getElementById("workbench").classList.toggle("inspect-on", on);
+  });
+
+  const menuBtn = document.getElementById("btn-mobile-menu");
+  const drawer = document.getElementById("mobile-drawer");
+  menuBtn.addEventListener("click", () => {
+    const open = !drawer.classList.contains("open");
+    drawer.classList.toggle("open", open);
+    menuBtn.setAttribute("aria-expanded", String(open));
+  });
+
+  document.getElementById("btn-cta").addEventListener("click", () => {
+    ovPill.textContent = "Verified 44×44px touch ✓";
+  });
+
+  window.addEventListener("resize", measure);
+  setTimeout(measure, 60);
+})();
+</script>
+</body>
+</html>

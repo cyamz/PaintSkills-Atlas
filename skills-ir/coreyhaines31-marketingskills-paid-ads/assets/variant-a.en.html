@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Variant A · High-intent search ad creative &amp; RSA spec verification</title>
+<style>
+  :root {
+    --bg: #f6f4ef; --surface: #ffffff; --surface-alt: #efece4;
+    --ink: #161b22; --muted: #5a6270; --border: #ded9cd;
+    --accent: #17624c; --accent-soft: #e6f2ee; --amber: #b45309; --amber-soft: #fef3c7;
+    --blue: #1a56db; --green: #166534;
+    --sans: "PingFang SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+    --mono: ui-monospace, "Cascadia Code", "SFMono-Regular", Consolas, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--sans); background: var(--bg); color: var(--ink); width: 100%; height: 100vh; overflow: hidden; display: flex; flex-direction: column; padding: 10px 14px; gap: 8px; }
+  header { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+  .brand { display: flex; align-items: center; gap: 9px; }
+  .badge { font-size: 10.5px; font-weight: 700; letter-spacing: .04em; background: var(--accent); color: #fff; padding: 2px 7px; border-radius: 4px; }
+  h1 { font-size: 14.5px; font-weight: 700; letter-spacing: -.01em; }
+  .sub { font-size: 11px; color: var(--muted); }
+  .seg { display: inline-flex; background: var(--surface-alt); border: 1px solid var(--border); border-radius: 6px; padding: 2px; gap: 2px; }
+  .seg button { border: none; background: transparent; color: var(--muted); font-size: 11px; font-weight: 600; padding: 4px 8px; border-radius: 4px; cursor: pointer; font-family: var(--sans); }
+  .seg button.active { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.06); }
+  .grid { display: grid; grid-template-columns: 1.28fr .92fr; gap: 11px; flex: 1; min-height: 0; }
+  .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 9px; padding: 9px 11px; display: flex; flex-direction: column; gap: 6px; min-height: 0; }
+  .panel-hd { display: flex; align-items: center; justify-content: space-between; }
+  .eyebrow { font-size: 10.5px; font-weight: 700; color: var(--muted); letter-spacing: .04em; text-transform: uppercase; }
+  .pill { font-size: 10.5px; font-weight: 600; padding: 2px 7px; border-radius: 99px; background: var(--accent-soft); color: var(--accent); }
+  .pill.warn { background: var(--amber-soft); color: var(--amber); }
+  .search-bar { display: flex; align-items: center; gap: 7px; background: var(--bg); border: 1px solid var(--border); border-radius: 99px; padding: 4px 10px; font-size: 11.5px; }
+  .serp-card { border: 1px solid #e2e5ea; border-radius: 7px; padding: 8px 10px; background: #fff; display: flex; flex-direction: column; gap: 4px; }
+  .serp-meta { display: flex; align-items: center; gap: 6px; font-size: 10px; color: var(--muted); }
+  .ad-tag { font-weight: 800; color: var(--ink); border: 1px solid var(--ink); border-radius: 3px; padding: 0 4px; font-size: 9px; }
+  .serp-title { color: var(--blue); font-size: 13.5px; font-weight: 700; line-height: 1.25; }
+  .serp-desc { font-size: 11px; color: #374151; line-height: 1.38; }
+  .callouts { display: flex; flex-wrap: wrap; gap: 5px; font-size: 10px; color: var(--muted); border-top: 1px dashed var(--border); padding-top: 4px; }
+  .sitelinks { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-top: 1px; }
+  .sl { background: #f9fafb; border: 1px solid #eceef2; border-radius: 5px; padding: 4px 7px; }
+  .sl strong { display: block; font-size: 11px; color: var(--blue); }
+  .sl span { font-size: 10px; color: var(--muted); }
+  .combo-bar { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .combo-btns { display: flex; gap: 5px; }
+  .btn-sm { border: 1px solid var(--border); background: var(--bg); color: var(--ink); font-size: 10.5px; font-weight: 600; padding: 3px 8px; border-radius: 5px; cursor: pointer; font-family: var(--sans); }
+  .btn-sm.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: auto; }
+  .kpi { background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 5px 7px; }
+  .kpi .k-lbl { font-size: 9.5px; color: var(--muted); display: block; }
+  .kpi .k-val { font-family: var(--mono); font-size: 13px; font-weight: 700; display: block; }
+  .kpi .k-sub { font-size: 9px; color: var(--accent); }
+  .spec-list { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+  .spec-item { background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 5px 8px; display: flex; justify-content: space-between; align-items: center; }
+  .spec-item span { font-size: 10.5px; color: var(--muted); }
+  .spec-item strong { font-family: var(--mono); font-size: 11px; color: var(--green); }
+  .guard-box { background: #fbfaf7; border: 1px solid var(--border); border-left: 3px solid var(--amber); border-radius: 6px; padding: 6px 9px; font-size: 10.5px; line-height: 1.38; }
+  .guard-box strong { color: var(--amber); display: block; margin-bottom: 1px; font-size: 11px; }
+  .trio { display: grid; grid-template-columns: 1fr; gap: 4px; margin-top: auto; }
+  .trio-row { display: grid; grid-template-columns: 36px 1fr; gap: 6px; align-items: baseline; background: var(--bg); border-radius: 5px; padding: 4px 7px; font-size: 10px; line-height: 1.35; }
+  .trio-row b { font-size: 10.5px; color: var(--accent); }
+  .trio-row.miss b { color: var(--amber); }
+</style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span class="badge">Variant A · Search intent</span>
+      <div>
+        <h1>Google Responsive Search Ads · Non-brand high-intent capture</h1>
+        <div class="sub">Moheng Cloud R&amp;D Compliance Audit · 30-day click attribution accounted separately (never sum attribution across platforms)</div>
+      </div>
+    </div>
+    <div class="seg" role="group" aria-label="Brand term split toggle">
+      <button class="active" data-split="nonbrand">Non-brand capture group (optimization scope)</button>
+      <button data-split="brand">Brand defense group (separately isolated)</button>
+    </div>
+  </header>
+
+  <main class="grid">
+    <section class="panel">
+      <div class="panel-hd">
+        <span class="eyebrow">SERP real-time preview</span>
+        <span class="pill" id="charBadge">Headline 24/30 · Description 68/90</span>
+      </div>
+
+      <div class="search-bar">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#5a6270" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <span id="queryText">Code Pipeline Compliance Audit Tool Enterprise</span>
+      </div>
+
+      <div class="serp-card">
+        <div class="serp-meta">
+          <span class="ad-tag">Sponsored</span>
+          <span>moheng.cloud › pipeline compliance audit › automated evidence chain</span>
+        </div>
+        <div class="serp-title" id="adTitle">Pipeline Compliance Audit Automation | Generate a Complete Evidence Chain in 11 Minutes | Zero-Intrusion Integration</div>
+        <div class="serp-desc" id="adDesc">Say goodbye to manually piecing together audit spreadsheets before release. Moheng Cloud automatically captures build, code review and security scan records, supports private deployment; book a 15-minute live architect demo now.</div>
+        <div class="callouts">
+          <span>· Supports private deployment</span>
+          <span>· Covers classified protection and internal control audits</span>
+          <span>· 14-day full-feature sandbox trial</span>
+          <span>· 3.2-month gross margin payback</span>
+        </div>
+        <div class="sitelinks">
+          <div class="sl"><strong>Compliance audit template checklist</strong><span>Download the 42-item release traceability checklist</span></div>
+          <div class="sl"><strong>Private deployment security whitepaper</strong><span>Zero-trust architecture keeping source code inside the intranet</span></div>
+          <div class="sl"><strong>Customer payback calculator</strong><span>Estimate saved labor hours by number of developers</span></div>
+          <div class="sl"><strong>Book a 1-on-1 live demo</strong><span>Direct line to a solution architect for an on-site walkthrough</span></div>
+        </div>
+      </div>
+
+      <div class="combo-bar">
+        <span class="eyebrow">Copy angle combination toggle</span>
+        <div class="combo-btns" id="comboBtns">
+          <button class="btn-sm active" data-combo="0">Efficiency stop-loss</button>
+          <button class="btn-sm" data-combo="1">Compliance risk control</button>
+          <button class="btn-sm" data-combo="2">Zero-intrusion architecture</button>
+        </div>
+      </div>
+
+      <div class="kpi-row">
+        <div class="kpi"><span class="k-lbl">CTR</span><span class="k-val" id="kCtr">6.8%</span><span class="k-sub" id="kCtrSub">Last 8 weeks typical 5.9-7.2%</span></div>
+        <div class="kpi"><span class="k-lbl">Per click</span><span class="k-val" id="kCpc">¥18.4</span><span class="k-sub" id="kCpcSub">Non-brand exact match</span></div>
+        <div class="kpi"><span class="k-lbl">Cost per lead</span><span class="k-val" id="kCpl">¥412</span><span class="k-sub" id="kCplSub">Below red line ¥480</span></div>
+        <div class="kpi"><span class="k-lbl">Attribution window</span><span class="k-val">30 days</span><span class="k-sub">Reported separately, not summed with social</span></div>
+      </div>
+    </section>
+
+    <aside class="panel">
+      <div class="panel-hd">
+        <span class="eyebrow">Spec gate &amp; audit guardrails</span>
+        <span class="pill">Verdict: WATCH</span>
+      </div>
+
+      <div class="spec-list">
+        <div class="spec-item"><span>RSA headlines at full count</span><strong>15 / 15</strong></div>
+        <div class="spec-item"><span>Descriptions at full count within character limits</span><strong>4 / 4</strong></div>
+        <div class="spec-item"><span>Sitelink assets</span><strong>4 / 4</strong></div>
+        <div class="spec-item"><span>Promotion assets</span><strong>4 / 4</strong></div>
+      </div>
+
+      <div class="guard-box">
+        <strong>Negative keyword evidence guardrail (PA-02 verified)</strong>
+        Checked the unfiltered search terms report for the last 30 days and disclosed the click share <b>84.2%</b>. Exact negatives applied only to the 9 personal-tutorial/open-source terms measured at zero conversions; inventing candidate negatives is strictly prohibited.
+      </div>
+
+      <div class="guard-box" style="border-left-color: var(--accent);">
+        <strong style="color: var(--accent);">Evidence coverage and health score kept separate (PA-05)</strong>
+        Health score <b>92 / 100</b> · Evidence coverage <b>86%</b>. Missing CRM conversion uploads only lower coverage and do not deduct from the account health score.
+      </div>
+
+      <div class="trio">
+        <div class="trio-row"><b>Fact</b><span>Non-brand group cost per lead over the last 6 weeks held steady at ¥395-¥428, above the conversion delay period sample threshold (46 conversions).</span></div>
+        <div class="trio-row"><b>Inference</b><span>The '11-minute evidence chain' headline has the highest click share; recommend keeping current bids next week without resetting the learning period.</span></div>
+        <div class="trio-row miss"><b>Missing</b><span>The downstream qualified-lead conversion rate field is marked [MISSING]; raise the daily budget only after it is filled in.</span></div>
+      </div>
+    </aside>
+  </main>
+
+<script>
+const combos = [
+  { title: "Pipeline Compliance Audit Automation | Generate a Complete Evidence Chain in 11 Minutes | Zero-Intrusion Integration", desc: "Say goodbye to manually piecing together audit spreadsheets before release. Moheng Cloud automatically captures build, code review and security scan records, supports private deployment; book a 15-minute live architect demo now.", chars: "Headline 27/30 · Description 66/90" },
+  { title: "Zero-Omission Release Compliance Audit | One-Click Trails for Classified Protection & Financial Internal Control | Private Deployment", desc: "Built-in 42 release risk-control rules automatically link tickets, code changes and approval records; no more overtime catching up on paperwork during audit season; 14-day enterprise sandbox for painless validation.", chars: "Headline 28/30 · Description 61/90" },
+  { title: "Zero-Intrusion Integration with Existing Pipelines | Archive Compliance Evidence in Ten Minutes | Architect Demo", desc: "Compatible with mainstream code hosting and CI tools, no need to modify existing build scripts; based on developer headcount, gross margin cost is recovered in an average of 3.2 months; request a dedicated calculation report.", chars: "Headline 29/30 · Description 64/90" }
+];
+const splits = {
+  nonbrand: { query: "Code Pipeline Compliance Audit Tool Enterprise", ctr: "6.8%", ctrSub: "Last 8 weeks typical 5.9-7.2%", cpc: "¥18.4", cpcSub: "Non-brand exact match", cpl: "¥412", cplSub: "Below red line ¥480" },
+  brand: { query: "Moheng Cloud official site R&D compliance audit", ctr: "29.4%", ctrSub: "Brand terms reported separately", cpc: "¥3.2", cpcSub: "Brand defense bid", cpl: "¥78", cplSub: "Not counted in non-brand results" }
+};
+document.querySelectorAll("#comboBtns button").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll("#comboBtns button").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    const c = combos[Number(btn.dataset.combo)];
+    document.getElementById("adTitle").textContent = c.title;
+    document.getElementById("adDesc").textContent = c.desc;
+    document.getElementById("charBadge").textContent = c.chars;
+  });
+});
+document.querySelectorAll(".seg button").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".seg button").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    const s = splits[btn.dataset.split];
+    document.getElementById("queryText").textContent = s.query;
+    document.getElementById("kCtr").textContent = s.ctr;
+    document.getElementById("kCtrSub").textContent = s.ctrSub;
+    document.getElementById("kCpc").textContent = s.cpc;
+    document.getElementById("kCpcSub").textContent = s.cpcSub;
+    document.getElementById("kCpl").textContent = s.cpl;
+    document.getElementById("kCplSub").textContent = s.cplSub;
+  });
+});
+</script>
+</body>
+</html>

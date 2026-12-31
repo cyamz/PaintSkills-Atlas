@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Expo 120fps UI-Thread Gesture and Transition Test Bench</title>
+<style>
+  :root {
+    --bg: #0b0e14; --panel: #131823; --panel2: #1a2130; --line: #273044;
+    --ink: #f1f5f9; --muted: #94a3b8; --cyan: #22d3ee; --green: #34d399;
+    --amber: #f59e0b; --red: #f43f5e;
+    --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+    --sans: ui-sans-serif, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: var(--sans); background: var(--bg); color: var(--ink);
+    height: 100vh; overflow: hidden; display: grid; grid-template-rows: 46px 1fr;
+    padding: 12px 16px; gap: 10px;
+  }
+  header {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+    padding: 0 14px; display: flex; align-items: center; justify-content: space-between;
+  }
+  .title { font-size: 13px; font-weight: 700; display: flex; align-items: center; gap: 9px; }
+  .badge-live {
+    font-family: var(--mono); font-size: 11px; padding: 3px 9px; border-radius: 999px;
+    background: rgba(52, 211, 153, 0.14); color: var(--green); border: 1px solid rgba(52, 211, 153, 0.35);
+  }
+  .badge-live.warn { background: rgba(244, 63, 94, 0.16); color: var(--red); border-color: rgba(244, 63, 94, 0.4); }
+  main { display: grid; grid-template-columns: 316px 1fr; gap: 12px; min-height: 0; }
+  .phone {
+    background: #06080c; border: 2px solid #2b3448; border-radius: 30px; padding: 10px;
+    display: flex; flex-direction: column; position: relative; overflow: hidden;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+  }
+  .island { width: 82px; height: 18px; border-radius: 999px; background: #000; margin: 0 auto 8px; }
+  .viewport {
+    flex: 1; background: #101521; border-radius: 20px; position: relative;
+    overflow: hidden; display: flex; flex-direction: column;
+  }
+  .app-bar {
+    padding: 10px 12px 8px; display: flex; justify-content: space-between; align-items: center;
+    border-bottom: 1px solid #1e2638; font-size: 12px; font-weight: 700;
+  }
+  .haptic-ring {
+    width: 10px; height: 10px; border-radius: 50%; background: var(--amber);
+    opacity: 0.25; transform: scale(0.8); transition: transform 140ms ease-out, opacity 140ms ease-out;
+  }
+  .haptic-ring.fire { opacity: 1; transform: scale(1.65); box-shadow: 0 0 12px var(--amber); }
+  .feed { flex: 1; padding: 10px; display: flex; flex-direction: column; gap: 8px; overflow: hidden; }
+  .press-card {
+    background: #182032; border: 1px solid #27324b; border-radius: 12px; padding: 11px 12px;
+    cursor: pointer; user-select: none; min-height: 60px;
+    transition: transform 120ms cubic-bezier(0.22, 1, 0.36, 1), border-color 120ms ease;
+  }
+  .press-card:active { transform: scale(0.97); border-color: var(--cyan); }
+  .press-card .k { font-size: 10px; color: var(--cyan); font-family: var(--mono); }
+  .press-card .t { font-size: 13px; font-weight: 700; margin-top: 2px; }
+  .press-card .d { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .detail-overlay {
+    position: absolute; inset: 40px 10px 56px; background: #1b2438; border: 1px solid #38bdf8;
+    border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 8px;
+    opacity: 0; pointer-events: none; transform: translateY(18px) scale(0.95);
+    transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease;
+    z-index: 6;
+  }
+  .detail-overlay.open { opacity: 1; pointer-events: auto; transform: translateY(0) scale(1); }
+  .scrim { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.52); opacity: 0; pointer-events: none; z-index: 7; }
+  .sheet {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 224px;
+    background: #171e2f; border-top: 1px solid #33415c; border-radius: 18px 18px 0 0;
+    padding: 8px 14px 12px; z-index: 8; touch-action: pan-x; cursor: grab;
+    display: flex; flex-direction: column; gap: 8px; will-change: transform;
+  }
+  .grab { width: 38px; height: 4px; border-radius: 999px; background: #475569; margin: 2px auto 4px; }
+  .tabs {
+    height: 48px; background: #0c1019; border-top: 1px solid #1f283b;
+    display: grid; grid-template-columns: repeat(3, 1fr); z-index: 4;
+  }
+  .tab {
+    background: none; border: none; color: var(--muted); font-size: 11px; font-weight: 600;
+    cursor: pointer; font-family: var(--sans); display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 2px;
+  }
+  .tab.active { color: var(--cyan); }
+  .col { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 9px 12px; }
+  .hd { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 700; margin-bottom: 6px; }
+  .gauge-grid { display: grid; grid-template-columns: 128px 1fr; gap: 12px; align-items: center; }
+  .gauge-wrap { position: relative; width: 124px; height: 96px; margin: 0 auto; }
+  .gauge-wrap svg { width: 124px; height: 96px; display: block; }
+  .gauge-val {
+    position: absolute; inset: 24px 0 0; text-align: center; font-family: var(--mono);
+  }
+  .gauge-val b { font-size: 24px; color: var(--green); display: block; line-height: 1.05; }
+  .gauge-val span { font-size: 10px; color: var(--muted); }
+  .bars { display: flex; flex-direction: column; gap: 6px; }
+  .bar-row { display: flex; flex-direction: column; gap: 3px; }
+  .bar-top { display: flex; justify-content: space-between; font-size: 11px; font-family: var(--mono); }
+  .track { height: 8px; background: #0c1019; border-radius: 999px; overflow: hidden; border: 1px solid #222b3e; }
+  .fill { height: 100%; border-radius: 999px; transition: width 140ms ease; }
+  .btn-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+  .btn {
+    min-height: 31px; border-radius: 8px; border: 1px solid var(--line);
+    background: var(--panel2); color: var(--ink); font-size: 11.5px; font-weight: 600;
+    cursor: pointer; padding: 0 10px; font-family: var(--sans);
+  }
+  .btn.active { background: #164e63; border-color: var(--cyan); color: #ecfeff; }
+  .btn.danger { background: rgba(244, 63, 94, 0.14); border-color: rgba(244, 63, 94, 0.45); color: #fda4af; }
+  .log-list {
+    font-family: var(--mono); font-size: 10.5px; color: var(--muted);
+    background: #0c1019; border: 1px solid #1f283b; border-radius: 8px;
+    padding: 7px 10px; display: flex; flex-direction: column; gap: 4px; flex: 1; min-height: 62px; overflow: hidden;
+  }
+  .log-list div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+  .chip { font-size: 10.5px; padding: 3px 7px; border-radius: 6px; background: #182133; border: 1px solid #2a3650; color: #cbd5e1; }
+  .chip b { color: var(--green); }
+</style>
+</head>
+<body>
+<header>
+  <div class="title"><span>Expo / Reanimated 120fps UI-Thread Gesture Test Bench</span></div>
+  <div id="threadBadge" class="badge-live">UI thread WORKLET · 120 FPS (8.3ms)</div>
+</header>
+<main>
+  <section class="phone">
+    <div class="island"></div>
+    <div class="viewport">
+      <div class="app-bar">
+        <span id="tabTitle">Explore · native touch page</span>
+        <div style="display:flex;align-items:center;gap:6px;font-size:10px;color:var(--amber)">
+          <span>Haptics same frame</span><div id="hapticRing" class="haptic-ring"></div>
+        </div>
+      </div>
+      <div class="feed" id="feed">
+        <div class="press-card" id="openDetail">
+          <div class="k">SCALE(0.97) · 120ms</div>
+          <div class="t">Shared transition card · tap to expand</div>
+          <div class="d">On press, immediately scale to 0.97 instead of hover; drive compositor properties only.</div>
+        </div>
+        <div class="press-card" id="openSheet">
+          <div class="k">GESTURE.PAN + SHAREDVALUE</div>
+          <div class="t">In-page draggable dismissible bottom sheet</div>
+          <div class="d">Tap here to raise it, or drag the bottom handle directly to test velocity projection and damping.</div>
+        </div>
+        <div class="press-card" style="opacity:0.78">
+          <div class="k">NATIVE FORM SHEET · ZERO JS</div>
+          <div class="t">Bottom tab switch zero sliding (EXP-03)</div>
+          <div class="d">Switch the three tabs below: strictly animation: none instant switch.</div>
+        </div>
+      </div>
+      <div class="detail-overlay" id="detailCard">
+        <div style="font-family:var(--mono);font-size:10px;color:var(--cyan)">SHARED TRANSITION · TRANSFORM ONLY</div>
+        <div style="font-size:14px;font-weight:700">Shared element detail expanded state</div>
+        <p style="font-size:11px;color:var(--muted);line-height:1.5">Strictly never animate height or Android elevation; animate only translateY, scale, and opacity to guarantee zero dropped frames on low-end Android release builds.</p>
+        <button class="btn" id="closeDetail" style="margin-top:auto">Collapse detail card</button>
+      </div>
+      <div class="scrim" id="scrim"></div>
+      <div class="sheet" id="sheet">
+        <div class="grab"></div>
+        <div style="font-size:12px;font-weight:700">In-page gesture bottom sheet · UI thread takeover</div>
+        <div style="font-size:11px;color:var(--muted);line-height:1.45">Dragging down more than 90px or a quick flick closes it (overshootClamping enabled to prevent a bottom gap); pulling up triggers exponential rubber-band damping.</div>
+        <div style="font-family:var(--mono);font-size:11px;color:var(--cyan)" id="sheetPos">translateY.get() = 0.0 px</div>
+        <button class="btn" id="closeSheet" style="margin-top:auto">Collapse sheet (scheduleOnRN)</button>
+      </div>
+      <nav class="tabs" id="tabs">
+        <button class="tab active" data-t="Explore · native touch page"><span>Explore</span></button>
+        <button class="tab" data-t="Schedule · zero-slide instant switch"><span>Schedule</span></button>
+        <button class="tab" data-t="Configure · 120fps checklist"><span>Configure</span></button>
+      </nav>
+    </div>
+  </section>
+
+  <section class="col">
+    <div class="panel">
+      <div class="hd"><span>Dual-runtime thread frame rate meter (UI thread vs JS thread)</span><span id="budgetLbl" style="font-family:var(--mono);color:var(--cyan)">Frame budget 8.33ms</span></div>
+      <div class="gauge-grid">
+        <div class="gauge-wrap">
+          <svg viewBox="0 0 144 118" width="144" height="118">
+            <path d="M 18 100 A 56 56 0 1 1 126 100" fill="none" stroke="#1e293b" stroke-width="11" stroke-linecap="round"/>
+            <path id="gaugeArc" d="M 18 100 A 56 56 0 1 1 126 100" fill="none" stroke="#34d399" stroke-width="11" stroke-linecap="round" stroke-dasharray="235" stroke-dashoffset="0"/>
+          </svg>
+          <div class="gauge-val"><b id="fpsNum">120</b><span>UI FPS</span></div>
+        </div>
+        <div class="bars">
+          <div class="bar-row">
+            <div class="bar-top"><span>UI thread (Worklet compositor layer)</span><span id="uiMs" style="color:var(--green)">3.2 ms</span></div>
+            <div class="track"><div id="uiBar" class="fill" style="width:38%;background:var(--green)"></div></div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-top"><span>JS thread (React render load)</span><span id="jsMs" style="color:var(--cyan)">0.4 ms · 0 setState</span></div>
+            <div class="track"><div id="jsBar" class="fill" style="width:8%;background:var(--cyan)"></div></div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-top"><span>Shared value bridge crossings (scheduleOnRN)</span><span id="bridgeCnt" style="color:var(--amber)">Threshold-triggered only, 1 time</span></div>
+            <div class="track"><div id="bridgeBar" class="fill" style="width:12%;background:var(--amber)"></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="hd"><span>Thread architecture comparison and stress test</span></div>
+      <div class="btn-row">
+        <button class="btn active" id="modeUi">Compliant: UI thread Worklet</button>
+        <button class="btn" id="modeJs">Violation comparison: JS per-frame setState</button>
+        <button class="btn danger" id="btnStall">Simulate 300ms JS thread stall</button>
+        <button class="btn" id="btnReduced">Reduce Motion (useReducedMotion): Off</button>
+      </div>
+      <div class="chips">
+        <span class="chip"><b>✓</b> EXP-01 zero per-frame setState</span>
+        <span class="chip"><b>✓</b> EXP-02 .get()/.set()</span>
+        <span class="chip"><b>✓</b> EXP-03 bottom tabs zero sliding</span>
+        <span class="chip"><b>✓</b> EXP-06 velocity projection + anti-bottom-gap</span>
+        <span class="chip"><b>✓</b> EXP-07 0.97 press + same-frame haptics</span>
+      </div>
+    </div>
+
+    <div class="panel" style="flex:1;display:flex;flex-direction:column">
+      <div class="hd"><span>Live worklet thread and haptics event log</span><span style="font-family:var(--mono);font-size:10px;color:var(--muted)">Release build on-device verification baseline</span></div>
+      <div class="log-list" id="logList">
+        <div>[UI·0.0ms] GestureHandlerRootView mounted, shared value initialization complete</div>
+        <div>[UI·3.1ms] Bottom sheet is expanded, translateY.get() = 0.0px (120fps)</div>
+        <div>[HAPTIC] Waiting for threshold crossing to trigger a single light haptic feedback (ImpactLight)</div>
+      </div>
+    </div>
+  </section>
+</main>
+<script>
+(() => {
+  const sheet = document.getElementById("sheet"), scrim = document.getElementById("scrim");
+  const sheetPos = document.getElementById("sheetPos"), hapticRing = document.getElementById("hapticRing");
+  const fpsNum = document.getElementById("fpsNum"), gaugeArc = document.getElementById("gaugeArc");
+  const uiMs = document.getElementById("uiMs"), uiBar = document.getElementById("uiBar");
+  const jsMs = document.getElementById("jsMs"), jsBar = document.getElementById("jsBar");
+  const bridgeCnt = document.getElementById("bridgeCnt"), bridgeBar = document.getElementById("bridgeBar");
+  const threadBadge = document.getElementById("threadBadge"), logList = document.getElementById("logList");
+
+  const CLOSED_Y = 236;
+  let y = 0, vy = 0, target = 0, dragging = false, startY = 0, startPtr = 0, lastPtr = 0, lastT = 0;
+  let jsMode = false, reduced = false, crossed = false, raf = 0, bridgeCalls = 1;
+
+  function addLog(tag, msg) {
+    const d = document.createElement("div");
+    d.textContent = `[${tag}] ${msg}`;
+    logList.prepend(d);
+    while (logList.children.length > 4) logList.lastChild.remove();
+  }
+
+  function pulseHaptic(reason) {
+    hapticRing.classList.remove("fire");
+    void hapticRing.offsetWidth;
+    hapticRing.classList.add("fire");
+    setTimeout(() => hapticRing.classList.remove("fire"), 190);
+    bridgeCalls++;
+    bridgeCnt.textContent = jsMode ? `Per-frame bridge crossings ${bridgeCalls} times (serious violation)` : `Threshold-triggered only ${bridgeCalls} times`;
+    bridgeBar.style.width = jsMode ? "92%" : `${Math.min(40, 8 + bridgeCalls * 4)}%`;
+    addLog("HAPTIC", `Same-frame single haptic · ${reason}`);
+  }
+
+  function updateGauge(fps, uiLoad, jsLoad, note) {
+    fpsNum.textContent = fps;
+    const ratio = Math.max(0, Math.min(1, fps / 120));
+    gaugeArc.style.strokeDashoffset = (235 * (1 - ratio)).toFixed(1);
+    const col = fps >= 100 ? "#34d399" : fps >= 55 ? "#f59e0b" : "#f43f5e";
+    gaugeArc.style.stroke = col;
+    fpsNum.style.color = col;
+    uiMs.textContent = `${uiLoad.toFixed(1)} ms`;
+    uiBar.style.width = `${Math.min(100, uiLoad * 8)}%`;
+    uiBar.style.background = col;
+    jsMs.textContent = note;
+    jsBar.style.width = `${Math.min(100, jsLoad)}%`;
+    jsBar.style.background = jsLoad > 60 ? "#f43f5e" : "#22d3ee";
+  }
+
+  function renderSheet(val) {
+    sheet.style.transform = `translate3d(0, ${val.toFixed(1)}px, 0)`;
+    const p = Math.max(0, Math.min(1, 1 - val / CLOSED_Y));
+    scrim.style.opacity = (p * 0.56).toFixed(2);
+    sheetPos.textContent = `translateY.get() = ${val.toFixed(1)} px`;
+  }
+
+  function animate(ts) {
+    if (dragging) return;
+    const dt = Math.min(0.032, (ts - (lastT || ts)) / 1000) || 0.016;
+    lastT = ts;
+    const k = 320, c = Math.sqrt(k) * 2.05; // overshootClamping feel
+    vy += (-k * (y - target) - c * vy) * dt;
+    y += vy * dt;
+    if (target === CLOSED_Y && y > CLOSED_Y) { y = CLOSED_Y; vy = 0; }
+    if (reduced) { y = target; vy = 0; }
+    renderSheet(y);
+    if (Math.abs(y - target) > 0.4 || Math.abs(vy) > 5) {
+      raf = requestAnimationFrame(animate);
+    } else {
+      y = target; vy = 0; renderSheet(y);
+      updateGauge(jsMode ? 48 : 120, jsMode ? 11.4 : 3.1, jsMode ? 78 : 8, jsMode ? "18.2 ms · per-frame reflow" : "0.4 ms · 0 setState");
+    }
+  }
+
+  function snapTo(toY, initV, label) {
+    cancelAnimationFrame(raf);
+    target = toY; vy = reduced ? 0 : initV; lastT = 0;
+    pulseHaptic(label);
+    raf = requestAnimationFrame(animate);
+  }
+
+  sheet.addEventListener("pointerdown", e => {
+    if (e.target.tagName === "BUTTON") return;
+    cancelAnimationFrame(raf);
+    dragging = true; crossed = false;
+    sheet.setPointerCapture(e.pointerId);
+    startPtr = lastPtr = e.clientY; startY = y; lastT = performance.now();
+  });
+
+  sheet.addEventListener("pointermove", e => {
+    if (!dragging) return;
+    const now = performance.now();
+    const dt = Math.max(0.008, (now - lastT) / 1000);
+    const raw = startY + (e.clientY - startPtr);
+    y = raw < 0 ? raw * 0.22 : Math.min(CLOSED_Y, raw);
+    vy = (e.clientY - lastPtr) / dt;
+    lastPtr = e.clientY; lastT = now;
+    renderSheet(y);
+    if (jsMode) {
+      bridgeCalls++;
+      updateGauge(32, 14.8, 94, `28.4 ms · setState×${bridgeCalls}`);
+    } else {
+      updateGauge(120, 3.6, 8, "0.4 ms · 0 setState");
+    }
+    if (!crossed && y > 90) { crossed = true; pulseHaptic("Crossed 90px dismiss threshold"); }
+  });
+
+  function finishDrag() {
+    if (!dragging) return;
+    dragging = false;
+    const projected = y + vy * 0.14;
+    if (projected > 96) snapTo(CLOSED_Y, Math.max(vy, 380), "Velocity projection hit · closing sheet");
+    else snapTo(0, vy, "Below threshold · snaps to top");
+  }
+  sheet.addEventListener("pointerup", finishDrag);
+  sheet.addEventListener("pointercancel", finishDrag);
+
+  document.getElementById("openSheet").onclick = () => snapTo(0, 0, "Raise in-page bottom sheet");
+  document.getElementById("closeSheet").onclick = () => snapTo(CLOSED_Y, 0, "Collapse sheet");
+  const detail = document.getElementById("detailCard");
+  document.getElementById("openDetail").onclick = () => { detail.classList.add("open"); pulseHaptic("Shared transition expand"); };
+  document.getElementById("closeDetail").onclick = () => { detail.classList.remove("open"); addLog("UI", "Detail card exit complete, zero layout recalculation"); };
+
+  document.querySelectorAll(".tab").forEach(btn => btn.onclick = () => {
+    document.querySelectorAll(".tab").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    document.getElementById("tabTitle").textContent = btn.dataset.t;
+    addLog("TAB", `EXP-03 instant switch to "${btn.textContent}", animation: none (0ms)`);
+  });
+
+  document.getElementById("modeUi").onclick = () => {
+    jsMode = false;
+    document.getElementById("modeUi").classList.add("active");
+    document.getElementById("modeJs").classList.remove("active");
+    threadBadge.className = "badge-live";
+    threadBadge.textContent = "UI thread WORKLET · 120 FPS (8.3ms)";
+    updateGauge(120, 3.2, 8, "0.4 ms · 0 setState");
+    addLog("MODE", "Switch back to compliant UI thread worklet, full frame rate with zero re-renders");
+  };
+  document.getElementById("modeJs").onclick = () => {
+    jsMode = true;
+    document.getElementById("modeJs").classList.add("active");
+    document.getElementById("modeUi").classList.remove("active");
+    threadBadge.className = "badge-live warn";
+    threadBadge.textContent = "Violation simulation · JS thread drops to 32 FPS";
+    updateGauge(32, 15.2, 92, "27.6 ms · per-frame setState");
+    addLog("WARN", "Violation mode: gesture callback triggers setState and layout recalculation, severe frame drops");
+  };
+  document.getElementById("btnStall").onclick = () => {
+    addLog("STRESS", "Injecting 300ms JS business logic block…");
+    updateGauge(jsMode ? 18 : 120, jsMode ? 18.6 : 3.4, 98, "JS blocked 300ms");
+    setTimeout(() => {
+      updateGauge(jsMode ? 36 : 120, jsMode ? 14.0 : 3.2, jsMode ? 82 : 8, jsMode ? "Slow recovery · dropped frames" : "UI thread unaffected · 120 FPS");
+      addLog("STRESS", jsMode ? "JS block causes gestures to freeze completely" : "UI thread Worklet stable at 120 FPS throughout, no stutter");
+    }, 340);
+  };
+  document.getElementById("btnReduced").onclick = e => {
+    reduced = !reduced;
+    e.target.classList.toggle("active", reduced);
+    e.target.textContent = reduced ? "Reduce Motion (useReducedMotion): On" : "Reduce Motion (useReducedMotion): Off";
+    detail.style.transition = reduced ? "opacity 120ms ease" : "";
+    addLog("A11Y", reduced ? "Reduce Motion on: remove displacement and bounce, keep instant crossfade" : "Reduce Motion off: restore full physics spring");
+  };
+
+  renderSheet(0);
+})();
+</script>
+</body>
+</html>

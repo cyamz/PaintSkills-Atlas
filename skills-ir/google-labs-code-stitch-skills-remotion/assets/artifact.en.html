@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stitch → Remotion Walkthrough Video Timeline Simulator</title>
+<style>
+  :root{--bg:#0b0e16;--panel:#131826;--panel2:#1b2235;--line:#28324a;--ink:#eef2ff;--muted:#94a3b8;--violet:#8b5cf6;--cyan:#22d3ee;--ok:#10b981;--amber:#f59e0b;--mono:ui-monospace,SFMono-Regular,Consolas,monospace;}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);padding:15px 18px;line-height:1.42}
+  .top{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding-bottom:9px;margin-bottom:11px;gap:10px}
+  h1{font-size:17.5px;font-weight:800}
+  .sub{font-size:11px;color:var(--muted);font-family:var(--mono);margin-top:2px}
+  .honest{font-size:11px;font-weight:800;padding:4px 10px;border-radius:999px;background:rgba(245,158,11,.15);color:var(--amber);border:1px solid rgba(245,158,11,.45);white-space:nowrap}
+  .bar{display:flex;gap:6px;align-items:center;margin-bottom:11px;flex-wrap:wrap}
+  .btn{background:var(--panel2);color:var(--muted);border:1px solid var(--line);padding:5px 10px;border-radius:7px;font-size:11.5px;font-weight:700;cursor:pointer}
+  .btn.active{background:var(--violet);color:#fff;border-color:#a78bfa}
+  .btn.play{background:rgba(16,185,129,.18);color:var(--ok);border-color:rgba(16,185,129,.45)}
+  .grid{display:grid;grid-template-columns:1.35fr 1fr;gap:12px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:11px 12px}
+  .card h2{font-size:12.5px;font-weight:800;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center}
+  .stage{position:relative;height:256px;border-radius:9px;background:radial-gradient(circle at 20% 15%,#1e2948,#0e1320 75%);border:1px solid #33415e;overflow:hidden;padding:16px}
+  .prog{position:absolute;top:0;left:0;right:0;height:4px;background:rgba(255,255,255,.1)}
+  .prog i{display:block;height:100%;background:linear-gradient(90deg,var(--cyan),var(--violet));transition:width .25s ease}
+  .mock-app{width:76%;height:186px;margin:6px auto 0;background:#f8fafc;color:#0f172a;border-radius:10px;box-shadow:0 16px 35px rgba(0,0,0,.45);padding:10px 12px;position:relative;transition:transform .35s cubic-bezier(.22,1.2,.36,1),opacity .25s ease}
+  .mock-app.fx-zoom{transform:scale(1.06)}
+  .mock-app.fx-slide{transform:translateX(0)}
+  .app-top{display:flex;justify-content:space-between;font-size:11px;font-weight:800;color:#334155;border-bottom:1px solid #e2e8f0;padding-bottom:5px;margin-bottom:8px}
+  .calc-disp{background:#0f172a;color:#38bdf8;font-family:var(--mono);font-size:17px;font-weight:800;text-align:right;padding:7px 10px;border-radius:6px;margin-bottom:7px}
+  .calc-keys{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+  .calc-keys span{background:#e2e8f0;border-radius:5px;text-align:center;font-size:11px;font-weight:800;padding:5px 0}
+  .calc-keys span.op{background:#ddd6fe;color:#5b21b6}
+  .hist-row{display:flex;justify-content:space-between;padding:6px 8px;border-radius:6px;background:#f1f5f9;margin-bottom:6px;font-size:11px;font-family:var(--mono)}
+  .set-row{display:flex;justify-content:space-between;align-items:center;padding:7px 8px;border-bottom:1px solid #e2e8f0;font-size:11.5px}
+  .pill-on{background:#10b981;color:#fff;font-size:10px;padding:2px 7px;border-radius:999px;font-weight:800}
+  .hotspot{position:absolute;display:flex;align-items:center;gap:6px;pointer-events:none}
+  .ring{width:22px;height:22px;border-radius:50%;border:2.5px solid var(--cyan);background:rgba(34,211,238,.25);box-shadow:0 0 0 6px rgba(34,211,238,.14)}
+  .htag{background:#0f172a;color:#fff;border:1px solid var(--cyan);font-size:10.5px;font-weight:700;padding:3px 8px;border-radius:999px;white-space:nowrap}
+  .overlay{position:absolute;left:12px;right:12px;bottom:10px;background:rgba(11,14,22,.86);border:1px solid rgba(148,163,184,.28);border-radius:8px;padding:7px 11px;display:flex;justify-content:space-between;align-items:center}
+  .overlay strong{font-size:12.5px;color:#fff}.overlay span{font-size:11px;color:#cbd5e1}
+  .timeline{margin-top:9px;display:grid;grid-template-columns:4fr 3fr 3fr;gap:6px}
+  .clip{background:var(--panel2);border:1.5px solid var(--line);border-radius:7px;padding:7px 8px;cursor:pointer;text-align:left}
+  .clip.active{border-color:var(--cyan);background:rgba(34,211,238,.12)}
+  .clip b{display:block;font-size:11.5px;color:#f8fafc}.clip small{font-size:10px;color:var(--muted);font-family:var(--mono)}
+  pre{background:#080b12;color:#cbd5e1;border:1px solid var(--line);border-radius:8px;padding:9px 10px;font-family:var(--mono);font-size:10.5px;line-height:1.45;white-space:pre-wrap;margin-bottom:8px}
+  .chk{font-size:11.5px;color:var(--muted);display:flex;flex-direction:column;gap:5px}
+  .chk div{background:var(--panel2);padding:6px 8px;border-radius:6px;border-left:3px solid var(--ok)}
+</style>
+</head>
+<body>
+  <header class="top">
+    <div>
+      <h1>Stitch → Remotion Product Walkthrough Video Orchestration Simulator</h1>
+      <div class="sub">WalkthroughComposition · 1200×800 · 30fps · 300 frames (10.0s) · @remotion/transitions</div>
+    </div>
+    <span class="honest">Offline Simulation · Not Connected to Stitch / Remotion MCP</span>
+  </header>
+
+  <nav class="bar" aria-label="Transition and Playback Controls">
+    <button type="button" class="btn play" id="playBtn">▶ Auto-Play Demo</button>
+    <button type="button" class="btn active" data-fx="zoom">Transition: Spring Zoom</button>
+    <button type="button" class="btn" data-fx="fade">Transition: Fade Smooth Fade-In</button>
+    <button type="button" class="btn" data-fx="slide">Transition: Slide Directional Slide-In</button>
+    <span id="frameReadout" style="margin-left:auto;font-family:var(--mono);font-size:11.5px;color:var(--cyan)">Frame 042 / 300 · 30fps</span>
+  </nav>
+
+  <main class="grid">
+    <section class="card" aria-label="Composition Preview Canvas and Tracks">
+      <h2><span id="scHead">Screen 1 / 3 · Home Screen (4s)</span><span style="font-family:var(--mono);font-size:11px;color:var(--ok)">h264 · 1200×800</span></h2>
+      <div class="stage">
+        <div class="prog"><i id="progFill" style="width:33%"></i></div>
+        <div class="mock-app fx-zoom" id="mockApp"></div>
+        <div class="hotspot" id="hotspot" style="right:18%;top:42%">
+          <span class="ring"></span><span class="htag" id="hotLabel">Spring Hotspot: Live Expression</span>
+        </div>
+        <div class="overlay">
+          <div><strong id="ovTitle">01 · Calculator Main Screen</strong><div style="font-size:10.5px;color:#94a3b8" id="ovDesc">Shows the main keypad layout and live expression echo at the top</div></div>
+          <span style="font-family:var(--mono);color:var(--cyan)" id="ovTime">00:00 – 00:04</span>
+        </div>
+      </div>
+      <div class="timeline" id="tl"></div>
+    </section>
+
+    <section class="card" aria-label="Screen List and Pipeline Red Lines">
+      <h2><span>Manifest-Driven Config · Pipeline Guards</span><span style="font-family:var(--mono);font-size:10.5px;color:var(--violet)">V2 file_get</span></h2>
+      <pre id="manifestBox"></pre>
+      <div class="chk">
+        <div><strong style="color:#e2e8f0">✓ Fully Authenticated Image Fetch:</strong>Decode PNG via the MCP interface; unauthenticated direct-fetch links are forbidden.</div>
+        <div><strong style="color:#e2e8f0">✓ Scaffold Project Without a Terminal:</strong>Must include <code>--yes --blank</code> to prevent silent empty exits.</div>
+        <div><strong style="color:#e2e8f0">✓ Preview Before Render:</strong>Verify contrast and damping in Remotion Studio before exporting MP4.</div>
+      </div>
+    </section>
+  </main>
+
+<script>
+const SCREENS=[
+  {id:1,title:"Home Screen",cn:"01 · Calculator Main Screen",desc:"Shows the main keypad layout and live expression echo at the top",dur:4,frames:"0–120",time:"00:00 – 00:04",hot:"Spring Hotspot: Live Expression Bar",pos:"right:16%;top:29%",
+   body:`<div class="app-top"><span>Calculator Pro</span><span>Standard Mode</span></div><div class="calc-disp">1,280 × 1.15 = 1,472</div><div class="calc-keys"><span>7</span><span>8</span><span>9</span><span class="op">÷</span><span>4</span><span>5</span><span>6</span><span class="op">×</span><span>1</span><span>2</span><span>3</span><span class="op">−</span><span>0</span><span>.</span><span class="op">=</span><span class="op">+</span></div>`},
+  {id:2,title:"History View",cn:"02 · History Calculation Recall",desc:"Click any history record to reuse the result in one click and export",dur:3,frames:"120–210",time:"00:04 – 00:07",hot:"Spring Hotspot: One-Click Reuse Result",pos:"right:14%;top:42%",
+   body:`<div class="app-top"><span>History</span><span>3 records</span></div><div class="hist-row"><span>1,280 × 1.15</span><strong>1,472</strong></div><div class="hist-row"><span>4,500 ÷ 12</span><strong>375</strong></div><div class="hist-row"><span>890 + 320.5</span><strong>1,210.5</strong></div>`},
+  {id:3,title:"Settings Panel",cn:"03 · Preferences and Theme Settings",desc:"Supports precision digits, haptic feedback, and automatic dark mode switching",dur:3,frames:"210–300",time:"00:07 – 00:10",hot:"Spring Hotspot: Dark Theme Switch",pos:"right:15%;top:36%",
+   body:`<div class="app-top"><span>Preferences</span><span>v2.4</span></div><div class="set-row"><span>Follow System Dark Theme</span><span class="pill-on">On</span></div><div class="set-row"><span>Decimal Places</span><strong>4 digits</strong></div><div class="set-row"><span>Key Voice Announcements</span><span class="pill-on">On</span></div>`}
+];
+let idx=0, fx="zoom", playing=false, timer=null;
+
+function render(){
+  const s=SCREENS[idx];
+  document.getElementById("scHead").textContent=`Screen ${idx+1} / 3 · ${s.title} (${s.dur}s)`;
+  document.getElementById("ovTitle").textContent=s.cn;
+  document.getElementById("ovDesc").textContent=s.desc;
+  document.getElementById("ovTime").textContent=s.time;
+  document.getElementById("hotLabel").textContent=s.hot;
+  document.getElementById("hotspot").setAttribute("style",s.pos);
+  document.getElementById("progFill").style.width=((idx+1)/3*100)+"%";
+  const frameMid=[42,162,255][idx];
+  document.getElementById("frameReadout").textContent=`Frame ${String(frameMid).padStart(3,"0")} / 300 · 30fps`;
+
+  const app=document.getElementById("mockApp");
+  app.innerHTML=s.body;
+  app.className="mock-app"+(fx==="zoom"?" fx-zoom":"");
+  app.style.opacity=fx==="fade"?"0.94":"1";
+
+  document.getElementById("tl").innerHTML=SCREENS.map((x,i)=>`<button type="button" class="clip${i===idx?" active":""}" data-i="${i}">
+    <b>${i+1}. ${x.title}</b><small>${x.dur}s · frame ${x.frames}</small>
+  </button>`).join("");
+  document.querySelectorAll("[data-i]").forEach(b=>b.addEventListener("click",()=>{idx=Number(b.dataset.i);render();}));
+
+  document.getElementById("manifestBox").textContent=`{
+  "projectName": "Calculator App",
+  "transition": "${fx}",
+  "activeScreen": {
+    "id": "${s.id}",
+    "title": "${s.title}",
+    "imagePath": "assets/screens/s${s.id}.png",
+    "size": "1200x800",
+    "durationSec": ${s.dur}
+  }
+}`;
+  document.querySelectorAll("[data-fx]").forEach(b=>b.classList.toggle("active",b.dataset.fx===fx));
+}
+document.querySelectorAll("[data-fx]").forEach(b=>b.addEventListener("click",()=>{fx=b.dataset.fx;render();}));
+document.getElementById("playBtn").addEventListener("click",()=>{
+  playing=!playing;
+  const b=document.getElementById("playBtn");
+  b.textContent=playing?"❚❚ Pause Carousel":"▶ Auto-Play Demo";
+  if(playing){timer=setInterval(()=>{idx=(idx+1)%3;render();},1800);}else{clearInterval(timer);}
+});
+render();
+</script>
+</body>
+</html>

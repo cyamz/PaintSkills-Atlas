@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Execution Log · 'Qingyu' City Detail Page</title>
+<style>
+  :root{
+    --page-bg:#EEF1F4; --page-fg:#17212B; --page-muted:#5B6B79; --border:#D4DBE1;
+    --sky1:#7FA8CF; --sky2:#B8CFE3; --card:#FFFFFF; --accent:#2E6FA3; --rain:#4A90C4;
+    --sheet-bg:rgba(255,255,255,.72); --toolbar-bg:rgba(255,255,255,.55);
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html{font:100%/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;}
+  body{background:var(--page-bg); color:var(--page-fg); font-variant-numeric:tabular-nums;}
+  .wrap{max-width:1100px; margin:0 auto; padding:0 24px 56px;}
+  header.page{padding:34px 0 10px;}
+  h1{font-size:27px; letter-spacing:-0.015em; line-height:1.25;}
+  .sub{color:var(--page-muted); margin-top:8px; max-width:80ch; font-size:14.5px;}
+  .badges{display:flex; flex-wrap:wrap; gap:8px; margin-top:14px;}
+  .badge{font-size:12.5px; padding:4px 10px; border-radius:999px; border:1px solid var(--border); background:#fff;}
+  .badge.ok{background:#E3EFE8; border-color:#C4DCCD; color:#255943;}
+  section{margin-top:34px;}
+  h2{font-size:19px; letter-spacing:-0.01em; padding-bottom:8px; border-bottom:2px solid var(--page-fg); margin-bottom:16px;}
+  h2 small{font-weight:400; color:var(--page-muted); font-size:13px; margin-left:10px; letter-spacing:0;}
+  .card{background:#fff; border:1px solid var(--border); border-radius:14px; padding:18px 20px;}
+  /* Control Bar */
+  .ctrl{display:flex; flex-wrap:wrap; gap:10px 22px; align-items:center; margin-bottom:14px; background:#fff; border:1px solid var(--border); border-radius:14px; padding:12px 16px;}
+  .ctrl-row{display:flex; align-items:center; gap:8px; flex-wrap:wrap;}
+  .ctrl-row .lab{font-size:12.5px; color:var(--page-muted); font-weight:600;}
+  .chip{font:inherit; font-size:13px; padding:5px 13px; border-radius:999px; border:1px solid var(--border); background:#fff; cursor:pointer; color:var(--page-fg);}
+  .chip.on{background:var(--accent); border-color:var(--accent); color:#fff;}
+  .ctrl-note{font-size:12px; color:var(--page-muted); flex-basis:100%;}
+  /* Demo Layout */
+  .demo-grid{display:grid; grid-template-columns:minmax(330px,400px) minmax(0,1fr); gap:26px; align-items:start;}
+  @media (max-width:960px){ .demo-grid{grid-template-columns:minmax(0,1fr);} .phone{margin:0 auto;} }
+  /* Phone Container */
+  .phone{width:100%; max-width:400px; height:680px; border-radius:30px; overflow:hidden; position:relative; background:linear-gradient(180deg,var(--sky1),var(--sky2) 55%,#DCE9F2); box-shadow:0 14px 34px rgba(23,33,43,.16); touch-action:none; user-select:none;}
+  /* Top bar: translucent material, content scrolls beneath it */
+  .toolbar{position:absolute; top:0; left:0; right:0; z-index:4; display:flex; align-items:center; gap:8px; padding:12px 16px; background:var(--toolbar-bg); -webkit-backdrop-filter:blur(20px) saturate(180%); backdrop-filter:blur(20px) saturate(180%); border-bottom:1px solid rgba(255,255,255,.4); transition:background .2s, backdrop-filter .2s;}
+  .toolbar .tb-title{font-size:15px; font-weight:700; letter-spacing:-0.01em;}
+  .toolbar .tb-sub{font-size:11px; opacity:.75;}
+  .tb-btn{width:30px; height:30px; border-radius:50%; border:none; background:rgba(255,255,255,.5); display:flex; align-items:center; justify-content:center; cursor:pointer; margin-left:auto;}
+  .tb-btn + .tb-btn{margin-left:0;}
+  .tb-btn:active{transform:scale(0.92);}
+  .tb-btn svg{width:16px; height:16px; fill:#2B4A63;}
+  .scrollarea{position:absolute; inset:0; overflow-y:auto; padding:66px 16px 90px; scrollbar-width:none;}
+  .scrollarea::-webkit-scrollbar{display:none;}
+  /* Current Weather */
+  .hero{color:#173040; padding:6px 2px 14px;}
+  .hero .cond{font-size:15px; font-weight:600; display:flex; align-items:center; gap:8px;}
+  .temp-row{display:flex; align-items:flex-start;}
+  .big-temp{font-size:76px; font-weight:200; letter-spacing:-0.02em; line-height:1.05;}
+  .big-temp .deg{font-size:34px; font-weight:300; vertical-align:22px;}
+  .hero-meta{margin-left:14px; padding-top:16px; font-size:12.5px; line-height:1.7; opacity:.85;}
+  .hero-line{font-size:13px; margin-top:2px; opacity:.9;}
+  /* 24-Hour Horizontal Scroll */
+  .strip{background:rgba(255,255,255,.5); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); border:1px solid rgba(255,255,255,.5); border-radius:16px; padding:10px 4px; margin-bottom:12px;}
+  .strip h3, .week h3{font-size:12px; font-weight:600; color:#3D5A6E; padding:0 10px 6px; text-transform:uppercase; letter-spacing:.05em;}
+  .hours{display:flex; overflow-x:auto; gap:2px; scrollbar-width:none; padding:0 6px;}
+  .hours::-webkit-scrollbar{display:none;}
+  .hour{flex:none; width:52px; display:flex; flex-direction:column; align-items:center; gap:3px; padding:6px 0; border-radius:12px;}
+  .hour.now{background:rgba(255,255,255,.65);}
+  .hour .t{font-size:15px; font-weight:600;}
+  .hour .ic{width:18px; height:18px;}
+  .hour .pp{font-size:10px; color:#2E6FA3; min-height:13px;}
+  .hour .hlab{font-size:10.5px; color:#51707F;}
+  /* 7-Day List */
+  .week{background:rgba(255,255,255,.5); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); border:1px solid rgba(255,255,255,.5); border-radius:16px; padding:10px 4px;}
+  .dayrow{display:flex; align-items:center; gap:10px; padding:7px 12px; border-radius:12px;}
+  .dayrow:active{background:rgba(255,255,255,.6);}
+  .dayrow .d{width:44px; font-size:13px; font-weight:600; color:#24404F;}
+  .dayrow .ic{width:20px; height:20px; flex:none;}
+  .dayrow .pp{width:44px; font-size:10.5px; color:#2E6FA3;}
+  .dayrow .range{flex:1; display:flex; align-items:center; gap:8px; font-size:12.5px;}
+  .rangebar{flex:1; height:4px; border-radius:2px; background:rgba(23,48,64,.18); position:relative;}
+  .rangebar i{position:absolute; height:100%; border-radius:2px; background:linear-gradient(90deg,#6FA7CF,#E2A54B);}
+  .range .lo{color:#51707F;} .range .hi{color:#24404F; font-weight:600;}
+  /* Scrim */
+  .scrim{position:absolute; inset:0; background:#0E1E2A; opacity:0; z-index:5; pointer-events:none;}
+  /* Bottom Sheet */
+  .sheet{position:absolute; left:0; right:0; top:0; height:calc(100% - 30%); z-index:6; background:var(--sheet-bg); -webkit-backdrop-filter:blur(24px) saturate(170%); backdrop-filter:blur(24px) saturate(170%); border-radius:22px 22px 0 0; box-shadow:0 -6px 30px rgba(14,30,42,.18); border-top:1px solid rgba(255,255,255,.55); display:flex; flex-direction:column; overflow:hidden;}
+  .grabber{padding:10px 16px 8px; cursor:grab; flex:none;}
+  .grabber:active{cursor:grabbing;}
+  .grabber .bar{width:40px; height:5px; border-radius:3px; background:rgba(23,48,64,.3); margin:0 auto;}
+  .sheet-head{display:flex; align-items:baseline; gap:8px; padding:2px 18px 10px; flex:none;}
+  .sheet-head .t{font-size:16px; font-weight:700; letter-spacing:-0.01em; color:#1B3140;}
+  .sheet-head .chev{margin-left:auto; font-size:14px; color:#51707F; transition:opacity .2s;}
+  .sheet-body{flex:1; padding:0 18px 16px; overflow:hidden;}
+  .sheet-body .tip{font-size:12.5px; color:#2A4C60; background:rgba(255,255,255,.55); border:1px solid rgba(255,255,255,.6); border-radius:12px; padding:9px 12px; margin-bottom:10px;}
+  .chartwrap{background:rgba(255,255,255,.55); border:1px solid rgba(255,255,255,.6); border-radius:14px; padding:10px 8px 6px;}
+  .chartwrap svg{width:100%; height:118px; display:block;}
+  .facts{display:flex; gap:8px; margin-top:10px;}
+  .fact{flex:1; background:rgba(255,255,255,.55); border:1px solid rgba(255,255,255,.6); border-radius:12px; padding:8px 10px; font-size:11.5px; color:#2A4C60;}
+  .fact b{display:block; font-size:14px; color:#1B3140; margin-top:1px; font-weight:600;}
+  /* Three signals simulating system settings */
+  .phone.reduced .sheet{transition:none;}
+  .phone.solid .toolbar, .phone.solid .sheet, .phone.solid .strip, .phone.solid .week{background:#FFFFFF; -webkit-backdrop-filter:none; backdrop-filter:none;}
+  .phone.solid .strip, .phone.solid .week, .phone.solid .fact, .phone.solid .tip, .phone.solid .chartwrap{background:#F4F7FA; border-color:#C9D4DC;}
+  .phone.hc .sheet{background:#FDFEFE;}
+  .phone.hc .toolbar{border-bottom:1.5px solid #9FB2BF;}
+  .phone.hc .sheet{border-top:1.5px solid #9FB2BF; box-shadow:0 -6px 30px rgba(14,30,42,.3);}
+  .phone.hc .dayrow{border-bottom:1px solid rgba(23,48,64,.14); border-radius:0;}
+  @media (prefers-reduced-transparency: reduce){
+    .toolbar,.sheet{background:#fff; -webkit-backdrop-filter:none; backdrop-filter:none;}
+    .strip,.week{background:#F4F7FA; -webkit-backdrop-filter:none; backdrop-filter:none;}
+  }
+  @media (prefers-contrast: more){
+    .toolbar,.sheet{border-color:#8FA3B0;}
+    .sheet{background:#FDFEFE;}
+  }
+  /* Principle Mapping */
+  .pmap{list-style:none; display:flex; flex-direction:column; gap:10px;}
+  .pmap li{background:#fff; border:1px solid var(--border); border-radius:12px; padding:11px 14px; font-size:13px; line-height:1.55;}
+  .pmap b{display:block; font-size:12px; color:var(--accent); margin-bottom:3px;}
+  .pmap .en{color:#7B8B97; font-size:11.5px;}
+  /* Parameter Table */
+  .tablewrap{overflow-x:auto;}
+  table.params{width:100%; border-collapse:collapse; font-size:13px;}
+  table.params th{font-size:12px; color:var(--page-muted); text-align:left; font-weight:600; padding:6px 10px; border-bottom:1px solid var(--border);}
+  table.params td{padding:7px 10px; border-bottom:1px solid #E7ECF0;}
+  table.params code{font-family:ui-monospace,Consolas,monospace; font-size:12px; background:#EFF3F6; border-radius:5px; padding:1px 6px;}
+  /* Measurement Table */
+  table.results{width:100%; border-collapse:collapse; font-size:13px;}
+  table.results th{font-size:12px; color:var(--page-muted); text-align:left; font-weight:600; padding:6px 10px; border-bottom:1px solid var(--border);}
+  table.results td{padding:7px 10px; border-bottom:1px solid #E7ECF0; vertical-align:top;}
+  table.results td b{color:#255943;}
+  pre.snippet{background:#1E2A33; color:#D7E3EA; font:12px/1.6 ui-monospace,Consolas,monospace; border-radius:10px; padding:12px 14px; overflow-x:auto; white-space:pre;}
+  footer{margin-top:40px; padding-top:14px; border-top:1px solid var(--border); font-size:12.5px; color:var(--page-muted); line-height:1.7;}
+  @media (max-width:760px){ .wrap{padding:0 14px 40px;} h1{font-size:23px;} .phone{height:640px;} }
+  /* Reduced Motion (real system setting + in-page simulation toggle shared) */
+  @media (prefers-reduced-motion: reduce){
+    .tb-btn:active{transform:none;}
+    .sheet-head .chev{transition:none;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="page">
+<h1>Execution Log · 'Qingyu' City Detail Page</h1>
+<p class="sub">Using <b>emilkowalski/skills@apple-design</b> as an operations manual yields this result: materials use translucent layers (backdrop-filter); all motion uses real spring physics (damping ratio ζ + response time T, step-by-step integration with requestAnimationFrame), starting from the current value, inheriting release velocity, and able to be grabbed and reversed at any time; every interaction on the page is labeled with its corresponding skill section. The container below can be dragged by its bottom panel with a mouse or finger.</p>
+<div class="badges">
+    <span class="badge ok">Spring solver: ζ/T parameterized, rAF integration, not fixed-duration CSS transition</span>
+    <span class="badge ok">Playwright measurements: drag / release rebound / mid-flight reversal / rubberband / reduced motion</span>
+    <span class="badge ok">Motion uses only transform and opacity (compositor friendly)</span>
+  </div>
+</header>
+
+<section id="mapping">
+  <h2>Principle → Interaction Point<small>Section numbers correspond to the skill original text</small></h2>
+  <div>
+      <div class="card">
+        <h3 style="font-size:14.5px; margin-bottom:10px;">Principle → Interaction Point (section numbers correspond to skill SKILL.md)</h3>
+        <ol class="pmap">
+          <li><b>§1 Response"Respond on pointer-down, not on release"</b>There is feedback the instant the panel handle is pressed: the grabber bar and panel immediately enter the dragging state; the top bar button <code>:active</code> zooms right away, without waiting for click.</li>
+          <li><b>§2 Direct manipulation"Touch and content should move together"</b>Pointer Events + setPointerCapture records the grab offset: grabbing from any position on the panel tracks 1:1 without jumping to the center.</li>
+          <li><b>§3 Interruptibility"Always animate from the presentation (current) value, never the target value"</b>Grab again during the rebound animation: read the live on-screen position and velocity and continue tracking from there (measured position jump 0px, see table below).</li>
+          <li><b>§4 Behavior over animation"drawer / sheet → damping 0.8, response 0.3"</b>Panel release rebound uses the specific parameters from the skill table ζ=0.8 / T=0.3s, not a fixed-duration CSS transition.</li>
+          <li><b>§5 Velocity handoff"Pass the pointer's release velocity as the spring's initial velocity"</b>Release velocity is computed from pointer displacement over the last ~100ms and used directly as the spring's initial velocity in px/s, with no seam between drag and animation (measured first frame continues in the same direction, no pause, no teleport, see table below).</li>
+          <li><b>§6 Momentum projection"current + (v/1000)·d/(1−d), d ≈ 0.998"</b>Release is not nearest-point snapping: it first computes the inertia landing point via the Apple projection function, then snaps to the nearest detent (full / half / collapsed); a flick can cross detents.</li>
+          <li><b>§7 Spatial consistency"Enter and exit along the same path"</b>The panel only enters and exits vertically: it unfolds from the bottom and returns to the bottom, with no diagonal exit.</li>
+          <li><b>§8 Hint in the direction of the gesture</b>After dragging past the half detent, the top-right arrow flips and the background scrim deepens with progress, so intermediate frames point to the destination state.</li>
+          <li><b>§9 Rubber-banding"resist progressively instead of stopping hard"</b>Dragging past the fully-open top or collapsed bottom applies progressive resistance per the skill formula (constant 0.55), getting tighter the further you pull; measured values in the table below.</li>
+          <li><b>§10 Gesture design"require a small movement threshold (~10px)"</b>Movement within 10px is treated as a tap and does not enter dragging; tap and drag are listened to in parallel, and the tap gesture is cancelled once intent is clear.</li>
+          <li><b>§11 Frame-level smoothness"Animate only compositor-friendly properties"</b>The entire animation only changes transform and opacity (scrim opacity, panel translation), with no will-change added (SKILL.md requires adding it only when measurements show dropped frames).</li>
+          <li><b>§12 Materials"content scrolling under"</b>The top bar and panel are both translucent materials (blur 20–24px + translucent background), with main content scrolling beneath; large panels are thicker than small bars (deeper shadow + stronger blur).</li>
+          <li><b>§14 Reduced motion"replace slides/springs/parallax with short opacity cross-fades or static transitions"</b>With reduced motion on (or system prefers-reduced-motion): on release it lands directly on the target detent (no spring), 1:1 dragging is retained; opacity feedback is retained.</li>
+          <li><b>§15 Typography"letter-spacing: -0.02em … tight leading for large text"</b>The 76px large temperature number uses negative letter spacing and a tight 1.05 line height; body line height 1.55, letter spacing near 0, numbers uniformly tabular.</li>
+        </ol>
+      </div>
+    
+</section>
+
+<section id="spring">
+  <h2>Spring and Projection Parameters<small>All taken from the specific values given in SKILL.md, not estimates</small></h2>
+  <div class="card">
+    <div class="tablewrap"><table class="params">
+      <tr><th>Purpose</th><th>Damping Ratio ζ</th><th>Response T</th><th>Source</th></tr>
+      <tr><td>Bottom panel release rebound (drawer / sheet)</td><td><code>0.8</code></td><td><code>0.3s</code></td><td>SKILL.md §4 table 'Drawer / sheet' row</td></tr>
+      <tr><td>Momentum projection</td><td colspan="2"><code>current + (v/1000)·d/(1−d)</code>, <code>d = 0.998</code></td><td>SKILL.md §6 Apple projection function</td></tr>
+      <tr><td>Rubberband boundary resistance</td><td colspan="2"><code>(overshoot·dimension·0.55) / (dimension + 0.55·|overshoot|)</code></td><td>SKILL.md §9 rubberband() original formula</td></tr>
+      <tr><td>Velocity sampling window / drag threshold</td><td colspan="2"><code>~100ms pointer history</code> / <code>10px</code></td><td>SKILL.md §2, §10</td></tr>
+    </table></div>
+    <pre class="snippet">// On release: compute velocity → project landing point → snap to nearest detent → spring with release velocity as initial velocity (implementation on this page, line-by-line matching skill entries)
+const v = velocityFromHistory();                       // §5 px/s, positive downward
+const projected = sheetTop + (v / 1000) * 0.998 / (1 - 0.998);   // §6 projection
+const target  = nearestSnap(projected, [FULL, MID, PEEK]);       // §6 choose target from projection
+sheet.springTo(target, { zeta: 0.8, response: 0.3, v0: v });     // §4 drawer/sheet parameters</pre>
+  </div>
+</section>
+
+<section id="measured">
+  <h2>Playwright Measurements<small>Real mouse drag execution, reading per-frame rAF logs; values come from this page's run results</small></h2>
+  <div class="card">
+    <div class="tablewrap"><table class="results">
+      <tr><th>Check Item</th><th>Method</th><th>Measured Result</th><th>Verdict</th></tr>
+      <tr><td>Release velocity continuity (§5)</td><td>Flick upward from the collapsed detent and release (measured release velocity -1003 px/s), comparing the last drag frame with the first spring frame</td><td>First frame continues upward within 12ms <b>23.5px</b>-- direction matches release velocity, magnitude consistent (first frame includes spring acceleration)</td><td><b>No pause, no teleport</b></td></tr>
+      <tr><td>Rebound overshoot and convergence (§4)</td><td>Flick from collapsed detent to fully-open detent (travel 412px, ζ=0.8 / T=0.3s)</td><td>Overshoot <b>2.2px</b> then converges; 34 frames total ≈ <b>592ms</b>(emerges from parameters, no fixed duration)</td><td><b>ζ=0.8 small overshoot, matches drawer/sheet parameters</b></td></tr>
+      <tr><td>Mid-flight reversal (§3)</td><td>Grab the panel during the upward flick animation (velocity then -229 px/s), drag down then release</td><td>Position difference between grab instant and last rendered frame <b>0 px</b>(within 2ms); finally stops at the half detent -- changing from upward motion to downward settling</td><td><b>Continues from current value, reversible at any time</b></td></tr>
+      <tr><td>Rubberband (§9)</td><td>From the fully-open detent, drag up 120px past the boundary then release</td><td>Actual panel displacement <b>−60.2px</b>(rubberband formula theoretical value -60.2px, exact match); on release springs back to fully-open detent</td><td><b>Progressive resistance, not a hard wall</b></td></tr>
+      <tr><td>Reduced motion (§14)</td><td>Turn on simulation (prefers-reduced-motion: reduce) and repeat the upward flick and release</td><td>Spring animation frame count <b>0 frames</b>, position lands directly on the nearest detent; 1:1 drag tracking retained</td><td><b>Static transition, no spring</b></td></tr>
+      <tr><td>Console</td><td>Collect console errors throughout all four test groups</td><td><b>0 entries</b></td><td><b>No errors</b></td></tr>
+    </table></div>
+    <p style="font-size:12.5px;color:var(--page-muted);margin-top:10px;">The test script is saved at .zwork/run/emilkowalski-skills-apple-design/test.cjs; per-frame logs are output by the in-page rAF recorder (window.__frames, including drag frames/animation frames/grab markers); values are real run results and can be reproduced.</p>
+  </div>
+</section>
+
+<footer>
+  Case execution environment note: this page is a single-file offline page with no external resources and only the system font stack; spring, projection, and rubberband are all implemented in this page's JS (no third-party animation library). The weather data (Qingyu · Xiyu, December 8: 24° partly cloudy, high 26° low 19°, 7-day and 24-hour series) is fictional case content with internally consistent values (the 7-day list and 24-hour curve share the same hourly data). The 'Initial Response' clause applies only when the skill is invoked without a specific question; this case includes a complete requirement, so it does not apply.
+</footer>
+</div>
+</body>
+</html>

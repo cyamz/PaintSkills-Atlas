@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Remotion Safe Project Setup and Preview-First Decision Console</title>
+<style>
+  :root{--bg:#f5f6f8;--card:#ffffff;--ink:#111827;--muted:#64748b;--line:#dce1ea;--blue:#0b84f3;--green:#059669;--amber:#d97706;--red:#dc2626;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--ink);font:12.5px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;height:600px;overflow:hidden;display:flex;flex-direction:column;}
+  .top{display:flex;justify-content:space-between;align-items:center;padding:9px 16px;background:var(--card);border-bottom:1px solid var(--line);}
+  .top h1{font-size:14px;font-weight:800;display:flex;align-items:center;gap:8px;}
+  .pill{font-size:10.5px;padding:2px 8px;border-radius:99px;background:#eff6ff;color:var(--blue);border:1px solid #bfdbfe;font-weight:700;}
+  .dirs{display:flex;gap:6px;}
+  .dbtn{border:1px solid var(--line);background:#fff;color:var(--muted);padding:5px 10px;border-radius:7px;font-size:11.5px;cursor:pointer;font-weight:700;}
+  .dbtn.active{background:var(--ink);color:#fff;border-color:var(--ink);}
+  .main{flex:1;display:grid;grid-template-columns:1.08fr 1.22fr;gap:12px;padding:12px 16px;min-height:0;}
+  .col{display:flex;flex-direction:column;gap:10px;min-height:0;}
+  .box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:11px 12px;display:flex;flex-direction:column;gap:8px;}
+  .sh{display:flex;justify-content:space-between;align-items:center;}
+  .sh h2{font-size:12.5px;font-weight:800;}
+  .fs-list{background:#f8fafc;border:1px solid var(--line);border-radius:7px;padding:8px 10px;font:11.5px/1.6 ui-monospace,Consolas,monospace;min-height:76px;}
+  .hid{color:var(--amber);font-weight:700;}
+  .cmd{background:#0f172a;color:#7dd3fc;border-radius:8px;padding:9px 11px;font:11.5px/1.5 ui-monospace,Consolas,monospace;white-space:pre-wrap;}
+  .warn-strip{padding:7px 9px;border-radius:7px;font-size:11.5px;font-weight:600;background:#fffbeb;border:1px solid #fde68a;color:#92400e;}
+  .warn-strip.ok{background:#ecfdf5;border-color:#a7f3d0;color:#065f46;}
+  .gate{display:flex;justify-content:space-between;align-items:center;padding:9px 12px;border-radius:9px;border:1.5px solid var(--amber);background:#fffbeb;}
+  .gate.on{border-color:var(--green);background:#ecfdf5;}
+  .sbtn{border:none;background:var(--blue);color:#fff;padding:6px 12px;border-radius:7px;font-size:11.5px;font-weight:700;cursor:pointer;}
+  .sbtn.live{background:var(--green);}
+  .arch-tabs{display:flex;gap:6px;}
+  .atab{border:1px solid var(--line);background:#f8fafc;color:var(--muted);padding:4px 9px;border-radius:6px;font-size:11px;cursor:pointer;font-weight:700;}
+  .atab.active{background:var(--blue);color:#fff;border-color:var(--blue);}
+  .code{background:#0b1120;color:#e2e8f0;border-radius:8px;padding:10px;font:11.2px/1.5 ui-monospace,Consolas,monospace;white-space:pre-wrap;flex:1;overflow:auto;position:relative;}
+  .locked{opacity:.38;filter:blur(1.2px);}
+  .checks{display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:11px;}
+  .ck{background:#f8fafc;border:1px solid var(--line);border-radius:6px;padding:6px 8px;}
+  .ck b{display:block;color:var(--ink);}
+  .ck span{color:var(--muted);font-size:10.5px;}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Remotion Safe Project Setup and "Preview Before Coding" Console <span class="pill">No --skills · Check emptiness including hidden files</span></h1>
+  <div class="dirs" id="dirBtns">
+    <button class="dbtn active" data-d="hidden">Scenario A · Contains hidden files</button>
+    <button class="dbtn" data-d="empty">Scenario B · Completely empty directory</button>
+    <button class="dbtn" data-d="exists">Scenario C · Existing project</button>
+  </div>
+</header>
+
+<main class="main">
+  <section class="col">
+    <div class="box">
+      <div class="sh">
+        <h2>Step 1 · Directory checkup (including hidden files)</h2>
+        <span style="font:700 10.5px monospace;color:var(--green);">Node.js ✓ · Git ✓</span>
+      </div>
+      <div class="fs-list" id="fsList"></div>
+      <div class="warn-strip" id="dirAdvice"></div>
+    </div>
+
+    <div class="box" style="flex:1;">
+      <div class="sh">
+        <h2>Step 2 · Safe scaffold command (no redundant flags)</h2>
+        <span style="font-size:11px;color:var(--red);font-weight:700;">Never add --skills</span>
+      </div>
+      <pre class="cmd" id="scafCmd"></pre>
+      <div class="checks">
+        <div class="ck"><b>Ask and inform before creating the project</b><span>Explain where it lands, dependency install, and Git init</span></div>
+        <div class="ck"><b>Fallback when install fails</b><span>When logs show errors, run npm i in the project directory</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="col">
+    <div class="gate on" id="studioGate">
+      <div>
+        <div id="gTitle" style="font-size:12.5px;font-weight:800;color:#065f46;">✓ Step 3 · Remotion Studio live preview is running persistently</div>
+        <div id="gSub" style="font-size:11px;color:#047857;">Local preview at localhost:3000 opened before coding; the user can watch changes live and course-correct anytime</div>
+      </div>
+      <button class="sbtn live" id="studioToggle">Switch to preview-not-open state</button>
+    </div>
+
+    <div class="box" style="flex:1;min-height:0;">
+      <div class="sh">
+        <h2>Step 4 · Video-first architecture routing (Studio editable by default)</h2>
+        <div class="arch-tabs" id="archTabs">
+          <button class="atab active" data-a="timeline">Multi-clip timeline</button>
+          <button class="atab" data-a="multiscene">Multi-scene sequencing</button>
+          <button class="atab" data-a="tailwind">Optional Tailwind</button>
+        </div>
+      </div>
+      <pre class="code" id="codeView"></pre>
+      <div style="font-size:11px;color:var(--muted);">Handoff: once initial creation is done, subsequent edits and polish pass to <b>remotion-best-practices</b> for follow-up.</div>
+    </div>
+  </section>
+</main>
+
+<script>
+const DIRS = {
+  hidden:{
+    files:`$ ls -la\n  drwxr-xr-x  .git/      <span class="hid">← hidden directory (counts as non-empty!)</span>\n  -rw-r--r--  .gitignore <span class="hid">← hidden file (must be kept as is)</span>\n  -rw-r--r--  README.md`,
+    advice:"Hidden files and an existing README detected: never create in place; keep the original files and create a separate subdirectory my-video.",
+    ok:false,
+    cmd:`# Keep the original files in the current directory; initialize into a new subfolder\nnpx create-video@latest --yes --blank --no-tailwind my-video\ncd my-video\n# If dependency install logs show errors, run immediately: npm i`
+  },
+  empty:{
+    files:`$ ls -la\n  (0 visible files, 0 hidden files)\n  ✓ Current directory is completely empty; can initialize in place`,
+    advice:"Directory is completely empty (hidden files included): can generate a blank project in the current directory, without --skills.",
+    ok:true,
+    cmd:`# Initialize a blank project in place in a completely empty directory (no Tailwind, no --skills)\nnpx create-video@latest --yes --blank --no-tailwind .`
+  },
+  exists:{
+    files:`$ ls -la\n  package.json  remotion.config.ts  src/Root.tsx\n  ✓ Existing Remotion project detected`,
+    advice:"Project already exists: skip scaffolding entirely, but you must still open Studio preview before modifying any composition!",
+    ok:true,
+    cmd:`# Existing project: no need to run create-video again\n# Go straight to Step 3: start Remotion Studio preview before editing compositions\nnpx remotion studio`
+  }
+};
+
+const ARCHS = {
+  timeline:`// Multi-clip timeline: give each independently edited clip its own JSX node\n<AbsoluteFill>\n  <Sequence from={0} durationInFrames={90} name="Clip 1 - Intro">\n    <OffthreadVideo src={staticFile("intro.mp4")} />\n  </Sequence>\n  <Sequence from={90} durationInFrames={120} name="Clip 2 - Demo">\n    <OffthreadVideo src={staticFile("demo.mp4")} />\n  </Sequence>\n  <Sequence from={210} durationInFrames={60} name="Clip 3 - CTA">\n    <TitleLockup headline="Ready in Studio" />\n  </Sequence>\n</AbsoluteFill>`,
+  multiscene:`// Multi-scene sequencing: register compositions in Root.tsx first, organized by scene component\nexport const RemotionRoot = () => (\n  <Composition\n    id="ProductLaunch"\n    component={MultiSceneVideo}\n    durationInFrames={300}\n    fps={30} width={1920} height={1080}\n    defaultProps={{ brandColor: "#0b84f3", title: "Launch" }}\n  />\n);`,
+  tailwind:`// Enable per tailwind.md only when the user explicitly asks for TailwindCSS\n// Scaffold keeps the lightweight --no-tailwind blank template by default\n<AbsoluteFill className="bg-slate-950 flex items-center justify-center">\n  <h1 className="text-7xl font-extrabold tracking-tight text-white">\n    Video-first: large type and whitespace\n  </h1>\n</AbsoluteFill>`
+};
+
+let dirKey = "hidden", archKey = "timeline", studioOn = true;
+
+function renderDir(){
+  const d = DIRS[dirKey];
+  document.getElementById("fsList").innerHTML = d.files;
+  const adv = document.getElementById("dirAdvice");
+  adv.textContent = d.advice;
+  adv.className = "warn-strip" + (d.ok ? " ok" : "");
+  document.getElementById("scafCmd").textContent = d.cmd;
+}
+
+function renderRight(){
+  const g = document.getElementById("studioGate");
+  const btn = document.getElementById("studioToggle");
+  const cv = document.getElementById("codeView");
+  g.className = "gate" + (studioOn ? " on" : "");
+  btn.className = "sbtn" + (studioOn ? " live" : "");
+  btn.textContent = studioOn ? "Switch to preview-not-open state" : "▶ Start Studio now";
+  document.getElementById("gTitle").textContent = studioOn
+    ? "✓ Step 3 · Remotion Studio live preview is running persistently"
+    : "⚠ Gate reminder · Start the Studio preview before writing composition code!";
+  document.getElementById("gTitle").style.color = studioOn ? "#065f46" : "#92400e";
+  document.getElementById("gSub").textContent = studioOn
+    ? "The local preview was opened before coding; the user can see changes live and adjust direction anytime"
+    : "Per the official guidance, as soon as the project runs, open the preview before changing animations; never write blind and look at the result only at the end";
+  document.getElementById("gSub").style.color = studioOn ? "#047857" : "#b45309";
+  cv.textContent = ARCHS[archKey];
+  cv.classList.toggle("locked", !studioOn);
+}
+
+document.querySelectorAll(".dbtn").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".dbtn").forEach(x => x.classList.remove("active"));
+  b.classList.add("active"); dirKey = b.dataset.d; renderDir();
+});
+document.querySelectorAll(".atab").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".atab").forEach(x => x.classList.remove("active"));
+  b.classList.add("active"); archKey = b.dataset.a; renderRight();
+});
+document.getElementById("studioToggle").onclick = () => { studioOn = !studioOn; renderRight(); };
+
+renderDir();
+renderRight();
+</script>
+</body>
+</html>

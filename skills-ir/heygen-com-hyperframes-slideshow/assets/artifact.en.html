@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>HyperFrames · Live step-by-step reveal and branch hotspot interactive presentation</title>
+<style>
+  :root {
+    --bg:#080D18;--stage:#0D1526;--card:#131F36;--line:#233454;
+    --ink:#F1F5F9;--muted:#94A3B8;--cyan:#38BDF8;--violet:#A78BFA;--ok:#34D399;--amber:#FBBF24;
+    --font:"PingFang SC","Microsoft YaHei","Segoe UI",system-ui,sans-serif;
+    --mono:ui-monospace,"Cascadia Code","Consolas",monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font-family:var(--font)}
+  .shell{width:100%;height:100%;padding:10px 14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
+  .stage{position:relative;width:100%;max-width:932px;height:524px;border-radius:14px;overflow:hidden;border:1px solid var(--line);box-shadow:0 18px 42px rgba(0,0,0,.45);background:radial-gradient(circle at 85% 15%,rgba(56,189,248,.13),transparent 44%),linear-gradient(rgba(56,189,248,.045) 1px,transparent 1px) 0 0/28px 28px,linear-gradient(90deg,rgba(56,189,248,.045) 1px,transparent 1px) 0 0/28px 28px,var(--stage)}
+  .scene{position:absolute;inset:0;padding:30px 38px 24px;display:flex;flex-direction:column;justify-content:space-between;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .22s ease}
+  .scene.active{opacity:1;visibility:visible;pointer-events:auto}
+  .top-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:99px;font-size:11px;font-weight:700;font-family:var(--mono);background:rgba(56,189,248,.14);color:var(--cyan);border:1px solid rgba(56,189,248,.32)}
+  .chip.branch{background:rgba(167,139,250,.18);color:var(--violet);border-color:rgba(167,139,250,.45)}
+  .chip.ok{background:rgba(52,211,153,.14);color:var(--ok);border-color:rgba(52,211,153,.32)}
+  h1{font-size:32px;line-height:1.2;font-weight:800;letter-spacing:-.015em;margin-top:8px}
+  h2{font-size:25px;line-height:1.25;font-weight:800;margin-top:6px}
+  .sub{font-size:13.5px;color:var(--muted);line-height:1.55;margin-top:8px}
+  .cols{display:grid;grid-template-columns:1.15fr 1fr;gap:22px;flex:1;align-items:center;margin-top:10px}
+  .grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:15px 17px}
+  .frag{opacity:.24;transform:translateY(6px);filter:saturate(.4);transition:opacity .25s ease,transform .25s ease,border-color .25s ease,filter .25s ease}
+  .frag.shown{opacity:1;transform:none;filter:none;border-color:rgba(56,189,248,.48)}
+  .frag-tag{font-family:var(--mono);font-size:10.5px;color:var(--cyan);margin-bottom:5px;display:flex;justify-content:space-between}
+  .hotspot{display:inline-flex;align-items:center;gap:8px;border:1px solid rgba(167,139,250,.65);background:linear-gradient(135deg,rgba(167,139,250,.22),rgba(56,189,248,.14));color:#F5F3FF;padding:9px 14px;border-radius:10px;font-size:12.5px;font-weight:700;cursor:pointer;transition:transform .15s ease,background .15s ease}
+  .hotspot:hover{transform:translateY(-1px);background:rgba(167,139,250,.32)}
+  .hotspot .pulse{width:8px;height:8px;border-radius:99px;background:var(--violet);box-shadow:0 0 10px var(--violet)}
+  .back-btn{border:1px solid var(--violet);background:rgba(167,139,250,.2);color:#F5F3FF;padding:6px 13px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer}
+  .code-box{font-family:var(--mono);font-size:11px;line-height:1.55;background:#09101E;border:1px solid var(--line);border-radius:10px;padding:12px 14px;color:#CBD5E1}
+  .foot{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--muted);border-top:1px solid rgba(35,52,84,.8);padding-top:9px;font-family:var(--mono)}
+  .bar{width:100%;max-width:932px;height:44px;background:var(--stage);border:1px solid var(--line);border-radius:11px;padding:0 12px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .grp{display:flex;align-items:center;gap:6px}
+  .btn{border:1px solid var(--line);background:var(--card);color:var(--ink);padding:6px 11px;border-radius:7px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap}
+  .btn:hover{border-color:var(--cyan);color:var(--cyan)}.btn.pri{background:rgba(56,189,248,.16);border-color:rgba(56,189,248,.55);color:var(--cyan)}.btn:disabled{opacity:.35;cursor:not-allowed}
+  .tab{border:1px solid var(--line);background:transparent;color:var(--muted);padding:4px 9px;border-radius:99px;font-size:11px;font-weight:600;cursor:pointer;white-space:nowrap}
+  .tab.on{background:var(--cyan);color:#061320;border-color:var(--cyan)}
+  .clock{font-family:var(--mono);font-size:11.5px;color:var(--amber);background:rgba(251,191,36,.1);border:1px solid rgba(251,191,36,.3);padding:4px 9px;border-radius:7px;white-space:nowrap}
+</style>
+</head>
+<body>
+<script type="application/json" id="hf-slideshow">
+{"slides":[{"sceneId":"sc-intro","label":"01 Scene engine","start":0.0,"fragments":[0.0,3.5,7.0]},{"sceneId":"sc-metrics","label":"02 Step data","start":12.0,"fragments":[12.0,15.5,19.0]},{"sceneId":"sc-port","label":"03 Web migration","start":24.0,"fragments":[24.0,28.0]},{"sceneId":"sc-deliver","label":"04 Presentation delivery","start":36.0,"fragments":[36.0]}],"slideSequences":{"seq-market":["br-market"],"seq-latency":["br-latency"]}}
+</script>
+<div class="shell">
+  <main class="stage" aria-label="HyperFrames multi-top-level scene presentation canvas">
+    <section class="scene active" id="sc-intro" data-start="0.0" data-duration="12">
+      <div class="top-row"><span class="chip">SCENE · sc-intro · t=0.0s</span><span class="chip ok">check --json · 0 errors</span></div>
+      <div class="cols">
+        <div>
+          <h1>Turn interactive compositions into<br/>real-time frozen-frame presentation slides</h1>
+          <p class="sub">Each page is an independent top-level scene, driven by a static JSON island for absolute-time freeze, step reveals, and branch hotspot jumps; presented live instead of flattened into an offline video.</p>
+          <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap">
+            <button type="button" class="hotspot" data-jump="seq-market"><i class="pulse"></i>Hotspot branch: market size breakdown →</button>
+            <button type="button" class="hotspot" data-jump="seq-latency"><i class="pulse"></i>Hotspot branch: freeze latency analysis →</button>
+          </div>
+        </div>
+        <div style="display:grid;gap:10px">
+          <div class="card frag shown" data-f="0"><div class="frag-tag"><span>STEP 1 · Independent top-level scenes</span><span>t = 0.0s</span></div><div style="font-size:13px;line-height:1.45">Remove the overall root wrapper; each slide has its own time range and frame-size metadata.</div></div>
+          <div class="card frag" data-f="1"><div class="frag-tag"><span>STEP 2 · Static JSON island orchestration</span><span>t = 3.5s</span></div><div style="font-size:13px;line-height:1.45">Page order, absolute freeze points, and branch sequences are declared at the top of the page for static engine reading.</div></div>
+          <div class="card frag" data-f="2"><div class="frag-tag"><span>STEP 3 · Hotspot jumps to appendix with one-key return to main line</span><span>t = 7.0s</span></div><div style="font-size:13px;line-height:1.45">Appendix pages enter only the branch sequence, not the main-line array; press Esc or Back to return to the original scene.</div></div>
+        </div>
+      </div>
+      <div class="foot"><span>Static JSON island · 4 main-line scenes + 2 branch appendix pages</span><span>Click "Step reveal" or hotspot buttons to experience live jumps</span></div>
+    </section>
+
+    <section class="scene" id="sc-metrics" data-start="12.0" data-duration="12">
+      <div class="top-row"><span class="chip">SCENE · sc-metrics · Absolute timeline step reveal</span><button type="button" class="hotspot" data-jump="seq-market"><i class="pulse"></i>Click data area to jump to appendix →</button></div>
+      <h2>Freeze precisely at absolute timestamps: three steps reveal product growth evidence</h2>
+      <div class="grid-3" style="flex:1;align-items:stretch">
+        <div class="card frag shown" data-f="0" style="display:flex;flex-direction:column;justify-content:space-between"><div><div class="frag-tag"><span>FRAGMENT 1</span><span>t = 12.0s</span></div><div style="font-size:34px;font-weight:800;color:var(--cyan);margin:8px 0">12ms</div><h4 style="font-size:14px">Page turn jumps straight to freeze time</h4></div><p style="font-size:12px;color:var(--muted);line-height:1.5">Seek directly to the target absolute timestamp; no more frame-by-frame waiting or live stutter.</p></div>
+        <div class="card frag" data-f="1" style="display:flex;flex-direction:column;justify-content:space-between"><div><div class="frag-tag"><span>FRAGMENT 2</span><span>t = 15.5s</span></div><div style="font-size:34px;font-weight:800;color:var(--ok);margin:8px 0">3.8×</div><h4 style="font-size:14px">Audience Q&amp;A interaction time</h4></div><p style="font-size:12px;color:var(--muted);line-height:1.5">Click a branch hotspot anytime to cut to a deep-dive appendix, then snap back to the main-line pace once answered.</p></div>
+        <div class="card frag" data-f="2" style="display:flex;flex-direction:column;justify-content:space-between"><div><div class="frag-tag"><span>FRAGMENT 3</span><span>t = 19.0s</span></div><div style="font-size:34px;font-weight:800;color:var(--violet);margin:8px 0">100%</div><h4 style="font-size:14px">Native component interactivity retained</h4></div><p style="font-size:12px;color:var(--muted);line-height:1.5">Keep original web interactive charts and controls; do not flatten into static screenshots or dead video.</p></div>
+      </div>
+      <div class="foot"><span>Rule S4: fragments use an absolute timeline clock, not relative offsets</span><span>Press Space / click "Step reveal" to advance</span></div>
+    </section>
+
+    <section class="scene" id="sc-port" data-start="24.0" data-duration="12">
+      <div class="top-row"><span class="chip">SCENE · sc-port · Web migration red lines</span><span class="chip ok">Prevent transparent layers from swallowing clicks</span></div>
+      <h2>Turn scroll long pages into direct cuts; all three hide-overlay properties present</h2>
+      <div class="cols">
+        <div class="card frag shown" data-f="0"><div class="frag-tag"><span>STEP 1 · Camera cuts replace scrolling</span><span>t = 24.0s</span></div><p style="font-size:13px;color:var(--muted);line-height:1.6;margin:8px 0 12px">Restructure the original vertical-scroll narrative into discrete frozen scenes; screenshots and charts must scale proportionally and center to avoid cropping.</p><div class="code-box">.scene {<br/>  opacity: 0;<br/>  visibility: hidden;<br/>  pointer-events: none;<br/>}</div></div>
+        <div class="card frag" data-f="1"><div class="frag-tag"><span>STEP 2 · Media and validation loop</span><span>t = 28.0s</span></div><ul style="list-style:none;display:grid;gap:10px;margin-top:8px;font-size:12.5px;color:#CBD5E1"><li>✓ All three hide-scene properties set, so transparent old pages never intercept current clicks</li><li>✓ Audio/video declare start and end durations and disable preload=none</li><li>✓ Never call render to export video on multi-page decks (avoids truncating the first screen)</li><li>✓ For stills, use per-page snapshot --at for precise capture</li></ul></div>
+      </div>
+      <div class="foot"><span>Rules P1 / P2 / D1: keep interactivity, prevent occlusion, avoid mis-rendering</span><span>3 / 4 main-line scenes</span></div>
+    </section>
+
+    <section class="scene" id="sc-deliver" data-start="36.0" data-duration="12">
+      <div class="top-row"><span class="chip">SCENE · sc-deliver · Live hosted delivery</span><span class="chip ok">Two-tab presenter mode ready</span></div>
+      <h2>Reuse the official presentation shell; start speaking with zero custom control bars</h2>
+      <div class="grid-3" style="flex:1;align-items:center">
+        <div class="card"><div class="frag-tag"><span>CHECK 01</span><span>PASS</span></div><h4 style="font-size:14px;margin:4px 0">Automatic structure validation, zero errors</h4><p style="font-size:12px;color:var(--muted);line-height:1.5">Scene IDs, hotspot targets, fragment boundaries, and main-line time overlap prevention all pass.</p></div>
+        <div class="card"><div class="frag-tag"><span>CHECK 02</span><span>PASS</span></div><h4 style="font-size:14px;margin:4px 0">Audience and presenter dual tabs</h4><p style="font-size:12px;color:var(--muted);line-height:1.5">Press P to open presenter view, with built-in page turning, global mute, hotspot back, and notes.</p></div>
+        <div class="card"><div class="frag-tag"><span>CHECK 03</span><span>PASS</span></div><h4 style="font-size:14px;margin:4px 0">Online meeting screen-share guide</h4><p style="font-size:12px;color:var(--muted);line-height:1.5">In Meet, share the audience tab directly; in Zoom, drag it into a separate window and share to prevent freezing.</p></div>
+      </div>
+      <div class="foot"><span>Rules D2 / D3: present hosted output</span><span>4 / 4 main-line scenes</span></div>
+    </section>
+
+    <section class="scene" id="br-market" data-branch="true">
+      <div class="top-row"><span class="chip branch">BRANCH SEQUENCE · seq-market (not in main-line array)</span><button type="button" class="back-btn" id="backA">← Back to main-line scene (Esc)</button></div>
+      <h2>Appendix branch: target market size concentric breakdown (TAM / SAM / SOM)</h2>
+      <div class="cols">
+        <svg viewBox="0 0 360 270" width="100%" height="260" aria-label="Market size concentric circles">
+          <circle cx="180" cy="135" r="118" fill="rgba(56,189,248,.10)" stroke="#38BDF8" stroke-width="1.5" stroke-dasharray="5 4"/>
+          <circle cx="180" cy="150" r="82" fill="rgba(167,139,250,.16)" stroke="#A78BFA" stroke-width="2"/>
+          <circle cx="180" cy="166" r="46" fill="rgba(52,211,153,.28)" stroke="#34D399" stroke-width="2.5"/>
+          <text x="180" y="45" text-anchor="middle" fill="#38BDF8" font-size="12" font-weight="700">TAM · $18.4B global presentation and interaction tools</text>
+          <text x="180" y="96" text-anchor="middle" fill="#DDD6FE" font-size="12" font-weight="700">SAM · $4.2B technical and product teams</text>
+          <text x="180" y="164" text-anchor="middle" fill="#ECFDF5" font-size="13" font-weight="800">SOM</text>
+          <text x="180" y="182" text-anchor="middle" fill="#34D399" font-size="12" font-weight="700">$380M</text>
+        </svg>
+        <div class="card"><div class="frag-tag"><span>Hotspot deep-dive points</span><span>Return to main line anytime</span></div><p style="font-size:13px;color:#CBD5E1;line-height:1.65;margin-top:8px">· Normal linear paging never passes through this appendix, keeping the main line concise.<br/>· When investors press on market sizing live, click the main-line hotspot to cut here instantly.<br/>· After explaining, press Esc or the top-right button to return precisely to the originating scene and its exact freeze step.</p></div>
+      </div>
+      <div class="foot"><span>Rule S5: branch appendix pages register only in slideSequences</span><span>Press Esc to return to the original main-line scene</span></div>
+    </section>
+
+    <section class="scene" id="br-latency" data-branch="true">
+      <div class="top-row"><span class="chip branch">BRANCH SEQUENCE · seq-latency (not in main-line array)</span><button type="button" class="back-btn" id="backB">← Back to main-line scene (Esc)</button></div>
+      <h2>Appendix branch: live freeze seek vs full-render time comparison</h2>
+      <div class="card" style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:18px;margin:12px 0">
+        <div><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px"><span>HyperFrames absolute timeline seek freeze</span><strong style="color:var(--ok)">12 ms (zero wait)</strong></div><div style="height:18px;background:#09101E;border-radius:99px"><div style="width:4%;height:100%;background:var(--ok);border-radius:99px"></div></div></div>
+        <div><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px"><span>Single-page snapshot --at still capture</span><strong style="color:var(--cyan)">420 ms / page</strong></div><div style="height:18px;background:#09101E;border-radius:99px"><div style="width:18%;height:100%;background:var(--cyan);border-radius:99px"></div></div></div>
+        <div><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px"><span>Accidentally running full MP4 render (and truncating later scenes)</span><strong style="color:#F87171">14,800 ms · red-line prohibited</strong></div><div style="height:18px;background:#09101E;border-radius:99px"><div style="width:94%;height:100%;background:#EF4444;border-radius:99px"></div></div></div>
+      </div>
+      <div class="foot"><span>Rule D1: never run render on multi-scene decks</span><span>Press Esc to return to the original main-line scene</span></div>
+    </section>
+  </main>
+
+  <nav class="bar" aria-label="Presentation control bar">
+    <div class="grp"><button type="button" class="btn" id="prevBtn">← Previous page</button><button type="button" class="btn pri" id="stepBtn">Step reveal +1</button><button type="button" class="btn" id="nextBtn">Next page →</button></div>
+    <div class="grp" id="tabs"></div>
+    <div class="clock" id="clock">t = 0.0s · step 1/3</div>
+  </nav>
+</div>
+<script>
+const spec=JSON.parse(document.getElementById('hf-slideshow').textContent),allScenes=[...document.querySelectorAll('.scene')],tabsEl=document.getElementById('tabs');
+const prevBtn=document.getElementById('prevBtn'),nextBtn=document.getElementById('nextBtn'),stepBtn=document.getElementById('stepBtn'),clock=document.getElementById('clock');
+let idx=0,step=0,branchId=null;
+spec.slides.forEach((s,i)=>{const b=document.createElement('button');b.type='button';b.className='tab';b.textContent=s.label;b.onclick=()=>{branchId=null;idx=i;step=0;render();};tabsEl.appendChild(b);});
+function render(){
+  const cur=spec.slides[idx],activeId=branchId||cur.sceneId;
+  allScenes.forEach(el=>el.classList.toggle('active',el.id===activeId));
+  [...tabsEl.children].forEach((b,i)=>b.classList.toggle('on',!branchId&&i===idx));
+  if(!branchId){const el=document.getElementById(cur.sceneId);el.querySelectorAll('.frag').forEach(f=>f.classList.toggle('shown',Number(f.dataset.f)<=step));clock.textContent=`t = ${(cur.fragments[step]??cur.start).toFixed(1)}s · step ${step+1}/${cur.fragments.length}`;stepBtn.disabled=step>=cur.fragments.length-1;stepBtn.textContent=step>=cur.fragments.length-1?'All steps revealed on this page':'Step reveal +1';}
+  else{clock.textContent=`Branch appendix · ${branchId}`;stepBtn.disabled=true;stepBtn.textContent='Branch view';}
+  prevBtn.disabled=Boolean(branchId)||idx===0;nextBtn.disabled=Boolean(branchId)||idx===spec.slides.length-1;
+}
+function advanceStep(){if(branchId)return;const max=spec.slides[idx].fragments.length-1;if(step<max){step++;render();}else if(idx<spec.slides.length-1){idx++;step=0;render();}}
+prevBtn.onclick=()=>{if(idx>0){idx--;step=0;render();}};nextBtn.onclick=()=>{if(idx<spec.slides.length-1){idx++;step=0;render();}};stepBtn.onclick=advanceStep;
+document.querySelectorAll('[data-jump]').forEach(b=>b.onclick=()=>{const seq=spec.slideSequences[b.dataset.jump];if(seq&&seq[0]){branchId=seq[0];render();}});
+['backA','backB'].forEach(id=>document.getElementById(id).onclick=()=>{branchId=null;render();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&branchId){branchId=null;render();return;}if(e.key==='ArrowRight'&&!branchId&&idx<spec.slides.length-1){idx++;step=0;render();}if(e.key==='ArrowLeft'&&!branchId&&idx>0){idx--;step=0;render();}if(e.key===' '){e.preventDefault();advanceStep();}});
+render();
+</script>
+</body>
+</html>

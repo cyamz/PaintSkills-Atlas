@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Variant A · Persistent bottom thumb cart bar</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,sans-serif;background:#F6F3EE;color:#1F1D1A;padding:18px;display:grid;grid-template-columns:360px 1fr;gap:18px;min-height:100vh;align-items:start}
+@media(max-width:760px){body{grid-template-columns:1fr}}
+.phone{background:#FFFDF9;border:2px solid #2C2722;border-radius:20px;overflow:hidden;display:flex;flex-direction:column;height:520px;box-shadow:0 12px 30px rgba(0,0,0,.08)}
+.top{background:#231F1B;color:#FAF6F0;padding:12px 14px;display:flex;justify-content:space-between;align-items:center}
+.badge{font-size:10px;font-weight:700;padding:2px 7px;border-radius:999px;background:#D97706;color:#fff}
+.steps{display:flex;gap:6px;padding:8px 14px;background:#F3ECE2;border-bottom:1px solid #E5DDD0;font-size:11.5px;font-weight:700}
+.steps span{color:#8C8275}.steps span.on{color:#9A3412}
+.menu{flex:1;overflow:auto;padding:12px 14px;display:grid;gap:10px;align-content:start}
+.item{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border:1px solid #E5DDD0;border-radius:10px;background:#fff}
+.item strong{font-size:13.5px;display:block}.item small{font-size:11px;color:#78716C}
+.price{font-family:ui-monospace,monospace;font-weight:800;color:#9A3412;margin-right:8px}
+.qty{display:inline-flex;align-items:center;gap:6px}
+.qty button{width:24px;height:24px;border-radius:6px;border:1px solid #D6CFC2;background:#FAF6F0;font-weight:800;cursor:pointer}
+.qty button.add{background:#1F1D1A;color:#fff;border-color:#1F1D1A}
+.dock{background:#1F1D1A;color:#FAF6F0;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.dock-sum strong{font-size:16px;font-family:ui-monospace,monospace}.dock-sum small{display:block;font-size:11px;color:#D6CFC2}
+.go{padding:8px 14px;border:0;border-radius:8px;background:#EA580C;color:#fff;font-weight:700;font-size:12.5px;cursor:pointer}
+.go:disabled{opacity:.4;cursor:not-allowed}
+.state-card{background:#FFFDF9;border:1.5px solid #D6CFC2;border-radius:12px;padding:14px;display:grid;gap:10px}
+.state-card h2{font-size:14px;color:#1F1D1A}.note{font-size:12px;line-height:1.6;color:#57534E}
+pre{background:#181614;color:#FDE68A;padding:12px;border-radius:8px;font-size:11.5px;line-height:1.55;overflow:auto;font-family:ui-monospace,monospace}
+</style></head><body>
+<section class="phone">
+  <div class="top"><strong>"Three Bowls" Fast Food · Variant A</strong><span class="badge">PROTOTYPE · Persistent bottom bar</span></div>
+  <div class="steps"><span class="on">1 Store: Jing'an branch</span><span>›</span><span class="on">2 Pick dishes and add</span><span>›</span><span id="s3">3 Confirm</span></div>
+  <div class="menu" id="menu"></div>
+  <div class="dock">
+    <div class="dock-sum"><strong id="total">¥0</strong><small id="cnt">0 items selected · direct in one-thumb reach</small></div>
+    <button class="go" id="checkout" disabled>Go to confirm order ›</button>
+  </div>
+</section>
+<aside class="state-card">
+  <h2>Structural feature: persistent bottom thumb checkout bar</h2>
+  <p class="note">Total price, item count, and the primary action button are permanently pinned in the one-thumb hot zone, so every "+" tap updates the total without navigating away; the cost is 64px of permanent menu viewport height lost at the bottom.</p>
+  <pre id="dump"></pre>
+</aside>
+<script>
+const MENU = [
+  { id: "beef", name: "Signature braised pork rice", price: 24, tag: "Bestseller" },
+  { id: "noodle", name: "Scallion oil noodles", price: 18, tag: "Ready in 3 min" },
+  { id: "soup", name: "Slow-simmered winter melon and pork rib soup", price: 14, tag: "Hot soup" },
+  { id: "tea", name: "Chilled sour plum drink", price: 8, tag: "Cuts the richness" }
+];
+
+const st={variant:"A_sticky_bottom_dock",store:"Jing'an Temple pickup store",step:"select_items",cart:{beef:1,tea:1},lastAction:"init"};
+function render(){
+  const items=MENU.map(m=>{const q=st.cart[m.id]||0;return '<div class="item"><div><strong>'+m.name+'</strong><small>'+m.tag+'</small></div><div><span class="price">¥'+m.price+'</span><span class="qty">'+(q?'<button onclick="chg(\''+m.id+'\',-1)">−</button><span>'+q+'</span>':'')+'<button class="add" onclick="chg(\''+m.id+'\',1)">+</button></span></div></div>';}).join("");
+  document.getElementById("menu").innerHTML=items;
+  let qty=0,sum=0;for(const m of MENU){const q=st.cart[m.id]||0;qty+=q;sum+=q*m.price;}
+  document.getElementById("total").textContent="¥"+sum;
+  document.getElementById("cnt").textContent="Selected "+qty+" items · direct in one-thumb reach";
+  document.getElementById("checkout").disabled=qty===0;
+  document.getElementById("s3").className=st.step==="confirm"?"on":"";
+  document.getElementById("dump").textContent=JSON.stringify({variant:st.variant,step:st.step,totalItems:qty,totalPrice:sum,cart:st.cart,lastAction:st.lastAction},null,2);
+}
+window.chg=(id,d)=>{const n=Math.max(0,(st.cart[id]||0)+d);if(n)st.cart[id]=n;else delete st.cart[id];st.lastAction=(d>0?"add:":"dec:")+id;st.step="select_items";render();};
+document.getElementById("checkout").onclick=()=>{st.step="confirm";st.lastAction="submit_from_dock";render();};
+render();
+</script></body></html>

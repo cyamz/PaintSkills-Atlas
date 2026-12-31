@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OpenMotion director action script and mask inspection board</title>
+<style>
+  :root{--bg:#101216;--panel:#171B21;--card:#1E242D;--ink:#F3F4F6;--muted:#9CA3AF;--line:#2D3542;--gold:#F59E0B;--sky:#38BDF8;--mint:#34D399;--rose:#FB7185}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);height:100vh;overflow:hidden;display:flex;flex-direction:column;padding:12px 15px;gap:9px}
+  header{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding-bottom:8px;gap:12px}
+  .shift{flex:1}
+  .shift span{font-size:10px;color:var(--gold);font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+  .shift h1{font-size:14px;font-weight:800;margin-top:2px}
+  .mask-btn{border:1px solid var(--gold);background:rgba(245,158,11,.14);color:var(--gold);padding:6px 12px;border-radius:6px;font-size:11px;font-weight:800;cursor:pointer;font-family:inherit;white-space:nowrap}
+  .mask-btn.on{background:var(--gold);color:#111}
+  .grid{flex:1;min-height:0;display:grid;grid-template-columns:340px 1fr;gap:12px}
+  .pane{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 11px;display:flex;flex-direction:column;gap:7px;min-height:0}
+  .phd{display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:800;color:var(--sky)}
+  .shots{display:flex;flex-direction:column;gap:6px;flex:1;min-height:0}
+  .shot{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:7px 9px;cursor:pointer;transition:.15s;display:flex;flex-direction:column;gap:3px}
+  .shot.active{border-color:var(--gold);background:#25231C}
+  .sh-top{display:flex;justify-content:space-between;align-items:center;font-size:11px}
+  .sh-top b{color:var(--ink)}
+  .ladder{font-size:9px;font-weight:800;padding:2px 6px;border-radius:4px}
+  .ladder.native{background:rgba(56,189,248,.16);color:var(--sky)}
+  .ladder.still{background:rgba(52,211,153,.16);color:var(--mint)}
+  .ladder.aigc{background:rgba(245,158,11,.18);color:var(--gold)}
+  .sh-arc{font-size:10px;color:var(--muted);line-height:1.35}
+  .sh-arc em{font-style:normal;color:var(--ink);font-weight:600}
+  .sh-snd{font-size:10px;color:var(--mint);font-family:Consolas,monospace}
+  .stage-box{flex:1;min-height:0;background:#090B0E;border:1px solid var(--line);border-radius:7px;position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;padding:12px}
+  .stage-top{display:flex;justify-content:space-between;font-size:10px;z-index:2}
+  .st-pill{background:rgba(255,255,255,.08);padding:2px 8px;border-radius:99px;color:var(--sky);font-weight:700}
+  .st-mask-note{color:var(--gold);font-weight:700}
+  svg{width:100%;flex:1;min-height:0}
+  .native-cap{background:rgba(16,18,22,.88);border:1px solid rgba(52,211,153,.5);color:#ECFDF5;font-size:11px;font-weight:700;padding:5px 10px;border-radius:5px;text-align:center;z-index:2}
+  .verify-bar{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+  .vstep{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:7px 8px;cursor:pointer;font-size:10px}
+  .vstep.active{border-color:var(--mint);background:rgba(52,211,153,.1)}
+  .vstep b{display:block;font-size:11px;color:var(--ink);margin-bottom:2px}
+  .vstep span{color:var(--muted)}
+  .review-note{background:#12161D;border-left:3px solid var(--mint);padding:7px 9px;border-radius:4px;font-size:10px;line-height:1.45;color:var(--muted)}
+  .review-note strong{color:var(--ink)}
+</style>
+</head>
+<body>
+<header>
+  <div class="shift">
+    <span>AUDIENCE SHIFT · How the audience will change</span>
+    <h1>From "thinking a keyboard is just a cold peripheral" → seeing magnetic switch teardown and acoustic resonance firsthand, feeling the customizable touch</h1>
+  </div>
+  <button class="mask-btn" id="btnMask">Mask generated pixels · verify the skeleton</button>
+</header>
+
+<main class="grid">
+  <section class="pane">
+    <div class="phd"><span>Four-act action script (change → understanding)</span><span style="color:var(--muted)">30s · 16:9</span></div>
+    <div class="shots" id="shotList"></div>
+  </section>
+
+  <section class="pane">
+    <div class="phd"><span id="stageTitle">Act 2 · Exploded switch teardown synced with sound waves</span><span style="color:var(--mint)">Native editable subtitle layer</span></div>
+    <div class="stage-box">
+      <div class="stage-top">
+        <span class="st-pill" id="ladderBadge">Generation point: local upgrade of the realistic subject</span>
+        <span class="st-mask-note" id="maskStatus">Live preview (with generated texture layer)</span>
+      </div>
+      <svg id="stageSvg" viewBox="0 0 540 215"></svg>
+      <div class="native-cap" id="capBar">Native subtitle track (never baked into pixels): three magnetic switches land precisely in 0.4 seconds</div>
+    </div>
+
+    <div class="verify-bar" id="vbar">
+      <div class="vstep active" data-v="0"><b>1. Risk motion sample</b><span>Verify handoff end states and audio-visual phase first</span></div>
+      <div class="vstep" data-v="1"><b>2. Low-cost full-film rough cut</b><span>Remove idle time and pointless easing</span></div>
+      <div class="vstep" data-v="2"><b>3. Full-film review and delivery</b><span>Fix structure before rhythm; stop when it passes</span></div>
+    </div>
+    <div class="review-note" id="revNote">
+      <strong>Risk sample self-check:</strong>This act carries the most complex cross-shot handoff and was previewed at normal speed with real key sounds; with generated pixels masked, the switch trajectory, cut continuity and safe areas still hold completely.
+    </div>
+  </section>
+</main>
+
+<script>
+const SHOTS = [
+  { id:0, time:"00–06s", title:"Act 1 · Static desk with a slight push-in", cls:"native", tag:"Pure native code", change:"A minimal keyboard wireframe highlights 3 hot-swap zones on the beat out of stillness", gain:"Establish clear spatial coordinates without empty giant-type declarations", snd:"ANCHOR 02.0s · low-frequency ambient bed fades in", cap:"Native subtitle track: a modular keyboard you can rebuild freely to your feel", hasAigc:false },
+  { id:1, time:"06–15s", title:"Act 2 · Exploded switch teardown and magnetic seating", cls:"aigc", tag:"Generate an upgraded realistic subject", change:"The top case lifts along the Z axis and 3 switches with different travel snap staggered into magnetic sockets", gain:"See the modular internal mechanical precision directly instead of hearing slogans", snd:"ANCHOR 08.4s / 09.2s · three crisp clicks", cap:"Native subtitle track: three magnetic switches land precisely in 0.4 seconds", hasAigc:true },
+  { id:2, time:"15–23s", title:"Act 3 · Keystroke sound waves drive waveform resonance", cls:"still", tag:"Still image + native motion", change:"A single press triggers ring sound waves and real-time spectrum bars expanding in sync", gain:"Turns abstract \"acoustic chamber noise reduction\" into visible physical feedback", snd:"ANCHOR 16.5s · recorded wooden chamber resonance peak", cap:"Native subtitle track: dual-layer silicone damping chamber cuts noise by 11 dB instantly", hasAigc:true },
+  { id:3, time:"23–30s", title:"Act 4 · Whole unit returns and hard-cuts to close", cls:"native", tag:"Pure native code", change:"Sound-wave lines converge into the brand mark and hard-cut cleanly to a 1.8-second freeze", gain:"Closes crisply, leaving enough breathing room for visual memory", snd:"ANCHOR 27.8s · musical phrase ends naturally with no abrupt cut", cap:"Native subtitle track: MonoKey M3 · customization now open", hasAigc:false }
+];
+const VERIFY = [
+  "<strong>Risk sample self-check:</strong>First produce a low-cost motion sample with a real audio track for representative actions and cross-segment handoffs, checking audio-visual phase at normal speed; if the structure is wrong, change the storyboard immediately and never grind on easing over a static layout.",
+  "<strong>Full-film rough-cut sweep:</strong>Watch the whole film to check for dead idle time after actions end, whether each frame really adds information, and whether the end-state handoff between adjacent sections is smooth and natural.",
+  "<strong>Frame-by-frame review and delivery:</strong>Fix the expressive structure before polishing details; remove mechanical easing that exists only for template or code convenience; stop when it passes, keep the editable project and show the finished film once."
+];
+let cur = 1, masked = false;
+
+function renderShots() {
+  const el = document.getElementById("shotList");
+  el.innerHTML = SHOTS.map(s => `
+    <div class="shot ${s.id===cur?'active':''}" data-i="${s.id}">
+      <div class="sh-top"><b>${s.time} · ${s.title.split("· ")[1]}</b><span class="ladder ${s.cls}">${s.tag}</span></div>\n      <div class="sh-arc"><em>Change:</em>${s.change} → <em>Understanding:</em>${s.gain}</div>
+      <div class="sh-snd">${s.snd}</div>
+    </div>
+  `).join("");
+  el.querySelectorAll(".shot").forEach(x => x.onclick = () => { cur = +x.dataset.i; renderShots(); renderStage(); });
+}
+
+function renderStage() {
+  const s = SHOTS[cur];
+  document.getElementById("stageTitle").textContent = s.title;
+  document.getElementById("ladderBadge").textContent = "Generation point:" + s.tag;
+  document.getElementById("capBar").textContent = s.cap;
+  document.getElementById("maskStatus").textContent = masked ? "● Generated pixels masked (native motion skeleton only)" : "Live preview (with local generated upgrade layer)";
+  const svg = document.getElementById("stageSvg");
+  const aigcFill = masked ? "url(#hatch)" : "#263142";
+  const aigcStroke = masked ? "#F59E0B" : "#38BDF8";
+  const aigcTxt = masked ? "AIGC texture masked · skeleton still holds" : "Realistic generated subject upgrade layer (anchors locked)";
+  let body = `<defs><pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" stroke="#F59E0B" stroke-width="2" opacity="0.55"/></pattern></defs>`;
+  // Motion skeleton guides always visible
+  body += `<rect x="24" y="18" width="492" height="178" rx="8" fill="none" stroke="#263040" stroke-dasharray="5 4"/>`;
+  if (cur === 0) {
+    body += `<rect x="90" y="64" width="360" height="88" rx="10" fill="#161C26" stroke="#38BDF8" stroke-width="2"/>`;
+    [130, 240, 350].forEach((x,i)=>`${body += `<rect x="${x}" y="82" width="60" height="52" rx="6" fill="rgba(56,189,248,${0.18+i*0.1})" stroke="#38BDF8" stroke-width="1.5"/><text x="${x+30}" y="112" text-anchor="middle" fill="#E0F2FE" font-size="11">Zone ${i+1}</text>`}`);
+    body += `<text x="270" y="46" text-anchor="middle" fill="#94A3B8" font-size="11">Camera slow push 1.00× → 1.08× · native geometric wireframe establishes spatial coordinates</text>`;
+  } else if (cur === 1) {
+    body += `<rect x="95" y="138" width="350" height="36" rx="7" fill="#171E29" stroke="#34D399" stroke-width="1.8"/>`;
+    [150, 270, 390].forEach((cx,i)=>{
+      const y = 52 + i * 8;
+      body += `<line x1="${cx}" y1="${y+38}" x2="${cx}" y2="138" stroke="#34D399" stroke-width="1.6" stroke-dasharray="4 3"/>`;
+      body += `<rect x="${cx-34}" y="${y}" width="68" height="38" rx="6" fill="${aigcFill}" stroke="${aigcStroke}" stroke-width="2"/>`;
+      body += `<text x="${cx}" y="${y+23}" text-anchor="middle" fill="#F8FAFC" font-size="11" font-weight="700">Switch #${i+1}</text>`;
+    });
+    body += `<text x="270" y="34" text-anchor="middle" fill="${aigcStroke}" font-size="11" font-weight="700">${aigcTxt}</text>`;
+    body += `<text x="270" y="160" text-anchor="middle" fill="#A7F3D0" font-size="11">Native magnetic socket · 0.4s staggered seating path + 3 crisp audio-visual anchors</text>`;
+  } else if (cur === 2) {
+    body += `<circle cx="170" cy="108" r="56" fill="${aigcFill}" stroke="${aigcStroke}" stroke-width="2"/>`;
+    body += `<circle cx="170" cy="108" r="74" fill="none" stroke="#34D399" stroke-width="1.5" stroke-dasharray="5 4"/>`;
+    body += `<text x="170" y="112" text-anchor="middle" fill="#F8FAFC" font-size="11" font-weight="700">${masked?'Sound waves still visible after masking':'Still chamber + native waves'}</text>`;
+    [32,58,86,64,98,74,48,36].forEach((h,i)=>{
+      body += `<rect x="${285+i*24}" y="${164-h}" width="14" height="${h}" rx="3" fill="${i===4?'#F59E0B':'#38BDF8'}"/>`;
+    });
+    body += `<text x="378" y="44" text-anchor="middle" fill="#38BDF8" font-size="11">Native real-time spectrum bars · anchored to the 16.5s keystroke peak</text>`;
+  } else {
+    body += `<path d="M90 108 Q200 45 270 108 T450 108" fill="none" stroke="#34D399" stroke-width="2.5"/>`;
+    body += `<rect x="200" y="78" width="140" height="58" rx="8" fill="#18202C" stroke="#F59E0B" stroke-width="2"/>`;
+    body += `<text x="270" y="106" text-anchor="middle" fill="#FEF3C7" font-size="15" font-weight="800">MonoKey M3</text>`;
+    body += `<text x="270" y="124" text-anchor="middle" fill="#94A3B8" font-size="10">Hard-cut close · 1.8s freeze-frame breath</text>`;
+  }
+  svg.innerHTML = body;
+}
+
+document.getElementById("btnMask").onclick = (e) => {
+  masked = !masked;
+  e.target.classList.toggle("on", masked);
+  e.target.textContent = masked ? "Restore generated texture layer" : "Mask generated pixels · verify the skeleton";
+  renderStage();
+};
+document.querySelectorAll(".vstep").forEach(v => v.onclick = () => {
+  document.querySelectorAll(".vstep").forEach(x => x.classList.remove("active"));
+  v.classList.add("active");
+  document.getElementById("revNote").innerHTML = VERIFY[+v.dataset.v];
+});
+renderShots(); renderStage();
+</script>
+</body>
+</html>

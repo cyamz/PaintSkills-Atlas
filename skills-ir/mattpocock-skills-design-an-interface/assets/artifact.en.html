@@ -1,0 +1,1298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Design It Twice · RateLimiter Interface Multi-Design Comparison &amp; Call-Site Simulation Workbench</title>
+<style>
+  :root {
+    --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
+    --font-mono: "JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+    --font-serif: Georgia, "Noto Serif SC", "Songti SC", serif;
+
+    --paper: #f6f4ee;
+    --surface: #fffdf8;
+    --surface-2: #efece3;
+    --ink: #17191f;
+    --muted: #5f636e;
+    --line: #ded8ca;
+    --line-strong: #c8c0ae;
+
+    --accent: #c2410c;
+    --accent-soft: #fdece3;
+    --deep: #0f766e;
+    --deep-soft: #e3f4f1;
+    --shallow: #b91c1c;
+    --shallow-soft: #fde8e8;
+    --guard: #1d4ed8;
+    --guard-soft: #e6effd;
+    --synth: #7c2d12;
+    --synth-soft: #fef3c7;
+
+    --code-bg: #16181f;
+    --code-surface: #1f222c;
+    --code-ink: #e8ecf4;
+    --code-muted: #8b94a8;
+    --tok-kw: #ff8c6b;
+    --tok-type: #7dd3fc;
+    --tok-fn: #fcd34d;
+    --tok-str: #86efac;
+    --tok-com: #768097;
+    --tok-num: #f9a8d4;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--paper);
+    background-image: radial-gradient(rgba(23, 25, 31, 0.08) 1px, transparent 1px);
+    background-size: 20px 20px;
+    color: var(--ink);
+    font-size: 13.5px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .shell {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 12px 18px 32px;
+  }
+
+  /* Header */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding-bottom: 10px;
+    border-bottom: 2px solid var(--ink);
+  }
+  .kicker {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--accent);
+    font-weight: 600;
+    margin-bottom: 2px;
+  }
+  .topbar h1 {
+    margin: 0;
+    font-size: 18.5px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex-wrap: wrap;
+  }
+  .badge-pill {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 4px;
+    border: 1px solid var(--line-strong);
+    background: var(--surface);
+    color: var(--muted);
+  }
+  .badge-pill.accent {
+    background: var(--deep-soft);
+    color: var(--deep);
+    border-color: rgba(15, 118, 110, 0.3);
+  }
+
+  .steps-strip {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .step-chip {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    padding: 4px 9px;
+    border-radius: 999px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .step-chip:hover { border-color: var(--ink); color: var(--ink); }
+  .step-chip.active {
+    background: var(--ink);
+    color: #fff;
+    border-color: var(--ink);
+  }
+
+  /* Design Selector Bar */
+  .design-bar {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-top: 12px;
+  }
+  .design-tab {
+    text-align: left;
+    background: var(--surface);
+    border: 1.5px solid var(--line);
+    border-radius: 10px;
+    padding: 10px 12px;
+    cursor: pointer;
+    transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+    position: relative;
+  }
+  .design-tab:hover {
+    border-color: var(--ink);
+    transform: translateY(-1px);
+  }
+  .design-tab.active {
+    border-color: var(--ink);
+    box-shadow: 0 4px 0 var(--ink);
+    transform: translateY(-1px);
+  }
+  .design-tab[data-id="A"].active { border-color: var(--deep); box-shadow: 0 4px 0 var(--deep); }
+  .design-tab[data-id="B"].active { border-color: var(--shallow); box-shadow: 0 4px 0 var(--shallow); }
+  .design-tab[data-id="C"].active { border-color: var(--guard); box-shadow: 0 4px 0 var(--guard); }
+  .design-tab[data-id="S"].active { border-color: var(--accent); box-shadow: 0 4px 0 var(--accent); }
+
+  .dt-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    margin-bottom: 4px;
+  }
+  .dt-code {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 4px;
+  }
+  .dt-code.deep { background: var(--deep-soft); color: var(--deep); }
+  .dt-code.shallow { background: var(--shallow-soft); color: var(--shallow); }
+  .dt-code.guard { background: var(--guard-soft); color: var(--guard); }
+  .dt-code.synth { background: var(--accent-soft); color: var(--accent); }
+
+  .dt-methods {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: var(--muted);
+  }
+  .dt-title {
+    font-weight: 700;
+    font-size: 13.5px;
+    color: var(--ink);
+    margin: 0 0 2px;
+  }
+  .dt-sub {
+    font-size: 11.5px;
+    color: var(--muted);
+    margin: 0;
+  }
+
+  /* Main Workbench Grid (above the fold at 960x600!) */
+  .workbench {
+    display: grid;
+    grid-template-columns: 1.28fr 0.92fr;
+    gap: 14px;
+    margin-top: 12px;
+    align-items: start;
+  }
+
+  .panel {
+    background: var(--surface);
+    border: 1.5px solid var(--line);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  .panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 9px 14px;
+    background: var(--surface-2);
+    border-bottom: 1px solid var(--line);
+    flex-wrap: wrap;
+  }
+  .panel-title {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--ink);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .panel-title .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--deep);
+    display: inline-block;
+  }
+
+  /* Scenario selector pills inside code panel */
+  .scen-pills {
+    display: flex;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+  .scen-btn {
+    font-family: var(--font-sans);
+    font-size: 11.5px;
+    padding: 3px 8px;
+    border-radius: 6px;
+    border: 1px solid var(--line-strong);
+    background: var(--surface);
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.12s ease;
+  }
+  .scen-btn:hover { color: var(--ink); border-color: var(--ink); }
+  .scen-btn.active {
+    background: var(--ink);
+    color: #fff;
+    border-color: var(--ink);
+  }
+
+  .code-split {
+    display: grid;
+    grid-template-columns: 1fr;
+    background: var(--code-bg);
+  }
+  .code-block-wrap {
+    padding: 11px 14px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .code-block-wrap:last-child { border-bottom: 0; }
+  .code-label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: var(--code-muted);
+    margin-bottom: 6px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .code-stat {
+    color: #fcd34d;
+    background: rgba(252, 211, 77, 0.12);
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-size: 10px;
+  }
+  .code-stat.danger {
+    color: #fca5a5;
+    background: rgba(239, 68, 68, 0.18);
+  }
+  .code-stat.good {
+    color: #6ee7b7;
+    background: rgba(16, 185, 129, 0.18);
+  }
+  pre.ts-code {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: 11.8px;
+    line-height: 1.5;
+    color: var(--code-ink);
+    overflow-x: auto;
+    white-space: pre;
+    tab-size: 2;
+  }
+  .kw { color: var(--tok-kw); }
+  .ty { color: var(--tok-type); }
+  .fn { color: var(--tok-fn); }
+  .st { color: var(--tok-str); }
+  .cm { color: var(--tok-com); font-style: italic; }
+  .nm { color: var(--tok-num); }
+
+  /* Right Panel: Depth Diagram & Live Simulator */
+  .sim-body {
+    padding: 12px 14px;
+  }
+  .depth-card {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-bottom: 10px;
+  }
+  .depth-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 5px;
+  }
+  .depth-head strong { font-size: 12px; line-height: 1.3; }
+  .depth-verdict {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 4px;
+    white-space: nowrap;
+    flex: none;
+  }
+  .depth-verdict.deep { background: var(--deep-soft); color: var(--deep); }
+  .depth-verdict.shallow { background: var(--shallow-soft); color: var(--shallow); }
+  .depth-verdict.guard { background: var(--guard-soft); color: var(--guard); }
+  .depth-verdict.synth { background: var(--accent-soft); color: var(--accent); }
+
+  .depth-svg-wrap {
+    width: 100%;
+    height: 114px;
+    display: block;
+  }
+
+  .sim-controls {
+    display: flex;
+    gap: 7px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+  .btn-sim {
+    flex: 1;
+    min-width: 104px;
+    font-family: var(--font-sans);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 7px 10px;
+    border-radius: 8px;
+    border: 1.5px solid var(--ink);
+    background: var(--ink);
+    color: #fff;
+    cursor: pointer;
+    transition: transform 0.1s ease, opacity 0.12s ease;
+  }
+  .btn-sim:hover { opacity: 0.9; }
+  .btn-sim:active { transform: scale(0.98); }
+  .btn-sim.secondary {
+    background: var(--surface);
+    color: var(--ink);
+    border-color: var(--line-strong);
+  }
+  .btn-sim.secondary:hover { border-color: var(--ink); }
+  .btn-sim.danger {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+
+  .metrics-mini {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .m-tile {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 7px 9px;
+  }
+  .m-tile span {
+    display: block;
+    font-size: 10.5px;
+    color: var(--muted);
+  }
+  .m-tile b {
+    font-family: var(--font-mono);
+    font-size: 15px;
+    color: var(--ink);
+  }
+  .m-tile b.bad { color: var(--shallow); }
+  .m-tile b.ok { color: var(--deep); }
+
+  .sim-log {
+    background: var(--code-bg);
+    color: var(--code-ink);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 1.45;
+    min-height: 82px;
+    max-height: 108px;
+    overflow-y: auto;
+  }
+  .log-line { margin: 0 0 3px; display: flex; gap: 6px; }
+  .log-line:last-child { margin-bottom: 0; }
+  .log-ts { color: var(--code-muted); flex: none; }
+  .log-ok { color: #6ee7b7; }
+  .log-warn { color: #fcd34d; }
+  .log-err { color: #fca5a5; }
+
+  .hidden-list {
+    margin: 10px 0 0;
+    padding: 8px 10px;
+    background: var(--paper);
+    border: 1px dashed var(--line-strong);
+    border-radius: 8px;
+    font-size: 12px;
+  }
+  .hidden-list strong {
+    display: block;
+    font-size: 11px;
+    font-family: var(--font-mono);
+    color: var(--muted);
+    margin-bottom: 4px;
+    text-transform: uppercase;
+  }
+  .tag-row { display: flex; flex-wrap: wrap; gap: 5px; }
+  .h-tag {
+    font-size: 11px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    color: var(--ink);
+  }
+  .h-tag.leaked {
+    background: var(--shallow-soft);
+    border-color: rgba(185, 28, 28, 0.35);
+    color: var(--shallow);
+  }
+
+  /* Lower Sections: Prose Comparison + Boundary 5 Questions + Synthesis Composer */
+  .lower-grid {
+    display: grid;
+    grid-template-columns: 1.15fr 0.85fr;
+    gap: 14px;
+    margin-top: 14px;
+  }
+
+  .prose-body {
+    padding: 14px 16px;
+  }
+  .dim-tabs {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+  }
+  .dim-btn {
+    font-size: 12px;
+    padding: 5px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--line-strong);
+    background: var(--paper);
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.14s ease;
+  }
+  .dim-btn.active {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+  }
+  .prose-essay {
+    font-size: 13.5px;
+    line-height: 1.72;
+    color: #252830;
+    margin: 0 0 10px;
+  }
+  .divergence-box {
+    background: var(--accent-soft);
+    border-left: 3px solid var(--accent);
+    padding: 9px 12px;
+    border-radius: 0 8px 8px 0;
+    font-size: 12.5px;
+    color: #5c2008;
+  }
+  .divergence-box strong { color: var(--accent); }
+
+  /* Synthesis Composer */
+  .synth-body {
+    padding: 14px 16px;
+  }
+  .trait-list {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    margin-bottom: 12px;
+  }
+  .trait-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    padding: 8px 10px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--paper);
+    cursor: pointer;
+    transition: border-color 0.14s ease, background 0.14s ease;
+  }
+  .trait-item:hover { border-color: var(--ink); }
+  .trait-item.on {
+    background: var(--deep-soft);
+    border-color: rgba(15, 118, 110, 0.45);
+  }
+  .trait-item.rejected {
+    background: var(--shallow-soft);
+    border-color: rgba(185, 28, 28, 0.3);
+  }
+  .trait-item input {
+    margin-top: 3px;
+    accent-color: var(--deep);
+    cursor: pointer;
+  }
+  .trait-item b { display: block; font-size: 12.5px; }
+  .trait-item span { font-size: 11.5px; color: var(--muted); }
+
+  .boundary-bar {
+    margin-top: 14px;
+    background: var(--surface);
+    border: 1.5px solid var(--line);
+    border-radius: 12px;
+    padding: 12px 16px;
+  }
+  .boundary-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 10px;
+    margin-top: 8px;
+  }
+  .bq {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 8px 10px;
+  }
+  .bq dt {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: var(--accent);
+    font-weight: 700;
+    margin-bottom: 3px;
+  }
+  .bq dd {
+    margin: 0;
+    font-size: 12px;
+    color: var(--ink);
+  }
+
+  @media (max-width: 860px) {
+    .design-bar { grid-template-columns: repeat(2, 1fr); }
+    .workbench, .lower-grid { grid-template-columns: 1fr; }
+    .boundary-grid { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 480px) {
+    .design-bar, .boundary-grid { grid-template-columns: 1fr; }
+    .shell { padding: 12px 12px 28px; }
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="topbar">
+    <div>
+      <div class="kicker">DESIGN IT TWICE · INTERFACE SHAPE WORKBENCH</div>
+      <h1>
+        <span>Distributed Rate Limiting Module <code>RateLimiter</code> Three-Design Interface Comparison</span>
+        <span class="badge-pill accent">Pure Interface Shape · No Implementation Code</span>
+        <span class="badge-pill">Five-Step Method · Deep/Shallow Module Dissection</span>
+      </h1>
+    </div>
+    <nav class="steps-strip" aria-label="Five-Step Process Navigation">
+      <button type="button" class="step-chip" data-jump="#sec-boundary">1 Five Requirement Questions</button>
+      <button type="button" class="step-chip active" data-jump="#sec-designs">2-3 Three Designs &amp; Simulation</button>
+      <button type="button" class="step-chip" data-jump="#sec-compare">4 Five-Dimension Prose Comparison</button>
+      <button type="button" class="step-chip" data-jump="#sec-synth">5 Synthesis Final Draft</button>
+    </nav>
+  </header>
+
+  <!-- 4 Design Selector Cards -->
+  <section id="sec-designs" class="design-bar" role="tablist" aria-label="Switch Interface Design">
+    <button type="button" class="design-tab active" role="tab" aria-selected="true" data-id="A">
+      <div class="dt-top">
+        <span class="dt-code deep">Design A · Deep Module</span>
+        <span class="dt-methods">1 Core Method</span>
+      </div>
+      <div class="dt-title">Minimal Entry · Fewest Method Constraints</div>
+      <p class="dt-sub">Exposes only consume(key, cost?), swallowing algorithms, locks, and fallback</p>
+    </button>
+
+    <button type="button" class="design-tab" role="tab" aria-selected="false" data-id="B">
+      <div class="dt-top">
+        <span class="dt-code shallow">Design B · Shallow Module</span>
+        <span class="dt-methods">8 Exposed Methods</span>
+      </div>
+      <div class="dt-title">Maximum Flexibility · All Primitives Exposed</div>
+      <p class="dt-sub">Exposes bucket state, locking, persistence, and recomputation; flexible but prone to race misuse</p>
+    </button>
+
+    <button type="button" class="design-tab" role="tab" aria-selected="false" data-id="C">
+      <div class="dt-top">
+        <span class="dt-code guard">Design C · Main-Path Optimization</span>
+        <span class="dt-methods">2 Scenario Methods</span>
+      </div>
+      <div class="dt-title">Declarative Guard · High-Frequency Routing</div>
+      <p class="dt-sub">withRateLimit wraps the handler and automatically outputs standard rate-limit headers</p>
+    </button>
+
+    <button type="button" class="design-tab" role="tab" aria-selected="false" data-id="S">
+      <div class="dt-top">
+        <span class="dt-code synth">Synthesized Final · A+C</span>
+        <span class="dt-methods">2 Methods + Hook</span>
+      </div>
+      <div class="dt-title">Deep Core + Scenario Adapter Shell</div>
+      <p class="dt-sub">Built on A, absorbing C's guard and observability callback, rejecting low-level lock leaks</p>
+    </button>
+  </section>
+
+  <!-- Main Workbench: Left TS Signature & Call-Site | Right Depth SVG + Live Simulator -->
+  <main class="workbench">
+    <section class="panel" aria-label="Interface Signatures and Call-Site Code">
+      <div class="panel-head">
+        <div class="panel-title"><span class="dot" id="panel-dot"></span><span id="panel-heading">Design A · Minimal Deep Module (Fewest Method Constraints)</span></div>
+        <div class="scen-pills" role="group" aria-label="Switch Call Scenario">
+          <button type="button" class="scen-btn active" data-scen="basic">Standard API Rate Limiting</button>
+          <button type="button" class="scen-btn" data-scen="burst">Burst Large Deduction</button>
+          <button type="button" class="scen-btn" data-scen="failopen">Storage Failure Fallback</button>
+        </div>
+      </div>
+
+      <div class="code-split">
+        <div class="code-block-wrap">
+          <div class="code-label">
+            <span>TypeScript Interface Signature (Interface Shape Only)</span>
+            <span class="code-stat good" id="sig-badge">1 Exposed Method · 6 Complexities Hidden</span>
+          </div>
+          <pre class="ts-code" id="sig-code"></pre>
+        </div>
+        <div class="code-block-wrap">
+          <div class="code-label">
+            <span id="call-label">Caller Usage · Standard API Rate Limiting</span>
+            <span class="code-stat" id="call-badge">4 Caller Lines · Minimal Misuse Surface</span>
+          </div>
+          <pre class="ts-code" id="call-code"></pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" aria-label="Module Depth Dissection and Live Call Simulator">
+      <div class="panel-head">
+        <div class="panel-title">Ousterhout Module Depth Model &amp; Call Simulator</div>
+        <span class="badge-pill" id="sim-quota-pill">Quota 5 / 5</span>
+      </div>
+
+      <div class="sim-body">
+        <!-- SVG Module Depth Diagram -->
+        <div class="depth-card">
+          <div class="depth-head">
+            <strong id="depth-title">Deep Module Ratio: Narrow Interface × Thick Internal Implementation</strong>
+            <span class="depth-verdict deep" id="depth-verdict">DEEP MODULE · 6.0x</span>
+          </div>
+          <svg class="depth-svg-wrap" id="depth-svg" viewBox="0 0 380 126" role="img" aria-label="Diagram of module interface width and hidden internal complexity"></svg>
+        </div>
+
+        <!-- Live Simulator Buttons -->
+        <div class="sim-controls">
+          <button type="button" class="btn-sim" id="btn-call">Simulate Single Call (cost=1)</button>
+          <button type="button" class="btn-sim danger" id="btn-burst">Concurrent Burst Pulse (×6)</button>
+          <button type="button" class="btn-sim secondary" id="btn-reset">Reset Window</button>
+        </div>
+
+        <div class="metrics-mini">
+          <div class="m-tile">
+            <span>Caller Boilerplate Code</span>
+            <b id="m-loc" class="ok">4 lines</b>
+          </div>
+          <div class="m-tile">
+            <span>Exposed API Surface</span>
+            <b id="m-surface" class="ok">1 method</b>
+          </div>
+          <div class="m-tile">
+            <span>Race / Misuse Alerts</span>
+            <b id="m-risk" class="ok">0 times</b>
+          </div>
+        </div>
+
+        <div class="sim-log" id="sim-log" aria-live="polite"></div>
+
+        <div class="hidden-list">
+          <strong id="hidden-heading">Complexity this design hides internally:</strong>
+          <div class="tag-row" id="hidden-tags"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Step 4: Prose Comparison & Step 5: Synthesis Composer -->
+  <section class="lower-grid">
+    <article id="sec-compare" class="panel">
+      <div class="panel-head">
+        <div class="panel-title">Step 4 · Five-Dimension Prose Comparison (per spec, use prose to state facts, not scoring tables)</div>
+        <span class="badge-pill">R4 Prose Comparison</span>
+      </div>
+      <div class="prose-body">
+        <div class="dim-tabs" role="tablist" aria-label="Five-Dimension Comparison Switcher">
+          <button type="button" class="dim-btn active" data-dim="depth">Module Depth</button>
+          <button type="button" class="dim-btn" data-dim="simplicity">Interface Simplicity</button>
+          <button type="button" class="dim-btn" data-dim="general">General vs. Specialized</button>
+          <button type="button" class="dim-btn" data-dim="efficiency">Implementation Efficiency</button>
+          <button type="button" class="dim-btn" data-dim="misuse">Ease of Use vs. Ease of Misuse</button>
+        </div>
+        <p class="prose-essay" id="prose-text"></p>
+        <div class="divergence-box" id="divergence-text"></div>
+      </div>
+    </article>
+
+    <article id="sec-synth" class="panel">
+      <div class="panel-head">
+        <div class="panel-title">Step 5 · Synthesis Final Selector (choose base + absorb strengths)</div>
+        <span class="badge-pill accent">R5 Synthesis of Multiple Strengths</span>
+      </div>
+      <div class="synth-body">
+        <div class="trait-list" id="trait-list">
+          <label class="trait-item on">
+            <input type="checkbox" checked data-trait="baseA">
+            <div>
+              <b>Base · Absorb Design A Single Entry <code>consume(key, opts?)</code></b>
+              <span>Keep the deep module core, fully encapsulating deduction, fallback, and atomic scripts behind the boundary.</span>
+            </div>
+          </label>
+          <label class="trait-item on">
+            <input type="checkbox" checked data-trait="guardC">
+            <div>
+              <b>Extension · Absorb Design C Declarative <code>guard(policy, fn)</code></b>
+              <span>Provide a zero-boilerplate wrapper for 85% of gateway route callers, auto-generating standard rate-limit headers.</span>
+            </div>
+          </label>
+          <label class="trait-item on">
+            <input type="checkbox" checked data-trait="hookB">
+            <div>
+              <b>Compromise · Absorb Only Read-Only from Design B <code>onDecision</code> Hook</b>
+              <span>Satisfies monitoring and test assertion needs without exposing internal bucket read/write or distributed lock primitives.</span>
+            </div>
+          </label>
+          <label class="trait-item rejected">
+            <input type="checkbox" data-trait="rawLocks">
+            <div>
+              <b>Anti-Pattern Contrast · Exposing Design B <code>acquireLock / setTokens</code></b>
+              <span>Toggle observation: once low-level lock exposure is enabled, the synthesized interface immediately degrades into a shallow module.</span>
+            </div>
+          </label>
+        </div>
+        <div class="divergence-box" id="synth-verdict"></div>
+      </div>
+    </article>
+  </section>
+
+  <!-- Step 1: Boundary 5 Questions -->
+  <section id="sec-boundary" class="boundary-bar">
+    <div class="panel-title">Step 1 · Five Requirement Boundary Questions (clarify boundaries first, then diverge three completely different constraint sets in parallel)</div>
+    <dl class="boundary-grid">
+      <div class="bq">
+        <dt>Q1 · Core Mission</dt>
+        <dd>Protect downstream APIs from single-tenant spikes and malicious traffic, returning allow/deny decisions and retry wait times.</dd>
+      </div>
+      <div class="bq">
+        <dt>Q2 · Caller Profiles</dt>
+        <dd>Gateway middleware (85% route guards), background batch jobs (weighted deductions), and test suites needing zero-network unit tests.</dd>
+      </div>
+      <div class="bq">
+        <dt>Q3 · Key Operations</dt>
+        <dd>Deduct quota by subject key, get remaining quota and reset time, and safely allow or deny by policy on storage errors.</dd>
+      </div>
+      <div class="bq">
+        <dt>Q4 · Hard Constraints</dt>
+        <dd>Single decision latency &lt; 2ms; single-node memory and multi-node shared storage must be swappable transparently; callers must not be required to write locks by hand.</dd>
+      </div>
+      <div class="bq">
+        <dt>Q5 · Hide vs. Expose</dt>
+        <dd>Hide sliding-window algorithms, atomic scripts, clock drift, and retry-header assembly; expose only the decision entry and policy declarations.</dd>
+      </div>
+    </dl>
+  </section>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  const DESIGNS = {
+    A: {
+      heading: "Design A · Minimal Deep Module (constraint: fewest methods, 1-3)",
+      dotColor: "#0f766e",
+      badgeClass: "good",
+      sigBadge: "1 Exposed Method · 6 Complexities Hidden",
+      verdictClass: "deep",
+      verdictText: "DEEP MODULE · Depth Ratio 6.0x",
+      depthTitle: "Deep module model: extremely narrow interface surface × thick internal encapsulation",
+      surfaceLabel: "1 method",
+      surfaceWidth: 94,
+      bodyDepth: 76,
+      surfaceColor: "#0f766e",
+      bodyColor: "#0d5c56",
+      hiddenHeading: "The 6 complexities Design A completely hides inside the module:",
+      tags: [
+        { text: "Sliding window / token bucket algorithm switching", leaked: false },
+        { text: "Redis Lua atomic deduction script", leaked: false },
+        { text: "Concurrency locks and race elimination", leaked: false },
+        { text: "Retry-After time conversion", leaked: false },
+        { text: "Storage disconnect fail-open fallback", leaked: false },
+        { text: "Local clock drift correction", leaked: false }
+      ],
+      signature: `<span class="kw">export interface</span> <span class="ty">LimitPolicy</span> {\n  <span class="kw">readonly</span> limit: <span class="ty">number</span>;\n  <span class="kw">readonly</span> windowMs: <span class="ty">number</span>;\n  <span class="kw">readonly</span> onStoreError?: <span class="st">'allow'</span> | <span class="st">'deny'</span>; <span class="cm">// Default safe allow</span>\n}\n\n<span class="kw">export type</span> <span class="ty">Decision</span> =\n  | { allowed: <span class="kw">true</span>;  remaining: <span class="ty">number</span>; resetAt: <span class="ty">number</span> }\n  | { allowed: <span class="kw">false</span>; remaining: <span class="nm">0</span>;      retryAfterMs: <span class="ty">number</span> };\n\n<span class="kw">export interface</span> <span class="ty">RateLimiter</span> {\n  <span class="fn">consume</span>(key: <span class="ty">string</span>, cost?: <span class="ty">number</span>): <span class="ty">Promise</span>&lt;<span class="ty">Decision</span>&gt;;\n}`,
+      scenarios: {
+        basic: {
+          label: "Caller Usage · Standard API Rate Limiting",
+          loc: "4 lines",
+          badge: "4 Caller Lines · Minimal Misuse Surface",
+          badgeClass: "good",
+          code: `<span class="kw">const</span> decision = <span class="kw">await</span> limiter.<span class="fn">consume</span>(<span class="st">'user:42'</span>);
+<span class="kw">if</span> (!decision.allowed) {
+  <span class="kw">return</span> <span class="fn">reject429</span>(decision.retryAfterMs);
+}
+<span class="kw">return</span> <span class="fn">runBusinessHandler</span>();`
+        },
+        burst: {
+          label: "Caller Usage · Burst Large Deduction (cost=5)",
+          loc: "3 lines",
+          badge: "3 Caller Lines · Atomic Deduction",
+          badgeClass: "good",
+          code: `<span class="cm">// Batch export consumes 5 tokens, atomic check with no overdraft</span>\n<span class="kw">const</span> res = <span class="kw">await</span> limiter.<span class="fn">consume</span>(<span class="st">'export:tenant-9'</span>, <span class="nm">5</span>);\n<span class="kw">if</span> (!res.allowed) <span class="kw">throw new</span> <span class="ty">QuotaError</span>(res.retryAfterMs);`
+        },
+        failopen: {
+          label: "Caller Usage · Storage Failure Fallback",
+          loc: "2 lines",
+          badge: "2 Caller Lines · Transparent Failures",
+          badgeClass: "good",
+          code: `<span class="cm">// onStoreError: 'allow' declared at construction; zero try/catch at business call sites</span>\n<span class="kw">const</span> res = <span class="kw">await</span> limiter.<span class="fn">consume</span>(<span class="st">'checkout:u8'</span>);\n<span class="kw">if</span> (res.allowed) <span class="kw">await</span> <span class="fn">submitOrder</span>();`
+        }
+      }
+    },
+
+    B: {
+      heading: "Design B · Shallow Module with All Primitives Exposed (constraint: maximize flexibility)",
+      dotColor: "#b91c1c",
+      badgeClass: "danger",
+      sigBadge: "8 Exposed Methods · Complexity Leaks to Callers",
+      verdictClass: "shallow",
+      verdictText: "SHALLOW MODULE · Depth Ratio 0.4x",
+      depthTitle: "Shallow module warning: huge interface × thin forwarding inside",
+      surfaceLabel: "8 methods",
+      surfaceWidth: 332,
+      bodyDepth: 32,
+      surfaceColor: "#b91c1c",
+      bodyColor: "#991b1b",
+      hiddenHeading: "Internal details Design B leaks to callers (highly prone to misuse):",
+      tags: [
+        { text: "Manual acquireLock / releaseLock easily deadlocks", leaked: true },
+        { text: "Must call computeRefill then setTokens in order", leaked: true },
+        { text: "Distributed clock passed by caller easily drifts", leaked: true },
+        { text: "Exception branches all rely on hand-written try/finally", leaked: true },
+        { text: "Changing algorithms requires editing every call site", leaked: true }
+      ],
+      signature: `<span class="kw">export interface</span> <span class="ty">TokenBucketEngine</span> {
+  <span class="fn">acquireLock</span>(key: <span class="ty">string</span>, ttlMs: <span class="ty">number</span>): <span class="ty">Promise</span>&lt;<span class="ty">LockToken</span>&gt;;
+  <span class="fn">releaseLock</span>(token: <span class="ty">LockToken</span>): <span class="ty">Promise</span>&lt;<span class="ty">void</span>&gt;;
+  <span class="fn">getBucket</span>(key: <span class="ty">string</span>): <span class="ty">Promise</span>&lt;<span class="ty">BucketRecord</span> | <span class="kw">null</span>&gt;;
+  <span class="fn">computeRefill</span>(rec: <span class="ty">BucketRecord</span>, nowMs: <span class="ty">number</span>): <span class="ty">number</span>;
+  <span class="fn">setTokens</span>(key: <span class="ty">string</span>, next: <span class="ty">number</span>, ts: <span class="ty">number</span>): <span class="ty">Promise</span>&lt;<span class="ty">void</span>&gt;;
+  <span class="fn">persistState</span>(key: <span class="ty">string</span>): <span class="ty">Promise</span>&lt;<span class="ty">void</span>&gt;;
+  <span class="fn">resetWindow</span>(key: <span class="ty">string</span>): <span class="ty">Promise</span>&lt;<span class="ty">void</span>&gt;;
+  <span class="fn">inspectMetrics</span>(key: <span class="ty">string</span>): <span class="ty">BucketMetrics</span>;
+}`,
+      scenarios: {
+        basic: {
+          label: "Caller Usage · Standard API Rate Limiting (boilerplate explosion)",
+          loc: "14 lines",
+          badge: "14 Caller Lines · Missing Lock Release Causes Failure",
+          badgeClass: "danger",
+          code: `<span class="kw">const</span> lock = <span class="kw">await</span> engine.<span class="fn">acquireLock</span>(<span class="st">'user:42'</span>, <span class="nm">500</span>);\n<span class="kw">try</span> {\n  <span class="kw">const</span> rec = <span class="kw">await</span> engine.<span class="fn">getBucket</span>(<span class="st">'user:42'</span>);\n  <span class="kw">const</span> now = Date.<span class="fn">now</span>();\n  <span class="kw">const</span> avail = rec ? engine.<span class="fn">computeRefill</span>(rec, now) : <span class="nm">5</span>;\n  <span class="kw">if</span> (avail &lt; <span class="nm">1</span>) <span class="kw">return</span> <span class="fn">reject429</span>(<span class="nm">1000</span>);\n  <span class="kw">await</span> engine.<span class="fn">setTokens</span>(<span class="st">'user:42'</span>, avail - <span class="nm">1</span>, now);\n  <span class="kw">await</span> engine.<span class="fn">persistState</span>(<span class="st">'user:42'</span>);\n} <span class="kw">finally</span> {\n  <span class="kw">await</span> engine.<span class="fn">releaseLock</span>(lock); <span class="cm">// Forgetting this leaks the lock!</span>\n}`
+        },
+        burst: {
+          label: "Caller Usage · Burst Large Deduction (race trap)",
+          loc: "12 lines",
+          badge: "12 Caller Lines · High Concurrency Prone to Overselling",
+          badgeClass: "danger",
+          code: `<span class="cm">// If even one call site forgets to lock, concurrent reads of the same avail cause overselling</span>\n<span class="kw">const</span> rec = <span class="kw">await</span> engine.<span class="fn">getBucket</span>(<span class="st">'export:tenant-9'</span>);\n<span class="kw">const</span> avail = engine.<span class="fn">computeRefill</span>(rec!, Date.<span class="fn">now</span>());\n<span class="kw">if</span> (avail &gt;= <span class="nm">5</span>) {\n  <span class="kw">await</span> engine.<span class="fn">setTokens</span>(<span class="st">'export:tenant-9'</span>, avail - <span class="nm">5</span>, Date.<span class="fn">now</span>());\n  <span class="kw">await</span> engine.<span class="fn">persistState</span>(<span class="st">'export:tenant-9'</span>);\n}`
+        },
+        failopen: {
+          label: "Caller Usage · Storage Failure Fallback (repeated at every call site)",
+          loc: "11 lines",
+          badge: "11 Caller Lines · Fallback Logic Scattered",
+          badgeClass: "danger",
+          code: `<span class="kw">let</span> lock: <span class="ty">LockToken</span> | <span class="kw">null</span> = <span class="kw">null</span>;\n<span class="kw">try</span> {\n  lock = <span class="kw">await</span> engine.<span class="fn">acquireLock</span>(<span class="st">'checkout:u8'</span>, <span class="nm">300</span>);\n  <span class="cm">// ...8 lines of deduction and persistence...</span>\n} <span class="kw">catch</span> (err) {\n  <span class="fn">logWarn</span>(<span class="st">'store down, manual fail-open'</span>, err);\n} <span class="kw">finally</span> {\n  <span class="kw">if</span> (lock) <span class="kw">await</span> engine.<span class="fn">releaseLock</span>(lock).<span class="fn">catch</span>(() =&gt; {});\n}`
+        }
+      }
+    },
+
+    C: {
+      heading: "Design C · Declarative Guard (constraint: optimize the 85% most common gateway path)",
+      dotColor: "#1d4ed8",
+      badgeClass: "good",
+      sigBadge: "2 Exposed Scenario Entries · Auto Headers",
+      verdictClass: "guard",
+      verdictText: "FOCUSED DEEP · Depth Ratio 4.5x",
+      depthTitle: "Main-path dedicated deep module: zero route boilerplate × slightly limited batch processing",
+      surfaceLabel: "2 scenario entries",
+      surfaceWidth: 146,
+      bodyDepth: 66,
+      surfaceColor: "#1d4ed8",
+      bodyColor: "#1e40af",
+      hiddenHeading: "Complexity Design C additionally hides for high-frequency API gateways:",
+      tags: [
+        { text: "X-RateLimit-* standard response header injection", leaked: false },
+        { text: "429 response serialization and backoff headers", leaked: false },
+        { text: "Key extraction policy from request context", leaked: false },
+        { text: "Non-HTTP batch jobs need extra adaptation", leaked: true }
+      ],
+      signature: `<span class="kw">export interface</span> <span class="ty">GuardRule</span>&lt;<span class="ty">Ctx</span>&gt; {\n  keyOf: (ctx: <span class="ty">Ctx</span>) =&gt; <span class="ty">string</span>;\n  limit: <span class="ty">number</span>;\n  windowMs: <span class="ty">number</span>;\n  headers?: <span class="ty">boolean</span>; <span class="cm">// Automatically write standard rate-limit headers</span>\n}\n\n<span class="kw">export interface</span> <span class="ty">RouteRateGuard</span> {\n  <span class="fn">withRateLimit</span>&lt;<span class="ty">Ctx</span>, <span class="ty">Res</span>&gt;(\n    rule: <span class="ty">GuardRule</span>&lt;<span class="ty">Ctx</span>&gt;,\n    handler: (ctx: <span class="ty">Ctx</span>) =&gt; <span class="ty">Promise</span>&lt;<span class="ty">Res</span>&gt;\n  ): (ctx: <span class="ty">Ctx</span>) =&gt; <span class="ty">Promise</span>&lt;<span class="ty">Res</span>&gt;;\n}`,
+      scenarios: {
+        basic: {
+          label: "Caller Usage · Gateway Route Guard (one-line wrap)",
+          loc: "3 lines",
+          badge: "3 Caller Lines · Zero Route Boilerplate",
+          badgeClass: "good",
+          code: `<span class="kw">export const</span> getUser = guard.<span class="fn">withRateLimit</span>(
+  { keyOf: (req) =&gt; req.userId, limit: <span class="nm">5</span>, windowMs: <span class="nm">60_000</span> },
+  (req) =&gt; <span class="fn">fetchProfile</span>(req.userId)
+);`
+        },
+        burst: {
+          label: "Caller Usage · Burst Large Deduction (forced into multiple calls)",
+          loc: "6 lines",
+          badge: "6 Caller Lines · Missing Weight Parameter",
+          badgeClass: "danger",
+          code: `<span class="cm">// Dedicated guard exposes no cost parameter; batch weights must be hardcoded into the key</span>\n<span class="kw">export const</span> exportCsv = guard.<span class="fn">withRateLimit</span>(\n  { keyOf: (job) =&gt; <span class="st">'heavy:'</span> + job.tenant, limit: <span class="nm">1</span>, windowMs: <span class="nm">60_000</span> },\n  (job) =&gt; <span class="fn">runExport</span>(job)\n);`
+        },
+        failopen: {
+          label: "Caller Usage · Storage Failure Fallback",
+          loc: "3 lines",
+          badge: "3 Caller Lines · Built-in Fallback",
+          badgeClass: "good",
+          code: `<span class="cm">// The guard catches storage exceptions internally and attaches a fallback trace header; business code is unaware</span>\n<span class="kw">export const</span> checkout = guard.<span class="fn">withRateLimit</span>(\n  { keyOf: (req) =&gt; req.uid, limit: <span class="nm">5</span>, windowMs: <span class="nm">60_000</span> },\n  (req) =&gt; <span class="fn">submitOrder</span>(req)\n);`
+        }
+      }
+    },
+
+    S: {
+      heading: "Synthesized Final · Design A Deep Core + Design C Guard Shell + Read-Only Observability Hook",
+      dotColor: "#c2410c",
+      badgeClass: "good",
+      sigBadge: "2 Exposed Methods + 1 Read-Only Hook · Zero Lock Leaks",
+      verdictClass: "synth",
+      verdictText: "SYNTHESIZED · Depth Ratio 5.5x",
+      depthTitle: "Synthesized deep module: general core consume + high-frequency shortcut guard",
+      surfaceLabel: "2 methods + hook",
+      surfaceWidth: 124,
+      bodyDepth: 78,
+      surfaceColor: "#c2410c",
+      bodyColor: "#9a3412",
+      hiddenHeading: "Deep module encapsulation retained + precisely absorbed capabilities in the synthesized final:",
+      tags: [
+        { text: "Design A: single-entry consume(key, opts?) atomic core", leaked: false },
+        { text: "Design C: high-frequency route guard(rule, fn) zero-boilerplate shell", leaked: false },
+        { text: "Design B compromise: read-only onDecision monitoring callback", leaked: false },
+        { text: "Rejected: manual manipulation of low-level locks and bucket state", leaked: false }
+      ],
+      signature: `<span class="kw">export interface</span> <span class="ty">LimiterOptions</span> {\n  limit: <span class="ty">number</span>;\n  windowMs: <span class="ty">number</span>;\n  onStoreError?: <span class="st">'allow'</span> | <span class="st">'deny'</span>;\n  onDecision?: (ev: <span class="ty">DecisionEvent</span>) =&gt; <span class="ty">void</span>; <span class="cm">// Read-only observation only</span>\n}\n\n<span class="kw">export interface</span> <span class="ty">RateLimiter</span> {\n  <span class="fn">consume</span>(key: <span class="ty">string</span>, cost?: <span class="ty">number</span>): <span class="ty">Promise</span>&lt;<span class="ty">Decision</span>&gt;;\n  <span class="fn">guard</span>&lt;<span class="ty">Ctx</span>, <span class="ty">Res</span>&gt;(\n    keyOf: (ctx: <span class="ty">Ctx</span>) =&gt; <span class="ty">string</span>,\n    fn: (ctx: <span class="ty">Ctx</span>) =&gt; <span class="ty">Promise</span>&lt;<span class="ty">Res</span>&gt;,\n    cost?: <span class="ty">number</span>\n  ): (ctx: <span class="ty">Ctx</span>) =&gt; <span class="ty">Promise</span>&lt;<span class="ty">Res</span>&gt;;\n}`,
+      scenarios: {
+        basic: {
+          label: "Synthesized Final Usage · guard for Gateway Routes / consume for General Logic",
+          loc: "3 lines",
+          badge: "3 Caller Lines · Best of Both Scenarios",
+          badgeClass: "good",
+          code: `<span class="cm">// 85% of routes are wrapped directly with guard, zero boilerplate, while automatically reporting onDecision metrics</span>\n<span class="kw">export const</span> getUser = limiter.<span class="fn">guard</span>(\n  (req) =&gt; req.userId,\n  (req) =&gt; <span class="fn">fetchProfile</span>(req.userId)\n);`
+        },
+        burst: {
+          label: "Synthesized Final Usage · Burst Large Deduction (native cost=5 support)",
+          loc: "3 lines",
+          badge: "3 Caller Lines · Atomic Deduction + Observability",
+          badgeClass: "good",
+          code: `<span class="cm">// Batch jobs go directly through the low-level consume, atomically deducting 5 quota and triggering the monitoring callback</span>\n<span class="kw">const</span> res = <span class="kw">await</span> limiter.<span class="fn">consume</span>(<span class="st">'export:tenant-9'</span>, <span class="nm">5</span>);\n<span class="kw">if</span> (!res.allowed) <span class="kw">throw new</span> <span class="ty">QuotaError</span>(res.retryAfterMs);`
+        },
+        failopen: {
+          label: "Synthesized Final Usage · Transparent Storage Failure Fallback + Alert Reporting",
+          loc: "2 lines",
+          badge: "2 Caller Lines · Observable Fallback",
+          badgeClass: "good",
+          code: `<span class="cm">// onStoreError: 'allow' allows automatically; onDecision reports a degraded flag</span>\n<span class="kw">const</span> res = <span class="kw">await</span> limiter.<span class="fn">consume</span>(<span class="st">'checkout:u8'</span>);\n<span class="kw">if</span> (res.allowed) <span class="kw">await</span> <span class="fn">submitOrder</span>();`
+        }
+      }
+    }
+  };
+
+  const PROSE_COMPARE = {
+    depth: {
+      essay: "From the perspective of module depth, Design A is a textbook deep module: it exposes only a single consume method externally, yet behind it swallows token bucket/sliding window algorithm switching, distributed Lua atomic execution, clock drift correction, and failure fallback policies. Design B, by contrast, is a typical shallow module: it splits lock lifecycle, bucket reads/writes, and recomputation into 8 public methods, with the module doing little more than thin storage forwarding and offloading the most dangerous concurrency orchestration complexity to every caller. Design C's depth falls between the two: it hides 429 header assembly for routing scenarios, but sacrifices expressiveness for batch job weighted deductions.",
+      divergence: "Biggest point of divergence: are concurrency control and state persistence internal module responsibilities (Designs A / C), or public primitives that callers can orchestrate (Design B)?"
+    },
+    simplicity: {
+      essay: "Designs A and C impose very low cognitive load: a new team member only needs to understand one function returning the Decision union type or one higher-order wrapper to integrate correctly in two minutes. Design B's 8 methods have implicit call-order constraints -- acquireLock first, then getBucket, then computeRefill, then setTokens and persistState, and finally releaseLock in finally -- and any reversed or missing step is not caught directly by the type system, so the interface looks transparent but actually has the highest cognitive cost.",
+      divergence: "Biggest point of divergence: simplicity comes from hiding unnecessary state transitions (Design A), not from mapping every internal step to a public method (Design B)."
+    },
+    general: {
+      essay: "Design A strikes a solid balance between generality and specificity: given only a string key and optional cost weight, it can serve HTTP gateways as well as protect message queue consumption, AI token quotas, and background export jobs. Design C is a highly specialized design: it is extremely convenient for API routes that account for over 80% of total volume, but once requirements go beyond the 'fixed deduction of 1 per request' model (such as dynamic billing by export row count), callers have to work around it by assembling ad-hoc keys. Design B appears the most general, but is actually over-generalized, forcing simple use cases to pay a high boilerplate cost for a tiny number of low-level customizations.",
+      divergence: "Biggest point of divergence: should 15% of complex use cases force 85% of ordinary callers to write low-level lock code (Design B), or should a deep core plus a thin scenario shell satisfy both in layers (Synthesized Final)?"
+    },
+    efficiency: {
+      essay: "Interface shape directly determines whether the internals can be implemented efficiently. Designs A and C collapse the entire deduction into a single boundary call, which can be compiled internally into a single Redis Lua atomic script, completing read, refill, deduction, and write-back in just 1 network round trip, easily within the 2ms latency budget. Design B forces lock acquisition, bucket read, bucket write, persistence, and unlock to be exposed as multiple asynchronous round trips; even if the underlying store is swapped for the fastest in-memory storage, a single request incurs at least 4 to 5 round trips, so the interface shape itself seals off the room for efficient implementation.",
+      divergence: "Biggest point of divergence: a single boundary call allows the internals to merge into one atomic script (1 RTT), while splitting into fine-grained async primitives locks in 4-5x round-trip latency at the interface level."
+    },
+    misuse: {
+      essay: "A great interface should make correct usage natural and easy, and incorrect usage hard to write. Design A uses a discriminated union type (allowed: true and allowed: false) to force TypeScript callers to handle retryAfterMs in branches, nearly eliminating forgotten status checks or concurrent overselling. Design B is full of misuse traps: forgetting releaseLock freezes all requests for a single user, forgetting to lock silently oversells under burst pulses, and omitting a fallback catch lets cache jitter directly bring down the core order pipeline.",
+      divergence: "Biggest point of divergence: safety guarantees should be backed by the module boundary through types and atomicity (Design A / Synthesized Final), never by hoping every business developer hand-writes flawless try/finally."
+    }
+  };
+
+  let state = {
+    design: "A",
+    scenario: "basic",
+    dim: "depth",
+    quota: 5,
+    maxQuota: 5,
+    riskCount: 0,
+    logs: [],
+    traits: { baseA: true, guardC: true, hookB: true, rawLocks: false }
+  };
+
+  const els = {
+    tabs: [...document.querySelectorAll(".design-tab")],
+    scenBtns: [...document.querySelectorAll(".scen-btn")],
+    dimBtns: [...document.querySelectorAll(".dim-btn")],
+    dot: document.getElementById("panel-dot"),
+    heading: document.getElementById("panel-heading"),
+    sigBadge: document.getElementById("sig-badge"),
+    sigCode: document.getElementById("sig-code"),
+    callLabel: document.getElementById("call-label"),
+    callBadge: document.getElementById("call-badge"),
+    callCode: document.getElementById("call-code"),
+    depthTitle: document.getElementById("depth-title"),
+    depthVerdict: document.getElementById("depth-verdict"),
+    depthSvg: document.getElementById("depth-svg"),
+    mLoc: document.getElementById("m-loc"),
+    mSurface: document.getElementById("m-surface"),
+    mRisk: document.getElementById("m-risk"),
+    simLog: document.getElementById("sim-log"),
+    simQuota: document.getElementById("sim-quota-pill"),
+    hiddenHeading: document.getElementById("hidden-heading"),
+    hiddenTags: document.getElementById("hidden-tags"),
+    proseText: document.getElementById("prose-text"),
+    divergenceText: document.getElementById("divergence-text"),
+    synthVerdict: document.getElementById("synth-verdict")
+  };
+
+  function nowTag() {
+    const d = new Date();
+    return String(d.getMinutes()).padStart(2, "0") + ":" + String(d.getSeconds()).padStart(2, "0");
+  }
+
+  function pushLog(type, msg) {
+    state.logs.unshift({ ts: nowTag(), type, msg });
+    if (state.logs.length > 6) state.logs.pop();
+    renderLog();
+  }
+
+  function renderLog() {
+    els.simLog.innerHTML = state.logs.map((l) =>
+      `<div class="log-line"><span class="log-ts">[${l.ts}]</span><span class="log-${l.type}">${l.msg}</span></div>`
+    ).join("");
+  }
+
+  function renderDepthSvg(d) {
+    const cx = 200;
+    const sw = d.surfaceWidth;
+    const sx = cx - sw / 2;
+    const bh = d.bodyDepth;
+    const bw = d.surfaceWidth > 220 ? 310 : 254;
+    const bx = cx - bw / 2;
+    const isShallow = state.design === "B";
+    const midY = 42 + bh / 2;
+    els.depthSvg.innerHTML = `\n      <defs>\n        <pattern id="diag" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">\n          <line x1="0" y1="0" x2="0" y2="8" stroke="rgba(255,255,255,0.14)" stroke-width="2"></line>\n        </pattern>\n      </defs>\n      <text x="12" y="13" font-family="monospace" font-size="10" fill="#5f636e">Interface Exposure Surface (narrower is easier to learn)</text>\n      <rect x="${sx}" y="20" width="${sw}" height="22" rx="5" fill="${d.surfaceColor}"></rect>
+      <text x="${cx}" y="35" text-anchor="middle" font-family="monospace" font-size="11" font-weight="700" fill="#ffffff">${d.surfaceLabel}</text>
+      <rect x="${bx}" y="42" width="${bw}" height="${bh}" rx="6" fill="${d.bodyColor}" opacity="0.94"></rect>
+      <rect x="${bx}" y="42" width="${bw}" height="${bh}" rx="6" fill="url(#diag)"></rect>
+      ${isShallow
+        ? `<text x="${cx}" y="${midY + 4}" text-anchor="middle" font-family="sans-serif" font-size="11.5" font-weight="600" fill="#ffffff">Thin wrapper · forwarding only, locks and state fully leaked</text>`
+        : `<text x="${cx}" y="${midY - 5}" text-anchor="middle" font-family="sans-serif" font-size="11.5" font-weight="700" fill="#ffffff">Thick internal encapsulation (deep module)</text>\n           <text x="${cx}" y="${midY + 13}" text-anchor="middle" font-family="sans-serif" font-size="10.5" fill="rgba(255,255,255,0.88)">Algorithm switching · Lua atomic scripts · fallback policy</text>`}
+      <line x1="${bx - 10}" y1="42" x2="${bx - 10}" y2="${42 + bh}" stroke="${d.surfaceColor}" stroke-width="2"></line>
+      <text x="${bx - 15}" y="${midY + 3}" text-anchor="end" font-family="monospace" font-size="10" fill="${d.surfaceColor}">Depth</text>\n    `;
+  }
+
+  function renderDesign() {
+    const d = DESIGNS[state.design];
+    const sc = d.scenarios[state.scenario];
+
+    els.tabs.forEach((b) => {
+      const on = b.dataset.id === state.design;
+      b.classList.toggle("active", on);
+      b.setAttribute("aria-selected", String(on));
+    });
+    els.scenBtns.forEach((b) => b.classList.toggle("active", b.dataset.scen === state.scenario));
+
+    els.dot.style.background = d.dotColor;
+    els.heading.textContent = d.heading;
+    els.sigBadge.textContent = d.sigBadge;
+    els.sigBadge.className = "code-stat " + d.badgeClass;
+    els.sigCode.innerHTML = d.signature;
+
+    els.callLabel.textContent = sc.label;
+    els.callBadge.textContent = sc.badge;
+    els.callBadge.className = "code-stat " + sc.badgeClass;
+    els.callCode.innerHTML = sc.code;
+
+    els.depthTitle.textContent = d.depthTitle;
+    els.depthVerdict.textContent = d.verdictText;
+    els.depthVerdict.className = "depth-verdict " + d.verdictClass;
+    renderDepthSvg(d);
+
+    els.mLoc.textContent = sc.loc;
+    els.mLoc.className = state.design === "B" ? "bad" : "ok";
+    els.mSurface.textContent = d.surfaceLabel;
+    els.mSurface.className = state.design === "B" ? "bad" : "ok";
+    els.mRisk.textContent = state.riskCount + " times";
+    els.mRisk.className = state.riskCount > 0 ? "bad" : "ok";
+    els.simQuota.textContent = ` quota ${state.quota} / ${state.maxQuota}`;
+
+    els.hiddenHeading.textContent = d.hiddenHeading;
+    els.hiddenTags.innerHTML = d.tags.map((t) =>
+      `<span class="h-tag ${t.leaked ? "leaked" : ""}">${t.leaked ? "⚠ " : "✓ "}${t.text}</span>`
+    ).join("");
+  }
+
+  function renderProse() {
+    const item = PROSE_COMPARE[state.dim];
+    els.dimBtns.forEach((b) => b.classList.toggle("active", b.dataset.dim === state.dim));
+    els.proseText.textContent = item.essay;
+    els.divergenceText.innerHTML = `<strong>Core divergence · </strong>${item.divergence}`;
+  }
+
+  function renderSynth() {
+    const { baseA, guardC, hookB, rawLocks } = state.traits;
+    let surfaceCount = (baseA ? 1 : 0) + (guardC ? 1 : 0) + (rawLocks ? 5 : 0);
+    if (rawLocks) {
+      els.synthVerdict.innerHTML = `<strong>⚠ Depth degradation warning: </strong>After enabling low-level lock and bucket state exposure, the number of public methods balloons to ${surfaceCount}, and callers again face race overselling and deadlock risks, violating the deep module principle!`;
+      els.synthVerdict.style.background = "#fde8e8";
+      els.synthVerdict.style.borderLeftColor = "#b91c1c";
+      els.synthVerdict.style.color = "#7f1d1d";
+    } else {
+      const parts = [];
+      if (baseA) parts.push("Design A single-entry atomic core");
+      if (guardC) parts.push("Design C zero-boilerplate route guard");
+      if (hookB) parts.push("Design B read-only observation callback");
+      els.synthVerdict.innerHTML = `<strong>✓ Synthesized final ready (${surfaceCount} core entries): </strong>blends ${parts.join(" + ") || "empty shell"}, preserving the deep module encapsulation boundary while covering 85% of routes and 15% of batch weight scenarios.`;
+      els.synthVerdict.style.background = "#e3f4f1";
+      els.synthVerdict.style.borderLeftColor = "#0f766e";
+      els.synthVerdict.style.color = "#134e4a";
+    }
+  }
+
+  // Events
+  els.tabs.forEach((b) => b.addEventListener("click", () => {
+    state.design = b.dataset.id;
+    state.quota = state.maxQuota;
+    state.riskCount = 0;
+    state.logs = [];
+    pushLog("ok", `Switched to ${DESIGNS[state.design].heading.split(" (")[0]}, window quota reset to 5/5`);
+    renderDesign();
+  }));
+
+  els.scenBtns.forEach((b) => b.addEventListener("click", () => {
+    state.scenario = b.dataset.scen;
+    renderDesign();
+  }));
+
+  els.dimBtns.forEach((b) => b.addEventListener("click", () => {
+    state.dim = b.dataset.dim;
+    renderProse();
+  }));
+
+  document.getElementById("btn-call").addEventListener("click", () => {
+    const cost = state.scenario === "burst" ? 5 : 1;
+    if (state.design === "B") {
+      if (state.quota >= cost) {
+        state.quota -= cost;
+        pushLog("warn", `Design B completed deduction in 4 async round trips (remaining ${state.quota}) · caller must manually releaseLock`);
+      } else {
+        pushLog("err", `Design B quota insufficient; if the caller forgets catch/finally, the lock will leak!`);
+      }
+    } else if (state.design === "C" && state.scenario === "burst") {
+      if (state.quota >= 1) {
+        state.quota -= 1;
+        state.riskCount += 1;
+        pushLog("warn", `Design C lacks a cost parameter and deducted only 1 (actually needs 5), causing quota accounting distortion`);
+      } else {
+        pushLog("err", `Design C returns 429 + Retry-After: 12s`);
+      }
+    } else {
+      if (state.quota >= cost) {
+        state.quota -= cost;
+        pushLog("ok", `Single atomic script allowed (cost=${cost}, remaining=${state.quota}, RTT=1)`);
+      } else {
+        pushLog("warn", `Safely blocked allowed: false, retryAfterMs: 12000 (zero overselling)`);
+      }
+    }
+    renderDesign();
+  });
+
+  document.getElementById("btn-burst").addEventListener("click", () => {
+    if (state.design === "B") {
+      state.quota = 0;
+      state.riskCount += 2;
+      pushLog("err", `⚠ Concurrent burst ×6 triggers Design B race defect: 2 concurrent requests read a stale bucket value causing overselling + lock contention timeout!`);
+    } else if (state.design === "C") {
+      const ok = Math.min(state.quota, 6);
+      state.quota = 0;
+      pushLog("ok", `Design C guard allowed ${ok} times, automatically blocked ${6 - ok} times and wrote X-RateLimit-Remaining: 0`);
+    } else {
+      const ok = Math.min(state.quota, 6);
+      state.quota = 0;
+      pushLog("ok", `Atomic script precisely allowed ${ok} times, rejected ${6 - ok} times (0 races, 0 overselling, 1 RTT)`);
+    }
+    renderDesign();
+  });
+
+  document.getElementById("btn-reset").addEventListener("click", () => {
+    state.quota = state.maxQuota;
+    state.riskCount = 0;
+    pushLog("ok", `Time window reset, quota restored to ${state.quota}/${state.maxQuota}`);
+    renderDesign();
+  });
+
+  document.querySelectorAll("#trait-list input").forEach((inp) => {
+    inp.addEventListener("change", () => {
+      state.traits[inp.dataset.trait] = inp.checked;
+      const lbl = inp.closest(".trait-item");
+      if (inp.dataset.trait === "rawLocks") {
+        lbl.classList.toggle("rejected", !inp.checked);
+        lbl.classList.toggle("on", false);
+      } else {
+        lbl.classList.toggle("on", inp.checked);
+      }
+      renderSynth();
+    });
+  });
+
+  document.querySelectorAll(".step-chip").forEach((chip) => {
+    chip.addEventListener("click", () => {
+      document.querySelectorAll(".step-chip").forEach((c) => c.classList.remove("active"));
+      chip.classList.add("active");
+      const target = document.querySelector(chip.dataset.jump);
+      if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  });
+
+  // Init
+  pushLog("ok", "Workbench ready: click 'Simulate Single Call' or 'Concurrent Burst Pulse' to test the deep vs. shallow module difference.");
+  renderDesign();
+  renderProse();
+  renderSynth();
+})();
+</script>
+</body>
+</html>

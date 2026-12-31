@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Motion Performance Diagnostic Range · Before (main-thread reflow/repaint frame drops)</title>
+<style>
+  :root{--bg:#f5f5f3;--card:#fff;--ink:#111113;--muted:#63636b;--line:#e4e4e7;--bad:#dc2626;--badbg:#fef2f2;--warn:#d97706;--warnbg:#fffbeb;--drag:0px}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font:12.5px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Segoe UI",sans-serif;background:var(--bg);color:var(--ink);padding:10px 14px;min-height:100vh}
+  .shell{max-width:932px;margin:0 auto;display:grid;gap:9px}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px}
+  .tag{background:var(--badbg);color:var(--bad);border:1px solid #fecaca;font-size:11px;font-weight:700;padding:3px 8px;border-radius:6px;white-space:nowrap}
+  .title{font-size:13.5px;font-weight:650}
+  .sub{font-size:11px;color:var(--muted)}
+  .acts{display:flex;align-items:center;gap:6px;flex-shrink:0}
+  .fps{font-family:ui-monospace,Menlo,monospace;font-size:11px;font-variant-numeric:tabular-nums;background:var(--badbg);color:var(--bad);padding:4px 8px;border-radius:7px;font-weight:700;white-space:nowrap}
+  .btn{border:1px solid #18181b;background:#18181b;color:#fff;font:inherit;font-size:11.5px;font-weight:600;padding:5px 10px;border-radius:8px;cursor:pointer;white-space:nowrap}
+  .btn.sec{background:#fff;color:var(--ink);border-color:#d4d4d8}
+  /* Frame budget monitor */
+  .mon{background:#111113;color:#fafafa;border-radius:12px;padding:10px 14px;display:grid;gap:8px}
+  .mon-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px}
+  .pipes{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .pipe{font-family:ui-monospace,Menlo,monospace;font-size:10.5px;padding:2px 8px;border-radius:99px;font-weight:600;white-space:nowrap}
+  .pipe.hot{background:rgba(220,38,38,.25);color:#fca5a5;border:1px solid rgba(248,113,113,.45)}
+  .pipe.warm{background:rgba(217,119,6,.25);color:#fcd34d;border:1px solid rgba(251,191,36,.4)}
+  .chart{width:100%;height:66px;display:block}
+  /* Workload cards */
+  .grid{display:grid;grid-template-columns:1.08fr 1fr;gap:9px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:grid;gap:8px;align-content:start}
+  .ch{display:flex;align-items:center;justify-content:space-between;gap:6px}
+  .ch h2{font-size:12px;font-weight:650}
+  .chip{font-family:ui-monospace,Menlo,monospace;font-size:10px;padding:2px 7px;border-radius:99px;background:var(--badbg);color:var(--bad);font-weight:600;white-space:nowrap}
+  /* Bad layout + box-shadow animation */
+  .stage{background:#fafaf9;border:1px dashed #d4d4d8;border-radius:10px;padding:11px;min-height:208px;display:flex;flex-direction:column;justify-content:space-between;gap:8px;overflow:hidden}
+  .bad-box{width:240px;height:96px;padding:10px 12px;margin-left:0;background:#fff;border:1px solid #d4d4d8;border-radius:10px;box-shadow:0 2px 6px rgba(0,0,0,.06);transition:all 480ms linear;overflow:hidden}
+  .bad-box.exp{width:100%;height:148px;padding:16px 18px;margin-left:4px;box-shadow:0 22px 44px rgba(220,38,38,.18),0 6px 16px rgba(0,0,0,.14)}
+  .bad-box h3{font-size:13px;font-weight:650;margin-bottom:4px}
+  .bad-box p{font-size:11.5px;color:var(--muted)}
+  .bad-extra{margin-top:8px;padding-top:8px;border-top:1px solid #f0f0f2;display:flex;justify-content:space-between;font-size:11.5px;font-variant-numeric:tabular-nums}
+  .code-line{font-family:ui-monospace,Menlo,monospace;font-size:10.5px;background:#fef2f2;color:#991b1b;padding:5px 8px;border-radius:7px}
+  /* Inherited CSS var recalc storm list */
+  .drawer-wrap{background:#fafaf9;border:1px dashed #d4d4d8;border-radius:10px;padding:9px;min-height:208px;overflow:hidden;position:relative}
+  .drawer{background:#fff;border:1px solid var(--line);border-radius:9px;padding:8px;display:grid;gap:4px;transform:translateY(var(--drag));will-change:auto}
+  .d-row{display:flex;justify-content:space-between;align-items:center;padding:4px 7px;border-radius:5px;background:#f8f8f9;font-size:11px;font-variant-numeric:tabular-nums}
+  .d-row.hit{background:#fef2f2;color:#991b1b}
+  .foot-stat{display:flex;justify-content:space-between;font-size:11px;color:var(--muted)}
+  .foot-stat b{color:var(--bad)}
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="top">
+    <div style="display:flex;align-items:center;gap:9px">
+      <span class="tag">Before · main-thread frame drops</span>
+      <div>
+        <div class="title">Motion Performance Diagnostic Range -- layout reflow, shadow repaint, and parent variable storm</div>
+        <div class="sub">Animating width / height / padding / box-shadow and parent-inherited variables, blowing past the 16.7ms frame budget</div>
+      </div>
+    </div>
+    <div class="acts">
+      <span class="fps" id="fpsBadge">31 fps · 29.4ms/frame</span>
+      <button class="btn" id="bExp" type="button">⚡ Expand/collapse stress test</button>
+      <button class="btn sec" id="bDrag" type="button">↔ Drawer drag stress test</button>
+    </div>
+  </header>
+
+  <section class="mon" aria-label="Simulated 60fps and 120Hz frame budget monitoring">
+    <div class="mon-hd">
+      <strong>Main-thread per-frame time monitor (60fps red line 16.7ms · 120Hz dashed line 8.0ms)</strong>
+      <div class="pipes">
+        <span class="pipe hot">● Layout reflow 11.4ms</span>
+        <span class="pipe hot">● Paint repaint 15.2ms</span>
+        <span class="pipe warm">● Composite 2.8ms</span>
+      </div>
+    </div>
+    <svg class="chart" id="chartSvg" viewBox="0 0 880 78" preserveAspectRatio="none"></svg>
+  </section>
+
+  <div class="grid">
+    <section class="card">
+      <div class="ch">
+        <h2>1. Layout-reflow expand card (transition: all)</h2>
+        <span class="chip">width / height / box-shadow</span>
+      </div>
+      <div class="stage">
+        <div class="bad-box exp" id="badBox">
+          <h3>Quarterly revenue analysis card (live reflow)</h3>
+          <p>Every frame modifies width, height, padding, and a large-radius shadow, overloading both the main thread and rasterization.</p>
+          <div class="bad-extra"><span>Net increase this period: ¥1,284,000</span><span style="color:var(--bad);font-weight:600">14 dropped frames</span></div>
+        </div>
+        <div class="code-line">transition: all 480ms linear; /* mistakenly animates width, height, margins, and a large shadow */</div>
+      </div>
+      <div class="foot-stat"><span>Triggers layout geometry recalculation and shadow raster repaint every frame</span><b>Violates PRF-01 · severe frame drops</b></div>
+    </section>
+
+    <section class="card">
+      <div class="ch">
+        <h2>2. Parent CSS variable drag (subtree recalculation)</h2>
+        <span class="chip">Parent --drag inheritance storm</span>
+      </div>
+      <div class="drawer-wrap" id="drawerHost">
+        <div class="drawer" id="drawer">
+          <div class="d-row"><span>#01 Billing settlement task</span><span>Recalc 1.2ms</span></div>
+          <div class="d-row"><span>#02 Invoice verification queue</span><span>Recalc 1.1ms</span></div>
+          <div class="d-row"><span>#03 Webhook callback</span><span>Recalc 1.3ms</span></div>
+          <div class="d-row"><span>#04 Audit log archiving</span><span>Recalc 1.2ms</span></div>
+          <div class="d-row"><span>#05 Permission policy sync</span><span>Recalc 1.1ms</span></div>
+          <div class="d-row"><span>… 20 descendant nodes recalculate every frame with the parent variable</span><span style="color:var(--bad);font-weight:700" id="recalcTxt">20 nodes/frame</span></div>
+        </div>
+      </div>
+      <div class="foot-stat"><span>The longer the list, the more it stutters; high-end machines easily mask mid-range devices freezing</span><b>Violates PRF-03 · inheritance storm</b></div>
+    </section>
+  </div>
+</div>
+
+<script>
+const bars = Array.from({length:48}, (_,i)=> (i%7===2||i%7===3||i%7===4) ? 24 + (i*5)%11 : 17 + (i*3)%7);
+function renderChart(){
+  const svg = document.getElementById("chartSvg");
+  const maxMs = 40;
+  let out = `<line x1="0" y1="${78 - 16.7/maxMs*72}" x2="880" y2="${78 - 16.7/maxMs*72}" stroke="#ef4444" stroke-dasharray="5 4" stroke-width="1"/>`;
+  out += `<line x1="0" y1="${78 - 8/maxMs*72}" x2="880" y2="${78 - 8/maxMs*72}" stroke="#71717a" stroke-dasharray="3 4" stroke-width="1"/>`;
+  out += `<text x="6" y="${75 - 16.7/maxMs*72}" fill="#fca5a5" font-size="9">16.7ms (60fps red line)</text>`;
+  out += `<text x="6" y="${75 - 8/maxMs*72}" fill="#a1a1aa" font-size="9">8.0ms (120Hz budget)</text>`;
+  bars.forEach((ms, idx)=>{
+    const h = Math.min(72, Math.round(ms/maxMs*72));
+    const col = ms > 22 ? "#ef4444" : ms > 16.7 ? "#f59e0b" : "#52525b";
+    out += `<rect x="${132 + idx*15.5}" y="${76-h}" width="11" height="${h}" rx="2" fill="${col}"/>`;
+  });
+  svg.innerHTML = out;
+}
+function spike(peak){
+  for(let k=0;k<8;k++){ bars.shift(); bars.push(peak + ((k*3)%7) - 2); }
+  renderChart();
+  fpsBadge.textContent = `29 fps · ${peak.toFixed(1)}ms/frame`;
+}
+bExp.addEventListener("click",()=>{
+  badBox.classList.toggle("exp");
+  spike(29.4);
+});
+let dragStep = 0;
+bDrag.addEventListener("click",()=>{
+  dragStep = (dragStep + 1) % 2;
+  const target = dragStep ? 24 : 0;
+  let f = 0;
+  const iv = setInterval(()=>{
+    f++;
+    const y = dragStep ? Math.round((f/6)*target) : Math.round(((6-f)/6)*24);
+    document.documentElement.style.setProperty("--drag", y+"px");
+    document.querySelectorAll(".d-row").forEach(r=>r.classList.toggle("hit", f%2===1));
+    bars.shift(); bars.push(27 + (f%5)*2); renderChart();
+    recalcTxt.textContent = "20 nodes/frame · recalculating";
+    if(f>=6){ clearInterval(iv); recalcTxt.textContent = "20 nodes/frame"; }
+  }, 45);
+});
+renderChart();
+</script>
+</body>
+</html>

@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OpenMotion Cloud Access and Seven-Route Dispatch Console</title>
+<style>
+  :root{--bg:#0E1217;--panel:#151B23;--panel2:#1B232E;--ink:#EEF2F6;--muted:#8B98A9;--line:#283240;--sky:#38BDF8;--ok:#10B981;--warn:#F59E0B;--bad:#F43F5E}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);height:100vh;overflow:hidden;display:flex;flex-direction:column;padding:13px 16px;gap:10px}
+  header{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding-bottom:8px}
+  .hd-l{display:flex;align-items:center;gap:10px}
+  .logo{width:28px;height:28px;border-radius:6px;background:linear-gradient(135deg,#0284C7,#10B981);display:grid;place-items:center;font-weight:900;font-size:13px;color:#081018}
+  header h1{font-size:15px;font-weight:800;letter-spacing:-.01em}
+  header p{font-size:11px;color:var(--muted)}
+  .status-pill{font-size:11px;font-weight:700;padding:4px 10px;border-radius:99px;background:rgba(16,185,129,.14);color:var(--ok);border:1px solid rgba(16,185,129,.4)}
+  .status-pill.warn{background:rgba(245,158,11,.15);color:var(--warn);border-color:rgba(245,158,11,.45)}
+  .main{flex:1;min-height:0;display:grid;grid-template-columns:315px 1fr;gap:12px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:11px 12px;display:flex;flex-direction:column;gap:9px;min-height:0}
+  .sec-hd{display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:800;color:var(--sky);letter-spacing:.04em;text-transform:uppercase}
+  .check-list{display:flex;flex-direction:column;gap:6px}
+  .chk{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:7px 9px;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11px;cursor:pointer}
+  .chk b{display:block;font-size:11px;color:var(--ink)}
+  .chk span{font-size:10px;color:var(--muted)}
+  .tag{font-size:10px;font-weight:700;padding:2px 6px;border-radius:4px;white-space:nowrap}
+  .tag.ok{background:rgba(16,185,129,.16);color:var(--ok)}
+  .tag.bad{background:rgba(244,63,94,.18);color:var(--bad)}
+  .tag.warn{background:rgba(245,158,11,.18);color:var(--warn)}
+  .guard-box{background:#11161D;border:1px dashed var(--line);border-radius:6px;padding:8px 9px;font-size:11px;line-height:1.5;color:var(--muted);margin-top:auto}
+  .guard-box strong{color:var(--ink);display:block;margin-bottom:3px;font-size:11px}
+  .routes-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+  .rcard{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:8px 9px;cursor:pointer;transition:.15s;text-align:left;color:var(--ink);font-family:inherit}
+  .rcard:hover{border-color:#4B5E75}
+  .rcard.active{border-color:var(--sky);background:rgba(56,189,248,.11)}
+  .rcard .rn{font-size:12px;font-weight:800;display:flex;justify-content:space-between;align-items:center}
+  .rcard .rn i{font-style:normal;font-size:10px;color:var(--sky);font-family:Consolas,monospace}
+  .rcard .rd{font-size:10px;color:var(--muted);margin-top:3px;line-height:1.35}
+  .dispatch-out{background:#0B0F14;border:1px solid var(--line);border-radius:7px;padding:10px 12px;display:flex;flex-direction:column;gap:7px;margin-top:auto}
+  .out-row{display:flex;justify-content:space-between;align-items:center;font-size:11px}
+  .mono{font-family:Consolas,monospace;color:var(--sky);font-size:11px;background:rgba(56,189,248,.1);padding:2px 7px;border-radius:4px}
+  .import-bar{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:2px}
+  .imp{background:var(--panel2);border:1px solid var(--line);border-radius:5px;padding:6px 7px;font-size:10px}
+  .imp b{display:block;color:var(--ok);font-family:Consolas,monospace;margin-bottom:2px}
+  .imp span{color:var(--muted)}
+</style>
+</head>
+<body>
+<header>
+  <div class="hd-l">
+    <div class="logo">OM</div>
+    <div>
+      <h1>OpenMotion Cloud Access and Seven Dedicated Route Console</h1>
+      <p>Streamable HTTP endpoint check · OAuth 2.1 / PAT authorization · intent-based on-demand routing</p>
+    </div>
+  </div>
+  <span class="status-pill" id="connPill">● Streamable HTTP is online</span>
+</header>
+
+<main class="main">
+  <section class="card">
+    <div class="sec-hd"><span>Access check and configuration guardrails</span><span style="color:var(--muted)">PREFLIGHT</span></div>
+    <div class="check-list">
+      <label class="chk">
+        <div><b>Remote streaming endpoint (/mcp)</b><span>Disable legacy local stdio and clone-and-start server</span></div>
+        <input type="checkbox" id="tCloud" checked>
+      </label>
+      <label class="chk">
+        <div><b>User already carries a creative brief / template ID</b><span>If matched, automatically skip the onboarding video welcome card</span></div>
+        <input type="checkbox" id="tBrief" checked>
+      </label>
+      <label class="chk">
+        <div><b>Keep existing local plugins and credentials</b><span>On name conflicts, privately back up first and get consent</span></div>
+        <span class="tag ok">Force on</span>
+      </label>
+      <label class="chk">
+        <div><b>Authorization: built-in browser OAuth 2.1</b><span>Falls back to workspace access token when unavailable</span></div>
+        <span class="tag ok" id="authTag">Verified</span>
+      </label>
+    </div>
+    <div class="guard-box" id="guardMsg">
+      <strong>Current route decision: skip onboarding · go straight to dedicated workflow</strong>
+      The target cloud streaming endpoint is detected online with a clear request, so there is no need to show the onboarding preview card, nor to reinstall or log in again.
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="sec-hd"><span>Seven dedicated workflow intent router (click to switch scenarios)</span><span style="color:var(--muted)">1/7 loaded on demand</span></div>
+    <div class="routes-grid" id="routeGrid"></div>
+    <div class="dispatch-out">
+      <div class="out-row"><span style="color:var(--muted)">Target dedicated workflow resources</span><span class="mono" id="outRes">openmotion://workflow/director/start</span></div>
+      <div class="out-row"><span style="color:var(--muted)">Handling action and onboarding strategy</span><strong id="outAction" style="font-size:11px;color:var(--ink)">Reuse the original brief and go straight into the director flow, reading only this route's references on demand</strong></div>
+      <div class="import-bar">
+        <div class="imp"><b>prepare_upload</b><span>Local files enter the cloud compliantly via upload tickets</span></div>
+        <div class="imp"><b>HTTPS URL</b><span>Fetch remote assets via valid public direct links</span></div>
+        <div class="imp"><b>library_asset</b><span>Reference workspace asset library directly with zero copy</span></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+const ROUTES = [
+  { id:"director", name:"Original new film director", skill:"openmotion-director", res:"openmotion://workflow/director/start", desc:"Original narrative, motion graphics, shot choreography, and sound-visual design", act:"Skip onboarding, keep the creative brief, and go straight into the director workflow to plan storyboards" },
+  { id:"game", name:"Browser game creation", skill:"openmotion-game", res:"opendesign://workflow/game/start", desc:"Build, adapt, or verify playable 2D/3D/vertical games", act:"Automatically skip video onboarding and go straight to OpenGame template and asset search" },
+  { id:"template", name:"Template-based video editing and export", skill:"openmotion-template-to-video", res:"openmotion://workflow/template/start", desc:"Browse the catalog or replace content in existing editable templates", act:"Lock the selected template ID, keeping agreed motion and beats in place" },
+  { id:"recreate", name:"Reference video replication", skill:"openmotion-recreate", res:"openmotion://workflow/recreate/start", desc:"When only a finished video link or MP4 exists, rebuild this film from numeric measurements", act:"Never edit a finished video as a project; switch to replication measurement and shot-by-shot reconstruction" },
+  { id:"v2t", name:"Reference to reusable template", skill:"openmotion-video-to-template", res:"openmotion://workflow/video-to-template/start", desc:"Turn a reference video into a reusable template package or catalog entry", act:"Output a standalone template project with a variable contract and documentation" },
+  { id:"prod", name:"Edit and export an existing project", skill:"openmotion-production", res:"openmotion://workflow/production/start", desc:"Under established decisions, change text and swap assets, open preview, and export the final video", act:"Read the latest revision/versionId, fine-tune in place, and verify the MP4" },
+  { id:"media", name:"Single-asset media generation", skill:"openmotion-media", res:"openmotion://workflow/media/start", desc:"Generate a single image, video clip, voice, or music asset", act:"Generate a single asset on demand, never charging silently during the pure connection phase" }
+];
+let activeId = "director";
+const grid = document.getElementById("routeGrid");
+function renderRoutes() {
+  grid.innerHTML = ROUTES.map(r => `
+    <button class="rcard ${r.id===activeId?'active':''}" data-id="${r.id}">
+      <div class="rn"><span>${r.name}</span><i>${r.skill}</i></div>
+      <div class="rd">${r.desc}</div>
+    </button>
+  `).join("");
+  grid.querySelectorAll(".rcard").forEach(b => b.onclick = () => { activeId = b.dataset.id; renderRoutes(); updateState(); });
+}
+function updateState() {
+  const cloud = document.getElementById("tCloud").checked;
+  const brief = document.getElementById("tBrief").checked;
+  const r = ROUTES.find(x => x.id === activeId);
+  const pill = document.getElementById("connPill");
+  const auth = document.getElementById("authTag");
+  const guard = document.getElementById("guardMsg");
+  document.getElementById("outRes").textContent = r.res;
+  if (!cloud) {
+    pill.textContent = "▲ Requires cloud Streamable HTTP authorization"; pill.className = "status-pill warn";
+    auth.textContent = "Pending authorization"; auth.className = "tag warn";
+    guard.innerHTML = "<strong>Blocking action: local server start forbidden; switch to cloud streaming authorization</strong>Read the deployment access guide, complete OAuth 2.1 in the built-in browser (or fill in an access token), and continue the task only after the cloud tools actually respond.";
+    document.getElementById("outAction").textContent = "Complete cloud streaming authorization first, then continue with the original task " + r.skill;
+  } else {
+    pill.textContent = "● Streamable HTTP is online"; pill.className = "status-pill";
+    auth.textContent = "Verified"; auth.className = "tag ok";
+    if (!brief && activeId !== "game") {
+      guard.innerHTML = "<strong>Current route decision: connection-only request · show multilingual onboarding card</strong>Call the onboarding prep API to present three preview cards and a cloud template library entry, wait for an explicit user instruction, and never create a project or start generation on your own.";
+      document.getElementById("outAction").textContent = "Complete the cloud onboarding guide and wait for the user to specify a video type or brief";
+    } else {
+      guard.innerHTML = `<strong>Current route decision: skip onboarding · go straight to ${r.name}</strong>Verified the remote streaming connection is normal and${activeId==='game'?'is a game task':'already carries a task brief'}, automatically bypass the video template onboarding card and execute directly.`;
+      document.getElementById("outAction").textContent = r.act;
+    }
+  }
+}
+document.getElementById("tCloud").onchange = updateState;
+document.getElementById("tBrief").onchange = updateState;
+renderRoutes(); updateState();
+</script>
+</body>
+</html>

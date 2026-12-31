@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Hemu Smart Select — Order Checkout Page</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  /* P1 WCAG 2.4.7 violation: strips focus ring globally */
+  *:focus { outline: none; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: #f5f6f8;
+    color: #1f2329;
+    line-height: 1.5;
+  }
+
+  .topbar {
+    background: #ffffff;
+    border-bottom: 1px solid #e5e7eb;
+    padding: 13px 26px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .brand { font-size: 16px; font-weight: 700; color: #111827; display: flex; align-items: center; gap: 8px; }
+  .brand-dot { width: 10px; height: 10px; border-radius: 3px; background: #0f766e; }
+  .steps { display: flex; gap: 18px; font-size: 12px; color: #9ca3af; }
+  .steps .cur { color: #0f766e; font-weight: 600; }
+
+  .wrap {
+    max-width: 940px;
+    margin: 18px auto 32px;
+    padding: 0 20px;
+    display: grid;
+    grid-template-columns: 1.25fr 1fr;
+    gap: 18px;
+    position: relative;
+  }
+
+  .card {
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    padding: 18px 20px;
+    margin-bottom: 14px;
+  }
+  /* P2 WCAG 1.3.1 violation: heading jumps from h1 to h4 */
+  .page-h1 { font-size: 18px; font-weight: 700; margin-bottom: 14px; color: #111827; }
+  .sec-h4 { font-size: 14px; font-weight: 600; color: #374151; margin-bottom: 12px; }
+
+  /* P0 WCAG 1.3.1 / 3.3.2: placeholder-only inputs, no <label>, no autocomplete */
+  .field-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .inp {
+    width: 100%;
+    height: 38px;
+    padding: 0 11px;
+    border: 1px solid #d1d5db;
+    border-radius: 6px;
+    font-size: 13px;
+    color: #1f2937;
+    background: #ffffff;
+  }
+  /* P1 WCAG 1.4.1 / 1.4.3 violation: color-only red border + low-contrast #eb8686 on #fff5f5 (~2.38:1) */
+  .inp.err {
+    border-color: #f87171;
+    background: #fff5f5;
+  }
+  .err-msg {
+    font-size: 12px;
+    color: #eb8686;
+    background: #fff5f5;
+    padding: 4px 8px;
+    border-radius: 4px;
+    margin-top: 6px;
+  }
+
+  /* Product line item */
+  .sku-row {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    padding: 10px 0;
+    border-bottom: 1px solid #f3f4f6;
+  }
+  .sku-thumb {
+    width: 56px;
+    height: 56px;
+    border-radius: 8px;
+    border: 1px solid #e5e7eb;
+    flex-shrink: 0;
+  }
+  .sku-info { flex: 1; }
+  .sku-name { font-size: 13px; font-weight: 600; color: #111827; }
+  .sku-spec { font-size: 12px; color: #9ca3af; }
+  /* P2 WCAG 2.5.8 violation: 18x18px touch targets spaced only 4px apart */
+  .stepper {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .step-btn {
+    width: 18px;
+    height: 18px;
+    border: 1px solid #cbd5e1;
+    background: #f9fafb;
+    border-radius: 3px;
+    font-size: 12px;
+    line-height: 1;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    color: #4b5563;
+  }
+  .step-qty { font-size: 13px; min-width: 18px; text-align: center; }
+
+  .summary-line {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    color: #4b5563;
+    padding: 5px 0;
+  }
+  .summary-total {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid #e5e7eb;
+    font-size: 14px;
+    font-weight: 700;
+  }
+  .total-price { font-size: 20px; color: #0f766e; }
+
+  /* P0 WCAG 2.1.1 / 4.1.2 violation: clickable <div> buttons without tabindex/role/keyboard */
+  .div-trigger {
+    margin: 10px 0;
+    padding: 9px 12px;
+    border: 1px dashed #0f766e;
+    border-radius: 6px;
+    background: #f0fdfa;
+    color: #0f766e;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .div-pay-btn {
+    margin-top: 14px;
+    width: 100%;
+    padding: 11px 16px;
+    border-radius: 8px;
+    background: #0f766e;
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 600;
+    text-align: center;
+    cursor: pointer;
+    user-select: none;
+  }
+  .div-pay-btn:hover { background: #115e59; }
+
+  /* P0 WCAG 2.1.2 / 2.4.3 violation: Modal dialog without role="dialog", aria-modal, focus trap, or Esc handler */
+  .coupon-modal {
+    background: #ffffff;
+    border: 1.5px solid #0f766e;
+    border-radius: 12px;
+    box-shadow: 0 14px 36px rgba(15, 23, 42, 0.16);
+    padding: 16px 18px;
+    position: relative;
+  }
+  .coupon-modal.hidden { display: none; }
+  .modal-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid #f3f4f6;
+  }
+  .modal-title { font-size: 14px; font-weight: 700; color: #111827; }
+  /* P1 & P2: icon-only close button without aria-label AND 18x18px touch target */
+  .modal-x {
+    width: 18px;
+    height: 18px;
+    border: 1px solid #d1d5db;
+    background: #f9fafb;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 12px;
+    line-height: 1;
+    color: #6b7280;
+    display: grid;
+    place-items: center;
+  }
+  .coupon-item {
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    cursor: pointer;
+  }
+  .coupon-item.selected {
+    border-color: #0f766e;
+    background: #f0fdfa;
+  }
+  .c-amt { font-size: 16px; font-weight: 700; color: #0f766e; }
+  .c-desc { font-size: 12px; color: #4b5563; }
+  .c-exp { font-size: 11px; color: #b5bcc7; } /* low contrast */
+  .modal-note {
+    font-size: 11px;
+    color: #9ca3af;
+    margin-top: 6px;
+  }
+</style>
+</head>
+<body>
+  <!-- Missing skip-to-content link & semantic <main> landmark -->
+  <div class="topbar">
+    <div class="brand"><span class="brand-dot"></span>Hemu Smart Select · Order Checkout Bench</div>
+    <div class="steps">
+      <span>1. Cart</span>
+      <span class="cur">2. Confirm and pay</span>
+      <span>3. Complete order</span>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <div>
+      <div class="card">
+        <h1 class="page-h1">Shipping and payment information</h1>
+        <h4 class="sec-h4">Recipient contact information</h4>
+        <div class="field-grid">
+          <input class="inp" type="text" placeholder="Recipient name *" value="Lin Jiahe" />
+          <input class="inp err" id="phoneInput" type="text" placeholder="Mobile number *" value="1380013" />
+        </div>
+        <div class="err-msg" id="phoneErr">Invalid mobile number format; check whether digits are missing</div>
+
+        <h4 class="sec-h4" style="margin-top:14px;">Invoice and bank card verification</h4>
+        <div class="field-grid">
+          <input class="inp" type="text" placeholder="Business tax ID (optional)" />
+          <input class="inp err" id="cvcInput" type="text" placeholder="Card back security code CVC *" value="12" />
+        </div>
+        <div class="err-msg" id="cvcErr">Security code must be 3 digits</div>
+      </div>
+
+      <div class="card">
+        <h4 class="sec-h4">Items to check out</h4>
+        <div class="sku-row">
+          <!-- Missing alt attribute on meaningful product image (inline SVG data URI so 0 broken imgs) -->
+          <img class="sku-thumb" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='8' fill='%23eef2f0'/%3E%3Crect x='14' y='16' width='36' height='26' rx='4' fill='%230f766e'/%3E%3Crect x='22' y='45' width='20' height='4' rx='2' fill='%2364748b'/%3E%3C/svg%3E" />
+          <div class="sku-info">
+            <div class="sku-name">Hemu Quiet Ergonomic Mechanical Keyboard Pro</div>
+            <div class="sku-spec">Pine Gray · wireless tri-mode · 87 keys</div>
+          </div>
+          <div class="stepper">
+            <button type="button" class="step-btn" id="qtyMinus">-</button>
+            <span class="step-qty" id="qtyVal">2</span>
+            <button type="button" class="step-btn" id="qtyPlus">+</button>
+          </div>
+          <div style="font-size:13px;font-weight:600;min-width:68px;text-align:right;">¥699</div>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="card">
+        <h4 class="sec-h4">Cost summary</h4>
+        <div class="summary-line"><span>Item subtotal</span><span id="subTotal">¥1,398.00</span></div>
+        <div class="summary-line"><span>Coupon discount</span><span id="discVal">-¥100.00</span></div>
+        <div class="summary-line"><span>SF Express insured shipping</span><span>¥0.00</span></div>
+
+        <div class="div-trigger" id="openCoupon">
+          <span id="couponLabel">Selected: ¥100 off ¥1,000 office coupon</span>
+          <span>Change ›</span>
+        </div>
+
+        <div class="summary-total">
+          <span>Total payable</span>
+          <span class="total-price" id="grandTotal">¥1,298.00</span>
+        </div>
+
+        <div class="div-pay-btn" id="payDivBtn">Confirm payment ¥1,298.00</div>
+        <div class="err-msg" id="payResult" style="display:none;margin-top:8px;"></div>
+      </div>
+
+      <!-- Modal open on load so both checkout + dialog violations are visible & testable -->
+      <div class="coupon-modal" id="couponModal">
+        <div class="modal-head">
+          <span class="modal-title">Choose an available coupon</span>
+          <button type="button" class="modal-x" id="closeModalBtn">×</button>
+        </div>
+        <div class="coupon-item selected" data-disc="100" data-name="¥100 off ¥1,000 office coupon">
+          <div>
+            <div class="c-desc">¥100 off ¥1,000 office coupon</div>
+            <div class="c-exp">Valid until 2026-05-31 · valid on all peripherals</div>
+          </div>
+          <div class="c-amt">¥100</div>
+        </div>
+        <div class="coupon-item" data-disc="50" data-name="New customer instant ¥50 off, no minimum">
+          <div>
+            <div class="c-desc">New customer instant ¥50 off, no minimum</div>
+            <div class="c-exp">Valid until 2026-04-30 · cannot be stacked</div>
+          </div>
+          <div class="c-amt">¥50</div>
+        </div>
+        <div class="modal-note">Note: this modal has no focus trap or Esc close; pressing Tab escapes directly to the underlying form.</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var qty = 2;
+      var unit = 699;
+      var disc = 100;
+      var qtyVal = document.getElementById("qtyVal");
+      var subTotal = document.getElementById("subTotal");
+      var discVal = document.getElementById("discVal");
+      var grandTotal = document.getElementById("grandTotal");
+      var payBtn = document.getElementById("payDivBtn");
+      var modal = document.getElementById("couponModal");
+
+      function updateTotal() {
+        var sub = qty * unit;
+        var finalAmt = Math.max(0, sub - disc);
+        qtyVal.textContent = String(qty);
+        subTotal.textContent = "¥" + sub.toLocaleString("en-US", { minimumFractionDigits: 2 });
+        discVal.textContent = "-¥" + disc.toFixed(2);
+        var formatted = "¥" + finalAmt.toLocaleString("en-US", { minimumFractionDigits: 2 });
+        grandTotal.textContent = formatted;
+        payBtn.textContent = "Confirm payment " + formatted;
+      }
+
+      document.getElementById("qtyMinus").addEventListener("click", function () {
+        if (qty > 1) { qty--; updateTotal(); }
+      });
+      document.getElementById("qtyPlus").addEventListener("click", function () {
+        qty++; updateTotal();
+      });
+      document.getElementById("openCoupon").addEventListener("click", function () {
+        modal.classList.remove("hidden");
+      });
+      document.getElementById("closeModalBtn").addEventListener("click", function () {
+        modal.classList.add("hidden");
+      });
+      document.querySelectorAll(".coupon-item").forEach(function (item) {
+        item.addEventListener("click", function () {
+          document.querySelectorAll(".coupon-item").forEach(function (x) { x.classList.remove("selected"); });
+          item.classList.add("selected");
+          disc = Number(item.dataset.disc);
+          document.getElementById("couponLabel").textContent = "Selected:" + item.dataset.name;
+          updateTotal();
+        });
+      });
+      payBtn.addEventListener("click", function () {
+        var res = document.getElementById("payResult");
+        res.style.display = "block";
+        res.textContent = "The form has 2 errors and cannot submit the order";
+      });
+    })();
+  </script>
+</body>
+</html>

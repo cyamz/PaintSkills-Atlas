@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Meridian Telemetry · Interaction Design Lab</title>
+<style>
+  :root {
+    --bg: #0b111c; --panel: #111927; --card: #162133; --line: #243247;
+    --ink: #edf4ff; --muted: #8ea1bd; --cyan: #22d3ee; --green: #34d399; --amber: #fbbf24; --red: #f87171;
+    --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    --ease-in: cubic-bezier(0.55, 0, 1, 0.45);
+    --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+    --d-micro: 130ms; --d-sm: 240ms; --d-md: 340ms;
+  }
+  .reduced, .reduced * {
+    --d-micro: 1ms; --d-sm: 1ms; --d-md: 1ms;
+    animation-duration: 0.01ms !important; transition-duration: 0.01ms !important;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif;
+    background: var(--bg); color: var(--ink); height: 100vh; overflow: hidden;
+    display: grid; grid-template-rows: 44px 1fr; padding: 10px 16px; gap: 9px;
+  }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  header {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+    padding: 0 15px; display: flex; align-items: center; justify-content: space-between;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 14px; }
+  .dot-live { width: 9px; height: 9px; border-radius: 50%; background: var(--cyan); }
+  .rm-btn {
+    border: 1px solid var(--line); background: var(--card); color: var(--ink);
+    padding: 6px 12px; border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer;
+    transition: background var(--d-micro) var(--ease-out), border-color var(--d-micro) var(--ease-out);
+  }
+  .rm-btn.on { background: rgba(251,191,36,.16); border-color: var(--amber); color: #fde68a; }
+
+  main { display: grid; grid-template-columns: 1.32fr 1fr; gap: 10px; overflow: hidden; }
+  .left { display: flex; flex-direction: column; gap: 8px; overflow: hidden; }
+  .box { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+  .b-hd { display: flex; justify-content: space-between; align-items: center; margin-bottom: 7px; font-size: 11.5px; font-weight: 700; }
+  .tag { font-size: 10px; color: var(--cyan); background: rgba(34,211,238,.12); padding: 2px 6px; border-radius: 4px; }
+
+  /* 1. Skeleton + determinate progress */
+  .kpi-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .kpi {
+    background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px;
+    height: 62px; display: flex; flex-direction: column; justify-content: space-between;
+    transition: transform var(--d-sm) var(--ease-out), border-color var(--d-micro) var(--ease-out);
+  }
+  .kpi:hover { transform: translateY(-2px); border-color: #385175; }
+  .kpi-l { font-size: 10.5px; color: var(--muted); }
+  .kpi-v { font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .skel-bar { height: 14px; border-radius: 4px; background: #223047; animation: pulse 1.3s ease-in-out infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.42} }
+  .prog-track { height: 5px; background: #1e2a3d; border-radius: 99px; overflow: hidden; margin-top: 9px; }
+  .prog-fill { height: 100%; width: 100%; background: var(--cyan); transform-origin: left; transition: transform var(--d-md) var(--ease-out); }
+
+  /* 2. Spring Toggle + Ripple Action */
+  .ctrl-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .switch-card {
+    background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 11px 12px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .sw-btn {
+    width: 48px; height: 26px; border-radius: 99px; border: 0; background: #334155;
+    position: relative; cursor: pointer; flex-shrink: 0;
+    transition: background var(--d-sm) var(--ease-out);
+  }
+  .sw-btn[aria-checked="true"] { background: var(--green); }
+  .sw-knob {
+    position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%;
+    background: #fff; box-shadow: 0 2px 5px rgba(0,0,0,.35);
+    transition: transform var(--d-sm) var(--spring);
+  }
+  .sw-btn[aria-checked="true"] .sw-knob { transform: translateX(22px); }
+
+  .ripple-btn {
+    position: relative; overflow: hidden; border: 0; border-radius: 8px;
+    background: var(--cyan); color: #06131c; font-size: 12.5px; font-weight: 800;
+    padding: 0 14px; height: 42px; cursor: pointer; width: 100%;
+    transition: transform var(--d-micro) var(--spring);
+  }
+  .ripple-btn:hover { transform: scale(1.015); }
+  .ripple-btn:active { transform: scale(.975); }
+  .rip {
+    position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%;
+    background: rgba(255,255,255,.55); pointer-events: none;
+    animation: ripple 550ms var(--ease-out) forwards;
+  }
+  @keyframes ripple { from { transform: scale(0); opacity: .9; } to { transform: scale(9); opacity: 0; } }
+
+  /* 3. Swipe / Dismiss Alert Queue */
+  .alerts { display: flex; flex-direction: column; gap: 6px; }
+  .alert-row {
+    background: var(--card); border: 1px solid var(--line); border-left: 3px solid var(--amber);
+    border-radius: 8px; padding: 7px 10px; display: flex; align-items: center; justify-content: space-between;
+    transition: transform var(--d-md) var(--ease-in), opacity var(--d-md) var(--ease-in);
+  }
+  .alert-row.gone { transform: translateX(90px); opacity: 0; pointer-events: none; }
+  .mini-btn {
+    border: 1px solid var(--line); background: transparent; color: var(--muted);
+    padding: 3px 8px; border-radius: 6px; font-size: 10.5px; font-weight: 700; cursor: pointer;
+    transition: color var(--d-micro), border-color var(--d-micro);
+  }
+  .mini-btn:hover { color: var(--ink); border-color: var(--cyan); }
+
+  /* Right panel: Timing & Easing telemetry */
+  .right { display: flex; flex-direction: column; gap: 8px; overflow: hidden; }
+  .curve-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .curve-card { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; }
+  .curve-card.lit { border-color: var(--cyan); background: rgba(34,211,238,.08); }
+  .curve-card b { display: block; font-size: 10.5px; }
+  .curve-card span { font-size: 9.5px; color: var(--muted); }
+  .scale-table { width: 100%; border-collapse: collapse; font-size: 11px; }
+  .scale-table td { padding: 3.5px 4px; border-bottom: 1px solid #1d293b; }
+  .log-box {
+    background: #070c15; border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px;
+    font-size: 10.5px; line-height: 1.48; color: #bae6fd; flex: 1;
+  }
+</style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span class="dot-live"></span>
+      <span>Meridian Telemetry · 60fps Micro-Interaction and Motion Control Cabin</span>
+      <span class="tag mono">transform + opacity only</span>
+    </div>
+    <button type="button" class="rm-btn" id="rmBtn">Simulate reduced motion (Reduced Motion): off</button>
+  </header>
+
+  <main>
+    <section class="left">
+      <div class="box">
+        <div class="b-hd">
+          <span>01 · Layout-Preserving Skeleton Loading and Determinate Progress Bar (anti-jank)</span>
+          <button type="button" class="mini-btn" id="reloadBtn">Trigger 700ms skeleton reload</button>
+        </div>
+        <div class="kpi-row" id="kpiRow">
+          <div class="kpi"><span class="kpi-l">Time-to-First-Token P95</span><span class="kpi-v mono" data-v="296 ms">296 ms</span></div>
+          <div class="kpi"><span class="kpi-l">Active Inference Streams</span><span class="kpi-v mono" data-v="1,482">1,482</span></div>
+          <div class="kpi"><span class="kpi-l">Unit Cost</span><span class="kpi-v mono" data-v="$2.38/M">$2.38/M</span></div>
+        </div>
+        <div class="prog-track"><div class="prog-fill" id="progFill"></div></div>
+      </div>
+
+      <div class="box">
+        <div class="b-hd">
+          <span>02 · Spring State Switch and Coordinate Click Ripple Feedback</span>
+          <span class="tag mono">130ms / 240ms spring</span>
+        </div>
+        <div class="ctrl-grid">
+          <div class="switch-card">
+            <div>
+              <div style="font-size:12.5px;font-weight:700;">Auto Rate-Limiting Circuit Breaker</div>
+              <div style="font-size:11px;color:var(--muted);" id="swStatus">Enabled · spring slider 240ms</div>
+            </div>
+            <button type="button" class="sw-btn" id="swBtn" role="switch" aria-checked="true" aria-label="Auto Rate-Limiting Circuit Breaker">
+              <span class="sw-knob"></span>
+            </button>
+          </div>
+          <div style="display:flex;flex-direction:column;justify-content:center;gap:5px;">
+            <button type="button" class="ripple-btn" id="rippleBtn">Confirm switch to backup inference cluster</button>
+            <div style="font-size:10.5px;color:var(--muted);text-align:center;">Press micro-scale 0.975 + coordinate ripple (doesn't block rapid clicks)</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="box" style="flex:1;">
+        <div class="b-hd">
+          <span>03 · Swipe-to-Dismiss Alert Queue (accelerating exit curve)</span>
+          <button type="button" class="mini-btn" id="restoreAlerts">Restore alert samples</button>
+        </div>
+        <div class="alerts" id="alertList">
+          <div class="alert-row" data-a="1">
+            <div><b style="font-size:12px;">ap-ne1 queue latency briefly exceeded 480ms</b><div style="font-size:11px;color:var(--muted);">18% of traffic auto-offloaded · click to slide out and dismiss</div></div>
+            <button type="button" class="mini-btn dismiss">Swipe out to confirm →</button>
+          </div>
+          <div class="alert-row" data-a="2" style="border-left-color:var(--cyan);">
+            <div><b style="font-size:12px;">Model snapshot v2.4 warm-up complete</b><div style="font-size:11px;color:var(--muted);">Cold start reduced 41% · can be interrupted and closed anytime</div></div>
+            <button type="button" class="mini-btn dismiss">Swipe out to confirm →</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="right">
+      <div class="box">
+        <div class="b-hd"><span>Easing Curve Spectrum (Easing Functions)</span><span class="tag mono">4 standards</span></div>
+        <div class="curve-grid">
+          <div class="curve-card lit" id="c-out">
+            <b>ease-out · enter decelerate</b><span class="mono">(0.16, 1, 0.3, 1)</span>
+            <svg viewBox="0 0 110 34" style="width:100%;height:22px;margin-top:3px;"><path d="M4 30 C 20 4, 38 4, 106 4" fill="none" stroke="#22d3ee" stroke-width="2.2"/></svg>
+          </div>
+          <div class="curve-card" id="c-spring">
+            <b>spring · switch/micro-bounce</b><span class="mono">(0.34, 1.56, 0.64, 1)</span>
+            <svg viewBox="0 0 110 34" style="width:100%;height:22px;margin-top:3px;"><path d="M4 30 C 36 30, 52 -4, 76 6 C 90 12, 98 4, 106 4" fill="none" stroke="#34d399" stroke-width="2.2"/></svg>
+          </div>
+          <div class="curve-card" id="c-in">
+            <b>ease-in · exit accelerate</b><span class="mono">(0.55, 0, 1, 0.45)</span>
+            <svg viewBox="0 0 110 34" style="width:100%;height:22px;margin-top:3px;"><path d="M4 30 C 62 30, 96 18, 106 4" fill="none" stroke="#fbbf24" stroke-width="2.2"/></svg>
+          </div>
+          <div class="curve-card" id="c-io">
+            <b>ease-in-out · state swap</b><span class="mono">(0.65, 0, 0.35, 1)</span>
+            <svg viewBox="0 0 110 34" style="width:100%;height:22px;margin-top:3px;"><path d="M4 30 C 48 30, 62 4, 106 4" fill="none" stroke="#a78bfa" stroke-width="2.2"/></svg>
+          </div>
+        </div>
+      </div>
+
+      <div class="box">
+        <div class="b-hd"><span>Four-Tier Millisecond Timing Scale (Timing Scale)</span></div>
+        <table class="scale-table">
+          <tr><td class="mono" style="color:var(--cyan);">100–150ms</td><td>Micro-feedback: hover, press micro-scale</td></tr>
+          <tr><td class="mono" style="color:var(--green);">200–300ms</td><td>Small switch: toggles, dropdowns, ripples</td></tr>
+          <tr><td class="mono" style="color:var(--amber);">300–500ms</td><td>Medium transition: alert exit, panel page switch</td></tr>
+          <tr><td class="mono" style="color:var(--muted);">500ms+</td><td>Complex choreography: special onboarding only</td></tr>
+        </table>
+      </div>
+
+      <div class="log-box mono" id="motionLog">
+        [Ready] All interactions drive only transform / opacity (0 reflows)<br>
+        [Tip] Click any control on the left to observe timing scale and curve logs in real time
+      </div>
+    </aside>
+  </main>
+
+<script>
+  const log = document.getElementById("motionLog");
+  function emit(msg, curveId) {
+    const reduced = document.body.classList.contains("reduced");
+    log.innerHTML = "[" + (reduced ? "REDUCED 0.01ms" : "60fps GPU") + "] " + msg + "<br>" + log.innerHTML.split("<br>").slice(0, 2).join("<br>");
+    ["c-out","c-spring","c-in","c-io"].forEach(id => document.getElementById(id).classList.toggle("lit", id === curveId));
+  }
+
+  document.getElementById("rmBtn").addEventListener("click", (e) => {
+    const on = document.body.classList.toggle("reduced");
+    e.currentTarget.classList.toggle("on", on);
+    e.currentTarget.textContent = "Simulate reduced motion (Reduced Motion):" + (on ? "On" : "Off");
+    emit(on ? "Switched to accessible reduced-motion mode; all animations complete instantly" : "Standard physics micro-interaction curves restored", "c-io");
+  });
+
+  document.getElementById("swBtn").addEventListener("click", (e) => {
+    const btn = e.currentTarget;
+    const next = btn.getAttribute("aria-checked") !== "true";
+    btn.setAttribute("aria-checked", String(next));
+    document.getElementById("swStatus").textContent = (next ? "Enabled" : "Paused") + " · spring slider 240ms";
+    emit("Circuit breaker switch -> translateX(" + (next ? "22px" : "0px") + ") · 240ms spring", "c-spring");
+  });
+
+  document.getElementById("rippleBtn").addEventListener("click", (e) => {
+    const btn = e.currentTarget;
+    if (!document.body.classList.contains("reduced")) {
+      const r = btn.getBoundingClientRect();
+      const sp = document.createElement("span");
+      sp.className = "rip";
+      sp.style.left = (e.clientX - r.left || r.width / 2) + "px";
+      sp.style.top = (e.clientY - r.top || r.height / 2) + "px";
+      btn.appendChild(sp);
+      setTimeout(() => sp.remove(), 580);
+    }
+    emit("Click ripple feedback -> scale(0->9) + opacity · Purpose: action confirmation", "c-out");
+  });
+
+  let timer = null;
+  document.getElementById("reloadBtn").addEventListener("click", () => {
+    clearTimeout(timer);
+    const vals = [...document.querySelectorAll(".kpi-v")];
+    const bar = document.getElementById("progFill");
+    bar.style.transform = "scaleX(0.28)";
+    vals.forEach(v => { v.innerHTML = '<div class="skel-bar" style="width:72%"></div>'; });
+    emit("Trigger layout-preserving skeleton -> height locked at 76px, 0 layout shift", "c-out");
+    timer = setTimeout(() => {
+      bar.style.transform = "scaleX(1)";
+      vals.forEach(v => { v.textContent = v.dataset.v; });
+      emit("Data ready -> progress bar scaleX(1) 340ms ease-out close-out", "c-out");
+    }, document.body.classList.contains("reduced") ? 120 : 650);
+  });
+
+  document.getElementById("alertList").addEventListener("click", (e) => {
+    const btn = e.target.closest(".dismiss");
+    if (!btn) return;
+    btn.closest(".alert-row").classList.add("gone");
+    emit("Alert slide-out dismiss -> translateX(90px) + opacity:0 · 340ms ease-in", "c-in");
+  });
+  document.getElementById("restoreAlerts").addEventListener("click", () => {
+    document.querySelectorAll(".alert-row").forEach(r => r.classList.remove("gone"));
+    emit("Alert queue reset (can swipe-dismiss again anytime)", "c-out");
+  });
+</script>
+</body>
+</html>

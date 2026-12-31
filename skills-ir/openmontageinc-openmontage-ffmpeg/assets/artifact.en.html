@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FFmpeg video production and multi-platform distribution command workbench</title>
+<style>
+  :root{--bg:#0f1419;--panel:#161d26;--card:#1d2633;--line:#2d3a4d;--ink:#eef4fb;--muted:#8fa1b8;--green:#22c55e;--sky:#38bdf8;--amber:#f59e0b;--rose:#fb7185;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--ink);font:12.5px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;height:600px;overflow:hidden;display:flex;flex-direction:column;}
+  .top{display:flex;justify-content:space-between;align-items:center;padding:9px 16px;background:var(--panel);border-bottom:1px solid var(--line);}
+  .top h1{font-size:14px;font-weight:800;display:flex;align-items:center;gap:8px;}
+  .badge{font-size:10.5px;padding:2px 8px;border-radius:99px;background:rgba(34,197,94,.16);color:var(--green);border:1px solid rgba(34,197,94,.38);font-weight:700;}
+  .tabs{display:flex;gap:6px;}
+  .tab{border:1px solid var(--line);background:var(--card);color:var(--muted);padding:5px 10px;border-radius:7px;font-size:11.5px;cursor:pointer;font-weight:700;}
+  .tab.active{background:var(--green);color:#061a0e;border-color:var(--green);}
+  .main{flex:1;display:grid;grid-template-columns:1.05fr 1.25fr;gap:12px;padding:12px 16px;min-height:0;}
+  .box{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:10px;min-height:0;}
+  .sh{display:flex;justify-content:space-between;align-items:center;}
+  .sh h2{font-size:12.5px;font-weight:700;}
+  .ctrl-card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:8px;}
+  .row-s{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:11.5px;}
+  .row-s input{flex:1;accent-color:var(--sky);cursor:pointer;}
+  .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;}
+  .k{background:#10161f;border:1px solid var(--line);border-radius:7px;padding:7px 8px;}
+  .k small{display:block;font-size:10px;color:var(--muted);}
+  .k b{display:block;font:700 13.5px monospace;margin-top:2px;color:var(--sky);}
+  .pgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;}
+  .pbtn{border:1px solid var(--line);background:var(--card);color:var(--muted);padding:6px 4px;border-radius:7px;font-size:11px;cursor:pointer;font-weight:700;text-align:center;}
+  .pbtn.active{background:#133146;border-color:var(--sky);color:#e0f2fe;}
+  .cmd{background:#090d12;border:1px solid var(--line);border-radius:8px;padding:11px;font:11.5px/1.55 ui-monospace,Consolas,monospace;color:#86efac;white-space:pre-wrap;overflow:auto;flex:1;}
+  .note{background:#121b26;border-left:3px solid var(--amber);padding:8px 10px;border-radius:6px;font-size:11.5px;color:#cbd5e1;}
+  .note b{color:var(--amber);}
+  .crf-bar{height:10px;border-radius:99px;background:linear-gradient(90deg,#22c55e,#38bdf8 45%,#f59e0b 75%,#fb7185);position:relative;margin-top:4px;}
+  .crf-pin{position:absolute;top:-3px;width:10px;height:16px;background:#fff;border-radius:3px;transform:translateX(-50%);box-shadow:0 0 6px #000;}
+  .err-tbl{width:100%;border-collapse:collapse;font-size:11px;}
+  .err-tbl th,.err-tbl td{padding:6px 7px;border-bottom:1px solid var(--line);text-align:left;}
+  .err-tbl th{color:var(--muted);}
+  .err-tbl code{color:#fca5a5;font-family:monospace;font-size:10.5px;}
+  .hidden{display:none;}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>FFmpeg production command workbench <span class="badge">Remotion preprocessing · multi-platform encoding</span></h1>
+  <div class="tabs" id="tabs">
+    <button class="tab active" data-m="speed">Speed-change A/V sync</button>
+    <button class="tab" data-m="platform">Multi-platform export</button>
+    <button class="tab" data-m="gif">GIF to MP4 and trimming</button>
+    <button class="tab" data-m="trouble">Troubleshooting five major errors</button>
+  </div>
+</header>
+
+<main class="main">
+  <section class="box" id="leftPanel">
+    <!-- Mode 1: Speed -->
+    <div id="m-speed" style="display:flex;flex-direction:column;gap:10px;flex:1;">
+      <div class="sh"><h2>A/V speed-change chaining calculator (fit X seconds → Y seconds)</h2><span style="font-size:11px;color:var(--amber);">atempo limited to 0.5–2.0 per stage</span></div>
+      <div class="ctrl-card">
+        <div class="row-s"><span style="min-width:84px;">Source clip X</span><input type="range" id="srcSec" min="10" max="120" step="5" value="60"><b id="srcVal" style="font-family:monospace;min-width:44px;text-align:right;">60s</b></div>
+        <div class="row-s"><span style="min-width:84px;">Target duration Y</span><input type="range" id="dstSec" min="5" max="90" step="5" value="15"><b id="dstVal" style="font-family:monospace;min-width:44px;text-align:right;">15s</b></div>
+        <label style="display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--muted);cursor:pointer;"><input type="checkbox" id="keepAud" checked> Keep the audio track and automatically chain compliant atempo filters</label>
+      </div>
+      <div class="kpis">
+        <div class="k"><small>Target speed (X/Y)</small><b id="kSpd">4.00x</b></div>
+        <div class="k"><small>Video setpts factor</small><b id="kPts">0.250*PTS</b></div>
+        <div class="k"><small>Audio filter stages</small><b id="kChain" style="color:var(--green);">2 chained stages</b></div>
+      </div>
+      <div class="note"><b>Why not use Remotion playbackRate?</b> Remotion evaluates each frame independently and playbackRate must be a constant; for &gt;4x, &lt;0.25x, variable speed, or strict A/V sync, FFmpeg preprocessing is the most reliable.</div>
+    </div>
+
+    <!-- Mode 2: Platform + CRF -->
+    <div id="m-platform" class="hidden" style="display:flex;flex-direction:column;gap:10px;flex:1;">
+      <div class="sh"><h2>Five-platform distribution presets &amp; CRF quality ladder</h2></div>
+      <div class="pgrid" id="pBtns">
+        <button class="pbtn active" data-p="yt">YouTube</button>
+        <button class="pbtn" data-p="tw">Twitter/X</button>
+        <button class="pbtn" data-p="li">LinkedIn</button>
+        <button class="pbtn" data-p="web">Web embed</button>
+        <button class="pbtn" data-p="gif">HD GIF</button>
+      </div>
+      <div class="ctrl-card">
+        <div class="row-s"><span>Constant quality CRF</span><input type="range" id="crfRange" min="18" max="30" value="18"><b id="crfVal" style="font-family:monospace;">CRF 18 · archive master</b></div>
+        <div class="crf-bar"><div class="crf-pin" id="crfPin" style="left:0%;"></div></div>
+        <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--muted);"><span>18 archive/master</span><span>21 production balance</span><span>24 web preview</span><span>28+ quick draft</span></div>
+      </div>
+      <div class="kpis" id="platKpis"></div>
+      <div class="note" id="platNote"></div>
+    </div>
+
+    <!-- Mode 3: GIF & Trim -->
+    <div id="m-gif" class="hidden" style="display:flex;flex-direction:column;gap:10px;flex:1;">
+      <div class="sh"><h2>High-frequency preprocessing mode selector</h2></div>
+      <div class="ctrl-card" style="gap:7px;" id="prepRadios">
+        <label style="cursor:pointer;"><input type="radio" name="prep" value="gif2mp4" checked> <b>Convert GIF to Remotion-compatible MP4</b>(even dimensions + yuv420p + faststart)</label>
+        <label style="cursor:pointer;"><input type="radio" name="prep" value="trim"> <b>Frame-accurate trimming to avoid dropped frames</b>(re-encoding vs. the -c copy keyframe trap)</label>
+        <label style="cursor:pointer;"><input type="radio" name="prep" value="demo"> <b>Standardize demo recordings to 1080p 30fps</b>(aspect-preserving letterboxing + faststart header)</label>
+        <label style="cursor:pointer;"><input type="radio" name="prep" value="phone"> <b>Clean up phone 60fps portrait/landscape recordings</b>(convert to 30fps, mute audio track)</label>
+      </div>
+      <div class="note"><b>Key pitfall:</b>For frame-accurate cuts, re-encoding is recommended: stream copy (-c copy) silently drops the opening frames when the cut point does not align with a source keyframe!</div>
+    </div>
+
+    <!-- Mode 4: Trouble -->
+    <div id="m-trouble" class="hidden" style="display:flex;flex-direction:column;gap:8px;flex:1;overflow:auto;">
+      <div class="sh"><h2>Five common failure causes and ready-to-use fixes</h2></div>
+      <table class="err-tbl">
+        <thead><tr><th>Symptom</th><th>Root cause</th><th>Standard fix</th></tr></thead>
+        <tbody>
+          <tr><td><code>height not divisible by 2</code></td><td>Odd dimensions</td><td>Add <code>scale=trunc(iw/2)*2:trunc(ih/2)*2</code></td></tr>
+          <tr><td><code>Browser cannot play / black screen</code></td><td>Incompatible chroma</td><td>Add <code>-pix_fmt yuv420p -movflags faststart</code></td></tr>
+          <tr><td><code>A/V out of sync after speed change</code></td><td>Audio speed not matched</td><td>Set together with the filter_complex <code>setpts</code> and <code>atempo</code></td></tr>
+          <tr><td><code>Output file is 0 bytes</code></td><td>Silent failure</td><td>Run <code>-v error -f null -</code> and verify again with ffprobe</td></tr>
+          <tr><td><code>Dropped frames/stutter at the start of a cut</code></td><td>Cut at a non-keyframe</td><td>Remove <code>-c copy</code> switch to explicit re-encoding</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="box">
+    <div class="sh">
+      <h2 id="cmdTitle">Live-generated FFmpeg command</h2>
+      <span style="font:10.5px monospace;color:var(--green);">Includes even dimensions / faststart / probe verification</span>
+    </div>
+    <pre class="cmd" id="cmdOut"></pre>
+    <div class="sh" style="margin-top:2px;"><h2 style="font-size:11.5px;color:var(--muted);">Always run FFprobe verification after rendering</h2></div>
+    <pre class="cmd" style="flex:0 0 auto;color:#bae6fd;padding:8px 10px;">ffprobe -v error -select_streams v:0 -show_entries stream=codec_name,width,height -of csv=p=0 output.mp4</pre>
+  </section>
+</main>
+
+<script>
+const PLATS = {
+  yt:{crf:18, res:"1920×1080", aud:"AAC 192k / 48kHz", lim:"High-fidelity master", note:"<b>YouTube re-encodes:</b>be sure to upload a CRF 18 high-quality master with 48kHz audio and +faststart.",
+      cmd:(crf)=>`ffmpeg -i out/video.mp4 \\\n  -c:v libx264 -preset slow -crf ${crf} \\\n  -profile:v high -level 4.0 -bf 2 -g 30 \\\n  -c:a aac -b:a 192k -ar 48000 \\\n  -movflags +faststart out/video-youtube.mp4`},
+  tw:{crf:24, res:"≤1280×720", aud:"AAC 128k / 44.1kHz", lim:"Keep ≤15MB / 140s", note:"<b>Twitter/X has strict limits:</b>140 seconds max; use -fs 15M to stay under 15MB so uploads do not fail.",
+      cmd:(crf)=>`ffmpeg -i out/video.mp4 \\\n  -c:v libx264 -preset medium -crf ${crf} \\\n  -profile:v main -level 3.1 \\\n  -vf "scale='min(1280,iw)':'min(720,ih)':force_original_aspect_ratio=decrease" \\\n  -c:a aac -b:a 128k -ar 44100 -movflags +faststart -fs 15M \\\n  out/video-twitter.mp4`},
+  li:{crf:22, res:"≤1920×1080", aud:"AAC 192k / 48kHz", lim:"Up to 10 minutes", note:"<b>LinkedIn prefers standard MP4+AAC:</b>CRF 22 balances text sharpness for business demos with smooth playback.",
+      cmd:(crf)=>`ffmpeg -i out/video.mp4 \\\n  -c:v libx264 -preset medium -crf ${crf} -profile:v main \\\n  -vf "scale='min(1920,iw)':'min(1080,ih)':force_original_aspect_ratio=decrease" \\\n  -c:a aac -b:a 192k -ar 48000 -movflags +faststart \\\n  out/video-linkedin.mp4`},
+  web:{crf:26, res:"1280×720", aud:"AAC 128k", lim:"Small size, instant play", note:"<b>Web embeds prioritize load speed:</b>use the baseline profile with +faststart for progressive playback; you can also export VP9 WebM to slim it further.",
+      cmd:(crf)=>`ffmpeg -i out/video.mp4 \\\n  -c:v libx264 -preset medium -crf ${crf} \\\n  -profile:v baseline -level 3.0 -vf "scale=1280:720" \\\n  -c:a aac -b:a 128k -movflags +faststart out/video-web.mp4`},
+  gif:{crf:23, res:"480px wide @15fps", aud:"No audio track", lim:"First 5 seconds preview", note:"<b>Secrets to high-quality GIFs:</b>use lanczos scaling plus a two-pass palettegen/paletteuse custom palette to completely eliminate noise and banding.",
+      cmd:()=>`ffmpeg -i out/video.mp4 -t 5 \\\n  -vf "fps=15,scale=480:-1:flags=lanczos,split[s0][s1];[s0]palettegen[p];[s1][p]paletteuse" \\\n  out/preview.gif`}
+};
+
+const PREPS = {
+  gif2mp4:`# Convert GIF to Remotion / browser fully compatible MP4\nffmpeg -i input.gif \\\n  -movflags faststart -pix_fmt yuv420p \\\n  -vf "scale=trunc(iw/2)*2:trunc(ih/2)*2" \\\n  public/demos/asset.mp4`,
+  trim:`# Precisely trim 15 seconds starting at 00:00:30 (re-encode to avoid keyframe frame drops)\nffmpeg -i input.mp4 -ss 00:00:30 -t 00:00:15 \\\n  -c:v libx264 -crf 20 -c:a aac -movflags +faststart \\\n  public/demos/trimmed.mp4`,
+  demo:`# Standardize raw demo recording to 1080p 30fps (scale proportionally and pad with black bars)\nffmpeg -i raw-recording.mp4 \\\n  -vf "scale=1920:1080:force_original_aspect_ratio=decrease,pad=1920:1080:(ow-iw)/2:(oh-ih)/2,fps=30" \\\n  -c:v libx264 -crf 18 -preset slow -c:a aac -b:a 192k \\\n  -movflags faststart public/demos/demo.mp4`,
+  phone:`# Clean up phone 60fps recording into a 30fps even-dimension muted asset\nffmpeg -i iphone-recording.mov \\\n  -vf "scale=1920:-2,fps=30" \\\n  -c:v libx264 -crf 20 -pix_fmt yuv420p -an \\\n  public/demos/mobile-demo.mp4`
+};
+
+let mode = "speed", plat = "yt";
+
+function buildAtempo(spd){
+  const chain = [];
+  let rem = spd;
+  while(rem > 2.0){ chain.push("atempo=2.0"); rem /= 2.0; }
+  while(rem < 0.5){ chain.push("atempo=0.5"); rem /= 0.5; }
+  chain.push(`atempo=${rem.toFixed(2)}`);
+  return chain;
+}
+
+function updateSpeed(){
+  const x = +document.getElementById("srcSec").value;
+  const y = +document.getElementById("dstSec").value;
+  const aud = document.getElementById("keepAud").checked;
+  document.getElementById("srcVal").textContent = x + "s";
+  document.getElementById("dstVal").textContent = y + "s";
+  const spd = x / y;
+  const pts = (1 / spd).toFixed(3);
+  const chain = buildAtempo(spd);
+  document.getElementById("kSpd").textContent = spd.toFixed(2) + "x";
+  document.getElementById("kPts").textContent = pts + "*PTS";
+  document.getElementById("kChain").textContent = aud ? `${chain.length} chained stages` : "Mute -an";
+  document.getElementById("cmdTitle").textContent = `Speed-sync command (${x}s → ${y}s, ${spd.toFixed(2)}x)`;
+  document.getElementById("cmdOut").textContent = aud
+    ? `ffmpeg -i demo-raw.mp4 \\\n  -filter_complex "[0:v]setpts=${pts}*PTS[v];[0:a]${chain.join(",")}[a]" \\\n  -map "[v]" -map "[a]" \\\n  -c:v libx264 -pix_fmt yuv420p -movflags +faststart \\\n  public/demos/demo-synced.mp4`
+    : `ffmpeg -i demo-raw.mp4 \\\n  -filter:v "setpts=${pts}*PTS,scale=trunc(iw/2)*2:trunc(ih/2)*2" \\\n  -an -c:v libx264 -pix_fmt yuv420p -movflags +faststart \\\n  public/demos/demo-silent.mp4`;
+}
+
+function updatePlatform(){
+  const p = PLATS[plat];
+  const crf = +document.getElementById("crfRange").value;
+  const tier = crf <= 19 ? "Archive master" : crf <= 22 ? "Production balance" : crf <= 25 ? "Web preview" : "Quick draft";
+  document.getElementById("crfVal").textContent = `CRF ${crf} · ${tier}`;
+  document.getElementById("crfPin").style.left = ((crf - 18) / 12 * 100) + "%";
+  document.getElementById("platKpis").innerHTML =
+    `<div class="k"><small>Target frame size</small><b>${p.res}</b></div><div class="k"><small>Audio standard</small><b style="font-size:11.5px;">${p.aud}</b></div><div class="k"><small>Platform strategy</small><b style="font-size:11.5px;color:var(--green);">${p.lim}</b></div>`;
+  document.getElementById("platNote").innerHTML = p.note;
+  document.getElementById("cmdTitle").textContent = `${plat.toUpperCase()} distribution encode command`;
+  document.getElementById("cmdOut").textContent = p.cmd(crf);
+}
+
+function updateGif(){
+  const v = document.querySelector('input[name="prep"]:checked').value;
+  document.getElementById("cmdTitle").textContent = "Remotion-compatible preprocessing command";
+  document.getElementById("cmdOut").textContent = PREPS[v];
+}
+
+function switchMode(m){
+  mode = m;
+  ["speed","platform","gif","trouble"].forEach(k => {
+    const el = document.getElementById("m-"+k);
+    el.classList.toggle("hidden", k !== m);
+    el.style.display = k === m ? "flex" : "none";
+  });
+  if(m === "speed") updateSpeed();
+  else if(m === "platform") updatePlatform();
+  else if(m === "gif") updateGif();
+  else {
+    document.getElementById("cmdTitle").textContent = "Zero-byte and error diagnostics command";
+    document.getElementById("cmdOut").textContent = `# 1. Print detailed errors only to locate corrupt streams or missing codecs\nffmpeg -v error -i input.mp4 -f null - 2>&1 | head -20\n\n# 2. Safe chained execution status check\nffmpeg -i input.mp4 -c:v libx264 -pix_fmt yuv420p output.mp4 \\\n  && echo "Success" || echo "Failed: check input"`;
+  }
+}
+
+document.querySelectorAll(".tab").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".tab").forEach(x => x.classList.remove("active"));
+  b.classList.add("active"); switchMode(b.dataset.m);
+});
+document.querySelectorAll(".pbtn").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".pbtn").forEach(x => x.classList.remove("active"));
+  b.classList.add("active"); plat = b.dataset.p;
+  document.getElementById("crfRange").value = PLATS[plat].crf;
+  updatePlatform();
+});
+["srcSec","dstSec","keepAud"].forEach(id => document.getElementById(id).oninput = updateSpeed);
+document.getElementById("crfRange").oninput = updatePlatform;
+document.querySelectorAll('input[name="prep"]').forEach(r => r.onchange = updateGif);
+switchMode("speed");
+</script>
+</body>
+</html>

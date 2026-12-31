@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>HyperFrames WAAPI Multi-Track currentTime Deterministic Composition Workbench</title>
+<style>
+  :root {
+    --bg: #0b0d12; --panel: #131720; --line: #242b3c; --ink: #f8fafc;
+    --muted: #94a3b8; --amber: #f59e0b; --cyan: #38bdf8; --green: #10b981; --pink: #f472b6;
+    --sans: ui-sans-serif, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: var(--sans); background: var(--bg); color: var(--ink);
+    height: 100vh; overflow: hidden; display: grid;
+    grid-template-rows: 46px 1fr 158px; padding: 12px 16px; gap: 10px;
+  }
+  header {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+    padding: 0 14px; display: flex; align-items: center; justify-content: space-between;
+  }
+  .brand { font-size: 13px; font-weight: 700; display: flex; align-items: center; gap: 9px; }
+  .tag {
+    font-family: var(--mono); font-size: 10px; padding: 3px 8px; border-radius: 999px;
+    background: rgba(245, 158, 11, 0.14); color: var(--amber); border: 1px solid rgba(245, 158, 11, 0.35);
+  }
+  .hd-r { display: flex; gap: 7px; align-items: center; }
+  .btn {
+    border: 1px solid var(--line); background: #1a2030; color: var(--ink);
+    border-radius: 7px; padding: 5px 10px; font-size: 11px; font-weight: 600;
+    cursor: pointer; font-family: var(--sans);
+  }
+  .btn.amber { background: var(--amber); color: #1c1102; border-color: var(--amber); font-weight: 700; }
+  main { display: grid; grid-template-columns: 1fr 278px; gap: 12px; min-height: 0; }
+  .stage {
+    background: radial-gradient(circle at 28% 36%, #1f2233 0%, #090b10 75%);
+    border: 1px solid var(--line); border-radius: 14px; position: relative;
+    overflow: hidden; padding: 18px 22px; display: flex; flex-direction: column;
+    justify-content: space-between;
+  }
+  .stage-hud {
+    display: flex; justify-content: space-between; font-family: var(--mono); font-size: 10px; color: var(--muted);
+    position: relative; z-index: 3;
+  }
+  .stage-hud b { color: var(--amber); }
+  .orb-ring {
+    position: absolute; right: 56px; top: 44px; width: 132px; height: 132px; border-radius: 50%;
+    border: 2px solid var(--pink); box-shadow: 0 0 28px rgba(244, 114, 182, 0.25); pointer-events: none;
+  }
+  .orb {
+    position: absolute; left: 32px; top: 54px; width: 42px; height: 42px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #fef08a, #f59e0b 55%, #b45309);
+    box-shadow: 0 0 26px rgba(245, 158, 11, 0.55); pointer-events: none;
+  }
+  .tokens {
+    display: flex; flex-wrap: wrap; gap: 8px; position: relative; z-index: 2; margin-top: 64px;
+  }
+  .tok {
+    padding: 6px 11px; border-radius: 8px; background: rgba(56, 189, 248, 0.12);
+    border: 1px solid rgba(56, 189, 248, 0.42); font-family: var(--mono); font-size: 11px;
+    color: #e0f2fe; font-weight: 600;
+  }
+  .metric-card {
+    position: relative; z-index: 2; background: rgba(19, 23, 32, 0.88);
+    border: 1px solid rgba(16, 185, 129, 0.45); border-radius: 10px; padding: 10px 12px;
+    display: flex; flex-direction: column; gap: 6px; width: 320px;
+  }
+  .metric-card .t { font-size: 12px; font-weight: 700; display: flex; justify-content: space-between; }
+  .pbar { height: 6px; background: #0c1018; border-radius: 999px; overflow: hidden; }
+  .pfill { height: 100%; background: linear-gradient(90deg, var(--green), var(--cyan)); transform-origin: left center; }
+  .inspector {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+    padding: 12px 13px; display: flex; flex-direction: column; gap: 8px;
+  }
+  .inspector h4 { font-size: 12px; font-weight: 700; display: flex; justify-content: space-between; }
+  .handle-box {
+    background: #0d1018; border: 1px solid #1e2536; border-radius: 8px; padding: 7px 9px;
+    font-family: var(--mono); font-size: 10px; display: flex; flex-direction: column; gap: 3px;
+  }
+  .handle-box .row { display: flex; justify-content: space-between; }
+  .ok { color: var(--green); }
+  .warn { color: var(--amber); }
+  .dock {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+    padding: 10px 14px; display: flex; flex-direction: column; gap: 8px;
+  }
+  .ctrl { display: flex; align-items: center; gap: 8px; }
+  input[type="range"] { flex: 1; accent-color: var(--amber); cursor: pointer; }
+  .tracks { position: relative; display: flex; flex-direction: column; gap: 5px; }
+  .trk { display: grid; grid-template-columns: 146px 1fr 56px; align-items: center; gap: 8px; font-size: 10px; color: var(--muted); }
+  .lane { position: relative; height: 15px; background: #0b0e15; border: 1px solid #1f2738; border-radius: 4px; }
+  .seg { position: absolute; top: 2px; bottom: 2px; border-radius: 3px; font-family: var(--mono); font-size: 9px; font-weight: 700; color: #090d14; padding: 0 5px; line-height: 11px; overflow: hidden; }
+  .pct { font-family: var(--mono); font-size: 10px; text-align: right; font-variant-numeric: tabular-nums; }
+  .playhead { position: absolute; top: 0; bottom: 0; width: 2px; background: #f43f5e; pointer-events: none; z-index: 5; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><span>HyperFrames WAAPI Multi-Track currentTime Composition Workbench</span><span class="tag">Synchronous Registration · Immediate pause() · Document-Level delay</span></div>
+  <div class="hd-r">
+    <button class="btn" id="btnSeekTest">Random Seek Verification (Zero Callback Drift)</button>
+    <span style="font-family:var(--mono);font-size:11px;color:var(--green)" id="animCount">9 Native Handles Controlled</span>
+  </div>
+</header>
+<main>
+  <section class="stage" id="stage">
+    <div class="stage-hud">
+      <span>DOC TIME · <b id="docRead">2150 ms</b></span>
+      <span id="frameRead">F065 / 180 · playState: paused</span>
+    </div>
+    <div class="orb-ring" id="orbRing"></div>
+    <div class="orb" id="orb"></div>
+    <div class="tokens" id="tokens">
+      <div class="tok">delay: 1000ms</div>
+      <div class="tok">delay: 1120ms</div>
+      <div class="tok">delay: 1240ms</div>
+      <div class="tok">delay: 1360ms</div>
+      <div class="tok">delay: 1480ms</div>
+      <div class="tok">delay: 1600ms</div>
+    </div>
+    <div class="metric-card" id="metricCard">
+      <div class="t"><span>Delayed Keyframe Progress Card (Replaces .finished)</span><span style="font-family:var(--mono);color:var(--green)">2400→4400ms</span></div>
+      <div style="font-size:11px;color:var(--muted)">Does not rely on Promise callbacks to mutate the DOM; reverse playback and seeking are always strictly deterministic.</div>
+      <div class="pbar"><div class="pfill" id="pfill"></div></div>
+    </div>
+  </section>
+
+  <aside class="inspector">
+    <h4><span>WAAPI Contract and Handle Inspection</span><span class="ok">10/10 SYNC</span></h4>
+    <div class="handle-box">
+      <div class="row"><span>Initialization Registration</span><span class="ok">Create Synchronously + pause()</span></div>
+      <div class="row"><span>Time Base</span><span class="warn">Document-Level Global ms</span></div>
+      <div class="row"><span>Iteration Constraint</span><span class="ok">Finite Integer (No Infinity)</span></div>
+      <div class="row"><span>Fill Mode</span><span class="ok">fill: "both"</span></div>
+      <div class="row"><span>Async and Clocks</span><span class="ok">0 .finished / 0 rAF clocks</span></div>
+    </div>
+    <div class="handle-box" style="flex:1;justify-content:center">
+      <div style="color:var(--amber);font-weight:700;margin-bottom:4px">Current-Frame Multi-Track Measured State</div>
+      <div class="row"><span>Track 1 · Orb Trajectory</span><span id="st1">89%</span></div>
+      <div class="row"><span>Track 2 · 6 Staggered Words</span><span id="st2">Active</span></div>
+      <div class="row"><span>Track 3 · Delayed Progress Card</span><span id="st3">First-Frame Locked</span></div>
+      <div class="row"><span>Track 4 · 3 Finite Halos</span><span id="st4">First-Frame Locked</span></div>
+    </div>
+    <div style="font-family:var(--mono);font-size:10px;color:var(--muted)" id="jumpLog">Ready: drag the timeline to write directly to anim.currentTime.</div>
+  </aside>
+</main>
+
+<section class="dock">
+  <div class="ctrl">
+    <button class="btn amber" id="btnPlay">▶ Play</button>
+    <button class="btn" id="btnBack">-100ms</button>
+    <button class="btn" id="btnFwd">+100ms</button>
+    <input type="range" id="scrubber" min="0" max="6000" step="10" value="2150" />
+    <button class="btn" data-ms="0">0ms</button>
+    <button class="btn" data-ms="2150">2150ms</button>
+    <button class="btn" data-ms="3900">3900ms</button>
+    <button class="btn" data-ms="6000">6000ms</button>
+  </div>
+  <div class="tracks" id="tracks">
+    <div class="trk"><span>T1 Orb Three-Segment Trajectory</span><div class="lane"><div class="seg" style="left:0%;width:40%;background:#f59e0b">0 → 2400ms</div></div><span class="pct" id="p1">90%</span></div>
+    <div class="trk"><span>T2 6-Word Batch Stagger</span><div class="lane"><div class="seg" style="left:16.7%;width:21.6%;background:#38bdf8">1000 → 2300ms</div></div><span class="pct" id="p2">88%</span></div>
+    <div class="trk"><span>T3 Progress Card (Replaces Callback)</span><div class="lane"><div class="seg" style="left:40%;width:33.3%;background:#10b981">2400 → 4400ms</div></div><span class="pct" id="p3">0%</span></div>
+    <div class="trk"><span>T4 Finite Halos (×3)</span><div class="lane"><div class="seg" style="left:53.3%;width:40%;background:#f472b6">3200 → 5600ms</div></div><span class="pct" id="p4">0%</span></div>
+    <div class="playhead" id="playhead"></div>
+  </div>
+</section>
+<script>
+(() => {
+  const TOTAL = 6000;
+  const anims = [];
+  // 1. Synchronously create all native WAAPI animations and immediately pause(), explicitly using document-level delay and fill: "both"
+  const orbAnim = document.getElementById("orb").animate([
+    { transform: "translate3d(0px, 0px, 0) scale(0.75)", opacity: 0.35 },
+    { transform: "translate3d(210px, -16px, 0) scale(1.18)", opacity: 1, offset: 0.55 },
+    { transform: "translate3d(440px, 12px, 0) scale(0.96)", opacity: 1 }
+  ], { duration: 2400, delay: 0, iterations: 1, fill: "both", easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
+  orbAnim.pause();
+  anims.push(orbAnim);
+
+  document.querySelectorAll(".tok").forEach((el, i) => {
+    const a = el.animate([
+      { transform: "translate3d(0, 18px, 0) scale(0.88)", opacity: 0 },
+      { transform: "translate3d(0, 0, 0) scale(1)", opacity: 1 }
+    ], { duration: 700, delay: 1000 + i * 120, iterations: 1, fill: "both", easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
+    a.pause();
+    anims.push(a);
+  });
+
+  const cardAnim = document.getElementById("metricCard").animate([
+    { transform: "translate3d(0, 16px, 0) scale(0.95)", opacity: 0.25 },
+    { transform: "translate3d(0, 0, 0) scale(1)", opacity: 1 }
+  ], { duration: 600, delay: 2400, iterations: 1, fill: "both", easing: "ease-out" });
+  cardAnim.pause();
+  anims.push(cardAnim);
+
+  const fillAnim = document.getElementById("pfill").animate([
+    { transform: "scaleX(0)" }, { transform: "scaleX(1)" }
+  ], { duration: 2000, delay: 2400, iterations: 1, fill: "both", easing: "linear" });
+  fillAnim.pause();
+  anims.push(fillAnim);
+
+  const ringAnim = document.getElementById("orbRing").animate([
+    { transform: "scale(0.75)", opacity: 0.2 },
+    { transform: "scale(1.15)", opacity: 0.95 },
+    { transform: "scale(0.75)", opacity: 0.2 }
+  ], { duration: 800, delay: 3200, iterations: 3, fill: "both", easing: "ease-in-out" });
+  ringAnim.pause();
+  anims.push(ringAnim);
+
+  const scrubber = document.getElementById("scrubber"), docRead = document.getElementById("docRead");
+  const frameRead = document.getElementById("frameRead"), playhead = document.getElementById("playhead");
+  const btnPlay = document.getElementById("btnPlay"), jumpLog = document.getElementById("jumpLog");
+  document.getElementById("animCount").textContent = `${anims.length} native handles controlled`;
+
+  let docMs = 3050, playing = false, raf = 0, lastTs = 0;
+
+  function prog(ms, start, dur) {
+    if (ms < start) return 0;
+    if (ms >= start + dur) return 100;
+    return Math.round(((ms - start) / dur) * 100);
+  }
+  function stateLbl(p) { return p === 0 ? "First-Frame Locked" : p === 100 ? "Last-Frame Locked" : `${p}% progress`; }
+
+  function seek(ms) {
+    docMs = Math.max(0, Math.min(TOTAL, Math.round(ms)));
+    scrubber.value = docMs;
+    anims.forEach(a => { a.pause(); a.currentTime = docMs; });
+    docRead.textContent = `${docMs} ms`;
+    const f = Math.round((docMs / 1000) * 30);
+    frameRead.textContent = `F${String(f).padStart(3, "0")} / 180 · playState: paused`;
+
+    const p1 = prog(docMs, 0, 2400), p2 = prog(docMs, 1000, 1300), p3 = prog(docMs, 2400, 2000), p4 = prog(docMs, 3200, 2400);
+    document.getElementById("p1").textContent = `${p1}%`;
+    document.getElementById("p2").textContent = `${p2}%`;
+    document.getElementById("p3").textContent = `${p3}%`;
+    document.getElementById("p4").textContent = `${p4}%`;
+    document.getElementById("st1").textContent = stateLbl(p1);
+    document.getElementById("st2").textContent = stateLbl(p2);
+    document.getElementById("st3").textContent = stateLbl(p3);
+    document.getElementById("st4").textContent = stateLbl(p4);
+
+    const lane = document.querySelector(".lane"), tracks = document.getElementById("tracks");
+    const lr = lane.getBoundingClientRect(), tr = tracks.getBoundingClientRect();
+    playhead.style.left = `${(lr.left - tr.left + (docMs / TOTAL) * lr.width).toFixed(1)}px`;
+  }
+
+  function tick(ts) {
+    if (!playing) return;
+    if (!lastTs) lastTs = ts;
+    const next = docMs + (ts - lastTs);
+    lastTs = ts;
+    seek(next > TOTAL ? 0 : next);
+    raf = requestAnimationFrame(tick);
+  }
+
+  btnPlay.onclick = () => {
+    playing = !playing;
+    btnPlay.textContent = playing ? "⏸ Pause" : "▶ Play";
+    lastTs = 0;
+    if (playing) raf = requestAnimationFrame(tick);
+    else cancelAnimationFrame(raf);
+  };
+  scrubber.oninput = e => { playing = false; btnPlay.textContent = "▶ Play"; seek(Number(e.target.value)); };
+  document.getElementById("btnBack").onclick = () => { playing = false; btnPlay.textContent = "▶ Play"; seek(docMs - 100); };
+  document.getElementById("btnFwd").onclick = () => { playing = false; btnPlay.textContent = "▶ Play"; seek(docMs + 100); };
+  document.querySelectorAll("[data-ms]").forEach(b => b.onclick = () => { playing = false; btnPlay.textContent = "▶ Play"; seek(Number(b.dataset.ms)); });
+  document.getElementById("btnSeekTest").onclick = () => {
+    playing = false; btnPlay.textContent = "▶ Play";
+    const hops = [4300, 1280, 5100, 2150];
+    hops.forEach((t, idx) => setTimeout(() => {
+      seek(t);
+      jumpLog.textContent = `Random Seek ${idx + 1}/4 → ${t}ms: 10 handles, zero callback drift.`;
+    }, idx * 240));
+  };
+
+  window.addEventListener("resize", () => seek(docMs));
+  seek(3050);
+})();
+</script>
+</body>
+</html>

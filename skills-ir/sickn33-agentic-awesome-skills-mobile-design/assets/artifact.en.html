@@ -1,0 +1,959 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Mobile One-Handed Ergonomics and Dual-Platform Touch Lab</title>
+<style>
+  :root {
+    --canvas: #f2f3ef;
+    --panel: #ffffff;
+    --panel-sub: #f7f8f5;
+    --ink: #14171a;
+    --ink-2: #525b66;
+    --border: #dfe3e8;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.1);
+    --safe-cyan: rgba(6, 182, 212, 0.22);
+    --safe-stroke: #0891b2;
+    --hit-stroke: #059669;
+    --danger: #dc2626;
+    --warn: #d97706;
+    --phone-font: -apple-system, BlinkMacSystemFont, "PingFang SC", system-ui, sans-serif;
+  }
+  [data-platform="android"] {
+    --accent: #1d4ed8;
+    --accent-soft: rgba(29, 78, 216, 0.1);
+    --phone-font: "Roboto", "Noto Sans CJK SC", "Microsoft YaHei", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--canvas);
+    color: var(--ink);
+    font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+    padding: 12px 16px;
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+  }
+  .lab {
+    max-width: 960px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 304px 1fr;
+    gap: 16px;
+    align-items: stretch;
+  }
+
+  /* LEFT: REALISTIC INTERACTIVE MOBILE PHONE FRAME */
+  .device-col {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+  .phone-chassis {
+    width: 300px;
+    height: 492px;
+    border-radius: 38px;
+    background: #14171c;
+    padding: 9px;
+    box-shadow: 0 18px 40px -14px rgba(15, 23, 42, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.08) inset;
+    position: relative;
+  }
+  .phone-screen {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    border-radius: 30px;
+    background: #f8fafc;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    font-family: var(--phone-font);
+    color: #0f172a;
+  }
+
+  /* Safe Area Top & Bottom Bands */
+  .safe-top {
+    position: relative;
+    height: 36px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 18px;
+    font-size: 10.5px;
+    font-weight: 600;
+    z-index: 6;
+    background: #ffffff;
+  }
+  .island {
+    position: absolute;
+    left: 50%;
+    top: 8px;
+    transform: translateX(-50%);
+    width: 78px;
+    height: 20px;
+    border-radius: 999px;
+    background: #0f172a;
+    transition: width 180ms ease, height 180ms ease;
+  }
+  [data-platform="android"] .island {
+    width: 14px;
+    height: 14px;
+    top: 10px;
+  }
+  .safe-bottom {
+    position: relative;
+    height: 22px;
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    background: #ffffff;
+    z-index: 6;
+  }
+  .home-pill {
+    width: 100px;
+    height: 4px;
+    border-radius: 999px;
+    background: #1e293b;
+  }
+  [data-platform="android"] .home-pill {
+    width: 72px;
+    height: 3px;
+    background: #64748b;
+  }
+
+  /* Safe Area Inspector Overlay */
+  .safe-band-overlay {
+    position: absolute;
+    left: 0;
+    right: 0;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 180ms ease;
+    background-image: repeating-linear-gradient(
+      -45deg,
+      rgba(6, 182, 212, 0.24) 0,
+      rgba(6, 182, 212, 0.24) 5px,
+      rgba(6, 182, 212, 0.08) 5px,
+      rgba(6, 182, 212, 0.08) 10px
+    );
+    border-color: var(--safe-stroke);
+    border-style: dashed;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding-right: 10px;
+    z-index: 12;
+  }
+  .safe-band-overlay.top { top: 0; height: 36px; border-width: 0 0 1px 0; }
+  .safe-band-overlay.bot { bottom: 0; height: 22px; border-width: 1px 0 0 0; }
+  .safe-band-tag {
+    font-size: 9px;
+    font-weight: 700;
+    color: #0e7490;
+    background: rgba(255, 255, 255, 0.92);
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-variant-numeric: tabular-nums;
+  }
+  .phone-screen.show-safe .safe-band-overlay { opacity: 1; }
+
+  /* Thumb-Zone Reachability Heatmap Overlay (SVG) */
+  .thumb-overlay {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 9;
+    opacity: 1;
+    transition: opacity 200ms ease;
+  }
+  .phone-screen.hide-heat .thumb-overlay { opacity: 0; }
+
+  /* App Header inside Phone (Top-Left = Destructive Away Zone) */
+  .app-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 4px 10px 6px;
+    background: #ffffff;
+    border-bottom: 1px solid #e2e8f0;
+    z-index: 5;
+  }
+  .nav-group {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .app-title {
+    font-size: 13.5px;
+    font-weight: 700;
+  }
+  .app-sub-cue {
+    font-size: 9.5px;
+    color: #64748b;
+  }
+
+  /* 44pt / 48dp Compliant Touch Target Box */
+  .tap-target {
+    position: relative;
+    min-width: 44px;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    background: transparent;
+    color: #0f172a;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 600;
+    border-radius: 10px;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color 140ms ease, transform 120ms ease;
+  }
+  [data-platform="android"] .tap-target {
+    min-width: 46px;
+    min-height: 46px;
+  }
+  .tap-target:active { transform: scale(0.96); }
+  .tap-danger { color: #b91c1c; background: rgba(220, 38, 38, 0.08); padding: 0 8px; }
+  .tap-pill {
+    padding: 0 10px;
+    background: #f1f5f9;
+    color: #334155;
+    font-size: 10.5px;
+  }
+
+  /* 44pt+ Hit Target Inspector Box */
+  .hit-dim {
+    position: absolute;
+    top: -6px;
+    right: -2px;
+    font-size: 8.5px;
+    font-weight: 700;
+    color: #ffffff;
+    background: var(--hit-stroke);
+    padding: 0 4px;
+    border-radius: 3px;
+    pointer-events: none;
+    opacity: 0;
+    z-index: 15;
+    font-variant-numeric: tabular-nums;
+  }
+  .phone-screen.show-hits .tap-target {
+    outline: 1.5px dashed var(--hit-stroke);
+    outline-offset: -1.5px;
+  }
+  .phone-screen.show-hits .hit-dim { opacity: 1; }
+
+  /* Offline Retry Banner (MD-02) */
+  .offline-bar {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    background: #fffbeb;
+    border-bottom: 1px solid #fcd34d;
+    padding: 4px 10px;
+    font-size: 10.5px;
+    color: #92400e;
+    z-index: 5;
+  }
+  .offline-bar.is-on { display: flex; }
+  .retry-btn {
+    min-height: 36px;
+    padding: 0 10px;
+    border-radius: 8px;
+    border: 1px solid #f59e0b;
+    background: #ffffff;
+    color: #92400e;
+    font-weight: 600;
+    font-size: 10.5px;
+    cursor: pointer;
+  }
+
+  /* Virtualized Feed List */
+  .feed {
+    flex: 1;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    z-index: 4;
+  }
+  .feed-meta {
+    display: flex;
+    justify-content: space-between;
+    font-size: 9.5px;
+    color: #64748b;
+    padding: 0 2px;
+  }
+  .trip-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 13px;
+    padding: 7px 8px 7px 11px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  }
+  .trip-info {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .trip-title { font-size: 12px; font-weight: 600; color: #0f172a; }
+  .trip-sub { font-size: 10px; color: #64748b; font-variant-numeric: tabular-nums; }
+  .key-tag {
+    display: inline-block;
+    font-size: 9px;
+    font-family: ui-monospace, SFMono-Regular, monospace;
+    color: var(--accent);
+    background: var(--accent-soft);
+    padding: 0 5px;
+    border-radius: 4px;
+    width: fit-content;
+  }
+
+  /* Bottom Thumb-Zone Action & Tab Bar */
+  .thumb-dock {
+    background: #ffffff;
+    border-top: 1px solid #e2e8f0;
+    padding: 7px 10px 4px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    z-index: 6;
+  }
+  .primary-cta {
+    width: 100%;
+    min-height: 44px;
+    border-radius: 12px;
+    background: var(--accent);
+    color: #ffffff;
+    font-size: 12.5px;
+    font-weight: 600;
+    gap: 6px;
+    box-shadow: 0 6px 14px -6px rgba(15, 118, 110, 0.5);
+  }
+  .tab-bar {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px;
+  }
+  .tab-item {
+    flex-direction: column;
+    gap: 2px;
+    font-size: 9.5px;
+    color: #64748b;
+  }
+  .tab-item.is-on {
+    color: var(--accent);
+    background: var(--accent-soft);
+  }
+
+  /* Interactive Bottom Sheet (GPU transform) */
+  .sheet-backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.42);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 200ms ease;
+    z-index: 20;
+  }
+  .sheet-backdrop.is-open { opacity: 1; pointer-events: auto; }
+  .bottom-sheet {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: #ffffff;
+    border-radius: 22px 22px 0 0;
+    padding: 8px 14px 26px;
+    transform: translateY(105%);
+    transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+    z-index: 22;
+    box-shadow: 0 -10px 28px rgba(15, 23, 42, 0.22);
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+  .bottom-sheet.is-open { transform: translateY(0); }
+  .sheet-handle {
+    width: 36px;
+    height: 4px;
+    border-radius: 999px;
+    background: #cbd5e1;
+    margin: 0 auto 2px;
+  }
+  .sheet-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .sheet-head strong { font-size: 13px; }
+  .sheet-act {
+    width: 100%;
+    justify-content: flex-start;
+    padding: 0 12px;
+    gap: 9px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    font-size: 12px;
+  }
+
+  /* RIGHT COLUMN: ERGONOMICS INSPECTOR & PLATFORM DIVERGENCE */
+  .inspector {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    height: 492px;
+  }
+  .ins-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 11px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .ins-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .ins-head h1 {
+    font-size: 15px;
+    font-weight: 700;
+  }
+  .ins-head p {
+    font-size: 11.5px;
+    color: var(--ink-2);
+    margin-top: 2px;
+  }
+  .plat-seg {
+    display: inline-flex;
+    background: var(--panel-sub);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 3px;
+    gap: 2px;
+    flex-shrink: 0;
+  }
+  .plat-btn {
+    border: none;
+    background: transparent;
+    color: var(--ink-2);
+    font-family: inherit;
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 5px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  .plat-btn[aria-pressed="true"] {
+    background: var(--accent);
+    color: #ffffff;
+  }
+
+  .ctrl-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 7px;
+  }
+  .ctl {
+    border: 1px solid var(--border);
+    background: var(--panel-sub);
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 11.5px;
+    font-weight: 500;
+    padding: 7px 8px;
+    border-radius: 9px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+  }
+  .ctl[aria-pressed="true"] {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  .zone-legend {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  .z-box {
+    border-radius: 10px;
+    padding: 7px 9px;
+    border: 1px solid var(--border);
+    background: var(--panel-sub);
+    font-size: 11px;
+    line-height: 1.4;
+  }
+  .z-box strong {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11.5px;
+    margin-bottom: 2px;
+  }
+  .swatch { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+
+  .matrix-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11.5px;
+  }
+  .matrix-table th {
+    text-align: left;
+    font-size: 10.5px;
+    color: var(--ink-2);
+    padding: 4px 7px;
+    border-bottom: 1px solid var(--border);
+  }
+  .matrix-table td {
+    padding: 6px 7px;
+    border-bottom: 1px solid #eef0f3;
+    font-variant-numeric: tabular-nums;
+  }
+  .matrix-table tr:last-child td { border-bottom: none; }
+  .col-hi {
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  .redline-bar {
+    margin-top: auto;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  .rl-item {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    padding: 8px 10px;
+    font-size: 10.5px;
+    line-height: 1.4;
+    color: var(--ink-2);
+  }
+  .rl-item strong {
+    display: block;
+    font-size: 11.5px;
+    color: var(--ink);
+    margin-bottom: 2px;
+  }
+
+  @media (max-width: 780px) {
+    .lab { grid-template-columns: 1fr; }
+    .inspector { height: auto; }
+    .ctrl-grid, .zone-legend, .redline-bar { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body data-platform="ios">
+  <div class="lab">
+    <!-- LEFT: INTERACTIVE MOBILE ERGONOMICS PHONE FRAME -->
+    <div class="device-col">
+      <div class="phone-chassis">
+        <div class="phone-screen show-safe show-hits" id="phoneScreen">
+          <!-- Safe Area Overlays -->
+          <div class="safe-band-overlay top"><span class="safe-band-tag" id="topSafeTag">Top safe area 59pt</span></div>
+          <div class="safe-band-overlay bot"><span class="safe-band-tag" id="botSafeTag">Bottom home indicator 34pt</span></div>
+
+          <!-- Thumb-Zone Reachability Heatmap SVG -->
+          <svg class="thumb-overlay" id="thumbSvg" viewBox="0 0 282 474" preserveAspectRatio="none" aria-hidden="true">
+            <defs>
+              <radialGradient id="gHard" cx="92%" cy="94%" r="105%">
+                <stop offset="0%" stop-color="#10b981" stop-opacity="0"/>
+                <stop offset="56%" stop-color="#f59e0b" stop-opacity="0.16"/>
+                <stop offset="78%" stop-color="#ef4444" stop-opacity="0.22"/>
+                <stop offset="100%" stop-color="#dc2626" stop-opacity="0.3"/>
+              </radialGradient>
+              <radialGradient id="gNatural" cx="88%" cy="92%" r="48%">
+                <stop offset="0%" stop-color="#10b981" stop-opacity="0.34"/>
+                <stop offset="72%" stop-color="#10b981" stop-opacity="0.16"/>
+                <stop offset="100%" stop-color="#10b981" stop-opacity="0"/>
+              </radialGradient>
+            </defs>
+            <g id="heatGroup">
+              <rect width="282" height="474" fill="url(#gHard)"/>
+              <rect width="282" height="474" fill="url(#gNatural)"/>
+              <!-- Natural comfort arc -->
+              <path d="M 38 474 A 242 242 0 0 1 282 268" fill="none" stroke="#059669" stroke-width="1.5" stroke-dasharray="5 4"/>
+              <!-- Stretch arc -->
+              <path d="M 0 330 A 350 350 0 0 1 282 118" fill="none" stroke="#d97706" stroke-width="1.3" stroke-dasharray="4 4"/>
+              <!-- Ergonomic zone callouts -->
+              <rect x="10" y="90" width="90" height="17" rx="4" fill="#dc2626" fill-opacity="0.88"/>
+              <text x="16" y="102" fill="#ffffff" font-size="9" font-weight="700" font-family="system-ui, sans-serif">Hard zone · destructive actions</text>
+
+              <rect x="10" y="256" width="84" height="17" rx="4" fill="#d97706" fill-opacity="0.9"/>
+              <text x="16" y="268" fill="#ffffff" font-size="9" font-weight="700" font-family="system-ui, sans-serif">Reach zone · browsing lists</text>
+
+              <rect x="176" y="346" width="96" height="17" rx="4" fill="#059669" fill-opacity="0.92"/>
+              <text x="182" y="358" fill="#ffffff" font-size="9" font-weight="700" font-family="system-ui, sans-serif">Natural zone · frequent primary actions</text>
+            </g>
+          </svg>
+
+          <!-- Top Status Bar (Safe Area) -->
+          <div class="safe-top">
+            <span>09:41</span>
+            <div class="island" aria-hidden="true"></div>
+            <span>5G 98%</span>
+          </div>
+
+          <!-- App Top Header: Destructive action safely pushed to hard-to-reach top-left -->
+          <div class="app-nav">
+            <div class="nav-group">
+              <button class="tap-target tap-danger" id="clearCacheBtn" type="button" aria-label="Clear offline cache (hard-to-reach error-proof zone)">
+                Clear
+                <span class="hit-dim" data-dim>44pt</span>
+              </button>
+              <div>
+                <div class="app-title">Qitu Trips</div>
+                <div class="app-sub-cue" id="navCue">iOS · edge swipe back</div>
+              </div>
+            </div>
+            <button class="tap-target tap-pill" id="syncBtn" type="button" aria-label="Refresh cloud sync">
+              Synced
+              <span class="hit-dim" data-dim>44pt</span>
+            </button>
+          </div>
+
+          <!-- Offline / Retry State Banner -->
+          <div class="offline-bar" id="offlineBar" role="status">
+            <span>Offline mode · local secure cache active</span>
+            <button class="retry-btn" id="retryBtn" type="button">Tap to retry</button>
+          </div>
+
+          <!-- Virtualized FlatList with Stable Keys + Explicit Button Fallback -->
+          <div class="feed" id="feedList" aria-label="Virtualized trip list">
+            <div class="feed-meta">
+              <span>Virtualized list · stable keys</span>
+              <span id="itemCount">3 trips</span>
+            </div>
+            <article class="trip-card">
+              <div class="trip-info">
+                <span class="key-tag">key: trip_801</span>
+                <span class="trip-title">Shanghai Hongqiao → Hangzhou East G7507</span>
+                <span class="trip-sub">Departs 08:20 · ticket stored in local encrypted storage</span>
+              </div>
+              <button class="tap-target tap-pill" type="button" data-archive aria-label="Archive G7507 trip (fallback button for gesture)">
+                Archive
+                <span class="hit-dim" data-dim>44pt</span>
+              </button>
+            </article>
+            <article class="trip-card">
+              <div class="trip-info">
+                <span class="key-tag">key: trip_802</span>
+                <span class="trip-title">West Lake Design Week · Venue check-in code</span>
+                <span class="trip-sub">Entry 10:30 · offline QR code available</span>
+              </div>
+              <button class="tap-target tap-pill" type="button" data-archive aria-label="Archive Design Week check-in (fallback button for gesture)">
+                Archive
+                <span class="hit-dim" data-dim>44pt</span>
+              </button>
+            </article>
+            <article class="trip-card">
+              <div class="trip-info">
+                <span class="key-tag">key: trip_803</span>
+                <span class="trip-title">Evening return trip expense e-invoice</span>
+                <span class="trip-sub">¥248.00 · pending submission to finance</span>
+              </div>
+              <button class="tap-target tap-pill" type="button" data-archive aria-label="Archive return invoice (fallback button for gesture)">
+                Archive
+                <span class="hit-dim" data-dim>44pt</span>
+              </button>
+            </article>
+          </div>
+
+          <!-- Bottom Thumb-Zone Primary Action + Tab Bar -->
+          <div class="thumb-dock">
+            <button class="tap-target primary-cta" id="openSheetBtn" type="button" aria-label="Open the bottom quick-entry drawer in the thumb comfort zone">
+              <span>+ Quick trip entry (bottom drawer)</span>
+              <span class="hit-dim" data-dim>44pt+</span>
+            </button>
+            <nav class="tab-bar" aria-label="Bottom primary navigation">
+              <button class="tap-target tab-item is-on" type="button" data-tab="Trips">
+                <span>Trips</span>
+                <span class="hit-dim" data-dim>44pt</span>
+              </button>
+              <button class="tap-target tab-item" type="button" data-tab="Receipts">
+                <span>Receipts</span>
+                <span class="hit-dim" data-dim>44pt</span>
+              </button>
+              <button class="tap-target tab-item" type="button" data-tab="Offline vault">
+                <span>Offline vault</span>
+                <span class="hit-dim" data-dim>44pt</span>
+              </button>
+            </nav>
+          </div>
+
+          <!-- Bottom Home Indicator Safe Area -->
+          <div class="safe-bottom">
+            <div class="home-pill" aria-hidden="true"></div>
+          </div>
+
+          <!-- Bottom Sheet Flow (with explicit Close button fallback) -->
+          <div class="sheet-backdrop" id="sheetBackdrop"></div>
+          <div class="bottom-sheet" id="bottomSheet" role="dialog" aria-modal="true" aria-label="Thumb-zone quick action bottom drawer">
+            <div class="sheet-handle" aria-hidden="true"></div>
+            <div class="sheet-head">
+              <strong>Quickly add an offline item</strong>
+              <button class="tap-target tap-pill" id="closeSheetBtn" type="button" aria-label="Close bottom drawer">Close</button>
+            </div>
+            <button class="tap-target sheet-act" id="addTripBtn" type="button">
+              <span>+ Add airport shuttle offline ticket (written with a stable key)</span>
+            </button>
+            <button class="tap-target sheet-act" id="secTokenBtn" type="button">
+              <span>Verify login credentials are stored in system secure storage</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: ERGONOMICS CONTROLS & PLATFORM DIVERGENCE MATRIX -->
+    <aside class="inspector">
+      <section class="ins-card">
+        <div class="ins-head">
+          <div>
+            <h1>One-handed touch ergonomics and dual-platform hit area validation bench</h1>
+            <p>Mobile is not a shrunk desktop; constraints come before aesthetics · You can tap the phone on the left directly to test hit areas and the drawer.</p>
+          </div>
+          <div class="plat-seg" role="group" aria-label="Switch target mobile platform">
+            <button class="plat-btn" id="btnIos" type="button" aria-pressed="true">iOS · 44pt</button>
+            <button class="plat-btn" id="btnAndroid" type="button" aria-pressed="false">Android · 48dp</button>
+          </div>
+        </div>
+
+        <div class="ctrl-grid">
+          <button class="ctl" id="heatRightBtn" type="button" aria-pressed="true">Right-thumb heat map</button>
+          <button class="ctl" id="heatLeftBtn" type="button" aria-pressed="false">Left-thumb heat map</button>
+          <button class="ctl" id="safeToggleBtn" type="button" aria-pressed="true">Safe area 59/34pt</button>
+          <button class="ctl" id="hitToggleBtn" type="button" aria-pressed="true">44pt+ hit area ruler</button>
+          <button class="ctl" id="sheetTriggerBtn" type="button" aria-pressed="false">Open bottom drawer</button>
+          <button class="ctl" id="offlineToggleBtn" type="button" aria-pressed="false">Simulate weak network disconnection</button>
+        </div>
+      </section>
+
+      <section class="ins-card">
+        <div class="zone-legend">
+          <div class="z-box">
+            <strong><span class="swatch" style="background:#059669"></span>Natural comfort zone</strong>
+            Holds frequent add buttons and the bottom bar, tappable with zero error using one hand without shifting your grip.
+          </div>
+          <div class="z-box">
+            <strong><span class="swatch" style="background:#d97706"></span>Medium-frequency stretch zone</strong>
+            Holds the virtualized trip list, each row with an explicit archive button as a gesture fallback.
+          </div>
+          <div class="z-box">
+            <strong><span class="swatch" style="background:#dc2626"></span>Top-corner away zone</strong>
+            Pushes destructive actions like "Clear cache" to the hard-to-reach top-left zone to reduce accidental taps.
+          </div>
+        </div>
+      </section>
+
+      <section class="ins-card">
+        <table class="matrix-table" aria-label="Dual-Platform Unified and Divergent Matrix">
+          <thead>
+            <tr>
+              <th>Design dimension</th>
+              <th>Shared layer</th>
+              <th id="thIos" class="col-hi">iOS divergence</th>
+              <th id="thAnd">Android divergence</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Minimum touch target</td>
+              <td>Every gesture needs a button fallback</td>
+              <td id="tdIos1" class="col-hi">≥ 44 × 44 pt</td>
+              <td id="tdAnd1">≥ 48 × 48 dp</td>
+            </tr>
+            <tr>
+              <td>Back and navigation</td>
+              <td>Consistent routes and state machine</td>
+              <td id="tdIos2" class="col-hi">Left-edge swipe back</td>
+              <td id="tdAnd2">System predictive back</td>
+            </tr>
+            <tr>
+              <td>Safe area and notch</td>
+              <td>Avoid Dynamic Island / gesture bar</td>
+              <td id="tdIos3" class="col-hi">Top 59pt / bottom 34pt</td>
+              <td id="tdAnd3">Top 28dp / bottom 24dp</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <div class="redline-bar">
+        <div class="rl-item">
+          <strong>Performance red line · MD-01</strong>
+          Virtualize long lists with stable keys; drawer movement runs on the compositor channel.
+        </div>
+        <div class="rl-item">
+          <strong>Touch red line · MD-02/04</strong>
+          Zero hover dependency, hit areas meet spec, and offline/disconnected states come with a tappable retry entry.
+        </div>
+        <div class="rl-item">
+          <strong>Security red line · MD-03</strong>
+          Tokens go only into system secure storage; plaintext caching is disabled and certificate validation is kept.
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    (function () {
+      var screen = document.getElementById("phoneScreen");
+      var heatGroup = document.getElementById("heatGroup");
+      var sheet = document.getElementById("bottomSheet");
+      var backdrop = document.getElementById("sheetBackdrop");
+      var offlineBar = document.getElementById("offlineBar");
+      var feedList = document.getElementById("feedList");
+      var syncBtn = document.getElementById("syncBtn");
+      var itemCounter = 804;
+
+      function setPlatform(plat) {
+        document.body.setAttribute("data-platform", plat);
+        var isIos = plat === "ios";
+        document.getElementById("btnIos").setAttribute("aria-pressed", String(isIos));
+        document.getElementById("btnAndroid").setAttribute("aria-pressed", String(!isIos));
+        document.getElementById("navCue").textContent = isIos ? "iOS · edge swipe back" : "Android · system predictive back";
+        document.getElementById("topSafeTag").textContent = isIos ? "Top safe area 59pt" : "Status bar safe area 28dp";
+        document.getElementById("botSafeTag").textContent = isIos ? "Bottom home indicator 34pt" : "Gesture navigation bar 24dp";
+        document.querySelectorAll("[data-dim]").forEach(function (el) {
+          el.textContent = isIos ? "44pt" : "48dp";
+        });
+        ["thIos", "tdIos1", "tdIos2", "tdIos3"].forEach(function (id) {
+          document.getElementById(id).classList.toggle("col-hi", isIos);
+        });
+        ["thAnd", "tdAnd1", "tdAnd2", "tdAnd3"].forEach(function (id) {
+          document.getElementById(id).classList.toggle("col-hi", !isIos);
+        });
+      }
+      document.getElementById("btnIos").addEventListener("click", function () { setPlatform("ios"); });
+      document.getElementById("btnAndroid").addEventListener("click", function () { setPlatform("android"); });
+
+      /* Thumb heatmap hand switch */
+      var heatRight = document.getElementById("heatRightBtn");
+      var heatLeft = document.getElementById("heatLeftBtn");
+      function setHand(mode) {
+        if (mode === "right") {
+          screen.classList.remove("hide-heat");
+          heatGroup.removeAttribute("transform");
+          heatRight.setAttribute("aria-pressed", "true");
+          heatLeft.setAttribute("aria-pressed", "false");
+        } else if (mode === "left") {
+          screen.classList.remove("hide-heat");
+          heatGroup.setAttribute("transform", "translate(282 0) scale(-1 1)");
+          heatRight.setAttribute("aria-pressed", "false");
+          heatLeft.setAttribute("aria-pressed", "true");
+        } else {
+          screen.classList.add("hide-heat");
+          heatRight.setAttribute("aria-pressed", "false");
+          heatLeft.setAttribute("aria-pressed", "false");
+        }
+      }
+      heatRight.addEventListener("click", function () {
+        setHand(heatRight.getAttribute("aria-pressed") === "true" ? "off" : "right");
+      });
+      heatLeft.addEventListener("click", function () {
+        setHand(heatLeft.getAttribute("aria-pressed") === "true" ? "off" : "left");
+      });
+
+      /* Safe area & hit target toggles */
+      document.getElementById("safeToggleBtn").addEventListener("click", function () {
+        var on = this.getAttribute("aria-pressed") === "true";
+        this.setAttribute("aria-pressed", String(!on));
+        screen.classList.toggle("show-safe", !on);
+      });
+      document.getElementById("hitToggleBtn").addEventListener("click", function () {
+        var on = this.getAttribute("aria-pressed") === "true";
+        this.setAttribute("aria-pressed", String(!on));
+        screen.classList.toggle("show-hits", !on);
+      });
+
+      /* Bottom Sheet open / close */
+      function toggleSheet(open) {
+        sheet.classList.toggle("is-open", open);
+        backdrop.classList.toggle("is-open", open);
+        document.getElementById("sheetTriggerBtn").setAttribute("aria-pressed", String(open));
+      }
+      document.getElementById("openSheetBtn").addEventListener("click", function () { toggleSheet(true); });
+      document.getElementById("sheetTriggerBtn").addEventListener("click", function () {
+        toggleSheet(!sheet.classList.contains("is-open"));
+      });
+      document.getElementById("closeSheetBtn").addEventListener("click", function () { toggleSheet(false); });
+      backdrop.addEventListener("click", function () { toggleSheet(false); });
+
+      document.getElementById("addTripBtn").addEventListener("click", function () {
+        var card = document.createElement("article");
+        card.className = "trip-card";
+        var unit = document.body.getAttribute("data-platform") === "ios" ? "44pt" : "48dp";
+        card.innerHTML = '<div class="trip-info"><span class="key-tag">key: trip_' + itemCounter + '</span><span class="trip-title">Xiaoshan Airport Express · e-boarding code</span><span class="trip-sub">Just added · local offline credential ready</span></div>' +
+          '<button class="tap-target tap-pill" type="button" data-archive aria-label="Archive newly added trip">Archive<span class="hit-dim" data-dim>' + unit + '</span></button>';
+        itemCounter++;
+        feedList.insertBefore(card, feedList.children[1]);
+        updateCount();
+        toggleSheet(false);
+      });
+
+      document.getElementById("secTokenBtn").addEventListener("click", function () {
+        syncBtn.firstChild.textContent = "Key security";
+        toggleSheet(false);
+      });
+
+      /* Offline simulation & retry */
+      var offlineBtn = document.getElementById("offlineToggleBtn");
+      function setOffline(on) {
+        offlineBar.classList.toggle("is-on", on);
+        offlineBtn.setAttribute("aria-pressed", String(on));
+        syncBtn.firstChild.textContent = on ? "Disconnected" : "Synced";
+      }
+      offlineBtn.addEventListener("click", function () { setOffline(!offlineBar.classList.contains("is-on")); });
+      document.getElementById("retryBtn").addEventListener("click", function () { setOffline(false); });
+
+      /* Archive fallback button & Tab switch */
+      function updateCount() {
+        var n = feedList.querySelectorAll(".trip-card").length;
+        document.getElementById("itemCount").textContent = n + " trips";
+      }
+      feedList.addEventListener("click", function (e) {
+        var btn = e.target.closest("[data-archive]");
+        if (btn) {
+          btn.closest(".trip-card").remove();
+          updateCount();
+        }
+      });
+      document.getElementById("clearCacheBtn").addEventListener("click", function () {
+        syncBtn.firstChild.textContent = "Top-corner error prevention";
+      });
+      document.querySelectorAll(".tab-item").forEach(function (tab) {
+        tab.addEventListener("click", function () {
+          document.querySelectorAll(".tab-item").forEach(function (t) { t.classList.remove("is-on"); });
+          tab.classList.add("is-on");
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

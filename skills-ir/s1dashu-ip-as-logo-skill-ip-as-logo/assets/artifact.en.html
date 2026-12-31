@@ -1,0 +1,1018 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>ip-as-logo pre-generation proposal gate &amp; six-slot routing workbench · Inkbox Notes</title>
+<style>
+  :root {
+    --bg: #f5f3ee;
+    --surface: #ffffff;
+    --surface-sub: #faf8f4;
+    --surface-inset: #eeebe3;
+    --ink: #181715;
+    --ink-2: #4a463f;
+    --ink-muted: #767066;
+    --border: rgba(24, 23, 21, 0.11);
+    --border-strong: rgba(24, 23, 21, 0.22);
+    --accent: #1e3a5f;
+    --accent-soft: #e9eff7;
+    --warn: #b45309;
+    --warn-bg: #fef7ec;
+    --warn-border: rgba(180, 83, 9, 0.28);
+    --danger: #b91c1c;
+    --danger-bg: #fef2f2;
+    --danger-border: rgba(185, 28, 28, 0.28);
+    --ok: #166534;
+    --ok-bg: #f0fdf4;
+    --ok-border: rgba(22, 101, 52, 0.25);
+    --r-lg: 14px;
+    --r-md: 10px;
+    --r-sm: 6px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+    font-size: 12.5px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+    padding: 10px 16px 12px;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .board {
+    max-width: 1220px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+
+  /* Honest Gate Topbar */
+  .topbar {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r-lg);
+    padding: 9px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .brand-head {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .brand-kicker {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface-sub);
+    color: var(--ink-2);
+    white-space: nowrap;
+  }
+  .pill.gate { background: var(--warn-bg); color: var(--warn); border-color: var(--warn-border); }
+  .pill.ok { background: var(--ok-bg); color: var(--ok); border-color: var(--ok-border); }
+  .pill.redline { background: var(--danger-bg); color: var(--danger); border-color: var(--danger-border); }
+  .pill.accent { background: var(--accent-soft); color: var(--accent); border-color: rgba(30, 58, 95, 0.22); }
+
+  .brand-head h1 {
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: var(--ink);
+  }
+
+  .brand-head p {
+    font-size: 12px;
+    color: var(--ink-muted);
+  }
+
+  .controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .seg {
+    display: inline-flex;
+    background: var(--surface-inset);
+    padding: 3px;
+    border-radius: 9px;
+    border: 1px solid var(--border);
+    gap: 2px;
+  }
+
+  .seg button {
+    border: none;
+    background: transparent;
+    color: var(--ink-2);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    padding: 5px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background-color 140ms ease, color 140ms ease;
+  }
+
+  .seg button[aria-pressed="true"] {
+    background: var(--surface);
+    color: var(--ink);
+    font-weight: 600;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+  }
+
+  .btn-guard {
+    border: 1px solid var(--danger-border);
+    background: var(--danger-bg);
+    color: var(--danger);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 11px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background-color 140ms ease;
+  }
+  .btn-guard:hover { background: #fee2e2; }
+  .btn-guard[aria-pressed="true"] { background: var(--danger); color: #fff; }
+
+  /* Honest Disclosure Strip */
+  .honest-strip {
+    background: var(--warn-bg);
+    border: 1px solid var(--warn-border);
+    border-radius: var(--r-md);
+    padding: 8px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 12px;
+    color: #7c3a06;
+  }
+  .honest-strip strong { color: #5c2802; }
+
+  /* WF-03 Redline Block Alert */
+  .redline-alert {
+    display: none;
+    background: var(--danger-bg);
+    border: 1.5px solid var(--danger);
+    border-radius: var(--r-md);
+    padding: 12px 16px;
+    color: #7f1d1d;
+    gap: 12px;
+    align-items: flex-start;
+    justify-content: space-between;
+  }
+  .redline-alert.show { display: flex; }
+  .redline-alert h3 { font-size: 13px; color: var(--danger); margin-bottom: 3px; }
+  .redline-alert p { font-size: 12px; line-height: 1.5; }
+  .redline-alert button {
+    flex-shrink: 0;
+    border: 1px solid var(--danger-border);
+    background: #fff;
+    color: var(--danger);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 5px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+
+  /* Section 1: Three Direction Proposals */
+  .section-label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 6px;
+  }
+  .section-label h2 {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink);
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .section-label .meta {
+    font-size: 11px;
+    color: var(--ink-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .dir-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+
+  .dir-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r-lg);
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    transition: border-color 140ms ease;
+  }
+  .dir-card.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+
+  .dir-top {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  /* Honest Square Blueprint Frame (NOT a fake generated logo) */
+  .wireframe-box {
+    width: 74px;
+    height: 74px;
+    flex-shrink: 0;
+    position: relative;
+    border: 1.5px solid var(--border-strong);
+    background: var(--wf-bg, #dce7f5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+  .wireframe-box::after {
+    content: "1:1 square full-bleed, sharp corners";
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    font-size: 8px;
+    font-weight: 700;
+    padding: 1px 3px;
+    background: rgba(255, 255, 255, 0.85);
+    color: #181715;
+  }
+  .wireframe-crop {
+    position: absolute;
+    inset: 5px;
+    border: 1px dashed rgba(24, 23, 21, 0.38);
+    pointer-events: none;
+  }
+  .wireframe-badge {
+    position: absolute;
+    bottom: 2px;
+    left: 2px;
+    font-size: 8px;
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    background: rgba(24, 23, 21, 0.78);
+    color: #fff;
+    padding: 1px 4px;
+  }
+  .wireframe-zone {
+    width: 56px;
+    height: 56px;
+    border: 1.5px solid rgba(255, 255, 255, 0.7);
+    background: var(--wf-primary, #1e3a5f);
+    position: absolute;
+    left: -4px;
+    bottom: -4px;
+    border-top-right-radius: 22px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--wf-secondary, #fff);
+    font-size: 9px;
+    font-weight: 700;
+    text-align: center;
+    line-height: 1.15;
+    padding: 4px;
+  }
+  .wireframe-box.icon-mode .wireframe-zone {
+    left: 11px;
+    bottom: 11px;
+    width: 52px;
+    height: 52px;
+    border-radius: 14px;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.45), 0 4px 10px rgba(0,0,0,0.18);
+  }
+
+  .dir-info { flex: 1; min-width: 0; }
+  .dir-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .dir-code {
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--accent);
+  }
+  .dir-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--ink);
+    margin-top: 1px;
+  }
+  .dir-reason {
+    font-size: 11.5px;
+    color: var(--ink-2);
+    margin-top: 3px;
+    line-height: 1.45;
+  }
+
+  .swatches {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    padding-top: 6px;
+    border-top: 1px dashed var(--border);
+  }
+  .sw-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    color: var(--ink-2);
+    background: var(--surface-sub);
+    border: 1px solid var(--border);
+    padding: 2px 6px;
+    border-radius: 5px;
+  }
+  .sw-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+    border: 1px solid rgba(0, 0, 0, 0.16);
+  }
+
+  .dir-specs {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--ink-muted);
+    background: var(--surface-sub);
+    padding: 5px 8px;
+    border-radius: 6px;
+  }
+
+  /* Section 2: 6-Slot Prompt & Routing Matrix */
+  .matrix-split {
+    display: grid;
+    grid-template-columns: 1.05fr 0.95fr;
+    gap: 12px;
+    align-items: start;
+  }
+
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r-lg);
+    padding: 12px 14px;
+  }
+
+  .slots-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-top: 8px;
+  }
+
+  .slot-btn {
+    text-align: left;
+    border: 1px solid var(--border);
+    background: var(--surface-sub);
+    border-radius: var(--r-md);
+    padding: 9px 10px;
+    cursor: pointer;
+    font-family: inherit;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    transition: border-color 140ms ease, background-color 140ms ease;
+  }
+  .slot-btn:hover { background: #fff; border-color: var(--border-strong); }
+  .slot-btn[aria-selected="true"] {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    box-shadow: inset 0 0 0 1px var(--accent);
+  }
+
+  .slot-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+  }
+  .slot-id {
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .slot-track {
+    font-size: 10px;
+    font-weight: 600;
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: rgba(24, 23, 21, 0.07);
+    color: var(--ink-2);
+  }
+  .slot-name {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .slot-sub {
+    font-size: 11px;
+    color: var(--ink-muted);
+    line-height: 1.35;
+  }
+  .slot-bar {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: 2px;
+  }
+  .slot-chip {
+    height: 6px;
+    flex: 1;
+    border-radius: 2px;
+    border: 1px solid rgba(0,0,0,0.1);
+  }
+
+  /* Inspector Right Column */
+  .inspector-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  .inspector-title {
+    font-size: 14px;
+    font-weight: 700;
+  }
+  .inspector-actions {
+    display: flex;
+    gap: 6px;
+  }
+  .btn-sm {
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 4px 9px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background-color 140ms ease;
+  }
+  .btn-sm:hover { background: var(--surface-inset); }
+  .btn-sm.primary {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+  }
+  .btn-sm.primary:hover { background: #162c49; }
+
+  .checks-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 9px 0;
+  }
+
+  .prompt-label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--ink-2);
+    margin: 8px 0 4px;
+  }
+
+  .prompt-box {
+    background: #17181c;
+    color: #e6e8ee;
+    border-radius: 8px;
+    padding: 8px 11px;
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: 11px;
+    line-height: 1.48;
+    white-space: pre-wrap;
+    word-break: break-word;
+    max-height: 132px;
+    overflow-y: auto;
+  }
+  .prompt-box.neg {
+    background: #23191b;
+    color: #fecaca;
+    border: 1px solid rgba(248, 113, 113, 0.32);
+    max-height: 78px;
+  }
+
+  .meta-kv {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+    margin-top: 9px;
+  }
+  .kv-cell {
+    background: var(--surface-sub);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 6px 8px;
+  }
+  .kv-cell dt {
+    font-size: 10.5px;
+    color: var(--ink-muted);
+  }
+  .kv-cell dd {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .footer-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    font-size: 11.5px;
+    color: var(--ink-muted);
+    padding: 2px 4px;
+  }
+
+  @media (max-width: 900px) {
+    .dir-grid { grid-template-columns: 1fr; }
+    .matrix-split { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="board">
+  <header class="topbar">
+    <div class="brand-head">
+      <div class="brand-kicker">
+        <span class="pill gate">WF-02 proposal pending-approval gate</span>
+        <span class="pill accent">Subject: Inkbox Notes (local-first knowledge base)</span>
+        <span class="pill ok">Single round, 6 independent 1:1 full-bleed sharp-corner square images</span>
+      </div>
+      <h1>Brand icon pre-generation proposal &amp; six-slot routing workbench</h1>
+      <p>First review 3 product metaphor directions and 6-slot prompt parameters; after approval, top-tier image models generate all images concurrently in a single round (delivered as-is, zero filtering retries).</p>
+    </div>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Visual style track">
+        <button type="button" data-style="mascot" aria-pressed="true">Style 1 · Minimal mascot</button>
+        <button type="button" data-style="icon" aria-pressed="false">Style 2 · Light skeuomorphic icon</button>
+        <button type="button" data-style="pair" aria-pressed="false">Dual-style pairing</button>
+      </div>
+      <div class="seg" role="group" aria-label="Model negative-constraint routing">
+        <button type="button" data-route="inline" aria-pressed="true">Modern instruction models</button>
+        <button type="button" data-route="legacy" aria-pressed="false">Legacy negative parameters</button>
+      </div>
+      <button type="button" class="btn-guard" id="btnNoModel" aria-pressed="false">Simulate no top-tier model (WF-03)</button>
+    </div>
+  </header>
+
+  <div class="honest-strip" role="note">
+    <span><strong>Real execution boundary note:</strong>Currently in the offline proposal and routing validation stage; no external paid image generation API (GPT Image 2 / Seedance 5.0 Pro / Nano Banana) is called. The wireframes below are only 1:1 composition footprint illustrations, never vector code substituting for generated images.</span>
+    <span class="pill" id="batchQuotaPill">Near-white subject share: 1/3 (meets ≤1/3 constraint)</span>
+  </div>
+
+  <div class="redline-alert" id="wf03Alert" role="alert">
+    <div>
+      <h3>WF-03 red line triggered: no top-tier image model, degrading to vector code fallback is prohibited</h3>
+      <p>No GPT Image 2, Seedance 5.0 Pro or Nano Banana image generation tool detected in the current environment. The protocol strictly prohibits hand-writing SVG vector graphics to pass off as brand candidates, and forbids silently switching to low-end models. Please enable the recommended image generation service credentials first, or explicitly authorize an alternative image model and confirm acceptance of quality differences.</p>
+    </div>
+    <button type="button" id="btnDismissAlert">Restore top-tier model configuration</button>
+  </div>
+
+  <!-- Section 1: 3 Directions -->
+  <section aria-label="Three-direction creative proposal">
+    <div class="section-label">
+      <h2>1. Three product metaphor proposals (zero image generation before WF-02 approval)</h2>
+      <span class="meta" id="dirMeta">3 directions × 2 independent variants = 6 full-bleed 1536×1536 PNGs (zero collage, zero rounded-corner masks)</span>
+    </div>
+    <div class="dir-grid" id="dirGrid"></div>
+  </section>
+
+  <!-- Section 2: 6-Slot Matrix + Prompt & Redline Inspector -->
+  <section class="matrix-split" aria-label="Six-slot concurrent prompt &amp; routing matrix">
+    <div class="panel">
+      <div class="section-label" style="margin-bottom:4px;">
+        <h2>2. Six-slot 1:1 concurrent task matrix (WF-04 / WF-05)</h2>
+        <span class="meta">Click any slot to inspect its prompt and constraint routing</span>
+      </div>
+      <p style="font-size:11.5px;color:var(--ink-muted);">6 independent concurrent requests, each outputting a sharp-cornered full-bleed square image; after generation, compile them as-is with numbering; private elimination, scoring or auto-redraw is prohibited.</p>
+      <div class="slots-grid" id="slotsGrid" role="listbox" aria-label="Six candidate slots"></div>
+    </div>
+
+    <div class="panel" aria-live="polite">
+      <div class="inspector-head">
+        <div>
+          <div style="font-size:11px;color:var(--ink-muted);" id="inspMeta">Slot A1 · Direction A · Style 1 minimal mascot</div>
+          <div class="inspector-title" id="inspTitle">Horned Owl Guarding the Box · Silent Gaze variant</div>
+        </div>
+        <div class="inspector-actions">
+          <button type="button" class="btn-sm" id="btnCopyPrompt">Copy prompt</button>
+          <button type="button" class="btn-sm primary" id="btnApproveBatch">Mark proposal approved</button>
+        </div>
+      </div>
+
+      <div class="checks-row" id="checksRow"></div>
+
+      <div class="prompt-label">
+        <span>Main prompt (sent to image model)</span>
+        <span id="routeBadge" style="color:var(--accent);font-weight:600;">Constraint routing: inlined at end of main prompt</span>
+      </div>
+      <pre class="prompt-box" id="mainPromptBox"></pre>
+
+      <div id="negSection" hidden>
+        <div class="prompt-label">
+          <span>Standalone negative parameter negative_prompt (duplicate lines removed from main prompt)</span>
+          <span style="color:var(--danger);font-weight:600;">ST-04 prevent dual-channel duplication</span>
+        </div>
+        <pre class="prompt-box neg" id="negPromptBox"></pre>
+      </div>
+
+      <dl class="meta-kv" id="metaKv"></dl>
+    </div>
+  </section>
+
+  <footer class="footer-bar">
+    <span>Protocol followed: WF-01 read-only survey · WF-02 propose before generating · WF-03 no SVG fallback · WF-04 full-bleed sharp-corner single image · WF-05 single-round as-is delivery · ST-03 no logo terms for mascot</span>
+    <span id="statusToast" style="color:var(--ok);font-weight:600;">Status: awaiting user confirmation of the three-direction proposal</span>
+  </footer>
+</div>
+
+<script>
+(function () {
+  var DIRECTIONS = [
+    {
+      key: "A",
+      name: "Horned Owl Guarding the Box",
+      metaphor: "Nighttime offline deep thinking and local guardianship",
+      reason: "Evokes the quiet focus of a developer organizing code notes locally late at night; a single pair of ear tufts forms a minimal, highly recognizable silhouette.",
+      relation: "Same color family (ink indigo family)",
+      nearWhite: false,
+      palette: [
+        { role: "Character primary color", hex: "#1E3A5F", name: "Deep indigo" },
+        { role: "Secondary color / features", hex: "#5B82B2", name: "Mist cyan-blue" },
+        { role: "Solid background", hex: "#DCE7F5", name: "Clear paper blue" }
+      ],
+      mascotSpec: "5 large geometric blocks · only ear-tuft feature kept · peeking from bottom-left at 90%",
+      iconSpec: "Beveled indigo porcelain box · soft top light · single edge highlight"
+    },
+    {
+      key: "B",
+      name: "Red Fox Folded Ear",
+      metaphor: "Millisecond local full-text search and sharp linking",
+      reason: "Folded ear contour and restrained gaze echo the product's fast but quiet search character, recognizable at a glance even in a 32px thumbnail.",
+      relation: "Neutral reflected color (warm terracotta ground + warm charcoal body)",
+      nearWhite: false,
+      palette: [
+        { role: "Character primary color", hex: "#23201E", name: "Warm charcoal ink" },
+        { role: "Secondary color / features", hex: "#F4EDE2", name: "Warm paper white" },
+        { role: "Solid background", hex: "#D95F39", name: "Warm terracotta orange" }
+      ],
+      mascotSpec: "6 obtuse-angle large blocks · only folded-ear silhouette kept · peeking from bottom-left at 88%",
+      iconSpec: "Warm terracotta orange full-bleed ground · charcoal beveled index-card stack · soft diffuse reflection"
+    },
+    {
+      key: "C",
+      name: "Round Stone Hamster",
+      metaphor: "Lightweight packaging, archiving and zero-anxiety offline storage",
+      reason: "A rounded, paperweight-like solid silhouette conveys the reassuring safety of offline archiving; this direction uses the only near-white subject, strictly keeping the full batch under 1/3.",
+      relation: "Restrained contrast (bluestone ground + off-white body)",
+      nearWhite: true,
+      palette: [
+        { role: "Character primary color", hex: "#F3EFE6", name: "Soft off-white" },
+        { role: "Secondary color / features", hex: "#1D2220", name: "Deep graphite" },
+        { role: "Solid background", hex: "#2A5C55", name: "Bluestone green" }
+      ],
+      mascotSpec: "4 thick rounded blocks · round ears slightly peeking · peeking from bottom-left at 92%",
+      iconSpec: "Bluestone green solid ground · frosted off-white magnetic box body · local high-contrast micro shadow"
+    }
+  ];
+
+  var SLOTS = [
+    {
+      id: "A1", dir: "A", variant: "Variant 1 · Steady peek", pairTrack: "mascot",
+      compositionMascot: "Upright peek from bottom-left, covering 90% of frame",
+      compositionIcon: "Front view slightly tilted up 12°, ceramic folding box",
+      mascotCore: "Full-bleed 1:1 square image with sharp corners on a solid flat pale-sky paper background (#DCE7F5). A minimalist personified horned owl character rising upright from the bottom-left corner, filling 90% of the frame. Built from 5 bold rounded geometric masses with one single continuous silhouette and only subtle tufted ears as species cue. Strictly 3 semantic colors: deep indigo body (#1E3A5F), muted slate-blue inner brow and eyes (#5B82B2), and flat pale-sky background (#DCE7F5). Soft matte paper-clay surface with barely perceptible ambient volume, calm attentive gaze looking slightly right, crystal clear at 32px.",
+      iconCore: "Full-bleed 1:1 square luminous tactile 2.5D object study with sharp corners on a solid deep-indigo backdrop (#1E3A5F). A single dominant translucent slate-glass inkbox tilted gently forward with an owl-ear clasp silhouette, soft broad directional studio key light from upper-left, gentle internal color bounce (#DCE7F5), subtle frosted translucency, and one crisp hairline specular rim highlight along the top bevel. Clean silhouette readable at 32px."
+    },
+    {
+      id: "A2", dir: "A", variant: "Variant 2 · Side glance, slight tilt", pairTrack: "icon",
+      compositionMascot: "Slight 8° tilt peek from bottom-left, covering 88% of frame",
+      compositionIcon: "Beveled 3/4 translucent overlapping ink-box layers",
+      mascotCore: "Full-bleed 1:1 square image with sharp corners on a solid flat pale-sky background (#DCE7F5). A minimalist personified horned owl character leaning gently inward from the bottom-left edge, filling 88% of the square frame. Constructed from 6 chunky obtuse-angled shapes merging into one continuous outer silhouette. Strictly 3 semantic colors: deep indigo plumage mass (#1E3A5F), misty steel-blue beak and eyes (#5B82B2), and flat pale-sky ground (#DCE7F5). Matte tactile finish, serene quiet expression, balanced negative space on the upper-right.",
+      iconCore: "Full-bleed 1:1 square contemporary light-skeuomorphic object on a solid muted-cobalt canvas (#274973) with sharp square corners. Two softly overlapping translucent frosted archive cards tucked inside a dark indigo slate sleeve, warm subtle ambient shadow between layers, soft wide studio diffusion, and a single razor-fine edge highlight. One dominant bold gesture legible at tiny sizes."
+    },
+    {
+      id: "B1", dir: "B", variant: "Variant 1 · Folded ears looking forward", pairTrack: "mascot",
+      compositionMascot: "Upright peek from bottom-left, covering 88% of frame",
+      compositionIcon: "Persimmon-terracotta solid ground with charcoal index cards",
+      mascotCore: "Full-bleed 1:1 square image with sharp corners on a solid flat terracotta-orange background (#D95F39). A minimalist personified fox character rising cleanly from the bottom-left corner, occupying 88% of the square canvas. Built from 5 heavy simple geometric blocks forming a unified bold silhouette, retaining only one crisp folded-ear cue. Strictly 3 semantic colors: warm charcoal-ink body (#23201E), warm off-white eyes and ear accent (#F4EDE2), and flat terracotta background (#D95F39). Smooth matte surface with minimal tonal falloff, sharp alert posture.",
+      iconCore: "Full-bleed 1:1 square soft-volumetric 2.5D object on a solid terracotta background (#D95F39) with sharp square corners. A smooth matte-charcoal diagonal index folio resting beneath a translucent cream bookmark tab, broad soft top-left studio light, faint warm bounce reflection on the dark bevel, and one delicate specular rim line. Bold unmistakable outline at 32px."
+    },
+    {
+      id: "B2", dir: "B", variant: "Variant 2 · Edge-hugging look back", pairTrack: "icon",
+      compositionMascot: "Large close-up peek from lower left, covering 92% of frame",
+      compositionIcon: "Warm terracotta ground with double-layer folded-corner pointer",
+      mascotCore: "Full-bleed 1:1 square image with sharp corners on a solid flat warm-terracotta ground (#D95F39). A minimalist personified fox head and shoulder rising from the bottom-left border, filling 92% of the frame with a single heavy continuous silhouette made of 6 simplified geometric volumes. Strictly 3 semantic colors: warm charcoal body (#23201E), cream-paper face marks (#F4EDE2), and flat terracotta ground (#D95F39). Quiet tactile matte finish, ultra-clean edges without fine fur strands.",
+      iconCore: "Full-bleed 1:1 square refined tactile 2.5D icon artwork on a solid warm-terracotta square field (#D95F39) with sharp corners. A single sculptural folded-corner charcoal stone plaque casting a soft controlled shadow onto a translucent parchment tab, soft directional lighting, faint warm bounce, and a crisp hairline highlight along the fold."
+    },
+    {
+      id: "C1", dir: "C", variant: "Variant 1 · Rounded and settled", pairTrack: "mascot",
+      compositionMascot: "Solid peek from bottom-left, covering 92% of frame",
+      compositionIcon: "Bluestone ground with frosted magnetic round box",
+      mascotCore: "Full-bleed 1:1 square image with sharp corners on a solid flat deep-jade background (#2A5C55). A minimalist personified pebble-hamster character emerging from the bottom-left corner, filling 92% of the square frame. Composed of 4 thick smooth geometric masses forming one continuous pebble silhouette with two tiny rounded ears. Strictly 3 semantic colors: warm ivory-paper body (#F3EFE6), deep graphite eyes and nose (#1D2220), and flat deep-jade background (#2A5C55). Subtle matte ceramic softness, calm friendly stillness.",
+      iconCore: "Full-bleed 1:1 square contemporary soft-3D object on a solid deep-jade background (#2A5C55) with sharp corners. A rounded matte-ivory ceramic vault pebble split horizontally by a sleek recessed graphite seam glowing faintly with cool reflection, soft diffused directional light, gentle translucency along the lid, and a single fine edge highlight."
+    },
+    {
+      id: "C2", dir: "C", variant: "Variant 2 · Side body hiding the box", pairTrack: "icon",
+      compositionMascot: "Half-body arc peek from bottom-left, covering 86% of frame",
+      compositionIcon: "Bluestone green double-stacked rounded jade tiles",
+      mascotCore: "Full-bleed 1:1 square image with sharp corners on a solid flat deep-jade canvas (#2A5C55). A minimalist personified pebble-hamster peeking calmly from the bottom-left corner, occupying 86% of the frame. Strictly 5 bold obtuse geometric forms merging into one continuous outer silhouette. Strictly 3 semantic colors: warm ivory body (#F3EFE6), deep graphite eyes (#1D2220), and flat deep-jade background (#2A5C55). Flat-matte tactile surface, zero clutter, unmistakable silhouette at 32px.",
+      iconCore: "Full-bleed 1:1 square light-skeuomorphic 2.5D artwork on a solid deep-jade field (#2A5C55) with sharp square corners. Two stacked translucent frosted-ivory rounded capsules anchored by a deep graphite lock-pin, wide soft illumination, subtle green color bounce under the bevel, and one clean specular rim stroke."
+    }
+  ];
+
+  var NEG_TEXT = "rounded corners, squircle mask, tile frame, phone mockup, grid collage, multi-panel, drop shadow frame, glossy plastic toy, 3D render noise, thin outlines, text, watermark, extra colors, busy background";
+  var FORBIDDEN_MASCOT_WORDS = /\b(logo|brand\s*mark|app\s*icon|vector\s*badge|emblem)\b/i;
+
+  var state = {
+    style: "mascot",   // mascot | icon | pair
+    route: "inline",   // inline | legacy
+    selectedSlot: "A1",
+    approved: false,
+    noModel: false
+  };
+
+  function effectiveTrack(slot) {
+    if (state.style === "pair") return slot.pairTrack;
+    return state.style;
+  }
+
+  function buildPrompt(slot) {
+    var track = effectiveTrack(slot);
+    var core = track === "mascot" ? slot.mascotCore : slot.iconCore;
+    if (state.route === "inline") {
+      return {
+        main: core + "\n\nConstraints: Avoid " + NEG_TEXT + ".",
+        neg: ""
+      };
+    }
+    return {
+      main: core,
+      neg: NEG_TEXT
+    };
+  }
+
+  function renderDirections() {
+    var grid = document.getElementById("dirGrid");
+    var activeDir = SLOTS.find(function (s) { return s.id === state.selectedSlot; }).dir;
+    var isIcon = state.style === "icon";
+    grid.innerHTML = DIRECTIONS.map(function (d) {
+      var bg = d.palette[2].hex;
+      var pri = d.palette[0].hex;
+      var sec = d.palette[1].hex;
+      var specText = state.style === "mascot"
+        ? d.mascotSpec
+        : state.style === "icon"
+          ? d.iconSpec
+          : "1 mascot + 1 light skeuomorphic icon";
+      var zoneLabel = isIcon ? "Primary pose\nsoft-light shaping" : "Bottom-left peek\n85-95%";
+      return (
+        '<article class="dir-card' + (d.key === activeDir ? " selected" : "") + '" data-dir="' + d.key + '">' +
+          '<div class="dir-top">' +
+            '<div class="wireframe-box' + (isIcon ? " icon-mode" : "") + '" style="--wf-bg:' + bg + ';--wf-primary:' + pri + ';--wf-secondary:' + sec + '">' +
+              '<div class="wireframe-crop"></div>' +
+              '<div class="wireframe-zone">' + zoneLabel.replace("\n", "<br>") + '</div>' +
+              '<span class="wireframe-badge">footprint frame · not final image</span>' +
+            '</div>' +
+            '<div class="dir-info">' +
+              '<div class="dir-head">' +
+                '<span class="dir-code">Direction ' + d.key + ' · 2 slots</span>' +
+                '<span class="pill">' + d.relation.split(" (")[0] + '</span>' +
+              '</div>' +
+              '<div class="dir-title">' + d.name + '</div>' +
+              '<p class="dir-reason">' + d.reason + '</p>' +
+            '</div>' +
+          '</div>' +
+          '<div class="swatches">' +
+            d.palette.map(function (c) {
+              return '<span class="sw-item"><span class="sw-dot" style="background:' + c.hex + '"></span>' + c.role + ' ' + c.name + '</span>';
+            }).join("") +
+          '</div>' +
+          '<div class="dir-specs">' +
+            '<span>' + specText + '</span>' +
+            '<span>' + (d.nearWhite ? "Near-white subject (limit 1/3)" : "Dark/color subject") + '</span>' +
+          '</div>' +
+        '</article>'
+      );
+    }).join("");
+  }
+
+  function renderSlots() {
+    var grid = document.getElementById("slotsGrid");
+    grid.innerHTML = SLOTS.map(function (s) {
+      var d = DIRECTIONS.find(function (x) { return x.key === s.dir; });
+      var track = effectiveTrack(s);
+      var trackLabel = track === "mascot" ? "Style 1 · Mascot" : "Style 2 · Light skeuomorphic";
+      var comp = track === "mascot" ? s.compositionMascot : s.compositionIcon;
+      var selected = s.id === state.selectedSlot;
+      return (
+        '<button type="button" class="slot-btn" role="option" aria-selected="' + selected + '" data-slot="' + s.id + '">' +
+          '<div class="slot-head">' +
+            '<span class="slot-id">' + s.id + '</span>' +
+            '<span class="slot-track">' + trackLabel + '</span>' +
+          '</div>' +
+          '<div class="slot-name">' + d.name + ' · ' + s.variant.split("·")[1].trim() + '</div>' +
+          '<div class="slot-sub">' + comp + '</div>' +
+          '<div class="slot-bar">' +
+            d.palette.map(function (c) {
+              return '<span class="slot-chip" style="background:' + c.hex + '" title="' + c.role + ' ' + c.hex + '"></span>';
+            }).join("") +
+          '</div>' +
+        '</button>'
+      );
+    }).join("");
+
+    grid.querySelectorAll(".slot-btn").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        state.selectedSlot = btn.getAttribute("data-slot");
+        renderAll();
+      });
+    });
+  }
+
+  function renderInspector() {
+    var slot = SLOTS.find(function (s) { return s.id === state.selectedSlot; });
+    var dir = DIRECTIONS.find(function (d) { return d.key === slot.dir; });
+    var track = effectiveTrack(slot);
+    var built = buildPrompt(slot);
+    var hasLogoWord = track === "mascot" && FORBIDDEN_MASCOT_WORDS.test(built.main);
+
+    document.getElementById("inspMeta").textContent =
+      "Slot " + slot.id + " · Direction " + dir.key + " · " + (track === "mascot" ? "Style 1 (minimal anthropomorphic mascot)" : "Style 2 (light skeuomorphic 2.5D app icon)");
+    document.getElementById("inspTitle").textContent = dir.name + " (" + slot.variant + ")";
+
+    var checks = [
+      { cls: "ok", text: "WF-04 full-bleed sharp-corner 1:1 standalone image" },
+      { cls: "ok", text: "WF-05 single-round direct output, no filtering" },
+      track === "mascot"
+        ? { cls: hasLogoWord ? "redline" : "ok", text: hasLogoWord ? "ST-03 forbidden terms detected" : "ST-03 zero logo-type trigger words ✓" }
+        : { cls: "accent", text: "ST-05 soft-light volume and single edge highlight" },
+      { cls: "accent", text: state.route === "inline" ? "ST-04 inline constraint mode" : "ST-04 standalone negative parameter mode" }
+    ];
+    document.getElementById("checksRow").innerHTML = checks.map(function (c) {
+      return '<span class="pill ' + c.cls + '">' + c.text + '</span>';
+    }).join("");
+
+    document.getElementById("routeBadge").textContent =
+      state.route === "inline" ? "Constraint routing: inlined at end of main prompt (GPT Image 2 / Nano Banana)" : "Constraint routing: split into standalone negative_prompt (deduplicated)";
+    document.getElementById("mainPromptBox").textContent = built.main;
+
+    var negSec = document.getElementById("negSection");
+    if (state.route === "legacy") {
+      negSec.hidden = false;
+      document.getElementById("negPromptBox").textContent = built.neg;
+    } else {
+      negSec.hidden = true;
+    }
+
+    var kvs = [
+      { k: "Target output spec", v: "1536×1536 PNG · sharp-corner full-bleed (no rounded corners)" },
+      { k: "Color relationship (ST-02)", v: dir.relation },
+      { k: "Composition parameters", v: track === "mascot" ? slot.compositionMascot : slot.compositionIcon },
+      { k: "Preferred image generation tier (WF-03)", v: state.noModel ? "Blocked: missing top-tier image model" : "GPT Image 2 / Seedance 5.0 Pro" }
+    ];
+    document.getElementById("metaKv").innerHTML = kvs.map(function (row) {
+      return '<div class="kv-cell"><dt>' + row.k + '</dt><dd>' + row.v + '</dd></div>';
+    }).join("");
+  }
+
+  function renderAll() {
+    document.querySelectorAll("[data-style]").forEach(function (b) {
+      b.setAttribute("aria-pressed", String(b.getAttribute("data-style") === state.style));
+    });
+    document.querySelectorAll("[data-route]").forEach(function (b) {
+      b.setAttribute("aria-pressed", String(b.getAttribute("data-route") === state.route));
+    });
+    var btnNoModel = document.getElementById("btnNoModel");
+    btnNoModel.setAttribute("aria-pressed", String(state.noModel));
+    document.getElementById("wf03Alert").classList.toggle("show", state.noModel);
+
+    var btnApprove = document.getElementById("btnApproveBatch");
+    if (state.noModel) {
+      btnApprove.textContent = "Image generation paused (WF-03)";
+      btnApprove.disabled = true;
+    } else if (state.approved) {
+      btnApprove.textContent = "Proposal approved · 6 images can be called concurrently";
+      btnApprove.disabled = false;
+    } else {
+      btnApprove.textContent = "Mark proposal approved";
+      btnApprove.disabled = false;
+    }
+
+    renderDirections();
+    renderSlots();
+    renderInspector();
+  }
+
+  document.querySelectorAll("[data-style]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      state.style = b.getAttribute("data-style");
+      renderAll();
+    });
+  });
+
+  document.querySelectorAll("[data-route]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      state.route = b.getAttribute("data-route");
+      renderAll();
+    });
+  });
+
+  document.getElementById("btnNoModel").addEventListener("click", function () {
+    state.noModel = !state.noModel;
+    document.getElementById("statusToast").textContent = state.noModel
+      ? "WF-03 red line triggered: vector code fallback blocked, waiting for top-tier image model configuration"
+      : "Top-tier image model routing configuration restored";
+    renderAll();
+  });
+
+  document.getElementById("btnDismissAlert").addEventListener("click", function () {
+    state.noModel = false;
+    document.getElementById("statusToast").textContent = "Top-tier image model routing configuration restored";
+    renderAll();
+  });
+
+  document.getElementById("btnApproveBatch").addEventListener("click", function () {
+    state.approved = !state.approved;
+    document.getElementById("statusToast").textContent = state.approved
+      ? "Proposal gate passed (simulated): 6-slot prompts locked; offline demo makes no external paid API requests"
+      : "Returned to pending-approval gate state";
+    renderAll();
+  });
+
+  document.getElementById("btnCopyPrompt").addEventListener("click", function () {
+    var slot = SLOTS.find(function (s) { return s.id === state.selectedSlot; });
+    var built = buildPrompt(slot);
+    var full = built.neg ? built.main + "\n\n[negative_prompt]\n" + built.neg : built.main;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(full).catch(function () {});
+      } else {
+        var ta = document.createElement("textarea");
+        ta.value = full;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+      }
+    } catch (e) { /* sandbox fallback */ }
+    document.getElementById("statusToast").textContent = "Copied slot " + slot.id + " prompt (" + (state.route === "inline" ? "inline constraint mode" : "standalone negative parameter mode") + ")";
+  });
+
+  renderAll();
+})();
+</script>
+</body>
+</html>

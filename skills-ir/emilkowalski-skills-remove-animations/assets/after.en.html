@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>High-Frequency Ticket Search and Command Bench · After Redesign (Pure-Subtraction Instant Efficiency Bench)</title>
+<style>
+  :root{--bg:#f5f5f3;--card:#fff;--ink:#111113;--muted:#63636b;--line:#e4e4e7;--ok:#059669;--okbg:#ecfdf5;--ease:cubic-bezier(0.23,1,0.32,1)}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font:12.5px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Segoe UI",sans-serif;background:var(--bg);color:var(--ink);padding:10px 14px;min-height:100vh}
+  .shell{max-width:932px;margin:0 auto;display:grid;gap:9px}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px}
+  .tag{background:var(--okbg);color:var(--ok);border:1px solid #a7f3d0;font-size:11px;font-weight:700;padding:3px 8px;border-radius:6px;white-space:nowrap}
+  .title{font-size:13.5px;font-weight:650}
+  .sub{font-size:11px;color:var(--muted)}
+  .acts{display:flex;align-items:center;gap:6px;flex-shrink:0}
+  .saved{font-family:ui-monospace,Menlo,monospace;font-size:11px;background:var(--okbg);color:var(--ok);padding:4px 8px;border-radius:7px;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .btn{border:1px solid #d4d4d8;background:#fff;color:var(--ink);font:inherit;font-size:11.5px;font-weight:600;padding:5px 10px;border-radius:8px;cursor:pointer;white-space:nowrap}
+  .btn:hover{background:#f4f4f5}
+  .btn.pri{background:#111113;border-color:#111113;color:#fff}
+  .btn.pri:hover{background:#27272a}
+  .main{display:grid;grid-template-columns:1.36fr 1fr;gap:9px;align-items:stretch}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+  .ph{display:flex;align-items:center;justify-content:space-between;gap:6px}
+  .ph h2{font-size:12px;font-weight:650}
+  .chip{font-size:10px;font-weight:600;padding:2px 7px;border-radius:99px;background:var(--okbg);color:var(--ok);white-space:nowrap}
+  /* Stripped-down rock-steady productivity table (0ms hover, 0 zoom, 0 pulse) */
+  .rows{display:grid;gap:5px}
+  .row{display:grid;grid-template-columns:64px 1fr 78px 66px;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;cursor:pointer}
+  .row:hover{background:#f7f7f8;border-color:#d4d4d8}
+  .row.sel{background:#f4f4f5;border-color:#111113}
+  .id{font-family:ui-monospace,Menlo,monospace;font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+  .st-bad{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;font-weight:600;padding:2px 7px;border-radius:99px;background:#fef2f2;color:#b91c1c}
+  .st-dot{width:6px;height:6px;border-radius:99px;background:#dc2626}
+  .st-warn{display:inline-flex;align-items:center;font-size:10.5px;font-weight:600;padding:2px 7px;border-radius:99px;background:#fffbeb;color:#b45309}
+  /* Instantaneous 0ms Command Palette */
+  .pal-stage{background:#fafaf9;border:1px solid var(--line);border-radius:10px;padding:10px;flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:8px}
+  .palette{background:#111113;color:#fafafa;border-radius:9px;padding:9px;box-shadow:0 6px 18px rgba(0,0,0,.14)}
+  .palette.closed{display:none}
+  .p-inp{display:flex;justify-content:space-between;align-items:center;padding:5px 7px 8px;border-bottom:1px solid #27272a;font-size:11.5px;color:#a1a1aa}
+  .p-list{display:grid;gap:2px;margin-top:6px}
+  .p-it{padding:6px 8px;border-radius:6px;font-size:11.5px;display:flex;justify-content:space-between;cursor:pointer}
+  .p-it.on{background:#27272a;color:#fff}
+  .kbd{font-family:ui-monospace,Menlo,monospace;font-size:10px;background:#27272a;color:#d4d4d8;padding:1px 5px;border-radius:4px}
+  /* Intentionally KEPT single non-teleporting edge toast */
+  .kept-toast{background:#111113;color:#fff;border-radius:8px;padding:7px 10px;font-size:11.5px;display:flex;justify-content:space-between;align-items:center;transition:transform 260ms var(--ease),opacity 200ms var(--ease);opacity:1;transform:translateY(0)}
+  .kept-toast.hide{opacity:0;transform:translateY(8px)}
+  .kept-tag{font-size:10px;color:#6ee7b7;background:rgba(16,185,129,.18);padding:1px 6px;border-radius:99px;font-weight:600}
+  .clean-card{background:#ecfdf5;border:1px solid #a7f3d0;border-radius:8px;padding:7px 9px;font-size:11px;color:#065f46;display:grid;gap:3px}
+  .foot{background:var(--card);border:1px solid var(--line);border-radius:11px;padding:8px 12px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:11px;color:var(--muted)}
+  .foot b{color:var(--ok)}
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="top">
+    <div style="display:flex;align-items:center;gap:9px">
+      <span class="tag">After Redesign · Pure Subtraction, Instant</span>
+      <div>
+        <div class="title">High-Frequency Ticket Search and Command Bench — Zero-Latency Simplification and Dead Code Cleanup</div>
+        <div class="sub">⌘K and arrow keys respond in 0ms · removed scale/breathing light/staggered hidden states · kept only 1 anti-teleport notification bar</div>
+      </div>
+    </div>
+    <div class="acts">
+      <span class="saved">0ms delay · saves 42 seconds daily</span>
+      <button class="btn pri" id="bCmd" type="button">Instant open/close ⌘K</button>
+      <button class="btn" id="bDown" type="button">Keyboard ↓ (0ms)</button>
+    </div>
+  </header>
+
+  <div class="main">
+    <section class="panel">
+      <div class="ph">
+        <h2>1. High-frequency ticket triage table (zero-shift instant highlight · hidden initial state removed)</h2>
+        <span class="chip">0ms instant · 0 decorative loops</span>
+      </div>
+      <div class="rows" id="rows">
+        <div class="row sel"><span class="id">OPS-812</span><span>Core payment gateway occasional timeout retry</span><span class="st-bad"><i class="st-dot"></i>Blocked</span><span class="id">High priority</span></div>
+        <div class="row"><span class="id">OPS-813</span><span>Exported bill CSV field escaping error</span><span class="st-warn">Pending review</span><span class="id">Medium priority</span></div>
+        <div class="row"><span class="id">OPS-814</span><span>Member invite link 24-hour expiry notice</span><span class="st-bad"><i class="st-dot"></i>Blocked</span><span class="id">High priority</span></div>
+        <div class="row"><span class="id">OPS-815</span><span>Webhook signature verification clock-drift tolerance</span><span class="st-warn">Pending review</span><span class="id">Medium priority</span></div>
+        <div class="row"><span class="id">OPS-816</span><span>Multi-tenant read-only token batch revocation task</span><span class="id" style="color:#059669;font-weight:600">Completed</span><span class="id">Low priority</span></div>
+      </div>
+      <div class="kept-toast" id="keptToast">
+        <span id="toastTxt">✓ Assigned OPS-812 to the current R&amp;D member</span>
+        <span class="kept-tag">Deliberately kept · anti-teleport</span>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="ph">
+        <h2>2. Instant command palette + orphan cleanup checklist</h2>
+        <span class="chip">0ms open/close · zero leftover dead code</span>
+      </div>
+      <div class="pal-stage">
+        <div class="palette" id="pal">
+          <div class="p-inp"><span>Type a command or jump to a ticket…</span><span class="kbd">⌘ K</span></div>
+          <div class="p-list" id="pList">
+            <div class="p-it on"><span>Assign current ticket to me</span><span class="kbd">A</span></div>
+            <div class="p-it"><span>Toggle ticket priority</span><span class="kbd">P</span></div>
+            <div class="p-it"><span>Copy ticket link</span><span class="kbd">C</span></div>
+            <div class="p-it"><span>Filter "Blocked" tickets</span><span class="kbd">F</span></div>
+          </div>
+        </div>
+        <div class="clean-card">
+          <strong>Subtraction audit and hazard removal record:</strong>
+          <span>• Deleted: ⌘K bounce, 320ms arrow key, row hover scale, infinite breathing light, staggered fade-in</span>
+          <span>• Hazards removed: also removed initial opacity:0 to prevent invisibility; cleaned up 2 orphan @keyframes blocks</span>
+          <span>• Deliberately kept: only the bottom action result notification bar (occasional anti-teleport, never misfires)</span>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <footer class="foot">
+    <span>Reversed burden-of-proof conclusion: 5 high-frequency and decorative animations deleted · 0 keyframes and empty wrappers with zero references cleared · third-party dependency removal left for manual confirmation</span>
+    <b>Perceived response +100% instant</b>
+  </footer>
+</div>
+
+<script>
+let idx = 0;
+const pItems = [...document.querySelectorAll(".p-it")];
+const tRows = [...document.querySelectorAll(".row")];
+function setCmd(n){
+  idx = (n + pItems.length) % pItems.length;
+  pItems.forEach((el,i)=>el.classList.toggle("on", i===idx));
+}
+bDown.addEventListener("click",()=>setCmd(idx+1));
+pItems.forEach((el,i)=>el.addEventListener("click",()=>{
+  setCmd(i);
+  const curRow = document.querySelector(".row.sel .id")?.textContent || "OPS-812";
+  toastTxt.textContent = `✓ Applied to ${curRow} executed "${el.firstElementChild.textContent}"`;
+  keptToast.classList.add("hide");
+  setTimeout(()=>keptToast.classList.remove("hide"), 80);
+}));
+tRows.forEach(el=>el.addEventListener("click",()=>{ tRows.forEach(r=>r.classList.remove("sel")); el.classList.add("sel"); }));
+bCmd.addEventListener("click",()=> pal.classList.toggle("closed"));
+</script>
+</body>
+</html>

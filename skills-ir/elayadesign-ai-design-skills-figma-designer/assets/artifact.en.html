@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>figma-designer Two-Layer Variables, Auto Layout, and Section-by-Section Verification Workbench</title>
+<style>
+  /* Layer 1: Core Primitives — UI Must Never Bind Directly */
+  :root{
+    --core-n-0:#ffffff;--core-n-50:#f7f8fa;--core-n-100:#eef0f4;--core-n-200:#d9dde6;--core-n-600:#5c6578;--core-n-800:#1f2430;--core-n-900:#11141c;--core-n-950:#0b0d13;
+    --core-b-500:#2563eb;--core-b-600:#1d4ed8;--core-b-100:#dbeafe;--core-b-900:#172554;
+    --core-r-600:#dc2626;--core-r-100:#fee2e2;
+    --sp-4:4px;--sp-8:8px;--sp-12:12px;--sp-16:16px;--sp-20:20px;--sp-24:24px;
+    --rad-4:4px;--rad-8:8px;--rad-12:12px;--rad-16:16px;--rad-20:20px;
+    --font:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;--mono:ui-monospace,SFMono-Regular,Consolas,monospace;
+  }
+  /* Layer 2: Semantic Light / Dark Modes — The Only Legal UI Binding Layer */
+  [data-theme="light"]{
+    --sem-bg:var(--core-n-50);--sem-surface:var(--core-n-0);--sem-subtle:var(--core-n-100);
+    --sem-border:var(--core-n-200);--sem-ink:var(--core-n-900);--sem-muted:var(--core-n-600);
+    --sem-brand:var(--core-b-500);--sem-brand-hover:var(--core-b-600);--sem-brand-soft:var(--core-b-100);
+    --sem-danger:var(--core-r-600);--sem-danger-soft:var(--core-r-100);
+  }
+  [data-theme="dark"]{
+    --sem-bg:var(--core-n-950);--sem-surface:var(--core-n-900);--sem-subtle:var(--core-n-800);
+    --sem-border:#2a3142;--sem-ink:#f3f5f9;--sem-muted:#9ca6ba;
+    --sem-brand:#3b82f6;--sem-brand-hover:#60a5fa;--sem-brand-soft:var(--core-b-900);
+    --sem-danger:#ef4444;--sem-danger-soft:#450a0a;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:var(--font);background:var(--sem-bg);color:var(--sem-ink);height:100vh;min-height:600px;display:flex;flex-direction:column;overflow:hidden;font-size:12px;font-style:normal}
+  .top{height:46px;background:var(--sem-surface);border-bottom:1px solid var(--sem-border);display:flex;align-items:center;justify-content:space-between;padding:0 14px;flex-shrink:0}
+  .brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:13px}
+  .honest{font-size:10.5px;padding:3px 8px;border-radius:999px;background:var(--sem-brand-soft);color:var(--sem-brand);border:1px solid var(--sem-border);font-weight:600}
+  .bar-r{display:flex;align-items:center;gap:6px}
+  .pill-btn{padding:4px 9px;border-radius:6px;border:1px solid var(--sem-border);background:var(--sem-subtle);color:var(--sem-ink);font-size:11px;font-weight:600;cursor:pointer}
+  .pill-btn.on{background:var(--sem-brand);color:#fff;border-color:var(--sem-brand)}
+  .main{flex:1;display:grid;grid-template-columns:252px 1fr 248px;min-height:0}
+  .col{border-right:1px solid var(--sem-border);display:flex;flex-direction:column;min-height:0}
+  .col:last-child{border-right:none}
+  .hd{padding:8px 12px;background:var(--sem-surface);border-bottom:1px solid var(--sem-border);font-weight:700;font-size:11px;display:flex;justify-content:space-between;align-items:center}
+  .body{padding:10px 11px;overflow:auto;flex:1;display:flex;flex-direction:column;gap:8px}
+  .card{background:var(--sem-surface);border:1px solid var(--sem-border);border-radius:var(--rad-12);padding:9px 10px}
+  .layer{display:flex;align-items:center;justify-content:space-between;padding:5px 7px;border-radius:6px;font-size:11px;border:1px solid transparent;margin-top:2px}
+  .layer.hi{background:var(--sem-brand-soft);border-color:var(--sem-brand)}
+  .al-tag{font-family:var(--mono);font-size:9.5px;color:var(--sem-muted)}
+  .nest-demo{border:1px solid var(--sem-brand);background:var(--sem-subtle);display:flex;align-items:center;justify-content:center;transition:.18s;margin-top:6px}
+  .nest-in{width:100%;height:34px;border:1px solid var(--sem-brand);background:var(--sem-surface);display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:10.5px;font-weight:700;color:var(--sem-brand)}
+  .alias-row{display:grid;grid-template-columns:1fr 18px 1fr 54px;align-items:center;gap:5px;padding:6px 7px;border-radius:7px;background:var(--sem-subtle);border:1px solid var(--sem-border);font-size:10.5px}
+  .sw{display:inline-block;width:11px;height:11px;border-radius:3px;border:1px solid var(--sem-border);vertical-align:-2px;margin-right:5px}
+  .mat{width:100%;border-collapse:separate;border-spacing:6px 8px;margin-top:4px}
+  .mat th{font-size:9.5px;color:var(--sem-muted);font-weight:600;text-align:center;padding-bottom:1px}
+  .mat td{text-align:center}
+  .mb{width:100%;height:24px;border-radius:6px;font-size:10px;font-weight:600;border:1px solid transparent;cursor:pointer}
+  .mb.focus{outline:2px solid var(--sem-brand);outline-offset:1.5px}
+  .mb.dis{opacity:.42;cursor:not-allowed}
+  .sec-row{display:flex;align-items:center;justify-content:space-between;padding:6px 8px;border-radius:7px;background:var(--sem-surface);border:1px solid var(--sem-border);font-size:11px;cursor:pointer}
+  .sec-row.done{border-color:#10b981}
+  .sec-row.cur{border-color:var(--sem-brand);background:var(--sem-brand-soft)}
+  .audit-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+  .au{padding:5px 7px;border-radius:6px;background:var(--sem-surface);border:1px solid var(--sem-border);font-size:10px;display:flex;justify-content:space-between;align-items:center}
+  .sep{height:1px;background:var(--sem-border);margin:4px 0}
+  .ctl{display:flex;gap:4px;margin-top:5px}
+  .mini{flex:1;padding:4px 5px;border-radius:5px;border:1px solid var(--sem-border);background:var(--sem-subtle);color:var(--sem-ink);font-size:10px;cursor:pointer;font-weight:600}
+  .mini.on{background:var(--sem-brand);color:#fff;border-color:var(--sem-brand)}
+</style>
+</head>
+<body data-theme="light">
+<header class="top">
+  <div class="brand">
+    <span style="width:20px;height:20px;border-radius:6px;background:var(--sem-brand);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:700">D</span>
+    <span>figma-designer Two-Layer Variables, Auto Layout, and Section-by-Section Verification Workbench</span>
+    <span class="honest">Local Side-Evidence Illustration · Not Written to Figma Canvas</span>
+  </div>
+  <div class="bar-r">
+    <button class="pill-btn on" data-hue="#2563eb|#1d4ed8|#dbeafe|#172554">Cobalt Blue Brand</button>
+    <button class="pill-btn" data-hue="#0d9488|#0f766e|#ccfbf1|#134e4a">Teal Brand</button>
+    <button class="pill-btn" data-hue="#c2410c|#9a3412|#ffedd5|#431407">Terracotta Brand</button>
+    <button class="pill-btn on" id="themeBtn">Light Mode ⇄ Dark</button>
+  </div>
+</header>
+<div class="main">
+  <aside class="col">
+    <div class="hd"><span>Three-Page Structure and Fully Automatic Layout Tree</span><span style="color:var(--sem-brand)">FD-03 / FD-06</span></div>
+    <div class="body">
+      <div class="card">
+        <div style="font-size:10px;color:var(--sem-muted);font-weight:700;margin-bottom:4px">Zero Default Layer Names · Semantic Naming</div>
+        <div class="layer"><span>01 Foundations / Variable Board</span><span class="al-tag">Page</span></div>
+        <div class="layer"><span>02 Components / 25 Variants</span><span class="al-tag">Page</span></div>
+        <div class="layer hi"><span>03 Screens / Pricing_1440</span><span class="al-tag">V-Auto</span></div>
+        <div class="layer" style="padding-left:16px"><span>Hero_Section</span><span class="al-tag">gap:sp-24</span></div>
+        <div class="layer" style="padding-left:24px"><span>Plan_Card</span><span class="al-tag">pad:sp-20</span></div>
+        <div class="layer" style="padding-left:32px"><span>CTA_Button</span><span class="al-tag">h:44px</span></div>
+      </div>
+      <div class="card">
+        <div style="font-weight:700;font-size:11px;display:flex;justify-content:space-between"><span>Nested Corner Radius Concentric Formula</span><span style="font-family:var(--mono);color:var(--sem-brand)">rInner = rOuter − p</span></div>
+        <div class="ctl" id="radCtl">
+          <button class="mini" data-ro="16" data-pd="8">Outer 16 / Gap 8</button>
+          <button class="mini on" data-ro="20" data-pd="8">Outer 20 / Gap 8</button>
+          <button class="mini" data-ro="24" data-pd="12">Outer 24 / Gap 12</button>
+        </div>
+        <div class="nest-demo" id="nestOut" style="border-radius:20px;padding:8px">
+          <div class="nest-in" id="nestIn" style="border-radius:12px">Inner Radius = 12px (var(--rad-12))</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+  <section class="col">
+    <div class="hd"><span>Two-Layer Semantic Palette Chain and 5×5 Button State Matrix (Brand Color Change Syncs All)</span><span style="color:var(--sem-brand)">FD-01 / FD-05</span></div>
+    <div class="body">
+      <div class="card" style="display:grid;gap:6px">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <strong style="font-size:11px">Core Primitives → Semantic Palette (UI Must Never Bind Directly to Primitives)</strong>
+          <span style="font-size:10px;color:var(--sem-muted)" id="modeLbl">Current Mode: Light · No Background Gradients</span>
+        </div>
+        <div class="alias-row"><span><i class="sw" style="background:var(--sem-brand)"></i>core/brand/500</span><span>→</span><strong style="font-family:var(--mono)">sem/action/bg</strong><span style="font-size:9.5px;color:#059669">4.9:1 AA</span></div>
+        <div class="alias-row"><span><i class="sw" style="background:var(--sem-surface)"></i>core/neutral/0</span><span>→</span><strong style="font-family:var(--mono)">sem/surface</strong><span style="font-size:9.5px;color:#059669">1px All Four Sides</span></div>
+        <div class="alias-row"><span><i class="sw" style="background:var(--sem-ink)"></i>core/neutral/900</span><span>→</span><strong style="font-family:var(--mono)">sem/ink/primary</strong><span style="font-size:9.5px;color:#059669">14.2:1</span></div>
+      </div>
+      <div class="card" style="flex:1">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <strong style="font-size:11px">Button Component Set 5 Types × 5 States (25 Variants · 2px Outer Focus Ring)</strong>
+          <span style="font-size:10px;color:var(--sem-muted)">Touch Height ≥44px Ruler</span>
+        </div>
+        <table class="mat">
+          <thead><tr><th style="text-align:left">Type</th><th>Default</th><th>Hover</th><th>Pressed</th><th>Focus Ring</th><th>Disabled</th></tr></thead>
+          <tbody id="matBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+  <aside class="col">
+    <div class="hd"><span>Section-by-Section Screenshot Fixes and Twelve-Item Final Check</span><span style="color:#059669">FD-04 / FD-06</span></div>
+    <div class="body">
+      <div style="font-size:10.5px;color:var(--sem-muted)">No One-Shot Full-Page Build: Screenshot and Fix Each Section as It Is Completed</div>
+      <div id="secList" style="display:flex;flex-direction:column;gap:5px"></div>
+      <div class="sep"></div>
+      <div style="font-size:11px;font-weight:700">Final Check Hard Standards Summary (6 of 12 Core Items)</div>
+      <div class="audit-grid">
+        <div class="au"><span>No Background Gradients</span><strong style="color:#059669">✓</strong></div>
+        <div class="au"><span>No Single-Side Strokes</span><strong style="color:#059669">✓</strong></div>
+        <div class="au"><span>No Italics Anywhere</span><strong style="color:#059669">✓</strong></div>
+        <div class="au"><span>Contrast ≥4.5</span><strong style="color:#059669">✓</strong></div>
+        <div class="au"><span>44px Touch Target</span><strong style="color:#059669">✓</strong></div>
+        <div class="au"><span>Real Business Copy</span><strong style="color:#059669">✓</strong></div>
+      </div>
+      <div class="card" style="font-size:10.5px;color:var(--sem-muted);line-height:1.45">
+        <strong style="color:var(--sem-ink)">Skill Stacking Prerequisite:</strong>Before executing plugin writes, first load the official <code>figma-use</code> skill, then layer this spec to constrain variables and layout.
+      </div>
+    </div>
+  </aside>
+</div>
+<script>
+const TYPES = [
+  {n:"Primary Button",bg:"var(--sem-brand)",fg:"#fff",bd:"var(--sem-brand)"},
+  {n:"Secondary Button",bg:"var(--sem-surface)",fg:"var(--sem-ink)",bd:"var(--sem-border)"},
+  {n:"Lightweight State",bg:"var(--sem-brand-soft)",fg:"var(--sem-brand)",bd:"transparent"},
+  {n:"Ghost State",bg:"transparent",fg:"var(--sem-ink)",bd:"transparent"},
+  {n:"Danger State",bg:"var(--sem-danger)",fg:"#fff",bd:"var(--sem-danger)"}
+];
+const SECS = [
+  {t:"1. Foundation Board and Two-Layer Variables",st:"Screenshot Verified"},
+  {t:"2. 25-Variant Button Component Set",st:"Screenshot Verified"},
+  {t:"3. Hero Section and Navigation",st:"Current Screenshot Verification"},
+  {t:"4. Three-Column Pricing Cards",st:"Build After Earlier Sections Are Fixed"}
+];
+let curSec = 2, theme = "light";
+function renderMatrix(){
+  document.getElementById("matBody").innerHTML = TYPES.map(t=>`<tr>
+    <td style="text-align:left;font-size:10.5px;font-weight:600">${t.n}</td>
+    <td><button class="mb" style="background:${t.bg};color:${t.fg};border-color:${t.bd}">Default</button></td>\n    <td><button class="mb" style="background:${t.bg};color:${t.fg};border-color:${t.bd};filter:brightness(.92)">Hover</button></td>\n    <td><button class="mb" style="background:${t.bg};color:${t.fg};border-color:${t.bd};filter:brightness(.84)">Pressed</button></td>\n    <td><button class="mb" style="background:${t.bg};color:${t.fg};border-color:${t.bd}">Focus</button></td>\n    <td><button class="mb dis" style="background:${t.bg};color:${t.fg};border-color:${t.bd}">Disabled</button></td>\n  </tr>`).join("");
+}
+function renderSecs(){
+  document.getElementById("secList").innerHTML = SECS.map((x,i)=>
+    `<div class="sec-row ${i<curSec?"done":i===curSec?"cur":""}" data-sec="${i}"><span>${x.t}</span><strong style="font-size:10px">${i<curSec?"✓ Passed":i===curSec?"Verifying":"Queued"}</strong></div>`
+  ).join("");
+}
+document.addEventListener("click",e=>{
+  if(e.target.id==="themeBtn"){
+    theme = theme==="light" ? "dark" : "light";
+    document.body.dataset.theme = theme;
+    document.getElementById("modeLbl").textContent = `Current Mode:${theme==="light"?"Light":"Dark"} · No Background Gradients`;
+    return;
+  }
+  const h = e.target.closest("[data-hue]");
+  if(h){
+    const [b5,b6,b1,b9] = h.dataset.hue.split("|");
+    const r = document.documentElement.style;
+    r.setProperty("--core-b-500",b5); r.setProperty("--core-b-600",b6);
+    r.setProperty("--core-b-100",b1); r.setProperty("--core-b-900",b9);
+    document.querySelectorAll("[data-hue]").forEach(x=>x.classList.toggle("on",x===h));
+    return;
+  }
+  const rc = e.target.closest("[data-ro]");
+  if(rc){
+    const ro=+rc.dataset.ro, pd=+rc.dataset.pd, ri=ro-pd;
+    document.querySelectorAll("#radCtl .mini").forEach(x=>x.classList.toggle("on",x===rc));
+    const o=document.getElementById("nestOut"), i=document.getElementById("nestIn");
+    o.style.borderRadius=ro+"px"; o.style.padding=pd+"px"; i.style.borderRadius=ri+"px";
+    i.textContent=`Inner Radius = ${ri}px (var(--rad-${ri}))`;
+    return;
+  }
+  const sc = e.target.closest("[data-sec]");
+  if(sc){curSec=+sc.dataset.sec;renderSecs();}
+});
+renderMatrix();
+renderSecs();
+</script>
+</body>
+</html>

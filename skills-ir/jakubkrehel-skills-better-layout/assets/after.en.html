@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Meridian Telemetry — Routing and Budget Configuration (applying better-layout spec)</title>
+  <style>
+    :root {
+      --bg: #F5F6F8;
+      --surface: #FFFFFF;
+      --surface-muted: #EEF1F6;
+      --ink: #111827;
+      --muted: #525B6B;
+      --subtle: #6B7280;
+      --border: rgba(17, 24, 39, 0.09);
+      --accent: #1D4ED8;
+      --accent-hover: #1E40AF;
+      --accent-soft: rgba(29, 78, 216, 0.09);
+      --ok: #047857;
+      --ok-soft: rgba(4, 120, 87, 0.10);
+      --warn: #B45309;
+      --warn-soft: rgba(180, 83, 9, 0.10);
+      /* Rhythm tokens: intra-group 10px, inter-group 24px (>= 2x) */
+      --sp-intra: 10px;
+      --sp-group: 24px;
+      --radius: 10px;
+      --header-h: 52px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html {
+      scroll-padding-block-start: calc(var(--header-h) + 16px);
+    }
+
+    body {
+      min-height: 100dvh;
+      width: 100%; /* Never 100vw */
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+    /* Sticky stress-test & navigation bar respecting safe areas */
+    .bl-header {
+      position: sticky;
+      inset-block-start: 0;
+      z-index: 30;
+      min-height: var(--header-h);
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(8px);
+      border-block-end: 1px solid var(--border);
+      padding-block: 8px;
+      padding-inline: max(16px, env(safe-area-inset-left)) max(16px, env(safe-area-inset-right));
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .bl-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .bl-brand-mark {
+      width: 24px;
+      height: 24px;
+      flex-shrink: 0;
+    }
+
+    .bl-brand-title {
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+      white-space: nowrap;
+    }
+
+    /* Non-interactive status tag: visually distinct from buttons (no button fill/border look) */
+    .bl-status-text {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--ok);
+      font-weight: 500;
+    }
+
+    .bl-status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--ok);
+      flex-shrink: 0;
+    }
+
+    /* Live Layout Stress Controls */
+    .bl-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .bl-seg {
+      display: inline-flex;
+      background: var(--surface-muted);
+      padding: 2px;
+      border-radius: 7px;
+      gap: 2px;
+    }
+
+    .bl-seg button {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-size: 11.5px;
+      font-weight: 500;
+      padding-block: 4px;
+      padding-inline: 9px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    .bl-seg button.is-active {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 1px 2px rgba(17, 24, 39, 0.08);
+    }
+
+    .bl-toggle {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 11.5px;
+      font-weight: 500;
+      padding-block: 5px;
+      padding-inline: 10px;
+      border-radius: 7px;
+      cursor: pointer;
+    }
+
+    .bl-toggle.is-active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    /* Container-Query Viewport Shell (explicit inline size prevents collapse) */
+    .bl-stage-outer {
+      padding-block: 16px 28px;
+      padding-inline: max(16px, env(safe-area-inset-left)) max(16px, env(safe-area-inset-right));
+      display: flex;
+      justify-content: center;
+    }
+
+    .bl-frame {
+      width: 100%;
+      max-width: 928px;
+      container-type: inline-size;
+      container-name: workspace;
+      transition: max-width 200ms ease;
+    }
+
+    .bl-frame[data-width="480"] { max-width: 480px; }
+    .bl-frame[data-width="320"] { max-width: 320px; }
+
+    .bl-page {
+      display: flex;
+      flex-direction: column;
+      gap: var(--sp-group); /* 24px inter-group gap */
+    }
+
+    /* Page header: single primary CTA, DOM order = visual order */
+    .bl-page-hd {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .bl-heading-block {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .bl-heading-block h1 {
+      font-size: 19px;
+      font-weight: 650;
+      letter-spacing: -0.02em;
+      line-height: 1.25;
+    }
+
+    .bl-heading-block p {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    /* Elastic buttons: never fixed width/height, wrap gracefully, single primary CTA */
+    .bl-action-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px; /* bordered controls >= 12px clearance */
+    }
+
+    .bl-btn-primary {
+      border: 1px solid transparent;
+      background: var(--accent);
+      color: #FFFFFF;
+      font-size: 13px;
+      font-weight: 500;
+      min-height: 36px;
+      padding-block: 7px;
+      padding-inline: 14px;
+      max-width: 100%;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .bl-btn-primary:hover { background: var(--accent-hover); }
+
+    .bl-btn-secondary {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 500;
+      min-height: 36px;
+      padding-block: 7px;
+      padding-inline: 13px;
+      max-width: 100%;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .bl-btn-ghost {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 500;
+      min-height: 36px;
+      padding-block: 7px;
+      padding-inline: 10px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .bl-btn-ghost:hover { color: var(--ink); background: var(--surface-muted); }
+
+    button:focus-visible, input:focus-visible, summary:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    /* Horizontal KPI Strip with 24px next-item peek hint when narrow */
+    .bl-kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .bl-kpi {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 13px 15px;
+      box-shadow: 0 1px 2px rgba(17, 24, 39, 0.04), inset 0 0 0 1px var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .bl-kpi-label {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .bl-kpi-val {
+      font-size: 20px;
+      font-weight: 650;
+      letter-spacing: -0.02em;
+    }
+
+    /* Directional progress track: flips automatically in RTL via logical flow */
+    .bl-meter {
+      height: 5px;
+      background: var(--surface-muted);
+      border-radius: 99px;
+      overflow: hidden;
+      display: flex;
+    }
+
+    .bl-meter span {
+      display: block;
+      height: 100%;
+      background: var(--accent);
+      border-radius: 99px;
+    }
+
+    /* Main 2-column grid using minmax(0, 1fr) + @container adaptivity */
+    .bl-columns {
+      display: grid;
+      grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+      gap: var(--sp-group); /* 24px gap separates primary sections without outer dividers */
+      align-items: start;
+    }
+
+    .bl-section {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: 0 1px 2px rgba(17, 24, 39, 0.04), inset 0 0 0 1px var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      min-width: 0;
+    }
+
+    .bl-sec-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .bl-sec-head h2 {
+      font-size: 14.5px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+
+    .bl-sec-note {
+      font-size: 12px;
+      color: var(--subtle);
+    }
+
+    /* Space-grouped route list (no noisy heavy dividers, shared inline-start edge) */
+    .bl-route-list {
+      display: flex;
+      flex-direction: column;
+      gap: var(--sp-intra); /* 10px intra-group gap (< half of 24px inter-group gap) */
+    }
+
+    .bl-route-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: var(--bg);
+      cursor: pointer;
+      border: 1px solid transparent;
+      text-align: start;
+      width: 100%;
+      color: inherit;
+      font: inherit;
+    }
+
+    .bl-route-item:hover { background: var(--surface-muted); }
+    .bl-route-item.is-selected {
+      background: var(--accent-soft);
+      border-color: rgba(29, 78, 216, 0.28);
+    }
+
+    /* Flex shrink pair: icon NEVER squishes */
+    .bl-avatar {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      flex-shrink: 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--accent);
+      font-weight: 700;
+      font-size: 11.5px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Flex shrink pair: text block ALWAYS has min-width: 0 so truncation works */
+    .bl-route-text {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .bl-route-id {
+      font-size: 12.5px;
+      font-weight: 600;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .bl-route-meta {
+      font-size: 11.5px;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .bl-route-pill {
+      flex-shrink: 0;
+      font-size: 11px;
+      color: var(--ok);
+      background: var(--ok-soft);
+      padding-block: 2px;
+      padding-inline: 8px;
+      border-radius: 999px;
+      font-weight: 500;
+    }
+
+    .bl-route-pill.warn {
+      color: var(--warn);
+      background: var(--warn-soft);
+    }
+
+    /* Keyboard-reachable full identifier disclosure for truncated values */
+    .bl-full-id-box {
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: var(--surface-muted);
+      font-size: 12px;
+      color: var(--muted);
+      overflow-wrap: anywhere;
+    }
+
+    .bl-full-id-box strong {
+      display: block;
+      color: var(--ink);
+      margin-block-end: 3px;
+      font-size: 11.5px;
+    }
+
+    /* Form with clean shared inline-start alignment & logical spacing */
+    .bl-form {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .bl-field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 0;
+    }
+
+    .bl-field label {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--muted);
+      text-align: start;
+    }
+
+    .bl-field input {
+      width: 100%;
+      min-height: 36px;
+      padding-block: 7px;
+      padding-inline: 11px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--bg);
+      color: var(--ink);
+      font: inherit;
+      text-align: start;
+    }
+
+    .bl-field-pair {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .bl-form-footer {
+      padding-block-start: 6px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .bl-toast {
+      font-size: 12px;
+      color: var(--ok);
+      font-weight: 500;
+      min-height: 18px;
+    }
+
+    /* True Container Queries (@container) reacting to container width, not viewport */
+    @container workspace (max-width: 720px) {
+      .bl-columns {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      /* Horizontal scroll strip shows ~24px peek of next card */
+      .bl-kpi-strip {
+        display: flex;
+        overflow-x: auto;
+        scroll-snap-type: x proximity;
+        padding-block-end: 4px;
+      }
+      .bl-kpi {
+        flex: 0 0 calc(46% - 6px);
+        min-width: 172px;
+        scroll-snap-align: start;
+      }
+    }
+
+    @container workspace (max-width: 380px) {
+      .bl-field-pair {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .bl-kpi {
+        flex: 0 0 calc(84% - 12px); /* leaves ~24-32px next-item peek at 320px */
+      }
+      .bl-section {
+        padding: 14px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="bl-header">
+    <div class="bl-brand">
+      <svg class="bl-brand-mark" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <rect x="2" y="2" width="20" height="20" rx="6" fill="#1D4ED8"/>
+        <path d="M6.5 15.5L10 9.5L13 13.5L16.5 8.5" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <span class="bl-brand-title">Meridian Telemetry</span>
+      <span class="bl-status-text"><span class="bl-status-dot"></span>Production gateway online</span>
+    </div>
+
+    <div class="bl-controls" aria-label="Layout stress test switches">
+      <div class="bl-seg" role="group" aria-label="Container width stress test">
+        <button type="button" data-w="928" class="is-active">Desktop 928px</button>
+        <button type="button" data-w="480">Narrow column 480px</button>
+        <button type="button" data-w="320">Extra narrow 320px</button>
+      </div>
+      <button type="button" id="blLangBtn" class="bl-toggle">Long copy +45%</button>
+      <button type="button" id="blRtlBtn" class="bl-toggle">RTL mirror</button>
+    </div>
+  </header>
+
+  <div class="bl-stage-outer">
+    <div id="blFrame" class="bl-frame" data-width="928">
+      <main class="bl-page">
+        <section class="bl-page-hd">
+          <div class="bl-heading-block">
+            <h1 id="blPageTitle">Inference gateway routing and budget guard</h1>
+            <p id="blPageSub">Whitespace grouping, shared alignment edges, logical properties and flex shrink fully hardened</p>
+          </div>
+          <!-- DOM order = visual order; single primary CTA -->
+          <div class="bl-action-bar">
+            <button type="button" class="bl-btn-primary" id="blSaveBtn">Save and publish routing rules</button>
+            <button type="button" class="bl-btn-secondary" id="blSyncBtn">Sync edge nodes</button>
+            <button type="button" class="bl-btn-ghost" id="blMoreBtn">More actions</button>
+          </div>
+        </section>
+
+        <section class="bl-kpi-strip" aria-label="Key runtime metrics">
+          <article class="bl-kpi">
+            <span class="bl-kpi-label" data-i18n="kpi1">P95 time to first token</span>
+            <strong class="bl-kpi-val mono">184 ms</strong>
+            <div class="bl-meter" aria-hidden="true"><span style="width:74%"></span></div>
+          </article>
+          <article class="bl-kpi">
+            <span class="bl-kpi-label" data-i18n="kpi2">Price per million tokens</span>
+            <strong class="bl-kpi-val mono">$2.41</strong>
+            <div class="bl-meter" aria-hidden="true"><span style="width:52%"></span></div>
+          </article>
+          <article class="bl-kpi">
+            <span class="bl-kpi-label" data-i18n="kpi3">Prefix cache hit rate</span>
+            <strong class="bl-kpi-val mono">41.2%</strong>
+            <div class="bl-meter" aria-hidden="true"><span style="width:41%"></span></div>
+          </article>
+          <article class="bl-kpi">
+            <span class="bl-kpi-label" data-i18n="kpi4">Monthly budget consumption</span>
+            <strong class="bl-kpi-val mono">64%</strong>
+            <div class="bl-meter" aria-hidden="true"><span style="width:64%"></span></div>
+          </article>
+        </section>
+
+        <section class="bl-columns">
+          <article class="bl-section">
+            <div class="bl-sec-head">
+              <h2 id="blListHeading">Active model routing pool</h2>
+              <span class="bl-sec-note">Click an item to view its full identifier</span>
+            </div>
+
+            <div class="bl-route-list" id="blRouteList" role="listbox" aria-label="Model routing list"></div>
+
+            <div class="bl-full-id-box" aria-live="polite">
+              <strong>Full identifier of the currently selected route (keyboard-reachable, prevents truncation loss)</strong>
+              <span id="blFullId" class="mono">meridian-prod-eu-central-claude-3-7-sonnet-fallback-router-v2</span>
+            </div>
+          </article>
+
+          <article class="bl-section">
+            <div class="bl-sec-head">
+              <h2 id="blFormHeading">Circuit breaker and budget rules</h2>
+              <span class="bl-sec-note">Unified logical start alignment</span>
+            </div>
+
+            <form class="bl-form" id="blForm">
+              <div class="bl-field">
+                <label for="fRoute" data-i18n="f1">Primary inference route name</label>
+                <input id="fRoute" class="mono" type="text" value="meridian-prod-eu-central-claude-3-7-sonnet" />
+              </div>
+
+              <div class="bl-field-pair">
+                <div class="bl-field">
+                  <label for="fBudget" data-i18n="f2">Daily budget cap</label>
+                  <input id="fBudget" class="mono" type="text" value="$450.00" />
+                </div>
+                <div class="bl-field">
+                  <label for="fLatency" data-i18n="f3">P95 circuit breaker threshold</label>
+                  <input id="fLatency" class="mono" type="text" value="350 ms" />
+                </div>
+              </div>
+
+              <div class="bl-field">
+                <label for="fFallback" data-i18n="f4">Automatic fallback target pool</label>
+                <input id="fFallback" class="mono" type="text" value="deepseek-r1-distill-fast-eu" />
+              </div>
+
+              <div class="bl-form-footer">
+                <span id="blToast" class="bl-toast" role="status"></span>
+                <button type="submit" class="bl-btn-secondary" id="blApplyBtn">Validate and apply current policy</button>
+              </div>
+            </form>
+          </article>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    (function BL_LayoutWorkbench() {
+      const ROUTES = [
+        {
+          code: "CL",
+          id: "meridian-prod-eu-central-claude-3-7-sonnet-fallback-router-v2",
+          p95: "184 ms",
+          cost: "$2.41/1M",
+          badge: "Primary route",
+          warn: false,
+          fallback: "deepseek-r1-distill-fast-eu"
+        },
+        {
+          code: "GP",
+          id: "meridian-prod-us-east-gpt-4o-mini-structured-json-primary-pool",
+          p95: "112 ms",
+          cost: "$0.68/1M",
+          badge: "Low latency",
+          warn: false,
+          fallback: "claude-3-5-haiku-backup"
+        },
+        {
+          code: "DS",
+          id: "meridian-prod-ap-northeast-deepseek-r1-reasoning-overflow-v3",
+          p95: "236 ms",
+          cost: "$1.15/1M",
+          badge: "Failover active",
+          warn: true,
+          fallback: "gpt-4o-mini-fallback"
+        },
+        {
+          code: "O3",
+          id: "meridian-prod-global-o3-mini-high-verification-escalate-lane",
+          p95: "318 ms",
+          cost: "$3.10/1M",
+          badge: "High-precision route",
+          warn: false,
+          fallback: "claude-3-7-sonnet-eu"
+        }
+      ];
+
+      let selectedIdx = 0;
+      let longCopy = false;
+
+      const COPY_MAP = {
+        normal: {
+          title: "Inference gateway routing and budget guard",
+          sub: "Whitespace grouping, shared alignment edges, logical properties and flex shrink fully hardened",
+          save: "Save and publish routing rules",
+          sync: "Sync edge nodes",
+          more: "More actions",
+          apply: "Validate and apply current policy",
+          kpi1: "P95 time to first token",
+          kpi2: "Price per million tokens",
+          kpi3: "Prefix cache hit rate",
+          kpi4: "Monthly budget consumption",
+          f1: "Primary inference route name",
+          f2: "Daily budget cap",
+          f3: "P95 circuit breaker threshold",
+          f4: "Automatic fallback target pool"
+        },
+        long: {
+          title: "Multi-region LLM inference gateway route orchestration and real-time budget circuit-breaker guard policy",
+          sub: "German and extra-long identifier pseudo-localization stress test (+45% copy expansion, verifying zero clipping, zero avatar squashing and zero horizontal scroll)",
+          save: "Änderungen speichern und global veröffentlichen",
+          sync: "Randknoten sofort synchronisieren",
+          more: "Weitere Verwaltungsaktionen",
+          apply: "Strategie prüfen und sofort aktivieren",
+          kpi1: "P95 Zeit bis zum ersten Token (TTFT)",
+          kpi2: "Durchschnittliche Kosten pro 1M Tokens",
+          kpi3: "Präfix-Zwischenspeicher Trefferquote",
+          kpi4: "Monatliche Budgetauslastung aktuell",
+          f1: "Primäre Inferenz-Routing-Kennung (Produktion)",
+          f2: "Tägliches Kostenlimit (USD)",
+          f3: "P95 Schutzschalter-Schwellenwert",
+          f4: "Automatisches Ausweich-Zielcluster"
+        }
+      };
+
+      function renderRoutes() {
+        const list = document.getElementById("blRouteList");
+        list.innerHTML = ROUTES.map((r, i) => `
+          <button type="button" class="bl-route-item ${i === selectedIdx ? "is-selected" : ""}" data-idx="${i}" role="option" aria-selected="${i === selectedIdx}">
+            <span class="bl-avatar mono" aria-hidden="true">${r.code}</span>
+            <span class="bl-route-text">
+              <span class="bl-route-id mono">${r.id}</span>
+              <span class="bl-route-meta mono">
+                <span>P95 ${r.p95}</span>
+                <span>${r.cost}</span>
+              </span>
+            </span>
+            <span class="bl-route-pill ${r.warn ? "warn" : ""}">${r.badge}</span>
+          </button>
+        `).join("");
+
+        list.querySelectorAll(".bl-route-item").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            selectedIdx = Number(btn.dataset.idx);
+            const cur = ROUTES[selectedIdx];
+            document.getElementById("blFullId").textContent = cur.id;
+            document.getElementById("fRoute").value = cur.id;
+            document.getElementById("fFallback").value = cur.fallback;
+            renderRoutes();
+          });
+        });
+      }
+
+      function applyCopy() {
+        const c = longCopy ? COPY_MAP.long : COPY_MAP.normal;
+        document.getElementById("blPageTitle").textContent = c.title;
+        document.getElementById("blPageSub").textContent = c.sub;
+        document.getElementById("blSaveBtn").textContent = c.save;
+        document.getElementById("blSyncBtn").textContent = c.sync;
+        document.getElementById("blMoreBtn").textContent = c.more;
+        document.getElementById("blApplyBtn").textContent = c.apply;
+        document.querySelectorAll("[data-i18n]").forEach((el) => {
+          const k = el.dataset.i18n;
+          if (c[k]) el.textContent = c[k];
+        });
+      }
+
+      // Container width stress switcher
+      const frame = document.getElementById("blFrame");
+      document.querySelectorAll(".bl-seg button").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".bl-seg button").forEach((b) => b.classList.remove("is-active"));
+          btn.classList.add("is-active");
+          frame.dataset.width = btn.dataset.w;
+        });
+      });
+
+      // Pseudo-localization toggle
+      const langBtn = document.getElementById("blLangBtn");
+      langBtn.addEventListener("click", () => {
+        longCopy = !longCopy;
+        langBtn.classList.toggle("is-active", longCopy);
+        applyCopy();
+      });
+
+      // RTL logical mirror toggle
+      const rtlBtn = document.getElementById("blRtlBtn");
+      rtlBtn.addEventListener("click", () => {
+        const nextRtl = document.documentElement.dir !== "rtl";
+        document.documentElement.dir = nextRtl ? "rtl" : "ltr";
+        rtlBtn.classList.toggle("is-active", nextRtl);
+      });
+
+      function flashToast(msg) {
+        const t = document.getElementById("blToast");
+        t.textContent = msg;
+        clearTimeout(t._timer);
+        t._timer = setTimeout(() => { t.textContent = ""; }, 2600);
+      }
+
+      document.getElementById("blSaveBtn").addEventListener("click", () => flashToast("Validated: zero overflow, zero clipping; routing rules published"));
+      document.getElementById("blSyncBtn").addEventListener("click", () => flashToast("Incremental sync triggered for 4 edge inference gateways"));
+      document.getElementById("blForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        flashToast("Circuit breaker and budget rules applied to selected route");
+      });
+
+      renderRoutes();
+    })();
+  </script>
+</body>
+</html>

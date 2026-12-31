@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Harbor Slate: One Blue-Gray Theme, Four Implementations · theme-factory Case Study</title>
+<style>
+  :root{
+    --paper:#f4f1ea; --surface:#fffdf9; --ink:#15130f; --ink-2:#4a463f; --muted:#6b665c; --line:#d9d3c7; --line-2:#ebe6db;
+    --accent:#2f5d8a; --accent-soft:#e3ecf5;
+    --serif:"Noto Serif SC","Source Han Serif SC","Songti SC","STSong","SimSun",Georgia,serif;
+    --sans:system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;
+    --mono:ui-monospace,"Cascadia Code","SFMono-Regular",Consolas,"Liberation Mono",monospace;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.65}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 24px 72px}
+  header.page{padding:40px 0 24px;border-bottom:1px solid var(--line)}
+  .eyebrow{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);font-weight:600;margin-bottom:12px}
+  h1{font-family:var(--serif);font-size:34px;line-height:1.25;margin:0 0 12px;font-weight:700;letter-spacing:-0.01em}
+  .lead{font-size:17px;color:var(--ink-2);max-width:46em;margin:0 0 20px;text-wrap:pretty}
+  dl.meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px 24px;margin:0;font-size:13px}
+  dl.meta dt{color:var(--muted);font-size:12px;letter-spacing:.04em}
+  dl.meta dd{margin:2px 0 0;color:var(--ink)}
+  h2{font-family:var(--serif);font-size:22px;margin:48px 0 8px;line-height:1.3;display:flex;gap:12px;align-items:baseline}
+  h2 .no{font-family:var(--mono);font-size:12px;color:var(--accent);letter-spacing:.08em;flex:none}
+  h2 + p.sub{color:var(--muted);margin:0 0 18px;max-width:52em}
+  h3{font-size:15px;margin:24px 0 8px}
+  p{margin:0 0 12px}
+  .quote{border-left:2px solid var(--accent);padding:6px 0 6px 16px;margin:16px 0;color:var(--ink-2);font-size:14px}
+  .quote em{font-style:normal;font-family:Georgia,"Times New Roman",serif;color:var(--ink)}
+  .note{font-size:13px;color:var(--muted)}
+  code{font-family:var(--mono);font-size:.92em;background:#ece7dc;padding:1px 5px;border-radius:4px}
+  pre{font-family:var(--mono);font-size:12.5px;line-height:1.6;background:#1f2630;color:#e6ebf2;padding:18px 20px;border-radius:8px;overflow:auto;margin:12px 0}
+  pre .c{color:#8c98a8} pre .k{color:#9cc7ff} pre .v{color:#f0c674}
+  table{width:100%;border-collapse:collapse;font-size:13.5px;margin:12px 0 8px}
+  th{text-align:left;font-weight:600;font-size:12px;letter-spacing:.04em;color:var(--muted);border-bottom:1px solid var(--ink);padding:8px 10px 8px 0;vertical-align:bottom}
+  td{padding:9px 10px 9px 0;border-bottom:1px solid var(--line-2);vertical-align:top}
+  td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .pass{color:#2b6e3f;font-weight:600} .fail{color:#a3322d;font-weight:600} .na{color:var(--muted)}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  @media (max-width:860px){.grid2,.grid3{grid-template-columns:1fr}h1{font-size:28px}}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:20px 22px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 6px}
+  .chip{font-size:12.5px;border:1px solid var(--line);border-radius:999px;padding:4px 11px;background:var(--surface);color:var(--ink-2)}
+  .chip span{color:var(--muted);margin-left:6px}
+  .chip.skip{opacity:.6;text-decoration:line-through}
+  .chip.pick{border-color:var(--accent);background:var(--accent-soft);color:var(--ink);text-decoration:none;opacity:1;font-weight:600}
+  .swatches{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 4px}
+  .sw{display:flex;align-items:center;gap:8px;font-size:12.5px;border:1px solid var(--line);border-radius:6px;padding:4px 8px 4px 4px;background:var(--surface)}
+  .sw i{width:22px;height:22px;border-radius:4px;display:inline-block;border:1px solid rgba(0,0,0,.12)}
+  .sw code{background:none;padding:0}
+  .mdfile{font-size:13.5px}
+  .mdfile h4{font-family:var(--serif);font-size:19px;margin:0 0 6px}
+  .mdfile .desc{color:var(--ink-2);margin:0 0 14px}
+  .mdfile h5{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:16px 0 6px}
+  .mdfile ul{margin:0;padding-left:18px}
+  .mdfile li{margin:4px 0}
+  /* ---------- Slide component: references semantic tokens only ---------- */
+  .slide{
+    --fs:var(--fs-base);--sp:var(--space);--r:var(--radius);--sc:var(--scale);
+    background:var(--bg-page);color:var(--text-primary);border:1px solid var(--border);border-radius:var(--r);
+    padding:calc(var(--sp)*7) calc(var(--sp)*7) calc(var(--sp)*5);
+    font-family:var(--font-body);font-size:var(--fs);line-height:1.5;
+    display:flex;flex-direction:column;gap:calc(var(--sp)*3);min-height:0;
+  }
+  .slide-top{display:flex;justify-content:space-between;gap:12px;font-size:.72em;letter-spacing:.06em;color:var(--text-secondary)}
+  .slide-brand{font-weight:700;color:var(--accent)}
+  .slide h4{font-family:var(--font-head);font-weight:700;font-size:calc(var(--fs)*var(--sc)*var(--sc));line-height:1.15;letter-spacing:-0.01em;margin:0;text-wrap:balance}
+  .slide .sub{font-size:.82em;color:var(--text-secondary);margin:calc(var(--sp)*-2) 0 0}
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:calc(var(--sp)*3)}
+  .kpi{background:var(--bg-surface);border:1px solid var(--border);border-radius:calc(var(--r)*.75);padding:calc(var(--sp)*3) calc(var(--sp)*3)}
+  .kpi-label{display:block;font-size:.68em;color:var(--text-secondary);letter-spacing:.04em}
+  .kpi-value{display:block;font-family:var(--font-head);font-weight:700;font-size:calc(var(--fs)*1.6);line-height:1.1;font-variant-numeric:tabular-nums;margin:2px 0}
+  .kpi-value small{font-size:.5em;font-weight:600;margin-left:2px}
+  .kpi-delta{font-size:.68em;font-weight:600;font-variant-numeric:tabular-nums}
+  .pos{color:var(--pos)} .neg{color:var(--neg)}
+  .slide-body{display:grid;grid-template-columns:1.1fr 1fr;gap:calc(var(--sp)*5);align-items:start}
+  .chart{display:flex;align-items:flex-end;gap:calc(var(--sp)*2);height:calc(var(--fs)*4.2);padding-top:calc(var(--sp)*2)}
+  .bar{flex:1;background:var(--accent-soft);border-radius:calc(var(--r)*.4) calc(var(--r)*.4) 0 0;position:relative;display:flex;align-items:flex-end;justify-content:center}
+  .bar b{position:absolute;top:-1.2em;font-size:.66em;color:var(--text-secondary);font-weight:500;font-variant-numeric:tabular-nums}
+  .bar.hot{background:var(--accent)}
+  .chart-x{display:flex;gap:calc(var(--sp)*2);font-size:.64em;color:var(--text-secondary);margin-top:4px}
+  .chart-x span{flex:1;text-align:center}
+  .slide ul{margin:0;padding-left:1.1em;font-size:.8em}
+  .slide li{margin:0 0 .5em}
+  .slide-foot{font-size:.64em;color:var(--text-secondary);border-top:1px solid var(--border);padding-top:calc(var(--sp)*2);display:flex;justify-content:space-between;gap:12px;margin-top:auto}
+  /* ---------- Semantic layers for four themes ---------- */
+  .theme-harbor{
+    --font-head:"Segoe UI","PingFang SC","Microsoft YaHei",system-ui,sans-serif;--font-body:"Segoe UI","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+    --bg-page:#f4f7fb;--bg-surface:#ffffff;--text-primary:#091018;--text-secondary:#424e5e;--text-muted:#717b89;
+    --accent:#2460b7;--on-accent:#ffffff;--accent-soft:#dce9fc;--accent-text:#2460b7;
+    --border:#d6dbe3;--pos:#287c42;--neg:#c04442;
+    --fs-base:15px;--space:4px;--radius:10px;--scale:1.333;
+  }
+  .theme-night{
+    --bg-page:#091018;--bg-surface:#151e29;--text-primary:#f4f7fb;--text-secondary:#bec5ce;--text-muted:#bec5ce;
+    --accent:#8db3ea;--on-accent:#091018;--accent-soft:#1e2e47;--accent-text:#8db3ea;
+    --border:#424e5e;--pos:#6fc082;--neg:#e97871;
+  }
+  .theme-amber{
+    --accent:#ad721c;--on-accent:#091018;--accent-soft:#fbedd5;--accent-text:#81520a;
+  }
+  .theme-compact{
+    --fs-base:13px;--space:3px;--radius:6px;--scale:1.2;
+  }
+  .variant-grid{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:8px}
+  @media (max-width:860px){.variant-grid{grid-template-columns:1fr}}
+  .variant{display:flex;flex-direction:column;gap:10px}
+  .variant-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:13px}
+  .variant-head b{font-size:14px}
+  .variant-head code{font-size:12px}
+  .tagline{font-size:12.5px;color:var(--muted)}
+  ul.check{list-style:none;padding:0;margin:8px 0}
+  ul.check li{padding:6px 0 6px 28px;position:relative;border-bottom:1px solid var(--line-2);font-size:14px}
+  ul.check li::before{content:"✓";position:absolute;left:4px;color:#2b6e3f;font-weight:700}
+  ul.check li.ask::before{content:"?";color:#a36a00}
+  ul.plain{padding-left:18px;margin:6px 0}
+  ul.plain li{margin:4px 0}
+  footer.page{margin-top:56px;padding-top:16px;border-top:1px solid var(--line);font-size:12.5px;color:var(--muted)}
+</style>
+
+</head>
+<body>
+
+<div class="wrap">
+
+<header class="page">
+  <div class="eyebrow">Theme Factory · Create your Own Theme</div>
+  <h1>Harbor Slate: One Blue-Gray Theme, Four Implementations</h1>
+  <p class="lead">For Chengchuan Data's Q3 2026 customer operations review, three variants were derived from one blue-gray base theme: dark, amber brand, and compact density. All four implementations share the same primitive color scale and the same semantic tokens; only what the semantic layer points to changes.</p>
+  <dl class="meta">
+    <div><dt>Brand / Audience</dt><dd>Chengchuan Data (supply-chain analytics SaaS) · management review meeting</dd></div>
+    <div><dt>Format</dt><dd>18-slide quarterly review deck; this page shows slide 7, "Quarterly Overview"</dd></div>
+    <div><dt>Base theme</dt><dd>Harbor Slate (harbor blue-gray)</dd></div>
+    <div><dt>Font</dt><dd>Headings and body use the same system sans-serif family (Segoe UI / Microsoft YaHei), headings 700, body 400</dd></div>
+  </dl>
+</header>
+
+<h2><span class="no">01</span>Choosing a theme: none of the ten presets is blue-gray</h2>
+<p class="sub">The skill's first step is to show the theme showcase and wait for the user to choose. The brief explicitly asks for a "blue-gray base", and none of the ten presets is blue-gray, so the "Create your Own Theme" branch of SKILL.md was used: generate a new theme from the given description and name and describe it in the same file format.</p>
+<div class="chips">
+  <span class="chip">Ocean Depths<span>Professional, calm maritime theme</span></span>
+  <span class="chip">Sunset Boulevard<span>Warm, vivid sunset colors</span></span>
+  <span class="chip">Forest Canopy<span>Natural, grounded earth tones</span></span>
+  <span class="chip">Modern Minimalist<span>Clean grayscale</span></span>
+  <span class="chip">Golden Hour<span>Rich autumn warm tones</span></span>
+  <span class="chip">Arctic Frost<span>Crisp winter blue and white</span></span>
+  <span class="chip">Desert Rose<span>Soft gray-pink palette</span></span>
+  <span class="chip">Tech Innovation<span>Bold modern tech feel</span></span>
+  <span class="chip">Botanical Garden<span>Fresh garden green</span></span>
+  <span class="chip">Midnight Galaxy<span>Dramatic deep-space colors</span></span>
+  <span class="chip pick">Harbor Slate (new)<span>Restrained blue-gray + harbor blue accent</span></span>
+</div>
+<p class="note">The preset showcase file theme-showcase.pdf was not present in the execution environment, so the selection UI here is reconstructed from the ten names and one-line descriptions listed in SKILL.md; choosing Harbor Slate is treated as the user's explicit confirmation (the skill requires "Wait for selection" before applying).</p>
+
+<h2><span class="no">02</span>Theme file: themes/harbor-slate.md</h2>
+<p class="sub">The theme file follows the four parts of a preset: a one-line positioning statement, a palette with hex values, heading and body fonts, and use cases. The three variants do not start from scratch; a "Variants" section is appended to this file stating which semantic tokens each changes.</p>
+<div class="grid2">
+  <div class="card mdfile">
+    <h4>Harbor Slate</h4>
+    <p class="desc">A restrained blue-gray theme: harbor blue as the sole accent color, deep navy carrying dark surfaces, suited to B2B data presentations that require long reading sessions.</p>
+    <h5>Color Palette</h5>
+    <div class="swatches">
+      <span class="sw"><i style="background:#151e29"></i>Deep Harbor <code>#151e29</code></span>
+      <span class="sw"><i style="background:#2460b7"></i>Harbor Blue <code>#2460b7</code></span>
+      <span class="sw"><i style="background:#d6dbe3"></i>Mist <code>#d6dbe3</code></span>
+      <span class="sw"><i style="background:#f4f7fb"></i>Paper <code>#f4f7fb</code></span>
+      <span class="sw"><i style="background:#ffffff"></i>White <code>#ffffff</code></span>
+    </div>
+    <ul>
+      <li><b>Deep Harbor</b>: <code>#151e29</code>, card surface in the dark variant</li>
+      <li><b>Harbor Blue</b>: <code>#2460b7</code>, primary actions, key figures, highlighted chart bars</li>
+      <li><b>Mist</b>: <code>#d6dbe3</code>, dividers, table borders, chart base bars</li>
+      <li><b>Paper</b>: <code>#f4f7fb</code>, page background in the light variant</li>
+      <li><b>White</b>: <code>#ffffff</code>, card surface in the light variant, and reversed white text on blue</li>
+    </ul>
+    <h5>Typography</h5>
+    <ul>
+      <li><b>Headers</b>: Segoe UI Bold / Microsoft YaHei Bold (700)</li>
+      <li><b>Body Text</b>: Segoe UI / Microsoft YaHei (400)</li>
+    </ul>
+    <h5>Best Used For</h5>
+    <p style="margin:0">B2B SaaS quarterly reviews, operations data reports, customer success presentations, and financial and business materials requiring long reading sessions.</p>
+  </div>
+  <div class="card mdfile">
+    <h4>Variants (appended)</h4>
+    <p class="desc">All three variants derive from Harbor Slate; primitive scales and fonts stay unchanged, only the semantic layer changes.</p>
+    <table>
+      <thead><tr><th>Variant</th><th>Changes</th><th>Unchanged</th></tr></thead>
+      <tbody>
+        <tr><td><b>Harbor Slate · Night</b><br><span class="note">Dark</span></td><td>Page background → slate-950, cards → slate-900, text → slate-50 / slate-300, accent → harbor-blue-300 with reduced chroma</td><td>Primitive scales, fonts, density</td></tr>
+        <tr><td><b>Harbor Slate · Amber</b><br><span class="note">Brand color</span></td><td>Accent → amber-600, text on accent → slate-950, light accent background → amber-soft, link text → amber-700</td><td>Blue-gray neutrals, fonts, density</td></tr>
+        <tr><td><b>Harbor Slate · Compact</b><br><span class="note">Compact density</span></td><td>Density tokens: base font size 15 → 13 px, spacing unit 4 → 3 px, corner radius 10 → 6 px, heading scale 1.333 → 1.2</td><td>All color tokens, fonts</td></tr>
+      </tbody>
+    </table>
+    <p class="note" style="margin:10px 0 0">Theme file naming follows the preset's "imagery + color" convention (e.g., Ocean Depths, Golden Hour); variants are distinguished as "theme name · variant name".</p>
+  </div>
+</div>
+
+<h2><span class="no">03</span>Token relationships: primitives stay fixed, semantic layer re-points</h2>
+<p class="sub">The "preserve token relationships" approach uses two token layers: the primitive layer records color values and is shared by all four themes; the semantic layer records roles, and components reference only the semantic layer. Switching variants overrides only the semantic layer, so the same slide needs no change to a single line of component code.</p>
+<pre><span class="c">/* Primitive layer: shared by all four implementations, never used directly in components */</span>
+<span class="k">--slate-950</span>:<span class="v">#091018</span>; <span class="k">--slate-900</span>:<span class="v">#151e29</span>; <span class="k">--slate-700</span>:<span class="v">#424e5e</span>; <span class="k">--slate-300</span>:<span class="v">#bec5ce</span>;
+<span class="k">--slate-200</span>:<span class="v">#d6dbe3</span>;  <span class="k">--slate-50</span>:<span class="v">#f4f7fb</span>;  <span class="k">--white</span>:<span class="v">#ffffff</span>;
+<span class="k">--harbor-blue-600</span>:<span class="v">#2460b7</span>; <span class="k">--harbor-blue-300</span>:<span class="v">#8db3ea</span>; <span class="k">--blue-soft</span>:<span class="v">#dce9fc</span>; <span class="k">--blue-soft-dark</span>:<span class="v">#1e2e47</span>;
+<span class="k">--amber-600</span>:<span class="v">#ad721c</span>; <span class="k">--amber-700</span>:<span class="v">#81520a</span>; <span class="k">--amber-soft</span>:<span class="v">#fbedd5</span>;
+<span class="k">--signal-green</span>:<span class="v">#287c42</span>; <span class="k">--signal-green-dark</span>:<span class="v">#6fc082</span>; <span class="k">--signal-red</span>:<span class="v">#c04442</span>; <span class="k">--signal-red-dark</span>:<span class="v">#e97871</span>;
+
+<span class="c">/* Semantic layer: base theme Harbor Slate */</span>
+<span class="k">.theme-harbor</span> {
+  <span class="k">--bg-page</span>:<span class="v">var(--slate-50)</span>;      <span class="k">--bg-surface</span>:<span class="v">var(--white)</span>;
+  <span class="k">--text-primary</span>:<span class="v">var(--slate-950)</span>;   <span class="k">--text-secondary</span>:<span class="v">var(--slate-700)</span>;
+  <span class="k">--accent</span>:<span class="v">var(--harbor-blue-600)</span>; <span class="k">--on-accent</span>:<span class="v">var(--white)</span>; <span class="k">--accent-soft</span>:<span class="v">var(--blue-soft)</span>;
+  <span class="k">--border</span>:<span class="v">var(--slate-200)</span>;     <span class="k">--pos</span>:<span class="v">var(--signal-green)</span>; <span class="k">--neg</span>:<span class="v">var(--signal-red)</span>;
+  <span class="k">--fs-base</span>:<span class="v">15px</span>; <span class="k">--space</span>:<span class="v">4px</span>; <span class="k">--radius</span>:<span class="v">10px</span>; <span class="k">--scale</span>:<span class="v">1.333</span>;
+}
+<span class="c">/* Dark: same primitive values, re-pointed; accent reduced in chroma and lightened */</span>
+<span class="k">.theme-night</span> { <span class="k">--bg-page</span>:<span class="v">var(--slate-950)</span>; <span class="k">--bg-surface</span>:<span class="v">var(--slate-900)</span>; <span class="k">--text-primary</span>:<span class="v">var(--slate-50)</span>;
+  <span class="k">--text-secondary</span>:<span class="v">var(--slate-300)</span>; <span class="k">--accent</span>:<span class="v">var(--harbor-blue-300)</span>; <span class="k">--on-accent</span>:<span class="v">var(--slate-950)</span>;
+  <span class="k">--accent-soft</span>:<span class="v">var(--blue-soft-dark)</span>; <span class="k">--border</span>:<span class="v">var(--slate-700)</span>;
+  <span class="k">--pos</span>:<span class="v">var(--signal-green-dark)</span>; <span class="k">--neg</span>:<span class="v">var(--signal-red-dark)</span>; }
+<span class="c">/* Amber: only the accent color group changes */</span>
+<span class="k">.theme-amber</span> { <span class="k">--accent</span>:<span class="v">var(--amber-600)</span>; <span class="k">--on-accent</span>:<span class="v">var(--slate-950)</span>; <span class="k">--accent-soft</span>:<span class="v">var(--amber-soft)</span>; <span class="k">--accent-text</span>:<span class="v">var(--amber-700)</span>; }
+<span class="c">/* Compact: only density changes */</span>
+<span class="k">.theme-compact</span> { <span class="k">--fs-base</span>:<span class="v">13px</span>; <span class="k">--space</span>:<span class="v">3px</span>; <span class="k">--radius</span>:<span class="v">6px</span>; <span class="k">--scale</span>:<span class="v">1.2</span>; }</pre>
+<p class="note">The component side always uses <code>background: var(--bg-surface)</code>, <code>color: var(--text-primary)</code>, <code>padding: calc(var(--space) * 3)</code>, with no literal color values or font sizes.</p>
+
+<h2><span class="no">04</span>Applied: the same slide, four implementations</h2>
+<p class="sub">Slide 7 "Quarterly Overview" is rendered once under each of the four semantic layers. Content, fonts, and component code are identical; compare the accent in dark mode, the button text in amber, and the information density in compact mode.</p>
+<p class="note">The four rendered samples are on the "Final Output" page; this page keeps only the execution record and verification, without repeating the samples.</p>
+
+<h2><span class="no">05</span>Contrast and readability: measured on rendered pairs</h2>
+<p class="sub">The skill's application flow requires "ensure contrast and readability". The table below lists text/background pairs actually rendered under the four semantic layers, calculated with the WCAG 2.x relative luminance formula (4.5:1 threshold for body text, 3:1 for large text and UI components).</p>
+<table>
+  <thead><tr><th>Variant</th><th>Pair (foreground / background)</th><th class="num">Measured</th><th class="num">Threshold</th><th>Result</th><th>Notes</th></tr></thead>
+  <tbody>
+    <tr><td rowspan="5">Base</td><td>text-primary #091018 / bg-page #f4f7fb</td><td class="num">17.78:1</td><td class="num">4.5</td><td class="pass">Pass</td><td>Body text</td></tr>
+    <tr><td>text-secondary #424e5e / bg-surface #ffffff</td><td class="num">8.46:1</td><td class="num">4.5</td><td class="pass">Pass</td><td>KPI labels, footer</td></tr>
+    <tr><td>on-accent #ffffff / accent #2460b7</td><td class="num">6.12:1</td><td class="num">4.5</td><td class="pass">Pass</td><td>Numbers on highlighted bars remain readable if reversed to white</td></tr>
+    <tr><td>pos #287c42 / bg-surface #ffffff</td><td class="num">5.18:1</td><td class="num">4.5</td><td class="pass">Pass</td><td>Up signal; the first draft used #3d8e53 at only 4.04:1, darkened</td></tr>
+    <tr><td>neg #c04442 / bg-surface #ffffff</td><td class="num">5.06:1</td><td class="num">4.5</td><td class="pass">Pass</td><td>Down signal, also carries a "−" sign, so meaning does not rely on color alone</td></tr>
+    <tr><td rowspan="4">Dark</td><td>text-primary #f4f7fb / bg-page #091018</td><td class="num">17.78:1</td><td class="num">4.5</td><td class="pass">Pass</td><td>Inverse of light</td></tr>
+    <tr><td>text-secondary #bec5ce / bg-surface #151e29</td><td class="num">9.66:1</td><td class="num">4.5</td><td class="pass">Pass</td><td></td></tr>
+    <tr><td>accent #8db3ea / bg-surface #151e29</td><td class="num">7.82:1</td><td class="num">4.5</td><td class="pass">Pass</td><td>Accent lightened and desaturated in dark mode</td></tr>
+    <tr><td>pos #6fc082, neg #e97871 / bg-surface #151e29</td><td class="num">7.63 / 5.91</td><td class="num">4.5</td><td class="pass">Pass</td><td>The light-mode green and red scored only 4.16 / 3.32 on the dark background; dark-specific values were substituted</td></tr>
+    <tr><td rowspan="3">Amber</td><td>on-accent #091018 / accent #ad721c</td><td class="num">4.73:1</td><td class="num">4.5</td><td class="pass">Pass</td><td>Amber buttons use dark text</td></tr>
+    <tr><td>#ffffff / accent #ad721c</td><td class="num">4.04:1</td><td class="num">4.5</td><td class="fail">Fail</td><td>Recorded: this is why the amber variant does not use white text</td></tr>
+    <tr><td>accent-text #81520a / bg-surface #ffffff</td><td class="num">6.73:1</td><td class="num">4.5</td><td class="pass">Pass</td><td>Links and accent text use amber-700, not amber-600 (4.06:1)</td></tr>
+    <tr><td>Compact</td><td>Same as base</td><td class="num">—</td><td class="num">—</td><td class="na">Identical</td><td>Only density changes; color pairs match the base item for item</td></tr>
+  </tbody>
+</table>
+<p class="note">Not verified: actual appearance on real projectors and meeting-room screens, and color-vision-deficiency simulation. These two require a browser or device; this round only did color-value-based calculations.</p>
+
+<h2><span class="no">06</span>Review checklist: show the user after generating, then apply</h2>
+<p class="sub">SKILL.md requires for custom themes: "After generating the theme, show it for review and verification"; go through this before applying:</p>
+<div class="grid2">
+  <div class="card">
+    <h3 style="margin-top:0">Verified</h3>
+    <ul class="check">
+      <li>All four parts of the theme file are present: positioning, palette (with hex), fonts, use cases</li>
+      <li>All four semantic layers reference only the primitive layer; component code contains no literal color values or font sizes</li>
+      <li>The same slide renders under all four themes; layout does not change with the theme</li>
+      <li>All body-text pairs ≥ 4.5:1; the failing amber pair is recorded and avoided</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0">Awaiting user confirmation</h3>
+    <ul class="check">
+      <li class="ask">Should the amber variant be used on all 18 slides, or only on the cover and section dividers?</li>
+      <li class="ask">Should compact density be used only on appendix data-table slides? Body slides keep the base density.</li>
+      <li class="ask">Does the dark variant need a PDF output as well? Font readability in projection environments has not been verified.</li>
+    </ul>
+  </div>
+</div>
+
+<footer class="page">
+  Basis for execution: anthropics/skills · theme-factory's SKILL.md (show showcase → wait for selection → read theme file → apply consistently → ensure contrast; "Create your Own Theme" when no preset fits). Deviations: the preset showcase theme-showcase.pdf and preset font DejaVu Sans were not in the execution environment; the showcase was reconstructed from names and descriptions, and the font was changed to the system font stack Segoe UI / Microsoft YaHei; contrast values were calculated by script using the WCAG formula, without browser screenshot verification.
+</footer>
+</div>
+</body>
+</html>

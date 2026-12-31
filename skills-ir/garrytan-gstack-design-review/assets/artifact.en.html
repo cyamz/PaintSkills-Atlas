@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Zhimo Workshop · Real-time visual QA and atomic-fix acceptance bench</title>
+<style>
+  :root{--bg:#F2F4F7;--panel:#FFFFFF;--dark:#12151C;--ink:#141820;--muted:#525C6B;--line:#DDE2EA;--p0:#C92A2A;--p0bg:#FDECEC;--p1:#B45309;--p1bg:#FEF3C7;--p2:#1D4ED8;--p2bg:#DBEAFE;--ok:#147A4B;--okbg:#E6F6EE}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);font-size:12.5px;line-height:1.45;padding:11px}
+  .shell{max-width:936px;margin:0 auto;display:grid;gap:9px}
+  .hud{background:var(--dark);color:#F8FAFC;border-radius:10px;padding:10px 14px;display:grid;grid-template-columns:1.25fr auto;gap:10px;align-items:center}
+  .hud h1{font-size:14.5px;font-weight:700;display:flex;align-items:center;gap:7px}
+  .mode-tag{font-size:10.5px;background:#252B37;color:#CBD5E1;padding:2px 7px;border-radius:5px;font-weight:600}
+  .hud-sub{font-size:11px;color:#94A3B8;margin-top:2px}
+  .grades{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .gbox{background:#1B202B;border:1px solid #2D3545;border-radius:8px;padding:5px 9px;text-align:center}
+  .gbox small{display:block;font-size:9.5px;color:#94A3B8}
+  .gbox strong{font-size:13px;font-variant-numeric:tabular-nums}
+  .g-ok{color:#4ADE80}.g-warn{color:#FBBF24}
+  .toolbar{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:7px 11px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+  .seg{display:inline-flex;background:#ECEFF4;padding:3px;border-radius:7px;gap:2px}
+  .seg button{border:none;background:transparent;padding:4px 10px;border-radius:5px;font-size:11.5px;font-weight:600;color:var(--muted);cursor:pointer}
+  .seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.09)}
+  .breaker{display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--muted)}
+  .meter{width:76px;height:6px;background:#E5E7EB;border-radius:999px;overflow:hidden}
+  .meter i{display:block;height:100%;background:var(--ok);width:6%}
+  .main{display:grid;grid-template-columns:1.3fr 1fr;gap:10px;align-items:start}
+  .vp-wrap{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px}
+  .vp-head{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--muted);margin-bottom:8px}
+  .vp-stage{background:#E8ECF2;border-radius:8px;padding:10px;display:flex;justify-content:center;min-height:368px;align-items:flex-start}
+  .vp-frame{background:#fff;border:1px solid #CBD5E1;border-radius:8px;overflow:hidden;position:relative;transition:width .2s ease;width:100%}
+  .vp-frame.tablet{width:82%}.vp-frame.mobile{width:54%}
+  /* Before (Slop) styles */
+  .bf-hero{background:linear-gradient(125deg,#6D28D9,#EC4899);color:#fff;padding:12px;text-align:center;position:relative}
+  .bf-hero h2{font-size:15px;font-weight:800;margin-bottom:3px}
+  .bf-hero p{font-size:11px;opacity:.88;margin-bottom:8px}
+  .bf-cards3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+  .bf-c{background:rgba(255,255,255,.16);border-radius:8px;padding:6px;font-size:10px}
+  .bf-body{padding:10px}
+  .bf-proof{background:#FFF7ED;border:1px dashed #FDBA74;border-radius:6px;padding:6px 8px;font-size:10.5px;color:#9A3412;margin-bottom:8px;display:flex;justify-content:space-between}
+  .bf-form{display:flex;gap:6px;margin-bottom:8px}
+  .bf-form input{flex:1;border:1px solid #CBD5E1;border-radius:5px;padding:5px 7px;font-size:11px}
+  .bf-sub{font-size:10.5px;color:#9EA7B4;margin-bottom:8px}
+  .bf-wide{width:460px;background:#F8FAFC;border:1px solid #CBD5E1;border-radius:5px;padding:6px 8px;display:flex;justify-content:space-between;font-size:10.5px;color:#334155}
+  .bf-drop{margin-top:7px;display:flex;justify-content:space-between;align-items:center;font-size:10.5px;background:#F1F5F9;padding:5px 8px;border-radius:5px}
+  /* After (Fixed) styles */
+  .af-wrap{padding:13px;background:#FAFBFD;color:#141820}
+  .af-top{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid #E2E7EE;padding-bottom:9px;margin-bottom:10px;gap:8px}
+  .af-top h2{font-size:15.5px;font-weight:750;letter-spacing:-.015em}
+  .af-pill{font-size:10.5px;background:#E6F6EE;color:#147A4B;padding:2px 8px;border-radius:999px;font-weight:600;white-space:nowrap}
+  .af-grid{display:grid;grid-template-columns:1.25fr 1fr;gap:10px;margin-bottom:10px}
+  .vp-frame.mobile .af-grid{grid-template-columns:1fr}
+  .af-card{background:#fff;border:1px solid #DDE3EC;border-radius:8px;padding:10px}
+  .af-card p{font-size:12px;color:#334155;margin-top:4px}
+  .af-label{display:block;font-size:11.5px;font-weight:600;color:#1E293B;margin-bottom:4px}
+  .af-in{width:100%;border:1px solid #CBD5E1;border-radius:6px;padding:6px 8px;font-size:12px}
+  .af-slot{border:1px dashed #94A3B8;background:#F8FAFC;border-radius:7px;padding:8px 10px;font-size:11.5px;color:#475569;margin-bottom:9px}
+  .af-metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+  .vp-frame.mobile .af-metrics{grid-template-columns:1fr}
+  .af-m{background:#fff;border:1px solid #DDE3EC;border-radius:7px;padding:7px 9px}
+  .af-m small{font-size:10.5px;color:#525C6B;display:block}
+  .af-m strong{font-size:14px;font-variant-numeric:tabular-nums}
+  .pin{position:absolute;width:21px;height:21px;border-radius:50%;border:2px solid #fff;color:#fff;font-size:10.5px;font-weight:700;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.28);z-index:5}
+  .pin.p0{background:var(--p0)}.pin.p1{background:var(--p1)}.pin.p2{background:var(--p2)}.pin.ok{background:var(--ok)}
+  .pin.on{transform:scale(1.18)}
+  .zhl{outline:2px solid var(--p0);outline-offset:2px}
+  .zhl-ok{outline:2px solid var(--ok);outline-offset:2px}
+  .side{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px}
+  .s-top{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap}
+  .pills{display:flex;gap:4px;flex-wrap:wrap}
+  .pill{border:1px solid var(--line);background:#FAFBFD;color:var(--muted);padding:3px 8px;border-radius:999px;font-size:11px;font-weight:600;cursor:pointer}
+  .pill.on{background:var(--dark);color:#fff;border-color:var(--dark)}
+  .chklist{display:grid;gap:6px;max-height:338px;overflow:auto}
+  .item{border:1px solid var(--line);border-radius:8px;padding:8px 9px;cursor:pointer;background:#FCFDFE}
+  .item.on{border-color:#1D4ED8;background:#F3F7FD}
+  .i-head{display:flex;align-items:center;gap:6px;margin-bottom:3px}
+  .sev{font-size:10px;font-weight:700;padding:1px 6px;border-radius:4px;white-space:nowrap;flex-shrink:0}
+  .sev.p0{background:var(--p0bg);color:var(--p0)}.sev.p1{background:var(--p1bg);color:var(--p1)}.sev.p2{background:var(--p2bg);color:var(--p2)}
+  .i-title{font-size:11.5px;font-weight:700}
+  .i-body{font-size:11px;color:#374151;margin-bottom:4px}
+  .i-meta{display:flex;justify-content:space-between;align-items:center;font-size:10.5px;color:var(--muted)}
+  .commit{font-family:"SFMono-Regular",Consolas,Menlo,monospace;background:#EDF2F7;color:#1E293B;padding:1px 6px;border-radius:4px;font-size:10px}
+  .commit.defer{background:#FEF3C7;color:#92400E}
+  @media (max-width:780px){.hud{grid-template-columns:1fr}.main{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="hud">
+    <div>
+      <h1>Zhimo Workshop · Real-time visual QA and atomic-fix loop <span class="mode-tag">Hybrid mode (persuade + operate)</span></h1>
+      <div class="hud-sub">Stages 1–6 black-box screenshot audit (peeking at source is strictly forbidden) → Stage 8 one fix, one atomic commit → Stage 9 dual-score retest</div>
+    </div>
+    <div class="grades">
+      <div class="gbox"><small>Design total score</small><strong><span class="g-warn">C</span> → <span class="g-ok">A-</span></strong></div>
+      <div class="gbox"><small>AI cheapness</small><strong><span class="g-warn">D</span> → <span class="g-ok">B+</span></strong></div>
+      <div class="gbox"><small>Machine-check hits</small><strong>14 → <span class="g-ok">1</span></strong></div>
+    </div>
+  </header>
+
+  <section class="toolbar">
+    <div class="seg" role="group" aria-label="Switch before/after audit state">
+      <button class="on" id="stBefore" type="button">Black-box audit state (before fix)</button>
+      <button id="stAfter" type="button">Atomic-fix acceptance state (after fix)</button>
+    </div>
+    <div class="seg" role="group" aria-label="Responsive viewport switch">
+      <button class="on" data-vp="desktop" type="button">Desktop 1280</button>
+      <button data-vp="tablet" type="button">Tablet 800</button>
+      <button data-vp="mobile" type="button">Phone 390</button>
+    </div>
+    <div class="breaker">
+      <span>Risk circuit breaker <strong>0%</strong> / 20%</span>
+      <span class="meter"><i></i></span>
+      <span style="color:var(--ok);font-weight:700" id="verifyCount">4 / 5 verified</span>
+    </div>
+  </section>
+
+  <section class="main">
+    <div class="vp-wrap">
+      <div class="vp-head">
+        <span id="vpCaption">Black-box screenshot view · click a pin to see its severity and commit record</span>
+        <strong id="vpSize">Viewport: desktop 1280px</strong>
+      </div>
+      <div class="vp-stage">
+        <div class="vp-frame" id="vpFrame"></div>
+      </div>
+    </div>
+
+    <aside class="side">
+      <div class="s-top">
+        <div class="pills" id="sevPills"></div>
+        <span style="font-size:10.5px;color:var(--muted)">Check items to review and accept</span>
+      </div>
+      <div class="chklist" id="chklist"></div>
+    </aside>
+  </section>
+</div>
+<script>
+const ITEMS=[
+  {id:"f1",no:"1",sev:"p0",sevTxt:"P0 Blocker",cat:"AI cheapness",rule:"TASTE-01",title:"Purple-pink gradient centered hero with three columns of round icon cards — heavily templated",body:"The black-box first impression hits multiple cheapness blacklist items, undercutting the collaboration tool's professionalism and crowding out the core workspace content.",commit:"a4c8e12 · minimal CSS change",done:true,defer:false},
+  {id:"f2",no:"2",sev:"p0",sevTxt:"P0 Blocker",cat:"Craftsmanship anti-fabrication",rule:"CRAFT-01",title:"Fabricated \"99.9% positive reviews\" and \"10,000+ enterprises\" with no evidence",body:"The craftsmanship anti-fabrication red line forbids inventing round review numbers and fictional big-company cases; false claims must be cleared and sent back to the business for evidence.",commit:"Deferred pending evidence · left blank as placeholder",done:false,defer:true},
+  {id:"f3",no:"3",sev:"p1",sevTxt:"P1 Critical",cat:"Typography accessibility",rule:"TASTE-01",title:"13px light-gray helper text has low contrast, and the placeholder serves as the input's only label",body:"Once content is entered the field's meaning vanishes instantly; small body text contrast fails the threshold, violating readability and form baselines.",commit:"b81d309 · add label, raise contrast",done:true,defer:false},
+  {id:"f4",no:"4",sev:"p1",sevTxt:"P1 Critical",cat:"Three-device responsiveness",rule:"AUD-01",title:"Data overview bar hard-coded to 460px width; overflows horizontally in the 390px phone viewport",body:"Switching to the phone 390 viewport shows the right-side data clipped and a horizontal scrollbar appearing, triggering the three-device responsiveness alert.",commit:"d19f442 · switch to fluid grid",done:true,defer:false},
+  {id:"f5",no:"5",sev:"p2",sevTxt:"P2 Polish",cat:"Motion review",rule:"MOT-01",title:"High-frequency filter popover enters with 450ms ease-in and scale(0), feeling sluggish",body:"Hits the no-motion-for-high-frequency-actions and no-scale(0) rules among the 13 motion review criteria, hurting the feel of repeated filtering.",commit:"e72c015 · remove sluggish motion",done:true,defer:false}
+];
+let state="before",vp="desktop",sev="all",active="f1";
+function renderViewport(){
+  const f=document.getElementById("vpFrame");
+  f.className="vp-frame "+(vp==="desktop"?"":vp);
+  document.getElementById("vpSize").textContent="Viewport:"+(vp==="desktop"?"Desktop 1280px":vp==="tablet"?"Tablet 800px":"Phone 390px");
+  if(state==="before"){
+    document.getElementById("vpCaption").textContent="Black-box screenshot state (before fix) · exposes cheapness, fabricated claims, low contrast and narrow-screen overflow";
+    f.innerHTML=`
+      <div class="bf-hero ${active==='f1'?'zhl':''}">\n        <h2>Next-gen AI-powered smart document revolution</h2>\n        <p>Unlock 10x team productivity in one click and reshape the future of collaboration</p>\n        <div class="bf-cards3">\n          <div class="bf-c">⚡ Blazing-fast collaboration</div><div class="bf-c">✨ Smart generation</div><div class="bf-c">🚀 Unlimited scale</div>\n        </div>\n      </div>\n      <div class="bf-body">\n        <div class="bf-proof ${active==='f2'?'zhl':''}"><span>★ 99.9% customer satisfaction · chosen by 10,000+ big companies (unsubstantiated)</span><strong>Fake data warning</strong></div>\n        <div class="bf-form ${active==='f3'?'zhl':''}"><input placeholder="Enter team work email (no label)"><button style="background:#7C3AED;color:#fff;border:none;border-radius:5px;padding:5px 10px;font-size:11px">Try it now</button></div>\n        <div class="bf-sub ${active==='f3'?'zhl':''}">13px light-gray helper copy (contrast 2.3:1), and the data bar below overflows directly in the phone 390 viewport:</div>\n        <div class="bf-wide ${active==='f4'?'zhl':''}"><span>Active documents: 1,284</span><span>Average review time: 18 minutes</span><span>Archived this week: 94 (fixed width 460px)</span></div>\n        <div class="bf-drop ${active==='f5'?'zhl':''}"><span>High-frequency filter menu: Status ▾</span><span style="color:#B45309">Current motion: 450ms ease-in scale(0)</span></div>\n      </div>\n      <button class="pin p0 ${active==='f1'?'on':''}" style="top:10px;right:10px" data-id="f1" type="button">1</button>
+      <button class="pin p0 ${active==='f2'?'on':''}" style="top:112px;right:10px" data-id="f2" type="button">2</button>
+      <button class="pin p1 ${active==='f3'?'on':''}" style="top:150px;right:76px" data-id="f3" type="button">3</button>
+      <button class="pin p1 ${active==='f4'?'on':''}" style="top:210px;right:10px" data-id="f4" type="button">4</button>
+      <button class="pin p2 ${active==='f5'?'on':''}" style="top:248px;right:10px" data-id="f5" type="button">5</button>`;
+  } else {
+    document.getElementById("vpCaption").textContent="Atomic-fix acceptance state (after fix) · 4 atomic commits passed; missing evidence honestly left blank pending";
+    f.innerHTML=`
+      <div class="af-wrap">
+        <div class="af-top ${active==='f1'?'zhl-ok':''}">\n          <div><h2>Zhimo Workshop · R&D standards and review document library</h2><div style="font-size:11.5px;color:#525C6B">Purple-pink gradients and three-column formula cards removed; straight into real work scenarios</div></div>\n          <span class="af-pill">✓ Zero console errors</span>\n        </div>\n        <div class="af-slot ${active==='f2'?'zhl-ok':''}">\n          <strong>Real customer proof slot (deferred pending business evidence):</strong>Fictional 99.9% and big-company cases removed; will go live once verifiable data is provided.\n        </div>\n        <div class="af-grid">\n          <div class="af-card ${active==='f3'?'zhl-ok':''}">\n            <label class="af-label" for="workMail">Team work email (16px system · visible label)</label>\n            <input class="af-in" id="workMail" value="design@zhimo.example">\n            <p>Body and helper text contrast both ≥7.1:1; placeholder-as-label removed.</p>\n          </div>\n          <div class="af-card ${active==='f5'?'zhl-ok':''}">\n            <strong style="font-size:12px">High-frequency filter (sluggish motion removed)</strong>\n            <p>Follows the 13 motion review criteria: high-frequency toggles respond instantly at 0ms; scale(0) and ease-in eliminated.</p>\n            </div>\n        </div>\n        <div class="af-metrics ${active==='f4'?'zhl-ok':''}">\n          <div class="af-m"><small>Active standard documents</small><strong>1,284</strong></div>\n          <div class="af-m"><small>Average review time</small><strong>18 minutes</strong></div>\n          <div class="af-m"><small>Archived this week</small><strong>94</strong></div>\n        </div>\n      </div>\n      <button class="pin ok ${active==='f1'?'on':''}" style="top:12px;right:12px" data-id="f1" type="button">✓</button>
+      <button class="pin p0 ${active==='f2'?'on':''}" style="top:64px;right:12px" data-id="f2" type="button">2</button>
+      <button class="pin ok ${active==='f3'?'on':''}" style="top:126px;left:16px" data-id="f3" type="button">✓</button>
+      <button class="pin ok ${active==='f4'?'on':''}" style="bottom:14px;right:14px" data-id="f4" type="button">✓</button>
+      <button class="pin ok ${active==='f5'?'on':''}" style="top:126px;right:14px" data-id="f5" type="button">✓</button>`;
+  }
+}
+function renderSide(){
+  const map={all:"All",p0:"P0",p1:"P1",p2:"P2"};
+  document.getElementById("sevPills").innerHTML=Object.keys(map).map(k=>{
+    const n=k==="all"?ITEMS.length:ITEMS.filter(x=>x.sev===k).length;
+    return `<button class="pill ${sev===k?'on':''}" data-sev="${k}" type="button">${map[k]} ${n}</button>`;
+  }).join("");
+  const rows=ITEMS.filter(x=>sev==="all"||x.sev===sev);
+  document.getElementById("chklist").innerHTML=rows.map(x=>`<div class="item ${active===x.id?'on':''}" data-id="${x.id}"><div class="i-head"><input type="checkbox" data-chk="${x.id}" ${x.done?'checked':''} aria-label="Mark as verified"><span class="sev ${x.sev}">${x.sevTxt}</span><span class="i-title">#${x.no} ${x.title}</span></div><div class="i-body">${x.body}</div><div class="i-meta"><span>${x.cat} · ${x.rule}</span><span class="commit ${x.defer?'defer':''}">${x.commit}</span></div></div>`).join("");
+  const doneN=ITEMS.filter(x=>x.done).length;
+  document.getElementById("verifyCount").textContent=`${doneN} / ${ITEMS.length} Verified`;
+}
+function render(){renderViewport();renderSide();}
+document.addEventListener("click",e=>{
+  if(e.target.matches("[data-chk]")){const it=ITEMS.find(x=>x.id===e.target.dataset.chk);if(it){it.done=e.target.checked;renderSide();}e.stopPropagation();return;}
+  if(e.target.id==="stBefore"){state="before";document.getElementById("stBefore").classList.add("on");document.getElementById("stAfter").classList.remove("on");renderViewport();return;}
+  if(e.target.id==="stAfter"){state="after";document.getElementById("stAfter").classList.add("on");document.getElementById("stBefore").classList.remove("on");renderViewport();return;}
+  const vbtn=e.target.closest("[data-vp]");if(vbtn){vp=vbtn.dataset.vp;document.querySelectorAll("[data-vp]").forEach(b=>b.classList.toggle("on",b===vbtn));renderViewport();return;}
+  const pill=e.target.closest(".pill");if(pill){sev=pill.dataset.sev;renderSide();return;}
+  const item=e.target.closest(".item");if(item){active=item.dataset.id;render();return;}
+  const pin=e.target.closest(".pin");if(pin){active=pin.dataset.id;sev="all";render();return;}
+});
+render();
+</script>
+</body>
+</html>

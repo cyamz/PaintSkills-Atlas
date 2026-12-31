@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Execution log · animate case · Pre-delivery self-check and verification</title>
+<style>
+  :root{
+    --paper:#f7f4ef; --card:#fffdf9; --ink:#241d15; --ink2:#5c5347; --ink3:#8d8375;
+    --line:#e5dfd4; --line2:#cfc7b8; --terra:#b4552d; --terra-ink:#8a3d1d; --green:#3e6b3f;
+    --serif:Georgia,"Noto Serif SC","Source Han Serif SC","Songti SC",serif;
+    --sans:system-ui,-apple-system,"Segoe UI","Noto Sans SC","Microsoft YaHei",sans-serif;
+    --mono:ui-monospace,"Cascadia Code",Consolas,"SF Mono",Menlo,monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.75 var(--sans)}
+  .wrap{max-width:1100px;margin:0 auto;padding:0 24px 72px}
+  header{padding:38px 0 22px;border-bottom:1px solid var(--line)}
+  .kicker{font-size:12px;letter-spacing:.08em;color:var(--ink3);margin:0 0 10px;text-transform:uppercase}
+  h1{font:650 30px/1.3 var(--serif);margin:0 0 10px;letter-spacing:-.01em}
+  .lede{font-size:15.5px;color:var(--ink2);margin:0;max-width:840px}
+  section{margin-top:38px}
+  h2{font:650 20px/1.35 var(--serif);margin:0 0 6px}
+  p{margin:0 0 10px;color:var(--ink2)}
+  code{font:12.5px var(--mono);background:#efe9df;padding:1px 5px;border-radius:3px;color:#3d3226}
+  table{width:100%;border-collapse:collapse;font-size:13.5px;margin:10px 0 14px;background:var(--card)}
+  th,td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--line)}
+  th{font-weight:600;color:var(--ink3);font-size:12px;letter-spacing:.03em;background:#efe9df}
+  .ok{color:var(--green);font-weight:600}
+  ol,ul{margin:0 0 10px;padding-left:22px;color:var(--ink2)}
+  li{margin:4px 0}
+  .note{border-left:3px solid var(--terra);background:#f4ebe2;padding:10px 14px;border-radius:0 6px 6px 0;font-size:13.5px;color:#5a4634;margin:12px 0}
+  footer{margin-top:38px;padding-top:14px;border-top:1px solid var(--line);font-size:12.5px;color:var(--ink3)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <p class="kicker">Execution log · animate case</p>
+  <h1>Pre-delivery self-check and verification log</h1>
+  <p class="lede">This page is an execution log split out from the finished page: the case author's pre-delivery self-check against the skill's 'Never ship' table, and the author's own account of the verification process. The finished work itself is on the demo page in the same tab.</p>
+</header>
+
+<section id="selfcheck">
+  <h2>Pre-delivery self-check: against the skill's thirteen-item 'Never ship' table</h2>
+  <p>The skill requires item-by-item self-checking before wrapping up. Below is the comparison table the case author left in the finished page (reproduced as-is).</p>
+<table>
+    <tr><th>Prohibited item</th><th>This page</th></tr>
+    <tr><td><code>transition: all</code></td><td class="ok">None - every transition names its properties</td></tr>
+    <tr><td><code>scale(0)</code> Entrance</td><td class="ok">None - entrance starts from opacity:0 + 8px offset</td></tr>
+    <tr><td>UI elements use <code>ease-in</code></td><td class="ok">None - entrance/exit use --ease-out, the drawer uses --ease-drawer, toasts use ease</td></tr>
+    <tr><td>Deliberate motion uses built-in <code>ease-out</code></td><td class="ok">None - uses cubic-bezier(0.23, 1, 0.32, 1)</td></tr>
+    <tr><td>Animation on 100+/day or keyboard triggers</td><td class="ok">None - all three interactions pass the frequency gate; Esc close has no animation</td></tr>
+    <tr><td>Over 300ms without reason</td><td class="ok">Drawer 500ms and toast 400ms are documented exceptions; the rest are ≤280ms</td></tr>
+    <tr><td>Trigger-anchored overlays use <code>transform-origin: center</code></td><td class="ok">Not applicable - this page has no anchored popovers/tooltips; the drawer is a bottom-edge sheet, not an anchored overlay</td></tr>
+    <tr><td>High-frequency trigger elements use keyframes</td><td class="ok">Toast / drawer use transition; keyframes are used only for the one-time entrance stagger (RECIPES as-is)</td></tr>
+    <tr><td>Animates <code>width/height/margin/padding/top/left</code></td><td class="ok">None - all transform / opacity</td></tr>
+    <tr><td>Ungated <code>:hover</code> offset</td><td class="ok">hover is wrapped in (hover:hover) and (pointer:fine)</td></tr>
+    <tr><td>Missing <code>prefers-reduced-motion</code></td><td class="ok">Present - gentler (keeps opacity), not fully off</td></tr>
+    <tr><td>All enter at once</td><td class="ok">stagger starts at 50ms with 40ms intervals, non-uniform</td></tr>
+  </table>
+</section>
+
+<section id="verify">
+  <h2>Verification log (the case author's account)</h2>
+  <p>The verification method the case author recorded is Playwright (a browser automation testing tool); the scripts and results were stored separately in the run directory at the time and are not provided with the design site's case entry. The assertions and results recorded by the author are as follows:</p>
+  <ol>
+    <li>Full-motion scenario: card entrance has intermediate states (opacity from 0 through 0.98 to 1, vertical offset returns to 0); the toast has an intermediate state on entrance (opacity 0.53, offset 18 pixels) then settles; after the drawer opens, transform is zero; interrupted redirect (reopened halfway through closing, still open); pressing Esc closes and slides back to the bottom; with the motion toggle off, transition duration becomes 0.01 milliseconds.</li>
+    <li>System 'reduce motion' scenario: the drawer transitions only opacity; the card animation switches to the fade-in-only entry with initial offset 0; the drawer opens using opacity alone.</li>
+    <li>In both scenarios, console errors and page errors are 0.</li>
+    <li>Two real problems were fixed along the way: the reduced-motion media query was written before the base transition shorthand and got overridden (moved to the end of the stylesheet); the toast's close listener closed it by mistake on redirect (added a 'closing' flag guard).</li>
+    <li>Screenshots at both 1100 and 800 widths show no horizontal overflow, and the console reports no errors.</li>
+  </ol>
+  <div class="note">The above is the case author's record; this page did not re-run these verifications.</div>
+</section>
+
+<footer>Execution log page · split out from the finished case page, content comes from the self-check table left by the case author and notes in the design site entry</footer>
+</div>
+</body>
+</html>

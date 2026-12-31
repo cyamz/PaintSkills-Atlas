@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Three.js r188 Scene Skeleton and Context Restoration 3D Lab</title>
+<style>
+  :root{--bg:#0b0e17;--panel:#131826;--panel2:#1b2234;--line:#2a3550;--ink:#ecf2fc;--muted:#93a4c0;--cyan:#38bdf8;--ok:#34d399;--warn:#fbbf24;--bad:#f87171;--mono:ui-monospace,SFMono-Regular,Consolas,monospace;}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);padding:15px 18px;line-height:1.42}
+  .top{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding-bottom:9px;margin-bottom:11px;gap:10px}
+  h1{font-size:17.5px;font-weight:800}
+  .sub{font-size:11px;color:var(--muted);font-family:var(--mono);margin-top:2px}
+  .pill{font-size:10.5px;font-weight:800;padding:3px 9px;border-radius:999px;font-family:var(--mono)}
+  .pill.ok{background:rgba(52,211,153,.14);color:var(--ok);border:1px solid rgba(52,211,153,.4)}
+  .pill.bad{background:rgba(248,113,113,.16);color:var(--bad);border:1px solid rgba(248,113,113,.45)}
+  .pill.warn{background:rgba(251,191,36,.16);color:var(--warn);border:1px solid rgba(251,191,36,.45)}
+  .grid{display:grid;grid-template-columns:1.32fr 1fr;gap:12px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:11px 12px}
+  .card h2{font-size:12.5px;font-weight:800;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center}
+  canvas{width:100%;height:300px;display:block;border-radius:8px;border:1px solid #2b3a59;background:#090c14;cursor:grab}
+  canvas:active{cursor:grabbing}
+  .bar{display:flex;gap:5px;flex-wrap:wrap;margin-top:8px;align-items:center}
+  .btn{background:var(--panel2);color:var(--muted);border:1px solid var(--line);padding:5px 9px;border-radius:6px;font-size:11.5px;font-weight:700;cursor:pointer}
+  .btn.active{background:var(--cyan);color:#061220;border-color:var(--cyan)}
+  .btn.warn{background:rgba(251,191,36,.16);color:var(--warn);border-color:rgba(251,191,36,.45)}
+  .btn.bad.active{background:var(--bad);color:#1e0707;border-color:var(--bad)}
+  .sl{margin-bottom:9px}
+  .sl-head{display:flex;justify-content:space-between;font-size:11.5px;margin-bottom:3px}
+  .sl-head code{font-family:var(--mono);color:var(--cyan)}
+  input[type=range]{width:100%;accent-color:var(--cyan);cursor:pointer}
+  .metrics{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:9px}
+  .m{background:var(--panel2);border:1px solid var(--line);border-radius:7px;padding:6px 8px}
+  .m small{display:block;font-size:10px;color:var(--muted)}
+  .m b{font-family:var(--mono);font-size:12px;color:#fff}
+  .log{background:#080b12;border:1px solid var(--line);border-radius:7px;padding:8px 9px;font-family:var(--mono);font-size:10.5px;color:#cbd5e1;line-height:1.45;white-space:pre-wrap}
+</style>
+</head>
+<body>
+  <header class="top">
+    <div>
+      <h1>Three.js r188 scene skeleton, projection matrix and context restoration lab</h1>
+      <div class="sub">Import Map + WebGLRenderer(dpr≤1.5) + PerspectiveCamera + THREE.Timer() + OrbitControls(damping)</div>
+    </div>
+    <span id="ctxBadge" class="pill ok">WebGL context active · 0 errors</span>
+  </header>
+
+  <main class="grid">
+    <section class="card" aria-label="Normal cube perspective viewport">
+      <h2><span>MeshNormalMaterial smoke viewport (drag with damping rotation supported)</span><span id="frameTag" style="font-family:var(--mono);font-size:11px;color:var(--cyan)">frame #1 · calls: 2</span></h2>
+      <canvas id="cv" width="520" height="300"></canvas>
+      <div class="bar">
+        <button type="button" class="btn active" id="btnProj">Projection matrix: synced ✓</button>
+        <button type="button" class="btn active" id="btnDamp">Orbit damping: on</button>
+        <button type="button" class="btn warn" id="btnLose">Simulate GPU context loss and restore</button>
+      </div>
+    </section>
+
+    <section class="card" aria-label="Pixel ratio and main loop status">
+      <h2><span>Resolution budget and no-arg timer probe</span><span id="dprWarn" class="pill ok">225% recommended budget</span></h2>
+      <div class="bar" style="margin-top:0;margin-bottom:9px">
+        <button type="button" class="btn" data-dpr="1">DPR 1.0×</button>
+        <button type="button" class="btn active" data-dpr="1.5">DPR 1.5× (recommended max)</button>
+        <button type="button" class="btn bad" data-dpr="2">DPR 2.0× (4× load)</button>
+      </div>
+      <div class="sl">
+        <div class="sl-head"><span>Camera field of view PerspectiveCamera FOV</span><code id="vFov">60°</code></div>
+        <input type="range" id="rFov" min="35" max="90" step="1" value="60">
+      </div>
+      <div class="metrics">
+        <div class="m"><small>Timer.update() no arguments</small><b id="dtOut">dt = 0.016s</b></div>
+        <div class="m"><small>Pixel fill multiplier</small><b id="pxLoad">2.25× (saves 44%)</b></div>
+        <div class="m"><small>Backend selection</small><b style="color:var(--ok)">WebGLRenderer</b></div>
+        <div class="m"><small>Context restore count</small><b id="resCnt">0 times</b></div>
+      </div>
+      <div class="log" id="logBox"></div>
+    </section>
+  </main>
+
+<script>
+const cv=document.getElementById("cv"), ctx=cv.getContext("2d");
+let yaw=0.62, pitch=0.38, vYaw=0.008, vPitch=0, drag=false, lx=0, ly=0;
+let syncProj=true, damp=true, dpr=1.5, lost=false, frameNo=1, restored=0, lastTs=performance.now();
+const rFov=document.getElementById("rFov");
+const V=[[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]];
+const F=[
+  {i:[4,5,6,7],n:[0,0,1]},{i:[1,0,3,2],n:[0,0,-1]},
+  {i:[5,1,2,6],n:[1,0,0]},{i:[0,4,7,3],n:[-1,0,0]},
+  {i:[3,7,6,2],n:[0,1,0]},{i:[0,1,5,4],n:[0,-1,0]}
+];
+function rot(p){
+  const cy=Math.cos(yaw), sy=Math.sin(yaw), cp=Math.cos(pitch), sp=Math.sin(pitch);
+  const x1=p[0]*cy-p[2]*sy, z1=p[0]*sy+p[2]*cy;
+  const y2=p[1]*cp-z1*sp, z2=p[1]*sp+z1*cp;
+  return [x1,y2,z2];
+}
+function project(p){
+  const fov=(+rFov.value)*Math.PI/180, f=165/Math.tan(fov*0.5);
+  const z=p[2]+4.9, sx=syncProj?1:1.58;
+  return [cv.width*0.5+(p[0]*f/z)*sx, cv.height*0.52-(p[1]*f/z), z];
+}
+function updateInfo(dt){
+  document.getElementById("vFov").textContent=rFov.value+"°";
+  document.getElementById("dtOut").textContent=`dt = ${dt.toFixed(3)}s (≤0.1)`;
+  document.getElementById("frameTag").textContent=`frame #${frameNo} · calls: ${lost?0:2}`;
+  const mult=dpr*dpr;
+  document.getElementById("pxLoad").textContent=dpr===2?"4.00× (runs hot!)":dpr===1.5?"2.25× (saves 44%)":"1.00× (baseline)";
+  const dw=document.getElementById("dprWarn");
+  dw.textContent=dpr===2?"Warning: 400% pixel overload":dpr===1.5?"225% recommended budget":"100% lightweight mode";
+  dw.className="pill "+(dpr===2?"bad":"ok");
+  document.getElementById("resCnt").textContent=`${restored} times`;
+  document.getElementById("logBox").textContent=`// Smoke Verify (r188)
+aspectSync: ${syncProj ? "updateProjectionMatrix() ✓" : "MISSING -> image stretched horizontally!"}\ntimerMode : update() with no args + clamp(0, 0.1) ✓\norbitCtrl : ${damp ? "enableDamping + controls.update() ✓" : "stops instantly without damping"}
+gpuContext: ${lost ? "webglcontextlost (rebuilding…)" : "active · both screenshots match ✓"}`;
+}
+function tick(now){
+  const dt=Math.min(Math.max((now-lastTs)/1000,0),0.1);
+  lastTs=now; frameNo++;
+  if(!drag){
+    yaw+=damp?vYaw:0.009; pitch+=damp?vPitch:0;
+    if(damp){vYaw=vYaw*0.95+0.009*0.05; vPitch*=0.92;}
+  }
+  ctx.clearRect(0,0,cv.width,cv.height);
+  if(lost){
+    ctx.fillStyle="#05070c";ctx.fillRect(0,0,cv.width,cv.height);
+    ctx.fillStyle="#f87171";ctx.font="bold 15px ui-monospace,monospace";ctx.textAlign="center";
+    ctx.fillText("webglcontextlost · triggering restoreContext()…",cv.width/2,cv.height/2);
+  } else {
+    for(let g=-2;g<=2;g++){
+      const a=project(rot([g,-1.45,-2])), b=project(rot([g,-1.45,2]));
+      const c=project(rot([-2,-1.45,g])), d=project(rot([2,-1.45,g]));
+      ctx.strokeStyle="rgba(148,163,184,0.16)";ctx.lineWidth=1;
+      ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.moveTo(c[0],c[1]);ctx.lineTo(d[0],d[1]);ctx.stroke();
+    }
+    const o=project(rot([0,-1.45,0]));
+    [[[1.5,-1.45,0],"#f87171","X"],[[0,-0.25,0],"#34d399","Y"],[[0,-1.45,1.5],"#38bdf8","Z"]].forEach(ax=>{
+      const t=project(rot(ax[0]));
+      ctx.strokeStyle=ax[1];ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(o[0],o[1]);ctx.lineTo(t[0],t[1]);ctx.stroke();
+      ctx.fillStyle=ax[1];ctx.font="bold 11px ui-monospace,monospace";ctx.fillText(ax[2],t[0]+5,t[1]);
+    });
+    const rV=V.map(rot), pV=rV.map(project);
+    const faces=F.map(f=>{
+      const rn=rot(f.n);
+      const avgZ=f.i.reduce((s,idx)=>s+pV[idx][2],0)/4;
+      return {f,rn,avgZ};
+    }).filter(x=>x.rn[2]>-0.18).sort((a,b)=>b.avgZ-a.avgZ);
+    for(const {f,rn} of faces){
+      const col=`rgb(${Math.round((rn[0]*0.5+0.5)*235+15)},${Math.round((rn[1]*0.5+0.5)*235+15)},${Math.round((rn[2]*0.5+0.5)*235+15)})`;
+      ctx.fillStyle=col;ctx.strokeStyle="rgba(11,14,23,0.45)";ctx.lineWidth=1.5;
+      ctx.beginPath();
+      f.i.forEach((idx,k)=>{const pt=pV[idx]; if(k===0)ctx.moveTo(pt[0],pt[1]); else ctx.lineTo(pt[0],pt[1]);});
+      ctx.closePath();ctx.fill();ctx.stroke();
+    }
+    if(!syncProj){
+      ctx.fillStyle="rgba(248,113,113,0.9)";ctx.font="bold 12px sans-serif";ctx.textAlign="left";
+      ctx.fillText("⚠ updateProjectionMatrix() not called: the cube is squashed horizontally",14,24);
+    }
+  }
+  updateInfo(dt);
+  requestAnimationFrame(tick);
+}
+
+cv.addEventListener("pointerdown",e=>{drag=true;lx=e.clientX;ly=e.clientY;});
+window.addEventListener("pointermove",e=>{if(!drag)return;const dx=e.clientX-lx,dy=e.clientY-ly;lx=e.clientX;ly=e.clientY;vYaw=dx*0.012;vPitch=dy*0.012;yaw+=vYaw;pitch=Math.max(-1.1,Math.min(1.1,pitch+vPitch));});
+window.addEventListener("pointerup",()=>{drag=false;});
+document.querySelectorAll("[data-dpr]").forEach(b=>b.addEventListener("click",()=>{
+  dpr=Number(b.dataset.dpr);
+  document.querySelectorAll("[data-dpr]").forEach(x=>x.classList.toggle("active",Number(x.dataset.dpr)===dpr));
+}));
+document.getElementById("btnProj").addEventListener("click",()=>{
+  syncProj=!syncProj;
+  const b=document.getElementById("btnProj");
+  b.textContent=syncProj?"Projection matrix: synced ✓":"Projection matrix: not updated (stretched!)";
+  b.className="btn "+(syncProj?"active":"bad active");
+});
+document.getElementById("btnDamp").addEventListener("click",()=>{
+  damp=!damp;
+  const b=document.getElementById("btnDamp");
+  b.textContent=damp?"Orbit damping: on":"Orbit damping: off";
+  b.classList.toggle("active",damp);
+});
+document.getElementById("btnLose").addEventListener("click",()=>{
+  if(lost) return;
+  lost=true;
+  const cb=document.getElementById("ctxBadge");
+  cb.textContent="webglcontextlost · restoring";cb.className="pill bad";
+  setTimeout(()=>{
+    lost=false; restored++;
+    cb.textContent=`webglcontextrestored · restored (${restored}times)`;cb.className="pill ok";
+  },1100);
+});
+tick(performance.now());
+</script>
+</body>
+</html>

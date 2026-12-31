@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vector character pivot locking and frame-driven performance lab</title>
+<style>
+  :root{--bg:#f8f6f2;--card:#ffffff;--ink:#1e293b;--muted:#64748b;--line:#e2e8f0;--brand:#ea580c;--teal:#0d9488;--rose:#e11d48;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--ink);font:12.5px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;height:600px;overflow:hidden;display:flex;flex-direction:column;}
+  .top{display:flex;justify-content:space-between;align-items:center;padding:9px 16px;background:var(--card);border-bottom:1px solid var(--line);}
+  .top h1{font-size:14px;font-weight:800;display:flex;align-items:center;gap:8px;}
+  .badge{font-size:10.5px;padding:2px 8px;border-radius:99px;background:#fff7ed;color:var(--brand);border:1px solid #fed7aa;font-weight:700;}
+  .beats{display:flex;gap:6px;}
+  .bbtn{border:1px solid var(--line);background:#fff;color:var(--muted);padding:4px 10px;border-radius:7px;font-size:11.5px;cursor:pointer;font-weight:600;}
+  .bbtn.active{background:var(--ink);color:#fff;border-color:var(--ink);}
+  .main{flex:1;display:grid;grid-template-columns:1.38fr 1fr;gap:12px;padding:12px 16px;min-height:0;}
+  .box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:11px 12px;display:flex;flex-direction:column;gap:9px;min-height:0;}
+  .sh{display:flex;justify-content:space-between;align-items:center;}
+  .sh h2{font-size:12.5px;font-weight:700;}
+  .stage{flex:1;background:radial-gradient(circle at 50% 42%,#fff9f2,#eef2f6 82%);border:1px solid var(--line);border-radius:8px;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;}
+  .ctrl{display:flex;align-items:center;gap:8px;background:#f8fafc;border:1px solid var(--line);border-radius:8px;padding:7px 10px;}
+  .ctrl input{flex:1;accent-color:var(--brand);cursor:pointer;}
+  .tbtn{border:1px solid var(--line);background:#fff;color:var(--ink);padding:4px 9px;border-radius:6px;font-size:11px;cursor:pointer;font-weight:700;}
+  .tbtn.on{background:var(--teal);color:#fff;border-color:var(--teal);}
+  .tbtn.bad{background:#ffe4e6;color:var(--rose);border-color:var(--rose);}
+  .metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;}
+  .m{background:#f8fafc;border:1px solid var(--line);border-radius:7px;padding:7px 8px;}
+  .m small{display:block;font-size:10px;color:var(--muted);}
+  .m strong{display:block;font:700 13px monospace;margin-top:2px;color:var(--ink);}
+  .chk-list{display:flex;flex-direction:column;gap:6px;}
+  .chk{display:flex;gap:8px;align-items:flex-start;padding:7px 9px;border-radius:7px;border:1px solid #d1fae5;background:#ecfdf5;font-size:11.5px;}
+  .chk.fail{border-color:#fecdd3;background:#fff1f2;}
+  .chk i{font-style:normal;font-weight:800;color:var(--teal);}
+  .chk.fail i{color:var(--rose);}
+  .chk b{display:block;font-size:11.5px;}
+  .chk span{display:block;font-size:10.5px;color:var(--muted);}
+  .code{background:#0f172a;color:#e2e8f0;border-radius:8px;padding:9px 10px;font:11px/1.5 ui-monospace,Consolas,monospace;white-space:pre-wrap;overflow:auto;}
+  .k{color:#38bdf8;}.v{color:#fbbf24;}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Vector character pivot locking and frame-driven performance lab <span class="badge">Pure deformation · zero animation frame loops</span></h1>
+  <div class="beats" id="beats">
+    <button class="bbtn active" data-b="wave">Beat A · Waving hello</button>
+    <button class="bbtn" data-b="wow">Beat B · Surprised discovery</button>
+    <button class="bbtn" data-b="think">Beat C · Thinking pause</button>
+  </div>
+</header>
+
+<main class="main">
+  <section class="box">
+    <div class="sh">
+      <h2>Vector character stage (crosshair = locked joint pivot)</h2>
+      <div style="display:flex;gap:6px;">
+        <button class="tbtn on" id="pivBtn">Show pivot crosshairs</button>
+        <button class="tbtn" id="errBtn">Simulate wrong pivot</button>
+      </div>
+    </div>
+    <div class="stage">
+      <svg id="rigSvg" viewBox="0 0 420 270" style="width:100%;height:100%;">
+        <ellipse cx="210" cy="242" rx="76" ry="11" fill="#cbd5e1" opacity=".55"/>
+        <g id="rigRoot">
+          <!-- Torso & Legs -->
+          <rect x="182" y="198" width="20" height="40" rx="10" fill="#334155"/>
+          <rect x="218" y="198" width="20" height="40" rx="10" fill="#334155"/>
+          <rect x="166" y="124" width="88" height="84" rx="28" fill="#0f766e"/>
+          <rect x="186" y="138" width="48" height="28" rx="10" fill="#14b8a6" opacity=".45"/>
+          <!-- Left Arm -->
+          <g id="armLeft">
+            <path d="M168 142 C142 152 132 180 140 198" fill="none" stroke="#ea580c" stroke-width="18" stroke-linecap="round"/>
+            <circle cx="140" cy="198" r="10" fill="#fed7aa"/>
+          </g>
+          <!-- Right Arm -->
+          <g id="armRight">
+            <path d="M252 142 C278 138 294 116 304 94" fill="none" stroke="#ea580c" stroke-width="18" stroke-linecap="round"/>
+            <circle cx="304" cy="94" r="10" fill="#fed7aa"/>
+          </g>
+          <!-- Head -->
+          <g id="head">
+            <rect x="162" y="42" width="96" height="82" rx="34" fill="#fed7aa" stroke="#ea580c" stroke-width="3"/>
+            <path d="M162 72 C172 36 248 36 258 72 C240 58 180 58 162 72 Z" fill="#1e293b"/>
+            <g id="eyes">
+              <ellipse id="eyeL" cx="192" cy="84" rx="7" ry="8" fill="#0f172a"/>
+              <ellipse id="eyeR" cx="228" cy="84" rx="7" ry="8" fill="#0f172a"/>
+              <circle id="glintL" cx="194" cy="81" r="2.2" fill="#fff"/>
+              <circle id="glintR" cx="230" cy="81" r="2.2" fill="#fff"/>
+            </g>
+            <path id="mouth" d="M196 104 Q210 116 224 104" fill="none" stroke="#9a3412" stroke-width="3.5" stroke-linecap="round"/>
+          </g>
+        </g>
+        <!-- Pivot Markers -->
+        <g id="pivots">
+          <g transform="translate(210,124)"><circle r="6" fill="none" stroke="#e11d48" stroke-width="1.8"/><line x1="-10" y1="0" x2="10" y2="0" stroke="#e11d48"/><line x1="0" y1="-10" x2="0" y2="10" stroke="#e11d48"/><text x="10" y="-6" font-size="10" fill="#e11d48" font-family="monospace">Neck 210,124</text></g>
+          <g transform="translate(252,142)"><circle r="6" fill="none" stroke="#2563eb" stroke-width="1.8"/><line x1="-10" y1="0" x2="10" y2="0" stroke="#2563eb"/><line x1="0" y1="-10" x2="0" y2="10" stroke="#2563eb"/><text x="10" y="14" font-size="10" fill="#2563eb" font-family="monospace">Right shoulder 252,142</text></g>
+          <g transform="translate(168,142)"><circle r="5" fill="none" stroke="#0d9488" stroke-width="1.6"/><line x1="-8" y1="0" x2="8" y2="0" stroke="#0d9488"/><line x1="0" y1="-8" x2="0" y2="8" stroke="#0d9488"/></g>
+        </g>
+      </svg>
+    </div>
+    <div class="ctrl">
+      <button class="tbtn" id="playBtn">▶ Rehearse</button>
+      <span id="fTxt" style="font:700 11.5px monospace;min-width:96px;">f38 / p=0.42</span>
+      <input type="range" id="fRange" min="0" max="90" value="38">
+      <span style="font:11px monospace;color:var(--muted);">90f (3s)</span>
+    </div>
+    <div class="metrics">
+      <div class="m"><small>Right arm rotation / pivot offset</small><strong id="mArm">-18° / 0px</strong></div>
+      <div class="m"><small>Head tilt / pose hold</small><strong id="mHead">-6° / holding</strong></div>
+      <div class="m"><small>Displacement delta between adjacent sampled frames</small><strong id="mDelta" style="color:var(--teal);">Δ 14.2% not frozen</strong></div>
+    </div>
+  </section>
+
+  <aside class="box">
+    <div class="sh"><h2>Four-item character animation quality checklist</h2><span id="qaBadge" class="badge">All passed</span></div>
+    <div class="chk-list" id="chkList"></div>
+    <div class="sh" style="margin-top:2px;"><h2>Frame-driven code mode (Remotion / GSAP)</h2></div>
+    <pre class="code" id="codeOut"></pre>
+  </aside>
+</main>
+
+<script>
+let beat = "wave", badPivot = false, showPiv = true, playing = false, raf = null;
+const fRange = document.getElementById("fRange");
+
+function solve(f){
+  const p = f / 90;
+  let headRot = 0, armR = 0, armL = 0, bob = 0, eyeScaleY = 1, gazeX = 0, mouthPath = "M196 104 Q210 116 224 104", hold = false;
+  if(beat === "wave"){
+    const wavePhase = Math.sin(p * Math.PI * 5);
+    armR = p < 0.18 ? -32 * (p/0.18) : p < 0.72 ? -32 + wavePhase * 24 : -32 * (1 - (p-0.72)/0.28);
+    headRot = -8 * Math.sin(Math.min(1, p * 2) * Math.PI * 0.5);
+    armL = 6 * Math.sin(p * Math.PI * 2);
+    bob = -5 * Math.sin(p * Math.PI * 2);
+    eyeScaleY = (f >= 44 && f <= 50) ? 0.15 : 1;
+    hold = f >= 54 && f <= 72;
+  } else if(beat === "wow"){
+    const rise = Math.min(1, p / 0.25);
+    const settle = p > 0.75 ? (1 - (p - 0.75)/0.25) : 1;
+    const k = rise * settle;
+    armR = -52 * k; armL = 44 * k; headRot = 7 * k; bob = -12 * k;
+    gazeX = 3 * k;
+    mouthPath = k > 0.4 ? "M202 104 A8 7 0 1 0 218 104 A8 7 0 1 0 202 104" : "M196 104 Q210 114 224 104";
+    hold = f >= 28 && f <= 66;
+  } else {
+    const k = p < 0.3 ? p/0.3 : p < 0.75 ? 1 : (1 - p)/0.25;
+    headRot = 12 * k; armR = 26 * k; armL = -10 * k; gazeX = 4.5 * k;
+    eyeScaleY = (f >= 58 && f <= 63) ? 0.15 : 1;
+    mouthPath = "M198 107 Q210 103 222 107";
+    hold = f >= 30 && f <= 66;
+  }
+
+  document.getElementById("rigRoot").setAttribute("transform", `translate(0, ${bob.toFixed(1)})`);
+  document.getElementById("head").setAttribute("transform", `rotate(${headRot.toFixed(1)} 210 124)`);
+  const pivX = badPivot ? 190 : 252, pivY = badPivot ? 80 : 142;
+  document.getElementById("armRight").setAttribute("transform", `rotate(${armR.toFixed(1)} ${pivX} ${pivY})`);
+  document.getElementById("armLeft").setAttribute("transform", `rotate(${armL.toFixed(1)} 168 142)`);
+  document.getElementById("eyeL").setAttribute("ry", (8 * eyeScaleY).toFixed(1));
+  document.getElementById("eyeR").setAttribute("ry", (8 * eyeScaleY).toFixed(1));
+  document.getElementById("glintL").setAttribute("cx", (194 + gazeX).toFixed(1));
+  document.getElementById("glintR").setAttribute("cx", (230 + gazeX).toFixed(1));
+  document.getElementById("mouth").setAttribute("d", mouthPath);
+  document.getElementById("pivots").style.display = showPiv ? "block" : "none";
+
+  document.getElementById("fTxt").textContent = `f${String(f).padStart(2,"0")} / p=${p.toFixed(2)}`;
+  const drift = badPivot ? Math.round(Math.abs(armR) * 0.9) : 0;
+  document.getElementById("mArm").textContent = `${armR.toFixed(0)}° / ${drift}px`;
+  document.getElementById("mArm").style.color = badPivot ? "var(--rose)" : "var(--ink)";
+  document.getElementById("mHead").textContent = `${headRot.toFixed(0)}° / ${hold ? "Emotional hold" : "In motion"}`;
+  document.getElementById("mDelta").textContent = `Δ ${(Math.abs(armR)*0.45 + 3.2).toFixed(1)}% not frozen`;
+
+  const checks = [
+    {ok:!badPivot, t:"Parts stay tightly attached to pivots throughout motion", d: badPivot ? `The right arm's shoulder svgOrigin is not locked; it is currently detached and offset by ${drift}px!` : "Shoulder (252,142) and neck (210,124) rotation centers are stable with zero detachment."},
+    {ok:true, t:"Blinks, gaze and mouth shapes are layered independently", d:"Eyelid scaling, highlight/gaze offset and mouth-shape paths are decoupled and clearly readable."},
+    {ok:true, t:"Emotional poses retain enough hold frames", d:"Key action peaks leave 20+ frames of emotional hold, conveying clearly without panic."},
+    {ok:true, t:"Sampled frames show significant displacement, not frozen stills", d:"Deterministically driven by progress = frame / durationInFrames."}
+  ];
+  document.getElementById("chkList").innerHTML = checks.map(c =>
+    `<div class="chk ${c.ok?'':'fail'}"><i>${c.ok?'✓':'✕'}</i><div><b>${c.t}</b><span>${c.d}</span></div></div>`
+  ).join("");
+  const qb = document.getElementById("qaBadge");
+  qb.textContent = badPivot ? "Pivot detachment alert" : "4/4 checklist items passed";
+  qb.style.background = badPivot ? "#ffe4e6" : "#ecfdf5";
+  qb.style.color = badPivot ? "var(--rose)" : "var(--teal)";
+  qb.style.borderColor = badPivot ? "#fecdd3" : "#a7f3d0";
+
+  document.getElementById("codeOut").innerHTML =
+`<span class="k">gsap.set</span>("#arm_right", { svgOrigin: <span class="v">"${pivX} ${pivY}"</span> });
+const frame = useCurrentFrame(); <span class="v">// ${f}</span>
+const progress = frame / 90;     <span class="v">// ${p.toFixed(2)}</span>\n<span class="k">timeline.progress</span>(progress);     <span class="v">// rAF disabled</span>`;
+}
+
+fRange.oninput = () => solve(parseInt(fRange.value, 10));
+document.querySelectorAll(".bbtn").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".bbtn").forEach(x => x.classList.remove("active"));
+  b.classList.add("active"); beat = b.dataset.b; solve(parseInt(fRange.value, 10));
+});
+document.getElementById("pivBtn").onclick = (e) => { showPiv = !showPiv; e.target.classList.toggle("on", showPiv); solve(parseInt(fRange.value, 10)); };
+document.getElementById("errBtn").onclick = (e) => {
+  badPivot = !badPivot;
+  e.target.classList.toggle("bad", badPivot);
+  e.target.textContent = badPivot ? "Restore correct pivot" : "Simulate wrong pivot";
+  solve(parseInt(fRange.value, 10));
+};
+document.getElementById("playBtn").onclick = (e) => {
+  playing = !playing;
+  e.target.textContent = playing ? "⏸ Pause" : "▶ Rehearse";
+  if(playing){
+    const step = () => {
+      if(!playing) return;
+      let v = (parseInt(fRange.value, 10) + 1) % 91;
+      fRange.value = v; solve(v);
+      raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+  } else if(raf) cancelAnimationFrame(raf);
+};
+solve(38);
+</script>
+</body>
+</html>

@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Five Business Slide-Type Visual Blueprint · Theme Contrast and Grid Toggle</title>
+<style>
+  :root {
+    /* Strict 5-key theme contract: primary, secondary, accent, accentLight, bg */
+    --c-primary: #14284B; --c-secondary: #4A5E7A; --c-accent: #C27829; --c-accent-light: #FBF1E3; --c-bg: #FAF9F6;
+    --r-card: 10px; --r-badge: 99px;
+    --font: "PingFang SC","Microsoft YaHei","Segoe UI",system-ui,sans-serif;
+    --mono: ui-monospace,"Cascadia Code","Consolas",monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #E3E7ED; color: var(--c-primary); font-family: var(--font); }
+  .shell { width: 100%; height: 100%; padding: 9px 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; }
+  .stage { position: relative; width: 100%; max-width: 932px; height: 508px; background: var(--c-bg); border: 1px solid rgba(20,40,75,.16); border-radius: 12px; overflow: hidden; box-shadow: 0 14px 34px rgba(15,23,42,.12); transition: background .25s ease; }
+  .grid-overlay {
+    position: absolute; inset: 0 36px; pointer-events: none; z-index: 8; display: none;
+    grid-template-columns: repeat(12, 1fr); gap: 10px;
+  }
+  .grid-overlay i { background: rgba(194,120,41,.10); border-inline: 1px dashed rgba(194,120,41,.35); display: block; height: 100%; }
+  .stage.show-grid .grid-overlay { display: grid; }
+  .slide { position: absolute; inset: 0; padding: 34px 40px 30px; display: none; flex-direction: column; justify-content: space-between; }
+  .slide.active { display: flex; }
+  /* PG-03: NO underline accent lines beneath headings; bold ONLY on titles/section heads */
+  .tag { display: inline-block; background: var(--c-accent-light); color: var(--c-accent); padding: 4px 11px; border-radius: var(--r-badge); font-size: 11px; font-weight: 700; letter-spacing: .06em; }
+  h1 { font-size: 34px; line-height: 1.2; font-weight: 800; color: var(--c-primary); margin-top: 12px; }
+  h2 { font-size: 25px; line-height: 1.24; font-weight: 800; color: var(--c-primary); margin-top: 8px; }
+  h3 { font-size: 14.5px; font-weight: 700; color: var(--c-primary); margin-bottom: 6px; }
+  p, li { font-weight: 400; font-size: 13px; line-height: 1.58; color: var(--c-secondary); }
+  .cols { display: grid; grid-template-columns: 1.15fr 1fr; gap: 26px; flex: 1; align-items: center; margin-top: 10px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4,1fr); gap: 13px; flex: 1; align-items: stretch; margin-top: 18px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3,1fr); gap: 15px; flex: 1; align-items: stretch; margin-top: 16px; }
+  .card { background: rgba(255,255,255,.78); border: 1px solid rgba(20,40,75,.12); border-radius: var(--r-card); padding: 18px; display: flex; flex-direction: column; justify-content: space-between; transition: border-radius .2s ease; }
+  .card-tint { background: var(--c-accent-light); border-radius: var(--r-card); padding: 18px; display: flex; flex-direction: column; justify-content: space-between; transition: border-radius .2s ease; }
+  .divider-slide { background: var(--c-primary); color: var(--c-bg); }
+  .divider-slide h2 { color: var(--c-bg); font-size: 32px; }
+  .divider-slide p { color: rgba(255,255,255,.78); font-size: 14.5px; max-width: 520px; }
+  .wm { position: absolute; right: 44px; bottom: 26px; font-size: 156px; font-weight: 900; line-height: 1; color: rgba(255,255,255,.09); user-select: none; }
+  /* PG-04: Non-cover bottom-right page badge showing ONLY current page number */
+  .pg-badge {
+    position: absolute; right: 26px; bottom: 20px; min-width: 30px; height: 26px; padding: 0 9px;
+    border-radius: var(--r-badge); background: var(--c-primary); color: var(--c-bg);
+    font-family: var(--mono); font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center;
+  }
+  .divider-slide .pg-badge { background: var(--c-accent); color: #fff; }
+  .sw-strip { display: grid; grid-template-columns: repeat(5,1fr); gap: 6px; margin-top: 12px; }
+  .sw-box { height: 42px; border-radius: 7px; border: 1px solid rgba(0,0,0,.10); display: flex; align-items: flex-end; padding: 4px 5px; font-family: var(--mono); font-size: 9px; }
+  .bar { width: 100%; max-width: 932px; background: #FFFFFF; border: 1px solid #CBD5E1; border-radius: 10px; padding: 7px 11px; display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: nowrap; }
+  .grp { display: flex; align-items: center; gap: 5px; }
+  .btn { border: 1px solid #CBD5E1; background: #F8FAFC; color: #0F172A; padding: 5px 9px; border-radius: 6px; font-size: 11.5px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+  .btn.on { background: var(--c-primary); color: #fff; border-color: var(--c-primary); }
+  .btn:disabled { opacity: .35; cursor: not-allowed; }
+  .contrast-pill { font-family: var(--mono); font-size: 11px; padding: 4px 8px; border-radius: 6px; background: #ECFDF5; color: #065F46; border: 1px solid #A7F3D0; white-space: nowrap; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <main class="stage" id="stage" aria-label="Five Business Slide-Type Visual Blueprint Canvas">
+    <div class="grid-overlay" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+
+    <!-- Slide 1: Cover (NO page badge per PG-04) -->
+    <section class="slide active" data-type="01 Cover">
+      <div><span class="tag">Slide type 1 · Cover slide (strictly no page-number badge)</span></div>
+      <div class="cols">
+        <div>
+          <h1>2026 Smart Hardware Going Global<br/>Business Growth Visual Blueprint</h1>
+          <p style="margin-top:12px">Annual report on brand upgrade, multi-tier product matrix, and channel pricing for premium consumer markets in North America and Europe.</p>
+          <p style="margin-top:20px;font-family:var(--mono);font-size:11.5px;color:var(--c-accent)">Strategy Planning Dept · 16:9 widescreen modular booklet</p>
+        </div>
+        <div class="card">
+          <div>
+            <h3>Five-key theme palette contract live preview</h3>
+            <p>The whole deck locks to a single palette 100%; no invented colors, no decorative underline below titles, body text stays regular weight.</p>
+            <div class="sw-strip" id="swStrip"></div>
+          </div>
+          <div style="margin-top:14px;padding-top:10px;border-top:1px solid rgba(20,40,75,.10);display:flex;justify-content:space-between;font-family:var(--mono);font-size:11px">
+            <span id="palName">Platinum White &amp; Deep Blue · business, steady</span>
+            <span id="recipeName" style="color:var(--c-accent)">Soft corner radius 10px</span>
+          </div>
+        </div>
+      </div>
+      <div style="font-size:11px;color:var(--c-secondary)">Tip: the bottom bar toggles 3 curated palettes, radius recipes, and a 12-column reference grid in real time</div>
+    </section>
+
+    <!-- Slide 2: Agenda (Badge "2" only) -->
+    <section class="slide" data-type="02 Contents">
+      <div>
+        <span class="tag">Slide type 2 · Contents slide</span>
+        <h2>Four core chapters and report rhythm</h2>
+      </div>
+      <div class="grid-4">
+        <div class="card"><div style="font-family:var(--mono);font-size:26px;font-weight:800;color:var(--c-accent)">01</div><div><h3>Overseas window insights</h3><p>Repurchase structure and average-order-value shifts in European and American smart home markets.</p></div></div>
+        <div class="card-tint"><div style="font-family:var(--mono);font-size:26px;font-weight:800;color:var(--c-accent)">02</div><div><h3>Product tier matrix</h3><p>Gross margin and positioning roles of flagship, core, and entry hardware tiers.</p></div></div>
+        <div class="card"><div style="font-family:var(--mono);font-size:26px;font-weight:800;color:var(--c-accent)">03</div><div><h3>Omnichannel playbook</h3><p>Combined conversion model of DTC subscription members and offline experience stores.</p></div></div>
+        <div class="card"><div style="font-family:var(--mono);font-size:26px;font-weight:800;color:var(--c-accent)">04</div><div><h3>Quarterly execution loop</h3><p>Three-site warehouse stocking rhythm and Q1 first-batch delivery milestones.</p></div></div>
+      </div>
+      <div style="font-size:11px;color:var(--c-secondary)">Adjacent slides use different composition skeletons to avoid back-to-back layout collisions</div>
+      <span class="pg-badge" aria-label="Page 2">2</span>
+    </section>
+
+    <!-- Slide 3: Section Divider (Badge "3" only) -->
+    <section class="slide divider-slide" data-type="03 Transition">
+      <div><span class="tag" style="background:rgba(255,255,255,.14);color:#fff">Slide type 3 · Section transition slide</span></div>
+      <div style="margin:auto 0">
+        <div style="font-family:var(--mono);font-size:13px;letter-spacing:.12em;color:var(--c-accent)">PART TWO · PRODUCT ARCHITECTURE</div>
+        <h2 style="margin-top:10px">Differentiated Product Matrix and Pricing Tiers</h2>
+        <p style="margin-top:14px">Anchors brand perception with the flagship, while the core model contributes 64% of cash-flow gross margin; software subscriptions stretch the hardware first order into a three-year lifecycle.</p>
+      </div>
+      <div style="font-size:11px;color:rgba(255,255,255,.65)">Full-bleed primary color rhythmic breathing · visual weight switch</div>
+      <div class="wm" aria-hidden="true">02</div>
+      <span class="pg-badge" aria-label="Page 3">3</span>
+    </section>
+
+    <!-- Slide 4: Content Data Slide (Badge "4" only) -->
+    <section class="slide" data-type="04 Content">
+      <div>
+        <span class="tag">Slide type 4 · Content data slide</span>
+        <h2>Core Pro series gross margin reaches 54%, subscription renewal rate leads the industry by 19 percentage points</h2>
+      </div>
+      <div class="cols">
+        <div class="card" style="height:290px">
+          <h3>Gross margin contribution comparison by model tier (unit: percent)</h3>
+          <svg viewBox="0 0 400 180" width="100%" height="180" aria-label="Model gross margin bar chart">
+            <g font-size="12" fill="var(--c-secondary)">
+              <text x="8" y="34">Flagship Ultra</text><rect x="92" y="18" width="234" height="24" rx="5" fill="var(--c-primary)"/><text x="336" y="35" fill="var(--c-primary)" font-weight="700">61%</text>
+              <text x="8" y="84">Core Pro</text><rect x="92" y="68" width="208" height="24" rx="5" fill="var(--c-accent)"/><text x="310" y="85" fill="var(--c-accent)" font-weight="700">54%</text>
+              <text x="8" y="134">Entry Lite</text><rect x="92" y="118" width="142" height="24" rx="5" fill="var(--c-secondary)" opacity=".65"/><text x="244" y="135" fill="var(--c-secondary)" font-weight="700">37%</text>
+            </g>
+          </svg>
+          <p style="font-size:11.5px">Data basis: 2026 Q4 shipment-weighted calculation, overseas warehouse fulfillment fees deducted.</p>
+        </div>
+        <div style="display:grid;gap:12px">
+          <div class="card-tint"><h3>Hardware-subscription bundling strategy</h3><p>Purchase includes a 90-day cloud intelligent analytics trial; paid retention reaches 46% after expiry.</p></div>
+          <div class="card"><h3>Supply chain modular reuse</h3><p>Three models share 72% of mainboard and acoustic modules; next-generation tooling cost drops 31%.</p></div>
+          <div class="card"><h3>Native bullet convention</h3><ul style="padding-left:16px"><li>Avoid hand-typed dot characters that create double bullets</li><li>Keep body text at regular weight throughout to widen title hierarchy</li></ul></div>
+        </div>
+      </div>
+      <div style="font-size:11px;color:var(--c-secondary)">PG-03 check: no underline below titles · zero bold in body</div>
+      <span class="pg-badge" aria-label="Page 4">4</span>
+    </section>
+
+    <!-- Slide 5: Summary Slide (Badge "5" only) -->
+    <section class="slide" data-type="05 Summary">
+      <div>
+        <span class="tag">Slide type 5 · Summary closing slide</span>
+        <h2>Three execution commitments and Q1 delivery milestones</h2>
+      </div>
+      <div class="grid-3">
+        <div class="card-tint"><h3>Market goal</h3><div style="font-size:30px;font-weight:800;color:var(--c-accent);margin:8px 0">$28M</div><p>Double DTC revenue in Europe and North America; high-margin core models exceed 60% share.</p></div>
+        <div class="card"><h3>Delivery assurance</h3><div style="font-size:30px;font-weight:800;color:var(--c-primary);margin:8px 0">Direct ship from 3 warehouses</div><p>Forward warehouses in Rotterdam, Los Angeles, and Tokyo in place; 48-hour delivery in core cities.</p></div>
+        <div class="card"><h3>Quality gate</h3><div style="font-size:30px;font-weight:800;color:var(--c-primary);margin:8px 0">0 placeholder words</div><p>Full deck passed text re-extraction and post-fix re-verification loop; no color values lost, no residual placeholders.</p></div>
+      </div>
+      <div style="font-size:11px;color:var(--c-secondary)">Strategy Planning Dept · Full set of five standard slide types demonstrated</div>
+      <span class="pg-badge" aria-label="Page 5">5</span>
+    </section>
+  </main>
+
+  <nav class="bar" aria-label="Blueprint toggle and quality control bar">
+    <div class="grp">
+      <button type="button" class="btn" id="prevBtn">←</button>
+      <div class="grp" id="tabs"></div>
+      <button type="button" class="btn" id="nextBtn">→</button>
+    </div>
+    <div class="grp">
+      <button type="button" class="btn" id="palBtn">Palette: Platinum Blue</button>
+      <button type="button" class="btn" id="radBtn">Radius: Soft</button>
+      <button type="button" class="btn" id="gridBtn">12-column grid</button>
+      <span class="contrast-pill" id="crOut">Contrast 13.7:1 AAA</span>
+    </div>
+  </nav>
+</div>
+<script>
+const palettes=[
+  {name:'Platinum Blue',full:'Platinum White & Deep Blue · business, steady',p:'#14284B',s:'#4A5E7A',a:'#C27829',al:'#FBF1E3',b:'#FAF9F6'},
+  {name:'Dusk Forest Green',full:'Dusk Forest Green · sustainable growth',p:'#133A2E',s:'#48635A',a:'#15803D',al:'#E8F7EE',b:'#F6FAF7'},
+  {name:'Warm Terracotta Ink',full:'Warm Terracotta Ink · consumer luxury',p:'#261C1A',s:'#6B5955',a:'#C2410C',al:'#FCEEE7',b:'#FBF8F6'}
+];
+const recipes=[{name:'Soft',r:'10px',desc:'Soft radius 10px'},{name:'Sharp',r:'2px',desc:'Sharp geometry 2px'},{name:'Round',r:'18px',desc:'Round friendly 18px'}];
+const slides=[...document.querySelectorAll('.slide')],tabs=document.getElementById('tabs'),stage=document.getElementById('stage');
+const prevBtn=document.getElementById('prevBtn'),nextBtn=document.getElementById('nextBtn');
+const palBtn=document.getElementById('palBtn'),radBtn=document.getElementById('radBtn'),gridBtn=document.getElementById('gridBtn'),crOut=document.getElementById('crOut');
+let cur=0,pi=0,ri=0;
+function lum(hex){const n=parseInt(hex.slice(1),16),c=[(n>>16)&255,(n>>8)&255,n&255].map(v=>{v/=255;return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4);});return 0.2126*c[0]+0.7152*c[1]+0.0722*c[2];}
+function ratio(h1,h2){const l1=lum(h1),l2=lum(h2);return ((Math.max(l1,l2)+0.05)/(Math.min(l1,l2)+0.05)).toFixed(1);}
+function applyTheme(){
+  const t=palettes[pi],r=document.documentElement.style;
+  r.setProperty('--c-primary',t.p);r.setProperty('--c-secondary',t.s);r.setProperty('--c-accent',t.a);r.setProperty('--c-accent-light',t.al);r.setProperty('--c-bg',t.b);
+  palBtn.textContent='Palette:'+t.name;document.getElementById('palName').textContent=t.full;
+  const cr=ratio(t.p,t.b);crOut.textContent=`Contrast ${cr}:1 ${Number(cr)>=7?'AAA':'AA'}`;
+  document.getElementById('swStrip').innerHTML=[['primary',t.p,'#fff'],['secondary',t.s,'#fff'],['accent',t.a,'#fff'],['light',t.al,t.p],['bg',t.b,t.p]].map(([k,v,fg])=>`<div class="sw-box" style="background:${v};color:${fg}">${k}</div>`).join('');
+}
+function applyRecipe(){const rc=recipes[ri];document.documentElement.style.setProperty('--r-card',rc.r);radBtn.textContent='Radius:'+rc.name;document.getElementById('recipeName').textContent=rc.desc;}
+slides.forEach((s,i)=>{const b=document.createElement('button');b.type='button';b.className='btn';b.textContent=s.dataset.type;b.onclick=()=>go(i);tabs.appendChild(b);});
+function go(n){cur=Math.max(0,Math.min(slides.length-1,n));slides.forEach((s,i)=>s.classList.toggle('active',i===cur));[...tabs.children].forEach((b,i)=>b.classList.toggle('on',i===cur));prevBtn.disabled=cur===0;nextBtn.disabled=cur===slides.length-1;}
+prevBtn.onclick=()=>go(cur-1);nextBtn.onclick=()=>go(cur+1);
+palBtn.onclick=()=>{pi=(pi+1)%palettes.length;applyTheme();};
+radBtn.onclick=()=>{ri=(ri+1)%recipes.length;applyRecipe();};
+gridBtn.onclick=()=>{const on=stage.classList.toggle('show-grid');gridBtn.classList.toggle('on',on);};
+document.addEventListener('keydown',e=>{if(e.key==='ArrowRight')go(cur+1);if(e.key==='ArrowLeft')go(cur-1);});
+applyTheme();applyRecipe();go(0);
+</script>
+</body>
+</html>

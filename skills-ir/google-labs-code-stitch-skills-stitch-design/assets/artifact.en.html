@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stitch Code-to-Design Five-Step Migration Orchestration Simulator</title>
+<style>
+  :root{--bg:#f4f7fb;--card:#fff;--ink:#0f172a;--muted:#475569;--line:#d8e1ee;--blue:#2563eb;--teal:#0d9488;--amber:#b45309;--mono:ui-monospace,SFMono-Regular,Consolas,monospace;}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);padding:16px 18px;line-height:1.45}
+  .top{display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid var(--ink);padding-bottom:9px;margin-bottom:12px;gap:10px}
+  h1{font-size:18px;font-weight:800}
+  .sub{font-size:11px;color:var(--muted);font-family:var(--mono);margin-top:2px}
+  .honest{font-size:11px;font-weight:800;padding:4px 10px;border-radius:999px;background:#fef3c7;color:var(--amber);border:1px solid #fcd34d;white-space:nowrap}
+  .ctrl{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+  .grp{display:flex;gap:5px;flex-wrap:wrap}
+  .btn{border:1px solid var(--line);background:#fff;color:var(--muted);padding:5px 10px;border-radius:7px;font-size:12px;font-weight:700;cursor:pointer}
+  .btn.active{background:var(--blue);color:#fff;border-color:var(--blue)}
+  .btn.alt.active{background:var(--teal);border-color:var(--teal);color:#fff}
+  .steps{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin-bottom:12px}
+  .step{background:#fff;border:1.5px solid var(--line);border-radius:9px;padding:8px 9px;cursor:pointer;text-align:left}
+  .step.active{border-color:var(--blue);background:#eff6ff;box-shadow:0 2px 8px rgba(37,99,235,.12)}
+  .step .num{font-size:10px;font-weight:800;color:var(--blue);font-family:var(--mono)}
+  .step .nm{font-size:12px;font-weight:800;margin:2px 0;color:var(--ink)}
+  .step .tg{font-size:10px;color:var(--muted)}
+  .grid{display:grid;grid-template-columns:1.15fr 1fr;gap:12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 13px}
+  .card h2{font-size:13px;font-weight:800;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center}
+  .pill{font-size:10px;font-weight:800;padding:2px 8px;border-radius:999px;font-family:var(--mono)}
+  .pill.v2{background:#dbeafe;color:#1d4ed8}.pill.v1{background:#ccfbf1;color:#0f766e}.pill.nb{background:#dcfce7;color:#166534}
+  pre{background:#0f172a;color:#e2e8f0;padding:10px 11px;border-radius:8px;font-family:var(--mono);font-size:11px;line-height:1.45;overflow-x:auto;white-space:pre-wrap;margin-top:8px}
+  .desc{font-size:12px;color:var(--muted)}
+  .canvas-box{background:#f8fafc;border:1px dashed #94a3b8;border-radius:9px;padding:10px}
+  .ds-strip{display:flex;align-items:center;justify-content:space-between;background:#fff;border:1px solid var(--line);border-radius:7px;padding:7px 9px;margin-bottom:9px}
+  .swatches{display:flex;gap:4px}
+  .sw{width:16px;height:16px;border-radius:4px;border:1px solid rgba(0,0,0,.15)}
+  .screens{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+  .scr{background:#fff;border:1px solid var(--line);border-radius:7px;padding:8px;font-size:11px}
+  .scr.mob{border-color:var(--teal);background:#f0fdfa}
+  .scr .rt{font-family:var(--mono);font-weight:800;color:var(--blue);font-size:11px;margin-bottom:4px}
+  .wire{height:44px;border-radius:5px;background:#e2e8f0;margin-bottom:5px;padding:5px;display:flex;flex-direction:column;gap:4px}
+  .wire i{display:block;height:6px;border-radius:3px;background:#94a3b8}
+  .rule-note{margin-top:9px;padding:7px 9px;border-radius:7px;background:#eff6ff;border:1px solid #bfdbfe;font-size:11px;color:#1e3a8a}
+</style>
+</head>
+<body>
+  <header class="top">
+    <div>
+      <h1>Stitch Code-to-Design Five-Step Migration Orchestration Simulator</h1>
+      <div class="sub">stitch::code-to-design · extract-static-html → extract-design-md → manage-design-system → upload-to-stitch</div>
+    </div>
+    <span class="honest">Offline Simulation · Stitch MCP Not Connected</span>
+  </header>
+
+  <section class="ctrl" aria-label="Protocol and Device Mode">
+    <div class="grp">
+      <button type="button" class="btn active" id="pV2">Protocol: /mcp/v2 Canvas direct save (recommended)</button>
+      <button type="button" class="btn alt" id="pV1">Protocol: /mcp/v1 or large-file script fallback</button>
+    </div>
+    <div class="grp">
+      <button type="button" class="btn active" id="dDesk">Device: DESKTOP</button>
+      <button type="button" class="btn alt" id="dMob">Device: MOBILE</button>
+    </div>
+  </section>
+
+  <nav class="steps" id="stepBar" aria-label="Five-Step Orchestration Flow"></nav>
+
+  <main class="grid">
+    <section class="card" aria-label="Step Protocol Payload">
+      <h2><span id="stTitle">Step 1 · Extract Self-Contained Static Page</span><span id="stBadge" class="pill v2">extract-static-html</span></h2>
+      <p class="desc" id="stDesc"></p>
+      <pre id="stPayload"></pre>
+      <div class="rule-note" id="stRule"></div>
+    </section>
+
+    <section class="card" aria-label="Simulated Canvas Asset Tree">
+      <h2><span>Target Stitch Canvas Asset Preview</span><span id="protoPill" class="pill v2">DESIGN_V2 · DESKTOP</span></h2>
+      <div class="canvas-box">
+        <div class="ds-strip">
+          <div>
+            <strong style="font-size:12px">DESIGN_SYSTEM · Design System Node</strong>
+            <div style="font-size:10.5px;color:var(--muted)">Extract and register before screens (even a simple save cannot skip this)</div>
+          </div>
+          <div class="swatches">
+            <span class="sw" style="background:#0f172a"></span>
+            <span class="sw" style="background:#2563eb"></span>
+            <span class="sw" style="background:#0d9488"></span>
+            <span class="sw" style="background:#f4f7fb"></span>
+          </div>
+        </div>
+        <div class="screens" id="scrGrid"></div>
+      </div>
+      <div class="rule-note" style="background:#f0fdf4;border-color:#bbf7d0;color:#166534;margin-top:9px">
+        <strong>Legacy project compatibility guard:</strong>If /mcp/v2 returns a legacy non-canvas project rejection error, prompt the user to first upgrade to Canvas in the Stitch console or choose another canvas project.
+      </div>
+    </section>
+  </main>
+
+<script>
+let proto="v2", dev="DESKTOP", cur=0;
+const STEPS=[
+  {n:"STEP 1",nm:"Extract Standalone Static Page",tg:"Single-File Offline HTML",badge:"extract-static-html",
+   desc:"Fetch the page from a running local dev server (e.g., Vite / Angular) or build directory, inlining styles and assets into a single standalone static file.",
+   v2:`// Prerequisite: project_list locks the target Canvas projectId\n// Delegate to sub-skill: extract-static-html\noutput: "/workspace/.stitch/extracted/standalone.html"\nsize: "42 KB (within /mcp/v2 text token limit)"`,
+   v1:`// Prerequisite: list_projects locks the target projectId\n// Delegate to sub-skill: extract-static-html\noutput: "/workspace/.stitch/extracted/standalone.html"\nsize: "318 KB (exceeds direct text save limit; step 5 switches to script upload)"`,
+   rule:"Prerequisite: the local dev server is running or a complete build directory exists before starting static page extraction."},
+  {n:"STEP 2",nm:"Report Path Without Blocking",tg:"User Self-Check on Demand",badge:"Non-Blocking",
+   desc:"Output the standalone static page path to the user so they can inspect it in the browser on their own, but never pause for confirmation; proceed immediately to Step 3.",
+   v2:`notify_user("Static page extracted; open it in the browser to review if needed")\n// Do NOT block on verification -> automatically flow to Step 3`,
+   v1:`notify_user("Static page extracted; open it in the browser to review if needed")\n// Do NOT block on verification -> automatically flow to Step 3`,
+   rule:"Red line SD-02: only rework if the user proactively reports an issue after review; otherwise proceed seamlessly to Step 3."},
+  {n:"STEP 3",nm:"Extract Design System",tg:"Generate Specification Document",badge:"extract-design-md",
+   desc:"Scan project components, stylesheets, theme configs, and template files; extract colors, type scale, spacing, and component constraints into a design specification document.",
+   v2:`// Delegate to sub-skill: extract-design-md\nsources: ["theme.css", "components/*", "tokens"]\nwritten: ".stitch/DESIGN.md" (color/typography/radius/component specs)`,
+   v1:`// Delegate to sub-skill: extract-design-md\nsources: ["theme.css", "components/*", "tokens"]\nwritten: ".stitch/DESIGN.md" (color/typography/radius/component specs)`,
+   rule:"Red line SD-01: even if the user only asks for a 'simple save', the design system analysis must be completed to ensure assets are fully linked."},
+  {n:"STEP 4",nm:"Register Design System",tg:"Mount Canvas Design System",badge:"manage-design-system",
+   desc:"Upload and formally register the extracted design system specification into the target Stitch project, providing unified visual constraints for subsequent screens.",
+   v2:`file_save({ path: "DESIGN.md", mimeType: "text/markdown" })\ncanvas_add({\n  sourceUri: "stitch://.../DESIGN.md",\n  sourceType: "DESIGN_SYSTEM"\n})`,
+   v1:`python upload_stitch.py \\\n  --generated-by "stitch::code-to-design" \\\n  --file-path ".stitch/DESIGN.md"\n// Then call create_design_system_from_design_md`,
+   rule:"Order rule: register the design system node first, then upload page screens, so canvas screens don't drift from brand specs."},
+  {n:"STEP 5",nm:"Upload Screens by Route",tg:"Label Desktop/Mobile",badge:"upload-to-stitch",
+   desc:"Upload the standalone static page to the Stitch project, forcing the real frontend route as the screen title and explicitly labeling the target device form factor.",
+   v2:`file_save({ path: "screens/dashboard/index.html", mimeType: "text/html" })\ncanvas_add({\n  title: "/dashboard",\n  sourceType: "SCREEN",\n  deviceType: "__DEV__"\n})`,
+   v1:`python upload_stitch.py \\\n  --file-path "standalone.html" \\\n  --generated-by "stitch::extract-static-html" \\\n  --title "/dashboard"  # strictly use the real route path`,
+   rule:"Route naming convention: set screen titles to real routes such as /dashboard, /settings/profile, /inbox."}
+];
+
+const ROUTES=[
+  {rt:"/dashboard",lb:"Data Overview Main Screen",bars:[80,55,92]},
+  {rt:"/settings/profile",lb:"Account Profile Settings",bars:[60,85,45]},
+  {rt:"/inbox",lb:"Notification Center",bars:[90,70,65]}
+];
+
+function render(){
+  document.getElementById("stepBar").innerHTML=STEPS.map((s,i)=>`<button type="button" class="step${i===cur?" active":""}" data-i="${i}">
+    <div class="num">${s.n}</div><div class="nm">${s.nm}</div><div class="tg">${s.tg}</div>
+  </button>`).join("");
+  document.querySelectorAll("[data-i]").forEach(b=>b.addEventListener("click",()=>{cur=Number(b.dataset.i);render();}));
+
+  const s=STEPS[cur];
+  document.getElementById("stTitle").textContent=`${s.n} · ${s.nm}`;
+  const b=document.getElementById("stBadge");
+  b.textContent=s.badge;b.className="pill "+(cur===1?"nb":(proto==="v2"?"v2":"v1"));
+  document.getElementById("stDesc").textContent=s.desc;
+  document.getElementById("stPayload").textContent=(proto==="v2"?s.v2:s.v1).replace("__DEV__",dev);
+  document.getElementById("stRule").textContent=s.rule;
+
+  const pp=document.getElementById("protoPill");
+  pp.textContent=(proto==="v2"?"DESIGN_V2":"MCP_V1 Fallback")+" · "+dev;
+  pp.className="pill "+(proto==="v2"?"v2":"v1");
+
+  document.getElementById("scrGrid").innerHTML=ROUTES.map(r=>`<div class="scr${dev==="MOBILE"?" mob":""}">
+    <div class="rt">${r.rt}</div>
+    <div class="wire">${r.bars.map(w=>`<i style="width:${w}%"></i>`).join("")}</div>
+    <div style="display:flex;justify-content:space-between;color:var(--muted);font-size:10px"><span>${r.lb}</span><span>${dev}</span></div>
+  </div>`).join("");
+
+  document.getElementById("pV2").classList.toggle("active",proto==="v2");
+  document.getElementById("pV1").classList.toggle("active",proto==="v1");
+  document.getElementById("dDesk").classList.toggle("active",dev==="DESKTOP");
+  document.getElementById("dMob").classList.toggle("active",dev==="MOBILE");
+}
+document.getElementById("pV2").addEventListener("click",()=>{proto="v2";render();});
+document.getElementById("pV1").addEventListener("click",()=>{proto="v1";render();});
+document.getElementById("dDesk").addEventListener("click",()=>{dev="DESKTOP";render();});
+document.getElementById("dMob").addEventListener("click",()=>{dev="MOBILE";render();});
+render();
+</script>
+</body>
+</html>

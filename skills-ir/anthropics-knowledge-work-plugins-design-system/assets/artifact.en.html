@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>/design-system · Audit · Document · Extend</title>
+<style>
+  :root {
+    --bg: #f6f4ef; --card: #ffffff; --sub: #f0ede6; --line: #dfd9ce;
+    --ink: #1e1d1a; --muted: #666158; --terra: #c25934; --terra-soft: #faeae3;
+    --green: #1e6b48; --green-soft: #e6f4ec; --amber: #9c6216; --amber-soft: #fdf3dc; --red: #b42318; --red-soft: #fee4e2;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif;
+    background: var(--bg); color: var(--ink); height: 100vh; overflow: hidden;
+    display: grid; grid-template-rows: 52px 1fr; padding: 14px 18px; gap: 12px;
+  }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  header {
+    background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+    padding: 0 15px; display: flex; align-items: center; justify-content: space-between;
+  }
+  .cmd-brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 14px; }
+  .slash { background: var(--ink); color: #fff; padding: 2px 8px; border-radius: 6px; font-size: 12px; }
+  .tabs { display: flex; background: var(--sub); padding: 3px; border-radius: 8px; gap: 4px; }
+  .tabs button {
+    border: 0; background: transparent; padding: 6px 13px; border-radius: 6px;
+    font-size: 12px; font-weight: 700; color: var(--muted); cursor: pointer;
+  }
+  .tabs button.active { background: #fff; color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.07); }
+
+  .view { display: none; height: 100%; overflow: hidden; gap: 12px; }
+  .view.active { display: grid; }
+  #v-audit { grid-template-columns: 1.25fr 1fr; }
+  #v-doc { grid-template-columns: 1.15fr 1fr; }
+  #v-ext { grid-template-columns: 1.15fr 1fr; }
+  .col { display: flex; flex-direction: column; gap: 11px; overflow: hidden; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 13px 15px; }
+  .c-hd { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .c-hd h2 { font-size: 12.5px; font-weight: 800; }
+  .score-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .sc-box { background: var(--sub); border: 1px solid var(--line); border-radius: 8px; padding: 9px 11px; }
+  .sc-box span { display: block; font-size: 11px; color: var(--muted); }
+  .sc-box b { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  table { width: 100%; border-collapse: collapse; font-size: 11.8px; }
+  th { text-align: left; font-size: 10.8px; color: var(--muted); padding: 5px 6px; border-bottom: 1px solid var(--line); }
+  td { padding: 6px; border-bottom: 1px solid #f1eee7; vertical-align: middle; }
+  .pill { display: inline-block; padding: 1px 7px; border-radius: 4px; font-size: 10.5px; font-weight: 700; }
+  .p-ok { background: var(--green-soft); color: var(--green); }
+  .p-warn { background: var(--amber-soft); color: var(--amber); }
+  .p-bad { background: var(--red-soft); color: var(--red); }
+  .prio { display: flex; flex-direction: column; gap: 7px; }
+  .prio-item { display: flex; gap: 9px; align-items: flex-start; padding: 8px 10px; border-radius: 7px; background: var(--sub); font-size: 12px; line-height: 1.45; }
+  .prio-n { width: 20px; height: 20px; border-radius: 50%; background: var(--terra); color: #fff; font-size: 11px; font-weight: 800; display: grid; place-items: center; flex-shrink: 0; }
+
+  /* Document interactive state stage */
+  .state-stage {
+    background: var(--sub); border: 1px solid var(--line); border-radius: 8px; padding: 14px;
+    display: flex; align-items: center; justify-content: space-between; margin-bottom: 9px;
+  }
+  .demo-btn {
+    padding: 9px 18px; border-radius: 7px; border: 1px solid transparent; font-size: 13px; font-weight: 700;
+    background: var(--terra); color: #fff; cursor: pointer; transition: all .15s;
+  }
+  .demo-btn.s-hover { background: #a84826; }
+  .demo-btn.s-active { background: #8e3b1d; transform: scale(.97); }
+  .demo-btn.s-disabled { background: #d6cfc2; color: #7a746a; cursor: not-allowed; }
+  .demo-btn.s-loading { background: var(--terra); opacity: .78; }
+  .st-pills { display: flex; gap: 4px; flex-wrap: wrap; }
+  .st-p {
+    border: 1px solid var(--line); background: #fff; color: var(--muted); padding: 4px 8px;
+    border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer;
+  }
+  .st-p.active { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .dd-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 11.5px; line-height: 1.48; }
+  .dd-do { background: var(--green-soft); border: 1px solid #b8dfc8; padding: 8px 10px; border-radius: 7px; color: #164932; }
+  .dd-dont { background: var(--red-soft); border: 1px solid #f7c0bb; padding: 8px 10px; border-radius: 7px; color: #7a1c14; }
+  .a11y-list { font-size: 12px; line-height: 1.62; color: #36332e; }
+  .q-item { padding: 8px 10px; border-left: 3px solid var(--terra); background: var(--sub); border-radius: 0 7px 7px 0; font-size: 12px; line-height: 1.48; margin-bottom: 7px; }
+</style>
+</head>
+<body>
+  <header>
+    <div class="cmd-brand">
+      <span class="slash mono">/design-system</span>
+      <span>Design System Three-Command Governance Console</span>
+      <span style="font-size:11.5px;color:var(--muted);font-weight:500;">Consistency first · Document everything · Coverage beats polish</span>
+    </div>
+    <div class="tabs" id="cmdTabs">
+      <button type="button" data-v="audit" class="active">1. audit System Audit</button>
+      <button type="button" data-v="doc">2. document Component Documentation</button>
+      <button type="button" data-v="ext">3. extend Pattern Extension</button>
+    </div>
+  </header>
+
+  <section class="view active" id="v-audit">
+    <div class="col">
+      <div class="card">
+        <div class="c-hd"><h2>Audit Overview · Design System Audit</h2><span class="pill p-warn">Hardcoding needs priority cleanup</span></div>
+        <div class="score-strip">
+          <div class="sc-box"><span>Components reviewed</span><b class="mono">18</b></div>
+          <div class="sc-box"><span>Issues located</span><b class="mono" style="color:var(--terra);">14</b></div>
+          <div class="sc-box"><span>System health score</span><b class="mono" style="color:var(--green);">78/100</b></div>
+        </div>
+      </div>
+
+      <div class="card" style="flex:1;">
+        <div class="c-hd"><h2>Token coverage and hardcode detection</h2><span class="mono" style="font-size:11px;color:var(--muted);">Token Coverage</span></div>
+        <table>
+          <thead><tr><th>Token category</th><th>Defined</th><th>Hardcoded instances found</th><th>Suggested consolidation</th></tr></thead>
+          <tbody>
+            <tr><td><b>Colors</b></td><td class="mono">36</td><td><span class="pill p-bad">9 hardcoded hex values</span></td><td>Consolidate into semantic surface and border variables</td></tr>
+            <tr><td><b>Spacing</b></td><td class="mono">12</td><td><span class="pill p-warn">3 arbitrary pixel values</span></td><td>Replace 13px/21px with standard 12/20px</td></tr>
+            <tr><td><b>Typography</b></td><td class="mono">10</td><td><span class="pill p-warn">2 stray font sizes</span></td><td>Merge into the module type scale and remove orphan weights</td></tr>
+            <tr><td><b>Radius and shadows</b></td><td class="mono">8</td><td><span class="pill p-ok">0 out-of-bounds</span></td><td>Keep the existing four radius steps and three elevation levels</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="col">
+      <div class="card">
+        <div class="c-hd"><h2>Component completeness matrix</h2><span class="mono" style="font-size:11px;color:var(--muted);">Status · Variants · Docs</span></div>
+        <table>
+          <thead><tr><th>Component</th><th>Status</th><th>Variant</th><th>Docs</th><th>Score</th></tr></thead>
+          <tbody>
+            <tr><td><b>Button</b></td><td><span class="pill p-ok">Complete</span></td><td><span class="pill p-ok">Complete</span></td><td><span class="pill p-warn">Missing do/don't examples</span></td><td class="mono">8/10</td></tr>
+            <tr><td><b>Input</b></td><td><span class="pill p-ok">Complete</span></td><td><span class="pill p-warn">Missing prefix</span></td><td><span class="pill p-bad">Missing</span></td><td class="mono">5/10</td></tr>
+            <tr><td><b>Modal</b></td><td><span class="pill p-warn">Missing loading</span></td><td><span class="pill p-ok">Complete</span></td><td><span class="pill p-ok">Complete</span></td><td class="mono">8/10</td></tr>
+            <tr><td><b>Table</b></td><td><span class="pill p-warn">Missing empty state</span></td><td><span class="pill p-warn">Inconsistent naming</span></td><td><span class="pill p-bad">Missing</span></td><td class="mono">5/10</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card" style="flex:1;">
+        <div class="c-hd"><h2>Top three priority governance actions</h2><span style="font-size:11px;color:var(--muted);">80% coverage first</span></div>
+        <div class="prio">
+          <div class="prio-item"><span class="prio-n">1</span><div><b>Consolidate 9 hardcoded color values:</b>Fix Input and Table border and placeholder colors first to enable dark theming.</div></div>
+          <div class="prio-item"><span class="prio-n">2</span><div><b>Unify subtle button naming:</b>Consolidate the mixed subtle / text variants into ghost, with a migration mapping table.</div></div>
+          <div class="prio-item"><span class="prio-n">3</span><div><b>Fill in docs for high-frequency components:</b>First complete the seven basic spec sections for Input and Table, raising library-wide doc coverage to 83%.</div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="view" id="v-doc">
+    <div class="col">
+      <div class="card">
+        <div class="c-hd"><h2>Component: Button · Five-state interaction preview</h2><span class="mono" style="font-size:11px;color:var(--terra);">/design-system document Button</span></div>
+        <div class="state-stage">
+          <button type="button" class="demo-btn" id="demoBtn">Submit for review</button>
+          <div class="st-pills" id="stPills">
+            <button type="button" class="st-p active" data-st="default">Default</button>
+            <button type="button" class="st-p" data-st="hover">Hover</button>
+            <button type="button" class="st-p" data-st="active">Active</button>
+            <button type="button" class="st-p" data-st="disabled">Disabled</button>
+            <button type="button" class="st-p" data-st="loading">Loading</button>
+          </div>
+        </div>
+        <div style="font-size:12px;color:var(--muted);" id="stNote">Default: uses the primary accent token and carries the highest-priority core submit action within a single view.</div>
+      </div>
+
+      <div class="card" style="flex:1;">
+        <div class="c-hd"><h2>Props interface and variant timing</h2></div>
+        <table>
+          <thead><tr><th>Prop</th><th>Type</th><th>Default</th><th>Usage</th></tr></thead>
+          <tbody>
+            <tr><td class="mono">variant</td><td class="mono">primary | secondary | ghost</td><td class="mono">primary</td><td>Use primary only for the main action, secondary for secondary actions</td></tr>
+            <tr><td class="mono">size</td><td class="mono">sm | md | lg</td><td class="mono">md</td><td>Use sm for compact toolbars, md for form main submits</td></tr>
+            <tr><td class="mono">loading</td><td class="mono">boolean</td><td class="mono">false</td><td>Lock against duplicate submits and announce "Submitting" to screen readers</td></tr>
+            <tr><td class="mono">disabled</td><td class="mono">boolean</td><td class="mono">false</td><td>Non-interactive and removed from the keyboard focus order</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="col">
+      <div class="card">
+        <div class="c-hd"><h2>Accessibility specification</h2><span class="pill p-ok">ARIA complete</span></div>
+        <div class="a11y-list">
+          <div><b>Role:</b>native <code>&lt;button&gt;</code>, never use a clickable <code>&lt;div&gt;</code> as a substitute.</div>
+          <div><b>Keyboard:</b>Tab focuses it and shows a 2px high-contrast focus ring; both Enter / Space trigger it.</div>
+          <div><b>Screen Reader:</b>Announces the button text and state; the loading state adds <code>aria-busy="true"</code>.</div>
+        </div>
+      </div>
+
+      <div class="card" style="flex:1;">
+        <div class="c-hd"><h2>Do's &amp; Don'ts comparison</h2></div>
+        <div class="dd-grid">
+          <div class="dd-do"><b>✓ Do</b><br>Put only one Primary button in a dialog or section, with a concise, clear verb (e.g. "Save configuration").</div>
+          <div class="dd-dont"><b>× Don't</b><br>Place three equal-level Primary buttons side by side competing for focus, or use an icon-only button with no accessible label.</div>
+        </div>
+        <div style="margin-top:10px;padding:9px 11px;background:var(--sub);border-radius:7px;font-size:11.5px;color:var(--muted);">
+          <b>Version migration note:</b>Deprecate <code>variant="text"</code>, map uniformly to <code>variant="ghost"</code>, keeping one release of compatibility warnings.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="view" id="v-ext">
+    <div class="col">
+      <div class="card">
+        <div class="c-hd"><h2>New Pattern: FilterBar · Justifying the gap from existing patterns</h2><span class="mono" style="font-size:11px;color:var(--terra);">/design-system extend</span></div>
+        <p style="font-size:12px;color:var(--muted);margin-bottom:8px;"><b>Gap to solve:</b>High-frequency multi-condition filtering on list pages is currently assembled per team, with inconsistent tag wrapping and clear actions.</p>
+        <table>
+          <thead><tr><th>Related existing components</th><th>Shared capability</th><th>Why it cannot directly replace</th></tr></thead>
+          <tbody>
+            <tr><td><b>SearchInput</b></td><td>Keyword input and clear</td><td>No multi-select condition chips, range filtering, or selected-count summary</td></tr>
+            <tr><td><b>Tabs</b></td><td>Quick switching of a single status dimension</td><td>A mutually exclusive single-select model that cannot carry multi-dimensional combined queries</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card" style="flex:1;">
+        <div class="c-hd"><h2>Proposed interface and reused tokens (never start from scratch)</h2></div>
+        <div class="a11y-list">
+          <div><b>Core Props:</b><code>filters[]</code>, <code>activeValues</code>, <code>onResetAll</code>, <code>maxVisibleChips=4</code></div>
+          <div><b>Reused color tokens:</b>surface <code>--bg-subtle</code>, selected chip <code>--accent-soft</code>, border <code>--border-default</code></div>
+          <div><b>Reused spacing and type scale:</b>inline gap <code>--space-2 (8px)</code>, chip font size <code>--font-sm (14px)</code></div>
+          <div><b>Accessibility design:</b>outer <code>role="region"</code> marks the filter region; after deleting a chip, focus moves smoothly to the adjacent item or the reset button.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col">
+      <div class="card" style="flex:1;">
+        <div class="c-hd"><h2>Open questions for design review</h2><span class="pill p-warn">3 items to decide</span></div>
+        <div class="q-item"><b>1. Narrow-screen collapse strategy:</b>When more than 4 conditions are active, should mobile scroll horizontally or tuck them into a "More filters" drawer?</div>
+        <div class="q-item"><b>2. Filter trigger timing:</b>Refresh immediately on checking a multi-select dropdown, or submit uniformly via an "Apply" button?</div>
+        <div class="q-item"><b>3. URL parameter sync:</b>Should the component only handle controlled callbacks, or include a helper hook for two-way sync with router query params?</div>
+        <div style="margin-top:10px;padding:10px 12px;border-radius:8px;background:var(--green-soft);color:var(--green);font-size:12px;line-height:1.5;">
+          <b>Connector readiness note:</b>If design tool and knowledge base connectors are attached, finalization can auto-sync component props to the design library and publish a wiki doc page.
+        </div>
+      </div>
+    </div>
+  </section>
+
+<script>
+  document.getElementById("cmdTabs").addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-v]");
+    if (!b) return;
+    const v = b.dataset.v;
+    document.querySelectorAll("#cmdTabs button").forEach(x => x.classList.toggle("active", x === b));
+    document.querySelectorAll(".view").forEach(el => el.classList.toggle("active", el.id === "v-" + v));
+  });
+
+  const stNotes = {
+    default: ["Submit for review", "Default: uses the primary accent token and carries the highest-priority core submit action within a single view."],
+    hover: ["Submit for review", "Hover: background darkens one step for clear pointer feedback; text contrast stays above 5.4:1."],
+    active: ["Submit for review", "Active: slightly darker and scaled to 0.97 to convey press confirmation."],
+    disabled: ["Submit for review", "Disabled: lowers contrast and blocks pointer and keyboard focus to prevent accidental activation."],
+    loading: ["Submitting…", "Loading: locks width to prevent jitter and sets aria-busy to tell screen readers to wait for the result."]
+  };
+  document.getElementById("stPills").addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-st]");
+    if (!b) return;
+    const st = b.dataset.st;
+    document.querySelectorAll("#stPills button").forEach(x => x.classList.toggle("active", x === b));
+    const btn = document.getElementById("demoBtn");
+    btn.className = "demo-btn" + (st === "default" ? "" : " s-" + st);
+    btn.textContent = stNotes[st][0];
+    document.getElementById("stNote").textContent = stNotes[st][1];
+  });
+</script>
+</body>
+</html>

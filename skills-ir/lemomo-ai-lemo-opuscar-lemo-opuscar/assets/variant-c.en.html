@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lemo-Opuscar · Satellite briefing short film keyframes</title>
+<style>
+  :root{--bg:#050a11;--panel:#0b1422;--line:#1a314c;--ink:#e2f1ff;--cyan:#22d3ee;--amber:#f59e0b}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--ink);font:12.5px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;height:100vh;padding:10px 14px;display:flex;flex-direction:column;gap:8px;overflow:hidden}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 12px;background:var(--panel);border:1px solid var(--line);border-radius:9px}
+  .top h1{font-size:13.5px;font-weight:700;letter-spacing:.4px}
+  .tags{display:flex;gap:6px}
+  .tag{font:600 11px/1 ui-monospace,Consolas,monospace;padding:4px 8px;border-radius:4px;background:#091e2e;border:1px solid #1d5775;color:#67e8f9}
+  .tag.amb{background:#231807;border-color:#784a10;color:#fcd34d}
+  .stage{position:relative;flex:1;min-height:0;border-radius:10px;overflow:hidden;border:1px solid var(--line);background:#040910}
+  canvas{width:100%;height:100%;display:block}
+  .lower{position:absolute;left:16px;right:16px;bottom:14px;display:flex;align-items:center;justify-content:space-between;gap:12px;background:rgba(6,13,24,.88);border:1px solid rgba(34,211,238,.35);border-left:4px solid var(--cyan);padding:8px 14px;border-radius:6px}
+  .lower strong{font-size:14px;color:#f0f9ff}
+  .lower span{font:600 11px/1 ui-monospace,Consolas,monospace;color:#67e8f9}
+  .dock{display:flex;align-items:center;gap:9px;padding:8px 12px;background:var(--panel);border:1px solid var(--line);border-radius:9px}
+  button{cursor:pointer;border:1px solid var(--line);background:#0f2035;color:var(--ink);border-radius:6px;padding:5px 10px;font:600 11.5px/1 inherit}
+  button:hover{border-color:var(--cyan)}
+  button.primary{background:var(--cyan);border-color:transparent;color:#04111c}
+  input[type=range]{flex:1;accent-color:var(--cyan);cursor:pointer}
+  .tc{font:700 12px/1 ui-monospace,Consolas,monospace;color:#67e8f9;min-width:96px;text-align:right}
+</style>
+</head>
+<body>
+  <header class="top">
+    <h1>Satellite Briefing · Orbital remote-sensing keyframes for "Tides and Ocean Current Pulses"</h1>
+    <div class="tags"><span class="tag">SATELLITE BRIEFING</span><span class="tag amb">BATHYMETRY TELEMETRY</span></div>
+  </header>
+  <main class="stage">
+    <canvas id="cv" width="960" height="540"></canvas>
+    <div class="lower">
+      <strong id="cap">Orbital radar locks onto the Mariana Trench tidal node; deep isobaths and ocean current vectors overlay in real time</strong>
+      <span id="coord">LAT 11.37°N · LON 142.59°E</span>
+    </div>
+  </main>
+  <footer class="dock">
+    <button class="primary" id="btnPlay">▶ Play briefing</button>
+    <button data-t="1.5">Overpass</button>
+    <button data-t="4.0">Lock</button>
+    <button data-t="6.8">Flow measurement</button>
+    <input type="range" id="scrub" min="0" max="8" step="0.04" value="4.0" aria-label="Satellite briefing timeline">
+    <span class="tc" id="tc">4.00s / 8.00s</span>
+  </footer>
+<script>
+(() => {
+  const cv = document.getElementById("cv");
+  const ctx = cv.getContext("2d");
+  const scrub = document.getElementById("scrub");
+  let curT = 4.0, playing = false, raf = 0, last = 0;
+
+  const CAPS = [
+    [0, 2.7, "A low-orbit remote-sensing satellite enters the Western Pacific corridor and begins scanning seabed isobaths"],
+    [2.7, 5.4, "Orbital radar locks onto the Mariana Trench tidal node; deep isobaths and ocean current vectors overlay in real time"],
+    [5.4, 8.1, "The spring tide cycle deflects the surface flow field; measured peak tidal range reaches plus 2.4 meters"]
+  ];
+
+  function render(t){
+    curT = Math.max(0, Math.min(8, t));
+    scrub.value = curT.toFixed(2);
+    const w = cv.width, h = cv.height;
+
+    // Deep orbital bathymetry background
+    const bg = ctx.createRadialGradient(w * 0.48, h * 0.46, 30, w * 0.5, h * 0.5, w * 0.65);
+    bg.addColorStop(0, "#0b2238"); bg.addColorStop(0.55, "#071525"); bg.addColorStop(1, "#03080f");
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
+
+    // Lat/Lon graticule
+    ctx.strokeStyle = "rgba(34,211,238,0.11)"; ctx.lineWidth = 1;
+    for (let x = 80; x < w; x += 80) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+    for (let y = 60; y < h; y += 60) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+    ctx.fillStyle = "rgba(103,232,249,0.45)"; ctx.font = "600 10px ui-monospace,Consolas,monospace";
+    for (let i = 1; i <= 5; i++) ctx.fillText(`${138 + i * 2}°E`, i * 160 + 6, 18);
+    for (let i = 1; i <= 4; i++) ctx.fillText(`${15 - i}°N`, 10, i * 110 + 14);
+
+    // Bathymetric trench contour rings
+    const tx = 485, ty = 246;
+    for (let r = 1; r <= 7; r++) {
+      ctx.beginPath();
+      for (let a = 0; a <= 64; a++) {
+        const ang = (a / 64) * Math.PI * 2;
+        const rx = r * 44 * (1.42 + 0.14 * Math.sin(ang * 3 + r));
+        const ry = r * 24 * (1.05 + 0.18 * Math.cos(ang * 2 - r * 0.6));
+        const px = tx + Math.cos(ang) * rx - Math.sin(ang) * ry * 0.35;
+        const py = ty + Math.sin(ang) * ry + Math.cos(ang) * rx * 0.18;
+        a === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+      }
+      ctx.strokeStyle = r <= 2 ? "rgba(245,158,11,0.52)" : `rgba(34,211,238,${(0.36 - r * 0.035).toFixed(2)})`;
+      ctx.lineWidth = r <= 2 ? 1.8 : 1.1;
+      ctx.stroke();
+    }
+
+    // Animated tidal current vector streamlines
+    for (let row = 0; row < 6; row++) {
+      ctx.beginPath();
+      const baseY = 92 + row * 68;
+      for (let x = 30; x <= w - 30; x += 20) {
+        const dy = Math.sin(x * 0.008 - curT * 1.1 + row * 0.7) * 26 + Math.cos(x * 0.015 + row) * 10;
+        x === 30 ? ctx.moveTo(x, baseY + dy) : ctx.lineTo(x, baseY + dy);
+      }
+      ctx.strokeStyle = row === 2 || row === 3 ? "rgba(34,211,238,0.48)" : "rgba(56,189,248,0.22)";
+      ctx.lineWidth = row === 2 || row === 3 ? 1.8 : 1;
+      ctx.stroke();
+
+      // Moving vector arrowheads along streamline
+      const ax = ((curT * 95 + row * 145) % (w - 140)) + 70;
+      const ay = baseY + Math.sin(ax * 0.008 - curT * 1.1 + row * 0.7) * 26 + Math.cos(ax * 0.015 + row) * 10;
+      ctx.fillStyle = "#67e8f9";
+      ctx.beginPath(); ctx.arc(ax, ay, 3.2, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Sweeping orbital scan beam
+    const scanX = ((curT / 8) * (w + 180)) - 90;
+    const beam = ctx.createLinearGradient(scanX - 90, 0, scanX + 20, 0);
+    beam.addColorStop(0, "rgba(34,211,238,0)");
+    beam.addColorStop(0.85, "rgba(34,211,238,0.16)");
+    beam.addColorStop(1, "rgba(34,211,238,0.55)");
+    ctx.fillStyle = beam; ctx.fillRect(scanX - 90, 0, 110, h);
+
+    // Target lock reticle + telemetry callout card
+    const pulse = 1 + Math.sin(curT * 4) * 0.07;
+    ctx.strokeStyle = "#f59e0b"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(tx, ty, 36 * pulse, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(tx - 48, ty); ctx.lineTo(tx - 24, ty); ctx.moveTo(tx + 24, ty); ctx.lineTo(tx + 48, ty);
+    ctx.moveTo(tx, ty - 48); ctx.lineTo(tx, ty - 24); ctx.moveTo(tx, ty + 24); ctx.lineTo(tx, ty + 48); ctx.stroke();
+
+    // Callout leader & telemetry box
+    ctx.strokeStyle = "rgba(245,158,11,0.8)"; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(tx + 34, ty - 26); ctx.lineTo(tx + 92, ty - 74); ctx.lineTo(tx + 325, ty - 74); ctx.stroke();
+    ctx.fillStyle = "rgba(8,18,32,0.9)"; ctx.strokeStyle = "rgba(245,158,11,0.55)";
+    ctx.beginPath(); ctx.roundRect(tx + 94, ty - 146, 232, 68, 6); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#fcd34d"; ctx.font = "700 11px ui-monospace,Consolas,monospace";
+    ctx.fillText("NODE: TRENCH-09 · LOCKED", tx + 106, ty - 125);
+    ctx.fillStyle = "#e0f2fe"; ctx.font = "600 12px ui-monospace,Consolas,monospace";
+    const tide = (1.6 + Math.sin(curT * 0.8) * 0.85).toFixed(2);
+    ctx.fillText(`DEPTH -10,920m · TIDE +${tide}m`, tx + 106, ty - 104);
+    ctx.fillStyle = "#67e8f9";
+    ctx.fillText(`CURRENT 1.84 m/s · ORBIT PASS #14`, tx + 106, ty - 86);
+
+    const c = CAPS.find(x => curT >= x[0] && curT <= x[1]) || CAPS[1];
+    document.getElementById("cap").textContent = c[1];
+    document.getElementById("coord").textContent = `LAT 11.37°N · LON ${(141.8 + curT * 0.2).toFixed(2)}°E · TIDE +${tide}m`;
+    document.getElementById("tc").textContent = `${curT.toFixed(2)}s / 8.00s`;
+  }
+
+  function stop(){ playing = false; cancelAnimationFrame(raf); document.getElementById("btnPlay").textContent = "▶ Play briefing"; }
+  function loop(ts){
+    if (!playing) return;
+    if (!last) last = ts;
+    const dt = Math.min(0.05, (ts - last) / 1000); last = ts;
+    render((curT + dt) % 8);
+    raf = requestAnimationFrame(loop);
+  }
+  document.getElementById("btnPlay").addEventListener("click", () => {
+    if (playing) { stop(); return; }
+    playing = true; last = 0; document.getElementById("btnPlay").textContent = "❚❚ Pause";
+    raf = requestAnimationFrame(loop);
+  });
+  scrub.addEventListener("input", () => { stop(); render(Number(scrub.value)); });
+  document.querySelectorAll("[data-t]").forEach(b => b.addEventListener("click", () => { stop(); render(Number(b.dataset.t)); }));
+  render(4.0);
+})();
+</script>
+</body>
+</html>

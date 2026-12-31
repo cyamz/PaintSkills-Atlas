@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fluid displacement background and hero quote frame</title>
+<style>
+  :root{--c1:#a78bfa;--c2:#7c5cff;--c3:#1e1b4b;--bg:#0b0918;--ink:#f8f7fc;--spd:1}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:#09090d;color:var(--ink);font:12.5px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px 14px;gap:8px;overflow:hidden}
+  .shell{width:100%;max-width:920px;height:100%;display:flex;flex-direction:column;gap:8px;align-items:center;justify-content:center}
+  .frame{position:relative;width:100%;flex:1;min-height:0;max-height:498px;border-radius:15px;overflow:hidden;background:var(--bg);box-shadow:0 24px 60px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.1);transition:aspect-ratio .3s ease,max-width .3s ease}
+  .frame.portrait{aspect-ratio:9/16;max-width:280px}
+  canvas#liquid{position:absolute;inset:0;width:100%;height:100%;display:block;transition:opacity .35s}
+  .css-layer{position:absolute;inset:-18%;filter:blur(74px) saturate(1.15);opacity:0;transition:opacity .35s;pointer-events:none}
+  .frame.css-mode .css-layer{opacity:1}
+  .frame.css-mode canvas#liquid{opacity:.18}
+  .blob{position:absolute;border-radius:50%;mix-blend-mode:screen;will-change:transform}
+  .b1{width:62%;height:62%;left:-8%;top:-12%;background:radial-gradient(circle,var(--c1),transparent 70%);animation:dr1 calc(14s / var(--spd)) ease-in-out infinite alternate}
+  .b2{width:58%;height:58%;right:-6%;top:10%;background:radial-gradient(circle,var(--c2),transparent 70%);animation:dr2 calc(11s / var(--spd)) ease-in-out infinite alternate}
+  .b3{width:66%;height:56%;left:18%;bottom:-16%;background:radial-gradient(circle,var(--c3),var(--c2) 45%,transparent 72%);animation:dr3 calc(16s / var(--spd)) ease-in-out infinite alternate}
+  @keyframes dr1{from{transform:translate(0,0) scale(1)}to{transform:translate(14%,11%) scale(1.14)}}
+  @keyframes dr2{from{transform:translate(0,0) scale(1.06)}to{transform:translate(-16%,9%) scale(.92)}}
+  @keyframes dr3{from{transform:translate(0,0) scale(.96)}to{transform:translate(8%,-14%) scale(1.12)}}
+  .frame.frozen .blob{animation-play-state:paused}
+  @media (prefers-reduced-motion:reduce){.blob{animation:none!important}}
+  .grain{position:absolute;inset:0;opacity:.08;pointer-events:none;mix-blend-mode:overlay}
+  .vignette{position:absolute;inset:0;background:radial-gradient(circle at 50% 48%,transparent 35%,rgba(5,5,12,.52) 100%);pointer-events:none}
+  .copy{position:absolute;inset:0;padding:34px 44px;display:flex;flex-direction:column;justify-content:space-between;z-index:2}
+  .top-meta{display:flex;justify-content:space-between;align-items:center;font:600 11px/1 ui-monospace,Consolas,monospace;letter-spacing:1.2px;text-transform:uppercase;color:rgba(255,255,255,.78)}
+  .tag{padding:5px 10px;border-radius:999px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);backdrop-filter:blur(8px)}
+  .center-quote{text-align:center;max-width:740px;margin:0 auto;display:flex;flex-direction:column;gap:14px;align-items:center}
+  .quote{font-size:clamp(30px,4.8vw,56px);font-weight:800;letter-spacing:-.02em;line-height:1.15;color:#f7f7f5;mix-blend-mode:difference;text-shadow:0 8px 32px rgba(0,0,0,.22)}
+  .frame.portrait .quote{font-size:32px}
+  .sub{font-size:clamp(13px,1.5vw,16px);font-weight:500;color:rgba(255,255,255,.86);letter-spacing:.08em}
+  .foot-cue{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:rgba(255,255,255,.76);padding-top:12px;border-top:1px solid rgba(255,255,255,.18)}
+  .cta-pill{padding:5px 12px;border-radius:999px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);font-weight:600;color:#fff}
+  .dock{width:100%;background:rgba(20,21,29,.92);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:8px 12px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  .grp{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .lbl{font-size:11px;color:#9ca3af;margin-right:2px}
+  button{cursor:pointer;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:#e5e7eb;border-radius:8px;padding:5px 9px;font:500 11.5px/1 inherit;display:inline-flex;align-items:center;gap:5px;transition:background .15s,border-color .15s}
+  button:hover{background:rgba(255,255,255,.12)}
+  button.on{background:rgba(255,255,255,.19);border-color:rgba(255,255,255,.55);color:#fff}
+  .sw{width:10px;height:10px;border-radius:50%;display:inline-block;border:1px solid rgba(255,255,255,.4)}
+</style>
+</head>
+<body>
+<div class="shell">
+  <main class="frame" id="frame">
+    <canvas id="liquid" width="960" height="540"></canvas>
+    <div class="css-layer">
+      <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+    </div>
+    <svg class="grain" width="100%" height="100%" aria-hidden="true">
+      <filter id="g"><feTurbulence type="fractalNoise" baseFrequency="0.78" numOctaves="2" stitchTiles="stitch"/></filter>
+      <rect width="100%" height="100%" filter="url(#g)"/>
+    </svg>
+    <div class="vignette"></div>
+    <div class="copy">
+      <div class="top-meta">
+        <span class="tag" id="palBadge">Aurora Violet · three-step monochromatic fluid</span>
+        <span id="metaRight">16:9 landscape hero · zero external links</span>
+      </div>
+      <div class="center-quote">
+        <h1 class="quote">As fast as 0.2 seconds, half the memory</h1>
+        <p class="sub">Aurora Engine 4.0 · difference-blended high-readability quote · local zero-dependency direct output</p>
+      </div>
+      <div class="foot-cue">
+        <span id="statusTxt">Canvas fluid field · speed 1.0×</span>
+        <span class="cta-pill">Video title frame · 2026</span>
+      </div>
+    </div>
+  </main>
+
+  <nav class="dock" aria-label="Fluid hero console">
+    <div class="grp" id="palGrp">
+      <span class="lbl">Palette</span>
+      <button class="on" data-pal="aurora"><i class="sw" style="background:#7c5cff"></i>Aurora Violet</button>
+      <button data-pal="solar"><i class="sw" style="background:#f78b4c"></i>Warm Sun Orange Peach</button>
+      <button data-pal="ocean"><i class="sw" style="background:#0a84ff"></i>Deep Sea Clear Blue</button>
+      <button data-pal="forest"><i class="sw" style="background:#34d399"></i>Moss Forest</button>
+    </div>
+    <div class="grp" id="spdGrp">
+      <span class="lbl">Flow speed</span>
+      <button data-spd="0">Still frame</button>
+      <button data-spd="0.5">0.5×</button>
+      <button class="on" data-spd="1">1.0×</button>
+      <button data-spd="1.8">1.8×</button>
+    </div>
+    <div class="grp">
+      <button id="btnEngine">Canvas fluid</button>
+      <button id="btnRatio">16:9 landscape</button>
+    </div>
+  </nav>
+</div>
+
+<script>
+(() => {
+  const PALS = {
+    aurora: { name: "Aurora Violet", bg: "#0d0b22", c: ["#a78bfa", "#7c5cff", "#1e1b4b"] },
+    solar:  { name: "Warm Sun Orange Peach",   bg: "#1f0e09", c: ["#ffb18a", "#f78b4c", "#d97757"] },
+    ocean:  { name: "Deep Sea Clear Blue",   bg: "#07142b", c: ["#5ac8fa", "#0a84ff", "#1e3a8a"] },
+    forest: { name: "Moss Forest",   bg: "#051914", c: ["#86efac", "#34d399", "#065f46"] }
+  };
+  const frame = document.getElementById("frame");
+  const cv = document.getElementById("liquid");
+  const ctx = cv.getContext("2d");
+  const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let curPal = "aurora", speed = reduced ? 0 : 1, cssMode = false, portrait = false;
+  let phase = 1.65, lastTs = 0;
+
+  function applyTheme(){
+    const p = PALS[curPal];
+    const r = document.documentElement.style;
+    r.setProperty("--bg", p.bg);
+    r.setProperty("--c1", p.c[0]);
+    r.setProperty("--c2", p.c[1]);
+    r.setProperty("--c3", p.c[2]);
+    r.setProperty("--spd", Math.max(0.15, speed));
+    frame.classList.toggle("frozen", speed === 0);
+    frame.classList.toggle("css-mode", cssMode);
+    frame.classList.toggle("portrait", portrait);
+    document.getElementById("palBadge").textContent = `${p.name} · three-step monochromatic fluid`;
+    document.getElementById("metaRight").textContent = `${portrait ? "9:16 vertical poster" : "16:9 landscape hero"} · zero external links`;
+    document.getElementById("statusTxt").textContent = `${cssMode ? "Pure-style breathing layer" : "Canvas fluid field"} · ${speed === 0 ? "Reduced-motion still frame" : "Speed " + speed.toFixed(1) + "×"}`;
+    drawLiquid(phase);
+  }
+
+  function drawLiquid(t){
+    const p = PALS[curPal], w = cv.width, h = cv.height;
+    ctx.globalCompositeOperation = "source-over";
+    ctx.fillStyle = p.bg;
+    ctx.fillRect(0, 0, w, h);
+
+    // 5 smooth organic warped radial lobes in strict single-family palette
+    const lobes = [
+      { x: .24 + Math.sin(t * .62) * .16, y: .28 + Math.cos(t * .48) * .14, r: .58, col: p.c[1], a: .88 },
+      { x: .76 + Math.cos(t * .54) * .14, y: .32 + Math.sin(t * .68) * .15, r: .54, col: p.c[0], a: .78 },
+      { x: .52 + Math.sin(t * .42 + 1.4) * .2, y: .74 + Math.cos(t * .58) * .12, r: .64, col: p.c[2], a: .92 },
+      { x: .36 + Math.cos(t * .74 + 2.1) * .15, y: .66 + Math.sin(t * .52) * .14, r: .46, col: p.c[0], a: .55 },
+      { x: .68 + Math.sin(t * .46 + 3.0) * .12, y: .52 + Math.cos(t * .62) * .16, r: .48, col: p.c[1], a: .68 }
+    ];
+    ctx.globalCompositeOperation = "screen";
+    for (const l of lobes) {
+      const gx = l.x * w, gy = l.y * h, gr = l.r * Math.max(w, h);
+      const grad = ctx.createRadialGradient(gx, gy, gr * 0.04, gx, gy, gr);
+      grad.addColorStop(0, l.col);
+      grad.addColorStop(0.55, l.col + "66");
+      grad.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.globalAlpha = l.a;
+      ctx.fillStyle = grad;
+      ctx.beginPath(); ctx.arc(gx, gy, gr, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    // Subtle organic liquid ribbon contours
+    ctx.globalCompositeOperation = "lighter";
+    ctx.strokeStyle = p.c[0] + "2e";
+    ctx.lineWidth = 1.4;
+    for (let k = 0; k < 4; k++) {
+      ctx.beginPath();
+      for (let x = 0; x <= w; x += 24) {
+        const nx = x / w;
+        const y = h * (0.28 + k * 0.16) + Math.sin(nx * 5.2 + t * (0.7 + k * 0.15) + k) * 34 + Math.cos(nx * 2.6 - t * 0.5) * 18;
+        x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+  }
+
+  function tick(ts){
+    if (!lastTs) lastTs = ts;
+    const dt = Math.min(0.05, (ts - lastTs) / 1000);
+    lastTs = ts;
+    if (speed > 0 && !cssMode) {
+      phase += dt * 0.68 * speed;
+      drawLiquid(phase);
+    }
+    requestAnimationFrame(tick);
+  }
+
+  document.getElementById("palGrp").addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    curPal = b.dataset.pal;
+    document.querySelectorAll("#palGrp button").forEach(x => x.classList.toggle("on", x === b));
+    applyTheme();
+  });
+  document.getElementById("spdGrp").addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    speed = Number(b.dataset.spd);
+    document.querySelectorAll("#spdGrp button").forEach(x => x.classList.toggle("on", x === b));
+    applyTheme();
+  });
+  document.getElementById("btnEngine").addEventListener("click", e => {
+    cssMode = !cssMode;
+    e.target.textContent = cssMode ? "Pure-style breathing" : "Canvas fluid";
+    e.target.classList.toggle("on", cssMode);
+    applyTheme();
+  });
+  document.getElementById("btnRatio").addEventListener("click", e => {
+    portrait = !portrait;
+    e.target.textContent = portrait ? "9:16 vertical" : "16:9 landscape";
+    e.target.classList.toggle("on", portrait);
+    applyTheme();
+  });
+
+  applyTheme();
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

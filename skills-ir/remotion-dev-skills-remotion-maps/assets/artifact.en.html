@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Remotion Deterministic Map Camera Moves and Route Keyframe Workbench (local corroboration schematic)</title>
+<style>
+:root{
+  --bg:#09101d;--panel:#111a2b;--panel2:#172338;--line:#263652;
+  --ink:#e5edf7;--muted:#8da0bc;--cyan:#38bdf8;--amber:#f59e0b;--ok:#10b981;--rose:#fb7185;
+  --font:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Consolas,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  background:var(--bg);color:var(--ink);font-family:var(--font);font-size:11.5px;
+  height:100vh;display:flex;flex-direction:column;overflow:hidden;
+}
+.top{
+  background:var(--panel);border-bottom:1px solid var(--line);padding:7px 14px;
+  display:flex;align-items:center;justify-content:space-between;gap:8px;flex-shrink:0;
+}
+.brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:13px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--cyan);box-shadow:0 0 8px var(--cyan)}
+.badge{font-size:10.5px;padding:2px 8px;border-radius:999px;background:rgba(245,158,11,.14);color:#fcd34d;border:1px solid rgba(245,158,11,.45)}
+.routes{
+  background:#0d1525;border-bottom:1px solid var(--line);padding:6px 14px;
+  display:flex;align-items:center;justify-content:space-between;gap:8px;flex-shrink:0;
+}
+.r-group{display:flex;gap:5px;align-items:center;flex-wrap:wrap}
+button{
+  font-family:inherit;font-size:11px;padding:4px 9px;border-radius:5px;
+  border:1px solid var(--line);background:var(--panel2);color:var(--ink);cursor:pointer;
+}
+button.on{background:#0284c7;border-color:var(--cyan);color:#fff}
+.mid{flex:1;display:grid;grid-template-columns:1fr 288px;min-height:0;overflow:hidden}
+.map-pane{position:relative;padding:8px 10px;display:flex;flex-direction:column;gap:6px;min-height:0;overflow:hidden}
+.map-box{
+  flex:1;min-height:0;border:1px solid var(--line);border-radius:8px;background:#0b1526;
+  overflow:hidden;position:relative;
+}
+.attrib{
+  position:absolute;bottom:7px;right:9px;font-size:10px;padding:2px 7px;border-radius:4px;
+  background:rgba(9,16,29,.82);border:1px solid var(--line);color:var(--muted);
+}
+.plate-tag{
+  position:absolute;top:8px;left:9px;font-size:10.5px;font-family:var(--mono);
+  padding:3px 7px;border-radius:4px;background:rgba(9,16,29,.86);border:1px solid rgba(56,189,248,.45);color:var(--cyan);
+}
+.side{
+  background:var(--panel);border-left:1px solid var(--line);padding:8px 10px;
+  display:flex;flex-direction:column;gap:6px;overflow-y:auto;min-height:0;
+}
+.card{background:var(--panel2);border:1px solid var(--line);border-radius:7px;padding:7px 9px;display:flex;flex-direction:column;gap:4px}
+.k{font-size:10.5px;color:var(--muted);display:flex;justify-content:space-between}
+.tel-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.tel{background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:4px 6px}
+.tel span{font-size:9.8px;color:var(--muted);display:block}
+.tel b{font-family:var(--mono);font-size:12px;color:var(--ink)}
+.chk{display:flex;justify-content:space-between;font-size:10.5px;padding:2.5px 0;border-bottom:1px dashed var(--line)}
+.chk:last-child{border:none}
+.ok{color:var(--ok);font-family:var(--mono);font-weight:700}
+.timeline{
+  background:var(--panel);border-top:1px solid var(--line);padding:6px 14px;
+  display:flex;align-items:center;gap:8px;flex-shrink:0;
+}
+input[type="range"]{flex:1;accent-color:var(--cyan);cursor:pointer}
+.kf-btn{font-size:10.5px;padding:3px 7px}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="dot"></span><span>Remotion Map Video Five-Route Selection and Deterministic Route Keyframe Bench</span></div>
+  <span class="badge">Corroboration schematic · no Mapbox/MapTiler/Cesium tiles fetched</span>
+</header>
+
+<div class="routes">
+  <div class="r-group" id="routeBar">
+    <span style="font-size:11px;color:var(--muted)">Single-select route (MAPS-SINGLE):</span>
+    <button type="button" class="on" data-r="maptiler">MapTiler 2D fixed baseplate</button>
+    <button type="button" data-r="cesium">Cesium 3D terrain flyover</button>
+    <button type="button" data-r="maplibre">MapLibre keyless</button>
+    <button type="button" data-r="mapbox">Mapbox globe landmarks</button>
+    <button type="button" data-r="static">Static locator map</button>
+  </div>
+  <button type="button" id="rawBtn" class="on">Show raw polyline comparison</button>
+</div>
+
+<div class="mid">
+  <main class="map-pane">
+    <div class="map-box">
+      <div class="plate-tag" id="plateTag"></div>
+      <svg id="mapSvg" viewBox="0 0 620 375" width="100%" height="100%" role="img" aria-label="Alps cross-valley route smooth curve and camera viewport schematic"></svg>
+      <div class="attrib">© Local vector topology schematic · MAPS-VERIFY copyright notice persistent and unobstructed</div>
+    </div>
+  </main>
+
+  <aside class="side">
+    <div class="card">
+      <div class="k"><span>Current single-route explanation</span><span id="keyNeed" style="color:var(--amber)"></span></div>
+      <div id="routeDesc" style="font-size:11px;line-height:1.48;color:#cbd5e1"></div>
+    </div>
+
+    <div class="card">
+      <div class="k"><span>Arc-length constant speed and camera pose telemetry</span><span id="secRead" style="font-family:var(--mono);color:var(--cyan)"></span></div>
+      <div class="tel-grid" id="telGrid"></div>
+    </div>
+
+    <div class="card">
+      <div class="k"><span>Headless anti-jitter and sync contract</span><span class="ok">All locked</span></div>
+      <div class="chk"><span>Per-frame jumpTo redraw</span><span class="ok">Blocked</span></div>
+      <div class="chk"><span>preserveDrawingBuffer</span><span class="ok">true</span></div>
+      <div class="chk"><span>delayRender tile gating</span><span class="ok">Released per frame</span></div>
+      <div class="chk"><span>Cleanup hook map.remove()</span><span class="ok">Disabled</span></div>
+      <div class="chk"><span>Baseplate scale and zoom cap</span><span class="ok">≤4096 · ≤1.0×</span></div>
+    </div>
+  </aside>
+</div>
+
+<footer class="timeline">
+  <button type="button" id="playBtn">▶ Play 30fps</button>
+  <input type="range" id="scrubber" min="0" max="300" value="126" aria-label="Frame-number timeline slider">
+  <div class="r-group">
+    <button type="button" class="kf-btn" data-f="0">F0 Takeoff</button>
+    <button type="button" class="kf-btn" data-f="95">F95 Pass left bank</button>
+    <button type="button" class="kf-btn" data-f="195">F195 Lake valley dive</button>
+    <button type="button" class="kf-btn" data-f="290">F290 Arrive Milan</button>
+  </div>
+</footer>
+
+<script>
+const ROUTES = {
+  maptiler: { name:"MapTiler 2D fixed baseplate", key:"Requires MapTiler key", tag:"Fixed baseplate 3840×2160 · CSS transform scale ≤ 1.00×", desc:"First render one large static baseplate at the route's maximum zoom, then drive the camera and border vector labels each frame only via outer CSS translate/scale, eliminating headless resampling jitter at the root." },
+  cesium: { name:"Cesium 3D terrain flyover", key:"Requires terrain/imagery key", tag:"3D route: corner smoothing ×3 + constant arc-length speed + look-ahead banked roll", desc:"Simulates an aircraft flying low through valleys or photoreal 3D cities; disable the default render loop, call view-level rendering, and gate each frame until global tiles are fully loaded." },
+  maplibre: { name:"MapLibre keyless vector", key:"Runs free with no key", tag:"Open-source vector style · no 3D extruded buildings · no cleanup/destroy", desc:"Integrate open-source vector basemaps with no key at all and drive the route animation, staying non-interactive, disabling fade transitions, and disabling the destroy hook on component unmount." },
+  mapbox: { name:"Mapbox globe landmarks", key:"Requires Mapbox token", tag:"Globe view + Turf spatial sampling + preserveDrawingBuffer", desc:"Suited to shots that zoom out to the globe or overlay detailed landmarks; enable preserveDrawingBuffer and use delayed-render gating to wait until tiles are completely idle." },
+  static: { name:"Static locator map", key:"No key, no tiles", tag:"Static HD basemap · zero WebGL flicker risk", desc:"When both camera and basemap are static, put a high-res basemap in the public directory and overlay the vector route; smallest footprint and absolutely stable pixels." }
+};
+
+// Raw waypoints: Zurich -> Lucerne -> Gotthard -> Como -> Milan
+const RAW = [[78,78],[192,118],[298,224],[426,214],[542,326]];
+const LABELS = ["Zurich","Lake Lucerne","Gotthard Pass","Lake Como","Milan"];
+
+function chaikin(pts, iters){
+  let cur = pts;
+  for(let k = 0; k < iters; k++){
+    const nxt = [cur[0]];
+    for(let i = 0; i < cur.length - 1; i++){
+      const [x0,y0] = cur[i], [x1,y1] = cur[i+1];
+      nxt.push([0.75*x0 + 0.25*x1, 0.75*y0 + 0.25*y1]);
+      nxt.push([0.25*x0 + 0.75*x1, 0.25*y0 + 0.75*y1]);
+    }
+    nxt.push(cur[cur.length - 1]);
+    cur = nxt;
+  }
+  return cur;
+}
+
+const SMOOTH = chaikin(RAW, 3);
+const CUM = [0];
+for(let i = 1; i < SMOOTH.length; i++){
+  const dx = SMOOTH[i][0] - SMOOTH[i-1][0], dy = SMOOTH[i][1] - SMOOTH[i-1][1];
+  CUM.push(CUM[i-1] + Math.hypot(dx, dy));
+}
+const TOTAL_LEN = CUM[CUM.length - 1];
+
+function sampleArc(t){
+  const target = Math.max(0, Math.min(1, t)) * TOTAL_LEN;
+  let i = 0;
+  while(i < CUM.length - 2 && CUM[i+1] < target) i++;
+  const seg = (CUM[i+1] - CUM[i]) || 1;
+  const f = (target - CUM[i]) / seg;
+  return [
+    SMOOTH[i][0] + (SMOOTH[i+1][0] - SMOOTH[i][0]) * f,
+    SMOOTH[i][1] + (SMOOTH[i+1][1] - SMOOTH[i][1]) * f
+  ];
+}
+
+let route = "maptiler";
+let frame = 126;
+let showRaw = true;
+let timer = null;
+
+function render(){
+  const r = ROUTES[route];
+  const t = frame / 300;
+  const pos = sampleArc(t);
+  const ahead = sampleArc(Math.min(1, t + 0.04));
+  const ahead2 = sampleArc(Math.min(1, t + 0.08));
+  const hdg = Math.atan2(ahead[1] - pos[1], ahead[0] - pos[0]) * 180 / Math.PI;
+  const hdg2 = Math.atan2(ahead2[1] - ahead[1], ahead2[0] - ahead[0]) * 180 / Math.PI;
+  const roll = route === "cesium" ? Math.max(-18, Math.min(18, (hdg2 - hdg) * 0.85)) : 0;
+  const zoom = route === "static" ? 1.00 : (0.72 + 0.24 * Math.sin(t * Math.PI));
+
+  document.getElementById("plateTag").textContent = r.tag;
+  document.getElementById("keyNeed").textContent = r.key;
+  document.getElementById("routeDesc").textContent = r.desc;
+  document.getElementById("secRead").textContent = `F${frame}/300 · ${(frame/30).toFixed(2)}s`;
+
+  document.getElementById("telGrid").innerHTML = `\n    <div class="tel"><span>Current frame / duration</span><b>${frame} / 300f</b></div>\n    <div class="tel"><span>Arc-length progress (constant speed)</span><b>${(t*248).toFixed(1)} km</b></div>\n    <div class="tel"><span>Baseplate CSS scale</span><b>${zoom.toFixed(2)}× (≤1)</b></div>\n    <div class="tel"><span>Look-ahead heading / roll</span><b>${hdg.toFixed(0)}° / ${roll.toFixed(1)}°</b></div>
+  `;
+
+  const rawD = "M" + RAW.map(p => p.join(",")).join(" L");
+  const smoothD = "M" + SMOOTH.map(p => p.join(",")).join(" L");
+  const passedPts = [];
+  for(let k = 0; k <= 40; k++){
+    const st = (k / 40) * t;
+    passedPts.push(sampleArc(st).map(v => v.toFixed(1)).join(","));
+  }
+  const fw = 152 / zoom, fh = 96 / zoom;
+  const fx = Math.max(12, Math.min(608 - fw, pos[0] - fw/2));
+  const fy = Math.max(12, Math.min(398 - fh, pos[1] - fh/2));
+
+  document.getElementById("mapSvg").innerHTML = `
+    <g opacity=".22" stroke="#38bdf8" fill="none">
+      <path d="M-10,160 Q140,80 280,150 T630,110" stroke-width="1"/>
+      <path d="M-10,235 Q180,155 330,240 T630,200" stroke-width="1"/>
+      <path d="M-10,320 Q200,250 380,325 T630,295" stroke-width="1"/>
+      <ellipse cx="298" cy="224" rx="88" ry="44" stroke-dasharray="4 4"/>
+      <ellipse cx="298" cy="224" rx="142" ry="76" stroke-dasharray="3 5"/>
+    </g>
+    <path d="M120,395 C180,310 230,270 302,222 C370,175 435,195 510,95" fill="none" stroke="#1e3a5f" stroke-width="10" stroke-linecap="round" opacity=".55"/>
+    ${showRaw ? `<path d="${rawD}" fill="none" stroke="#64748b" stroke-width="1.4" stroke-dasharray="5 4"/>` : ""}
+    <path d="${smoothD}" fill="none" stroke="#1d4ed8" stroke-width="2.6" opacity=".45"/>
+    <path d="M${passedPts.join(" L")}" fill="none" stroke="#38bdf8" stroke-width="3.2" stroke-linecap="round"/>
+    ${RAW.map((p,i) => `
+      <circle cx="${p[0]}" cy="${p[1]}" r="4.5" fill="#0f172a" stroke="#f59e0b" stroke-width="1.8"/>
+      <text x="${p[0]+9}" y="${p[1]-6}" font-size="10.5" fill="#e5edf7" font-weight="600">${LABELS[i]}</text>
+    `).join("")}
+    <rect x="${fx.toFixed(1)}" y="${fy.toFixed(1)}" width="${fw.toFixed(1)}" height="${fh.toFixed(1)}" rx="4" fill="rgba(56,189,248,.07)" stroke="#f59e0b" stroke-width="1.4" stroke-dasharray="5 3"/>
+    <text x="${(fx+4).toFixed(1)}" y="${(fy-5).toFixed(1)}" font-size="9.5" fill="#fcd34d" font-family="monospace">CAM FRUSTUM (${zoom.toFixed(2)}×)</text>
+    <g transform="translate(${pos[0].toFixed(1)},${pos[1].toFixed(1)}) rotate(${hdg.toFixed(1)})">
+      <polygon points="11,0 -7,-6 -4,0 -7,6" fill="#38bdf8" stroke="#fff" stroke-width="1"/>
+    </g>
+  `;
+}
+
+document.getElementById("routeBar").addEventListener("click", e => {
+  const b = e.target.closest("button[data-r]");
+  if(!b) return;
+  route = b.dataset.r;
+  document.querySelectorAll("#routeBar button").forEach(x => x.classList.toggle("on", x === b));
+  render();
+});
+document.getElementById("rawBtn").addEventListener("click", e => {
+  showRaw = !showRaw; e.target.classList.toggle("on", showRaw); render();
+});
+document.getElementById("scrubber").addEventListener("input", e => {
+  frame = Number(e.target.value); render();
+});
+document.querySelectorAll(".kf-btn").forEach(b => {
+  b.addEventListener("click", () => {
+    frame = Number(b.dataset.f);
+    document.getElementById("scrubber").value = frame;
+    render();
+  });
+});
+document.getElementById("playBtn").addEventListener("click", e => {
+  if(timer){
+    clearInterval(timer); timer = null; e.target.textContent = "▶ Play 30fps"; e.target.classList.remove("on");
+  } else {
+    e.target.textContent = "⏸ Pause preview"; e.target.classList.add("on");
+    timer = setInterval(() => {
+      frame = (frame + 3) % 301;
+      document.getElementById("scrubber").value = frame;
+      render();
+    }, 60);
+  }
+});
+
+render();
+</script>
+</body>
+</html>

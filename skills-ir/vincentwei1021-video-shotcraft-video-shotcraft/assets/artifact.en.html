@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Video-Shotcraft · Ink Press shot director and beat-sync workbench</title>
+<style>
+  :root{--paper:#f4efe6;--card:#fbf8f2;--ink:#141413;--muted:#666056;--line:#d8cfc0;--accent:#d94826;--ok:#1f7a53}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:#e9e2d4;color:var(--ink);font:12px/1.38 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;height:100vh;padding:9px 12px;display:flex;flex-direction:column;gap:7px;overflow:hidden}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 11px;background:var(--card);border:1.5px solid var(--ink);border-radius:8px}
+  .top-l{display:flex;align-items:center;gap:8px}
+  .seal{background:var(--accent);color:#fff;font:800 10.5px/1 ui-monospace,Consolas,monospace;padding:4px 7px;border-radius:4px;letter-spacing:.6px}
+  .top h1{font-size:13px;font-weight:800}
+  .top-r{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .pill{font:600 10.5px/1 ui-monospace,Consolas,monospace;padding:4px 8px;border-radius:999px;border:1px solid var(--line);background:var(--paper);color:var(--muted)}
+  .pill.ok{color:var(--ok);border-color:#93c5ae;background:#edf8f2}
+  button{cursor:pointer;border:1.2px solid var(--ink);background:var(--card);color:var(--ink);border-radius:6px;padding:4px 9px;font:700 11px/1 inherit}
+  button:hover{background:#ece4d5}
+  button.on{background:var(--ink);color:#fff}
+  button.red{background:var(--accent);border-color:var(--accent);color:#fff}
+  .mid{display:grid;grid-template-columns:minmax(0,1fr) 256px;gap:8px;flex:1;min-height:0}
+  .stage-box{position:relative;background:var(--paper);border:1.5px solid var(--ink);border-radius:9px;overflow:hidden;display:flex;align-items:center;justify-content:center;min-height:0}
+  canvas#stage{width:100%;height:100%;display:block}
+  .hud-tr{position:absolute;top:9px;right:10px;display:flex;gap:5px}
+  .hud-tr span{background:rgba(20,20,19,.86);color:#f4efe6;padding:3px 7px;border-radius:4px;font:600 10.5px/1.2 ui-monospace,Consolas,monospace}
+  .side{background:var(--card);border:1.5px solid var(--ink);border-radius:9px;padding:8px 10px;display:flex;flex-direction:column;gap:7px;min-height:0;overflow:hidden}
+  .side h2{font-size:10.5px;font-weight:800;letter-spacing:.7px;color:var(--muted);text-transform:uppercase}
+  .cards{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+  .scard{text-align:left;padding:6px 7px;border:1.2px solid var(--line);background:var(--paper);border-radius:6px;display:flex;flex-direction:column;gap:2px}
+  .scard b{font:700 10px/1.1 ui-monospace,Consolas,monospace;color:var(--accent)}
+  .scard span{font-size:11px;font-weight:700;color:var(--ink)}
+  .scard.on{border-color:var(--ink);background:#fff;box-shadow:2px 2px 0 var(--ink)}
+  .edit-row{display:flex;flex-direction:column;gap:4px}
+  input[type=text]{width:100%;border:1.2px solid var(--ink);background:#fff;border-radius:5px;padding:5px 7px;font:600 11.5px/1.2 inherit;color:var(--ink)}
+  .swatches{display:flex;align-items:center;gap:6px;font:600 10.5px/1 ui-monospace,Consolas,monospace;color:var(--muted)}
+  .sw{width:14px;height:14px;border-radius:3px;border:1px solid var(--ink)}
+  .kv{display:grid;grid-template-columns:1fr auto;gap:3px 6px;font-size:11px;padding-top:4px;border-top:1px dashed var(--line)}
+  .kv span{color:var(--muted)}
+  .kv strong{font:700 11px/1.2 ui-monospace,Consolas,monospace}
+  .tl{background:var(--card);border:1.5px solid var(--ink);border-radius:9px;padding:7px 10px;display:flex;flex-direction:column;gap:5px}
+  .tl-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+  .tl-btns{display:flex;gap:5px;align-items:center}
+  .tc{font:700 11.5px/1 ui-monospace,Consolas,monospace;color:var(--accent)}
+  .deck{position:relative;display:flex;flex-direction:column;gap:4px;cursor:pointer;user-select:none}
+  .lane-row{display:grid;grid-template-columns:76px 1fr;gap:6px;align-items:center}
+  .lane-lbl{font:700 10.5px/1 inherit;color:var(--muted)}
+  .lane{position:relative;height:20px;background:var(--paper);border:1px solid var(--line);border-radius:4px;overflow:hidden}
+  .seg-blk{position:absolute;top:1px;bottom:1px;border-radius:3px;padding:0 6px;display:flex;align-items:center;font:700 10px/1 ui-monospace,Consolas,monospace;color:#fff;overflow:hidden;white-space:nowrap}
+  canvas#wave{width:100%;height:100%;display:block}
+  .ph{position:absolute;top:0;bottom:0;width:2px;background:var(--accent);pointer-events:none;z-index:5}
+  .ph::before{content:"";position:absolute;top:-3px;left:-4px;width:10px;height:6px;background:var(--accent);border-radius:2px}
+  @media (max-width:780px){.mid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+  <header class="top">
+    <div class="top-l">
+      <span class="seal">INK PRESS</span>
+      <h1>Product promo shot director and beat-sync multi-track workbench</h1>
+    </div>
+    <div class="top-r">
+      <span class="pill ok">Independent final check passed · error ≤1f</span>
+      <span class="pill">Seed #4096 · real page redacted 2×</span>
+      <button class="on" id="btnStem">Dual audio: with music</button>
+    </div>
+  </header>
+
+  <section class="mid">
+    <div class="stage-box">
+      <canvas id="stage" width="960" height="540"></canvas>
+      <div class="hud-tr">
+        <span id="hudCard">CARD: spotlight-hero-card</span>
+        <span id="hudBeat">Impact count: 1 / 3</span>
+      </div>
+    </div>
+
+    <aside class="side">
+      <h2>Shot recipe card mapping (click to jump)</h2>
+      <div class="cards" id="cardGrid">
+        <button class="scard" data-idx="0"><b>01 · 0–44f</b><span>Ink-print opening title</span></button>
+        <button class="scard on" data-idx="1"><b>02 · 45–94f</b><span>Real-page spotlight reveal card</span></button>
+        <button class="scard" data-idx="2"><b>03 · 95–139f</b><span>Card-deal fly-in feature</span></button>
+        <button class="scard" data-idx="3"><b>04 · 140–180f</b><span>Brand condense outro</span></button>
+      </div>
+
+      <div class="edit-row">
+        <h2>Live text editing in the workbench (instantly linked to the picture)</h2>
+        <input type="text" id="headlineInput" value="Yunfan Notes · millisecond local search" maxlength="22" aria-label="Promo main title">
+      </div>
+
+      <div>
+        <h2>Extracted product design tokens</h2>
+        <div class="swatches" style="margin-top:5px">
+          <i class="sw" style="background:#f4efe6"></i><span>#F4EFE6</span>
+          <i class="sw" style="background:#141413"></i><span>#141413</span>
+          <i class="sw" style="background:#d94826"></i><span>#D94826</span>
+        </div>
+      </div>
+
+      <div class="kv">
+        <span>Current shot card</span><strong id="kvSlug">spotlight-hero-card</strong>
+        <span>Beat alignment offset</span><strong>+0.3 frames (compliant)</strong>
+        <span>Sound effect license on file</span><strong>CC0 · Freesound</strong>
+      </div>
+    </aside>
+  </section>
+
+  <footer class="tl">
+    <div class="tl-bar">
+      <div class="tl-btns">
+        <button class="red" id="btnPlay">▶ Preview final cut</button>
+        <button id="btnPrev">-1f</button>
+        <button id="btnNext">+1f</button>
+        <button data-f="24">Opening</button>
+        <button data-f="68">Real-page spotlight</button>
+        <button data-f="116">Card-deal fly-in</button>
+        <button data-f="162">End-card outro</button>
+      </div>
+      <span class="tc" id="tc">F 068 / 180 · 2.27s @ 30fps</span>
+    </div>
+
+    <div class="deck" id="deck">
+      <div class="lane-row">
+        <span class="lane-lbl">V1 shot card track</span>
+        <div class="lane">
+          <div class="seg-blk" style="left:0%;width:25%;background:#2b2926">brand-ink-open</div>
+          <div class="seg-blk" style="left:25%;width:27.8%;background:#d94826">spotlight-hero-card</div>
+          <div class="seg-blk" style="left:52.8%;width:25%;background:#265b6a">deck-deal-flyin</div>
+          <div class="seg-blk" style="left:77.8%;width:22.2%;background:#1f7a53">logo-lockup</div>
+        </div>
+      </div>
+      <div class="lane-row">
+        <span class="lane-lbl">A1 Beat sync</span>
+        <div class="lane"><canvas id="wave" width="760" height="20"></canvas></div>
+      </div>
+      <div class="lane-row">
+        <span class="lane-lbl">A2 Foley frame pin</span>
+        <div class="lane">
+          <div class="seg-blk" style="left:2%;width:16%;background:#7c5b3e">Ink print on paper</div>
+          <div class="seg-blk" style="left:25%;width:18%;background:#8f3923">★ Spotlight punch-in</div>
+          <div class="seg-blk" style="left:52.8%;width:18%;background:#355966">★ Card-deal sweep-in</div>
+          <div class="seg-blk" style="left:77.8%;width:19%;background:#2a5c46">★ Low-frequency close</div>
+        </div>
+      </div>
+      <div class="ph" id="ph" style="left:82px"></div>
+    </div>
+  </footer>
+
+<script>
+(() => {
+  const cv = document.getElementById("stage");
+  const ctx = cv.getContext("2d");
+  const wcv = document.getElementById("wave");
+  const wctx = wcv.getContext("2d");
+  const deck = document.getElementById("deck");
+  const ph = document.getElementById("ph");
+  const TOTAL = 180, FPS = 30;
+  const IMPACTS = [45, 95, 140]; // Strictly capped at 3 full-frame impacts
+  const SHOTS = [
+    { start: 0, end: 44, slug: "brand-ink-open", name: "Ink-print opening" },
+    { start: 45, end: 94, slug: "spotlight-hero-card", name: "Real-page spotlight" },
+    { start: 95, end: 139, slug: "deck-deal-flyin", name: "Card-deal fly-in" },
+    { start: 140, end: 180, slug: "logo-shrink-wordmark-lockup", name: "Brand outro" }
+  ];
+  let frame = 68, withBgm = true, playing = false, timer = null;
+
+  // Deterministic seeded PRNG (no Math.random anywhere)
+  function mulberry(seed){
+    let a = seed >>> 0;
+    return () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  }
+  const rng = mulberry(4096);
+  const waveBars = Array.from({length: 120}, (_, i) => {
+    const f = (i / 120) * TOTAL;
+    const nearImp = IMPACTS.some(m => Math.abs(f - m) < 2.6);
+    const beat = i % 8 === 0;
+    return nearImp ? 0.96 : beat ? 0.65 + rng() * 0.2 : 0.18 + rng() * 0.34;
+  });
+
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const ease = x => 1 - Math.pow(1 - clamp(x, 0, 1), 3);
+
+  function drawWave(){
+    const w = wcv.width, h = wcv.height;
+    wctx.clearRect(0, 0, w, h);
+    waveBars.forEach((v, i) => {
+      const x = (i / waveBars.length) * w;
+      const f = (i / waveBars.length) * TOTAL;
+      const isImp = IMPACTS.some(m => Math.abs(f - m) < 2.2);
+      const bh = v * (withBgm ? h - 3 : (isImp ? h - 5 : 4));
+      wctx.fillStyle = isImp ? "#d94826" : withBgm ? "#5e584e" : "#b8afa0";
+      wctx.fillRect(x, (h - bh) / 2, 4, bh);
+    });
+  }
+
+  function render(){
+    frame = clamp(Math.round(frame), 0, TOTAL);
+    const headline = document.getElementById("headlineInput").value.trim() || "Yunfan Notes · millisecond local search";
+    const w = cv.width, h = cv.height;
+    const shotIdx = SHOTS.findIndex(s => frame >= s.start && frame <= s.end);
+    const shot = SHOTS[Math.max(0, shotIdx)];
+    const loc = (frame - shot.start) / Math.max(1, shot.end - shot.start);
+    const e = ease(loc * 2.2);
+
+    // Ink Press archival paper ground + editorial hairline frame
+    ctx.fillStyle = "#f4efe6"; ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = "rgba(20,20,19,0.08)"; ctx.lineWidth = 1;
+    for (let x = 48; x < w; x += 48) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+    ctx.strokeStyle = "#141413"; ctx.lineWidth = 2; ctx.strokeRect(26, 22, w - 52, h - 44);
+    ctx.fillStyle = "#666056"; ctx.font = "700 11px ui-monospace,Consolas,monospace";
+    ctx.fillText("INK PRESS EDITION · 2× REAL CAPTURE · SANITIZED", 42, 44);
+
+    // Beat flash indicator strictly on 3 impact frames
+    const impDist = Math.min(...IMPACTS.map(m => Math.abs(frame - m)));
+    if (impDist < 4) {
+      ctx.strokeStyle = `rgba(217,72,38,${((4 - impDist) / 4 * 0.85).toFixed(2)})`;
+      ctx.lineWidth = 6; ctx.strokeRect(30, 26, w - 60, h - 52);
+    }
+
+    if (shotIdx === 0) {
+      // Shot 1: brand-ink-open
+      ctx.save();
+      ctx.fillStyle = "#d94826"; ctx.fillRect(72, 146, 118 * e, 28);
+      ctx.fillStyle = "#fff"; ctx.font = "800 12px ui-monospace,Consolas,monospace";
+      ctx.fillText("ISSUE NO. 01", 86, 165);
+      ctx.fillStyle = "#141413"; ctx.font = "900 54px 'PingFang SC','Microsoft YaHei',sans-serif";
+      ctx.globalAlpha = e;
+      ctx.fillText(headline, 72, 258 + (1 - e) * 28);
+      ctx.fillStyle = "#d94826"; ctx.fillRect(72, 280, 620 * e, 6);
+      ctx.fillStyle = "#5b554c"; ctx.font = "600 19px 'PingFang SC','Microsoft YaHei',sans-serif";
+      ctx.fillText("Captured at 2× resolution from the real product page · beat sync with zero drift on transients", 72, 336);
+      ctx.restore();
+    } else if (shotIdx === 1) {
+      // Shot 2: spotlight-hero-card (2x sanitized real UI card)
+      const slide = (1 - e) * 44;
+      ctx.save();
+      ctx.translate(w * 0.5, h * 0.54 + slide);
+      ctx.scale(0.92 + 0.08 * e, 0.92 + 0.08 * e);
+      // Hard Ink Press drop shadow + crisp product UI frame
+      ctx.fillStyle = "#141413"; ctx.beginPath(); ctx.roundRect(-344, -158, 696, 312, 12); ctx.fill();
+      ctx.fillStyle = "#fbf8f2"; ctx.strokeStyle = "#141413"; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.roundRect(-352, -166, 696, 312, 12); ctx.fill(); ctx.stroke();
+
+      // Mock real sanitized product topbar & sidebar
+      ctx.fillStyle = "#141413"; ctx.fillRect(-352, -166, 696, 40);
+      ["#d94826","#e6a94c","#499c70"].forEach((c, i) => { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(-328 + i * 18, -146, 5, 0, Math.PI * 2); ctx.fill(); });
+      ctx.fillStyle = "#f4efe6"; ctx.font = "700 12px ui-monospace,Consolas,monospace";
+      ctx.fillText("WORKSPACE · SANITIZED 2× CAPTURE", -268, -142);
+
+      // Left nav rail + highlighted search result cards
+      ctx.fillStyle = "#ece4d5"; ctx.fillRect(-350, -126, 152, 270);
+      ctx.fillStyle = "#141413"; ctx.font = "700 13px 'PingFang SC',sans-serif";
+      ["All knowledge bases", "Design tokens", "Research drafts", "Archived projects"].forEach((t, i) => {
+        if (i === 0) { ctx.fillStyle = "#d94826"; ctx.fillRect(-338, -104 + i * 36, 128, 26); ctx.fillStyle = "#fff"; }
+        else ctx.fillStyle = "#4d483f";
+        ctx.fillText(t, -326, -86 + i * 36);
+      });
+      ctx.fillStyle = "#141413"; ctx.font = "800 26px 'PingFang SC',sans-serif";
+      ctx.fillText(headline, -172, -82);
+      ctx.fillStyle = "#666056"; ctx.font = "500 13px 'PingFang SC',sans-serif";
+      ctx.fillText("Matched 14,280 local index entries · response time 4.2 ms · demo data redacted", -172, -54);
+
+      // Spotlight stat tiles
+      [["Index latency", "4.2 ms", "#d94826"], ["Offline matches", "100%", "#1f7a53"], ["Dual-audio export", "BGM+SFX", "#141413"]].forEach(([k, v, col], i) => {
+        const bx = -172 + i * 166;
+        ctx.fillStyle = "#fff"; ctx.strokeStyle = "#141413"; ctx.lineWidth = 1.6;
+        ctx.fillRect(bx, -26, 152, 134); ctx.strokeRect(bx, -26, 152, 134);
+        ctx.fillStyle = col; ctx.fillRect(bx, -26, 152, 6);
+        ctx.fillStyle = "#666056"; ctx.font = "700 12px 'PingFang SC',sans-serif"; ctx.fillText(k, bx + 14, 8);
+        ctx.fillStyle = "#141413"; ctx.font = "800 28px ui-monospace,Consolas,monospace"; ctx.fillText(v, bx + 14, 58);
+        ctx.fillStyle = "#8a8275"; ctx.font = "600 11px ui-monospace,Consolas,monospace"; ctx.fillText("VERIFIED", bx + 14, 92);
+      });
+      ctx.restore();
+    } else if (shotIdx === 2) {
+      // Shot 3: deck-deal-flyin (3 staggered feature cards on beat)
+      const items = [
+        ["01 · Real page capture", "Headless 2× resolution screenshot", "Zero fabricated UI"],
+        ["02 · Beat sync", "Cut point error ≤1 frame", "Whole film limited to three heavy hits"],
+        ["03 · Multi-track workbench", "Instant text editing and color grading", "Export CapCut project"]
+      ];
+      items.forEach((it, i) => {
+        const ce = ease((loc - i * 0.14) * 2.5);
+        const cx = 195 + i * 285, cy = 290 + (1 - ce) * 140;
+        const rot = (-0.06 + i * 0.06) * ce;
+        ctx.save(); ctx.translate(cx, cy); ctx.rotate(rot); ctx.globalAlpha = clamp(ce * 1.4, 0, 1);
+        ctx.fillStyle = "#141413"; ctx.fillRect(-108, -126, 224, 252);
+        ctx.fillStyle = i === 1 ? "#d94826" : "#fbf8f2"; ctx.strokeStyle = "#141413"; ctx.lineWidth = 2.4;
+        ctx.fillRect(-114, -132, 224, 252); ctx.strokeRect(-114, -132, 224, 252);
+        ctx.fillStyle = i === 1 ? "#fff" : "#d94826"; ctx.font = "800 13px ui-monospace,Consolas,monospace"; ctx.fillText(it[0], -94, -92);
+        ctx.fillStyle = i === 1 ? "#fff" : "#141413"; ctx.font = "800 24px 'PingFang SC',sans-serif"; ctx.fillText(it[1], -94, -36);
+        ctx.font = "600 15px 'PingFang SC',sans-serif"; ctx.fillText(it[2], -94, 16);
+        ctx.restore();
+      });
+    } else {
+      // Shot 4: logo-shrink-wordmark-lockup (breathing hold)
+      ctx.save();
+      ctx.translate(w * 0.5, h * 0.5);
+      const sc = 1.18 - 0.18 * e;
+      ctx.scale(sc, sc);
+      ctx.fillStyle = "#d94826"; ctx.fillRect(-44, -108, 88, 88);
+      ctx.strokeStyle = "#141413"; ctx.lineWidth = 3; ctx.strokeRect(-44, -108, 88, 88);
+      ctx.fillStyle = "#fff"; ctx.font = "900 42px ui-monospace,Consolas,monospace"; ctx.textAlign = "center";
+      ctx.fillText("IP", 0, -49);
+      ctx.fillStyle = "#141413"; ctx.font = "900 44px 'PingFang SC',sans-serif";
+      ctx.fillText(headline, 0, 36);
+      ctx.fillStyle = "#666056"; ctx.font = "600 15px ui-monospace,Consolas,monospace";
+      ctx.fillText("DUAL AUDIO DELIVERED · BGM + SFX ONLY · 2026", 0, 82);
+      ctx.textAlign = "left";
+      ctx.restore();
+    }
+
+    // Update UI & playhead
+    const impactsPassed = IMPACTS.filter(m => frame >= m).length;
+    document.getElementById("hudCard").textContent = `CARD: ${shot.slug}`;
+    document.getElementById("hudBeat").textContent = `Impact count: ${impactsPassed} / 3`;
+    document.getElementById("kvSlug").textContent = shot.slug;
+    document.getElementById("tc").textContent = `F ${String(frame).padStart(3,"0")} / ${TOTAL} · ${(frame/FPS).toFixed(2)}s @ 30fps`;
+    document.querySelectorAll(".scard").forEach((c, i) => c.classList.toggle("on", i === shotIdx));
+    const laneLeft = 82;
+    const laneW = Math.max(10, deck.clientWidth - laneLeft);
+    ph.style.left = `${laneLeft + (frame / TOTAL) * laneW}px`;
+  }
+
+  function scrubAt(clientX){
+    const rect = deck.getBoundingClientRect();
+    const ratio = clamp((clientX - rect.left - 82) / Math.max(10, rect.width - 82), 0, 1);
+    frame = Math.round(ratio * TOTAL);
+    render();
+  }
+  let drag = false;
+  deck.addEventListener("pointerdown", e => { drag = true; stop(); scrubAt(e.clientX); });
+  window.addEventListener("pointermove", e => { if (drag) scrubAt(e.clientX); });
+  window.addEventListener("pointerup", () => { drag = false; });
+
+  function stop(){ playing = false; clearInterval(timer); document.getElementById("btnPlay").textContent = "▶ Preview final cut"; }
+  document.getElementById("btnPlay").addEventListener("click", () => {
+    if (playing) { stop(); return; }
+    playing = true; document.getElementById("btnPlay").textContent = "❚❚ Pause";
+    timer = setInterval(() => { frame = frame >= TOTAL ? 0 : frame + 1; render(); }, 33);
+  });
+  document.getElementById("btnPrev").addEventListener("click", () => { stop(); frame--; render(); });
+  document.getElementById("btnNext").addEventListener("click", () => { stop(); frame++; render(); });
+  document.querySelectorAll("[data-f]").forEach(b => b.addEventListener("click", () => { stop(); frame = Number(b.dataset.f); render(); }));
+  document.getElementById("cardGrid").addEventListener("click", e => {
+    const b = e.target.closest(".scard"); if (!b) return;
+    stop(); const s = SHOTS[Number(b.dataset.idx)]; frame = Math.round((s.start + s.end) * 0.5); render();
+  });
+  document.getElementById("headlineInput").addEventListener("input", render);
+  document.getElementById("btnStem").addEventListener("click", e => {
+    withBgm = !withBgm;
+    e.target.textContent = withBgm ? "Dual audio: with music" : "Dual audio: SFX only";
+    e.target.classList.toggle("on", withBgm);
+    drawWave();
+  });
+  window.addEventListener("resize", render);
+
+  drawWave();
+  render();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chenye · Seasonal pour-over bean subscription</title>
+<style>
+
+/* ---------- Landing page tokens: color / type / layout ---------- */
+:root{
+  --paper:#F3F5F0;        /* Cup white: a cooler paper tone, not warm beige */
+  --ink:#1F2A24;          /* Leaf ink: body text and brewing card background */
+  --muted:#5B675C;        /* Stem green: secondary text */
+  --rule:#C9D1BE;         /* Green-bean teal: dividers, contour lines */
+  --cherry:#B7301C;       /* Cherry red: the only accent color */
+  --cherry-bright:#E8604A;/* Cherry red on dark background */
+  --card-text:#E9EDE3;
+  --card-muted:#A9B7A6;
+  --serif:"Songti SC","Noto Serif CJK SC","Source Han Serif SC","SimSun","STSong",serif;
+  --sans:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC","Helvetica Neue",Arial,sans-serif;
+  --mono:"Cascadia Mono",Consolas,"SF Mono",Menlo,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.75 var(--sans);-webkit-font-smoothing:antialiased}
+.page{max-width:1100px;margin:0 auto;padding:0 32px}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--cherry);outline-offset:3px;border-radius:2px}
+h1,h2,h3{font-family:var(--serif);font-weight:400;letter-spacing:-.01em;margin:0}
+h2{font-size:30px;line-height:1.3;margin:0 0 18px}
+p{margin:0 0 1em;max-width:36em}
+.num{font-variant-numeric:tabular-nums}
+
+/* ---------- Navigation ---------- */
+.nav{display:flex;justify-content:space-between;align-items:baseline;gap:24px;padding:24px 0 20px;border-bottom:1px solid var(--rule)}
+.brand{font:400 24px/1 var(--serif);letter-spacing:.14em;text-decoration:none}
+.brand small{font:400 13px/1 var(--sans);letter-spacing:0;color:var(--muted);margin-left:14px}
+.nav nav{display:flex;gap:26px;flex-wrap:wrap}
+.nav nav a{font-size:15px;text-decoration:none;color:var(--muted);padding:4px 0}
+.nav nav a:hover{color:var(--ink);text-decoration:underline;text-underline-offset:5px}
+
+/* ---------- Hero: headline + this season's brewing card ---------- */
+.hero{display:grid;grid-template-columns:7fr 5fr;gap:56px;align-items:start;padding:48px 0 72px}
+.hero h1{font-size:clamp(40px,5.2vw,56px);line-height:1.16;margin:0 0 24px;max-width:10em;text-wrap:balance}
+.lead{font-size:18px;line-height:1.8;color:var(--ink);margin:0 0 8px}
+.cta{display:flex;align-items:center;gap:22px;flex-wrap:wrap;margin-top:30px}
+.btn{display:inline-block;font:500 16px/1 var(--sans);padding:15px 22px;border-radius:4px;border:1.5px solid var(--cherry);background:var(--cherry);color:#fff;text-decoration:none;cursor:pointer;transition:background-color .15s,border-color .15s}
+.btn:hover{background:#962414;border-color:#962414}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--ink)}
+.btn.ghost:hover{background:var(--ink);color:var(--card-text)}
+.link{color:var(--ink);text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:1px}
+.link:hover{color:var(--cherry)}
+
+.brew{background:var(--ink);color:var(--card-text);border-radius:6px;padding:24px 26px 20px}
+.brew-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:14px}
+.brew-head h2{font:400 20px/1.3 var(--serif);color:var(--card-text);margin:0}
+.brew-head span{font-size:13px;color:var(--card-muted)}
+.recipe{display:grid;grid-template-columns:1fr 1fr;gap:6px 20px;margin:0 0 16px;padding-bottom:14px;border-bottom:1px solid rgba(233,237,227,.18)}
+.recipe div{display:flex;justify-content:space-between;gap:8px;font-size:14px;color:var(--card-muted)}
+.recipe dt{margin:0}
+.recipe dd{margin:0;font-family:var(--mono);font-size:14px;color:var(--card-text);font-variant-numeric:tabular-nums}
+.timer{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.timer .clock{font:400 44px/1 var(--mono);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.timer .status{font-size:13px;color:var(--card-muted);max-width:11em;text-align:right}
+.brew-steps{list-style:none;margin:0 0 16px;padding:0}
+.brew-step{display:grid;grid-template-columns:52px 1fr;gap:0 12px;padding:8px 0 8px 10px;border-left:2px solid transparent;color:var(--card-muted)}
+.brew-step .t{font-family:var(--mono);font-size:14px;font-variant-numeric:tabular-nums}
+.brew-step .l{font-size:15px;color:var(--card-text)}
+.brew-step .d{grid-column:2;font-size:13px}
+.brew-step.is-active{border-left-color:var(--cherry-bright);color:var(--card-text)}
+.brew-step.is-active .l{color:var(--cherry-bright)}
+.brew-step.is-done .l::after{content:"  ✓";color:var(--card-muted)}
+.brew-actions{display:flex;gap:10px;align-items:center}
+.brew .btn{border-color:var(--cherry-bright);background:var(--cherry-bright);color:var(--ink);padding:12px 18px}
+.brew .btn:hover{background:#F07C68;border-color:#F07C68}
+.brew .reset{font:400 14px/1 var(--sans);color:var(--card-muted);background:none;border:0;padding:12px 6px;cursor:pointer;text-decoration:underline;text-underline-offset:4px}
+.brew .reset:hover{color:var(--card-text)}
+
+/* ---------- Origin ---------- */
+.origin{display:grid;grid-template-columns:5fr 7fr;gap:56px;padding:56px 0 64px;border-top:1px solid var(--rule)}
+.map svg{width:100%;height:auto;display:block}
+.map figcaption{font-size:13px;color:var(--muted);margin-top:8px;line-height:1.6}
+.facts{display:grid;grid-template-columns:5em 1fr;gap:6px 18px;margin:22px 0 0;font-size:15px;line-height:1.6}
+.facts dt{color:var(--muted);margin:0}
+.facts dd{margin:0}
+.map-label{font-family:var(--mono);font-size:12px;fill:var(--muted)}
+.map-label-cn{font-family:var(--sans);font-size:12px;fill:var(--muted)}
+
+/* ---------- Four seasons (a real sequence, hence numbered) ---------- */
+.seasons{padding:56px 0 64px;border-top:1px solid var(--rule)}
+.timeline{list-style:none;margin:28px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:0 28px;border-top:1px solid var(--ink)}
+.timeline li{padding:18px 0 0;position:relative}
+.timeline li::before{content:"";position:absolute;top:-5px;left:0;width:9px;height:9px;border-radius:50%;background:var(--ink)}
+.timeline li.current::before{background:var(--cherry)}
+.timeline .no{font:400 30px/1 var(--serif);color:var(--muted);font-variant-numeric:tabular-nums}
+.timeline li.current .no{color:var(--cherry)}
+.timeline .when{font-size:14px;color:var(--muted);margin-left:10px}
+.timeline h3{font:400 20px/1.4 var(--serif);margin:8px 0 2px}
+.timeline .proc{font-size:14px;color:var(--muted);margin:0 0 6px}
+.timeline .flavor{font-size:15px;margin:0}
+.timeline .tag{display:inline-block;font:500 12px/1 var(--sans);color:var(--cherry);margin-left:8px;vertical-align:middle}
+.preview{margin:28px 0 0;padding-top:16px;border-top:1px solid var(--rule);font-size:15px;color:var(--muted)}
+
+/* ---------- Subscription ---------- */
+.plans{padding:56px 0 64px;border-top:1px solid var(--rule)}
+.plan-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 48px;margin-top:8px}
+.plan{border-top:3px solid var(--ink);padding:18px 0 0}
+.plan.featured{border-top-color:var(--cherry)}
+.plan .name{font-size:15px;color:var(--muted)}
+.plan .price{font:400 40px/1.1 var(--serif);margin:4px 0 2px;font-variant-numeric:tabular-nums}
+.plan .price small{font:400 15px/1 var(--sans);color:var(--muted);margin-left:6px}
+.plan ul{margin:12px 0 18px;padding-left:1.1em;font-size:15px;line-height:1.8}
+.plan .btn{margin-bottom:8px}
+.ship-note{margin:26px 0 0;font-size:15px;color:var(--muted)}
+
+/* ---------- FAQ / About ---------- */
+.faq{padding:56px 0 56px;border-top:1px solid var(--rule)}
+.faq details{border-bottom:1px solid var(--rule);padding:14px 0}
+.faq summary{cursor:pointer;font-size:17px;list-style:none;display:flex;justify-content:space-between;gap:16px}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";font-family:var(--serif);color:var(--muted);font-size:20px;line-height:1}
+.faq details[open] summary::after{content:"–"}
+.faq p{margin:10px 0 0;color:var(--ink);font-size:16px}
+.about{padding:0 0 56px}
+.about p{font-size:16px}
+footer{padding:26px 0 40px;border-top:1px solid var(--rule);font-size:14px;color:var(--muted);display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}
+footer a{text-underline-offset:4px}
+
+
+/* ---------- Motion: only one hero entrance, everything else user-triggered ---------- */
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.hero h1{animation:rise .55s ease-out both}
+.hero .lead{animation:rise .55s .08s ease-out both}
+.hero .cta{animation:rise .55s .14s ease-out both}
+.brew{animation:rise .6s .22s ease-out both}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
+
+/* ---------- Holds up at 800px ---------- */
+@media (max-width:880px){
+  .page{padding:0 20px}
+  .hero,.origin{grid-template-columns:1fr;gap:32px}
+  .hero{padding:36px 0 48px}
+  .timeline{grid-template-columns:1fr 1fr;gap:0 24px}
+  .plan-grid{grid-template-columns:1fr;gap:0}
+  .plan{margin-bottom:28px}
+  .nav{flex-direction:column;align-items:flex-start;gap:10px}
+  .facts{grid-template-columns:4.5em 1fr}
+  .map svg{max-width:560px}
+}
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="nav">
+    <a class="brand" href="#top">Chenye<small>Pour-over beans · one origin per season</small></a>
+    <nav aria-label="Page navigation">
+      <a href="#origin">Origin</a>
+      <a href="#seasons">Four seasons</a>
+      <a href="#plans">Subscribe</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+  </header>
+
+  <section class="hero" id="top">
+    <div>
+      <h1>Issue 7 goes to Lujiangba.</h1>
+      <p class="lead">One origin per season. This season it's old-tree Typica from Lujiangba, Baoshan, Yunnan, natural process, roasted in Kunming on December 1. One box, two 250 g bags, one light and one medium roast, from the same plot.</p>
+      <div class="cta">
+        <a class="btn" href="#plans">Subscribe to Issue 7, ¥128</a>
+        <a class="link" href="#origin">Read this season's origin story first</a>
+      </div>
+    </div>
+
+    <aside class="brew" aria-labelledby="brew-title">
+      <div class="brew-head">
+        <h2 id="brew-title">This season's brewing card</h2>
+        <span>Lujiangba · Natural</span>
+      </div>
+      <dl class="recipe">
+        <div><dt>Dose</dt><dd>15 g</dd></div>
+        <div><dt>Water</dt><dd>225 g</dd></div>
+        <div><dt>Temp</dt><dd>92 °C</dd></div>
+        <div><dt>Grind</dt><dd>Medium-fine, like sea salt</dd></div>
+        <div><dt>Ratio</dt><dd>1 : 15</dd></div>
+        <div><dt>Total time</dt><dd>2:10</dd></div>
+      </dl>
+      <div class="timer">
+        <div class="clock num" id="clock">00:00</div>
+        <div class="status" id="status" aria-live="polite">Press start and brew along with the card.</div>
+      </div>
+      <ol class="brew-steps" id="steps">
+        <li class="brew-step"><span class="t">0:00</span><span class="l">Bloom</span><span class="d">Pour 30 g, wait 30 seconds</span></li>
+        <li class="brew-step"><span class="t">0:30</span><span class="l">First pour</span><span class="d">Pour to 120 g in circles</span></li>
+        <li class="brew-step"><span class="t">1:10</span><span class="l">Second pour</span><span class="d">Pour to 225 g, keep the stream steady</span></li>
+        <li class="brew-step"><span class="t">2:10</span><span class="l">Finish</span><span class="d">Remove the dripper and drink while hot</span></li>
+      </ol>
+      <div class="brew-actions">
+        <button class="btn" id="start" type="button">Start timer</button>
+        <button class="reset" id="reset" type="button">Reset</button>
+      </div>
+    </aside>
+  </section>
+
+  <section class="origin" id="origin">
+    <figure class="map" style="margin:0">
+      <svg viewBox="0 0 520 440" role="img" aria-labelledby="map-title map-desc">
+        <title id="map-title">Contour sketch around the Xinzhai Village cooperative in Lujiangba</title>
+        <desc id="map-desc">Five contour rings rise from 1,200 m to 1,580 m; the cherry-red marker is this season's plot, the cooperative drying yard is at bottom right, and the line on the left represents the Nujiang River.</desc>
+        <g fill="none" stroke="#C9D1BE" stroke-width="1.2">
+          <path d="M256 36 C348 44 428 118 424 210 C420 302 346 368 256 380 C166 392 84 314 80 212 C76 118 164 28 256 36 Z"/>
+          <path d="M256 70 C332 76 394 136 391 210 C388 286 326 340 256 350 C186 360 122 300 119 212 C116 140 180 64 256 70 Z"/>
+          <path d="M256 106 C316 110 360 154 358 212 C356 272 312 312 256 320 C200 328 154 290 152 214 C150 156 196 102 256 106 Z"/>
+          <path d="M256 140 C300 142 330 172 328 212 C326 254 296 284 256 290 C216 296 186 266 184 214 C182 176 212 138 256 140 Z" stroke="#A7B39B"/>
+          <path d="M256 176 C284 178 302 194 301 216 C300 240 280 258 256 262 C232 266 214 246 213 218 C212 196 230 174 256 176 Z" stroke="#A7B39B"/>
+        </g>
+        <path d="M30 432 C72 384 62 330 42 290 C26 258 32 230 58 206" fill="none" stroke="#A9B7A6" stroke-width="7" stroke-linecap="round" opacity=".7"/>
+        <text class="map-label-cn" x="44" y="318" transform="rotate(-68 44 318)">Nujiang River</text>
+        <text class="map-label" x="92" y="116">1,200 m</text>
+        <text class="map-label" x="128" y="150">1,300</text>
+        <text class="map-label" x="160" y="182">1,400</text>
+        <text class="map-label" x="192" y="206">1,500</text>
+        <circle cx="268" cy="216" r="5" fill="#B7301C"/>
+        <path d="M268 216 L318 184" stroke="#B7301C" stroke-width="1"/>
+        <text class="map-label" x="322" y="186" fill="#B7301C" style="fill:#B7301C;font-weight:600">This season's plot 1,580 m</text>
+        <g transform="translate(338 318)">
+          <rect width="74" height="48" fill="none" stroke="#5B675C" stroke-width="1" stroke-dasharray="3 3"/>
+          <path d="M0 12 H74 M0 24 H74 M0 36 H74 M15 0 V48 M30 0 V48 M45 0 V48 M60 0 V48" stroke="#5B675C" stroke-width=".6" opacity=".6"/>
+          <text class="map-label-cn" x="0" y="66">Cooperative drying yard 1,450 m</text>
+        </g>
+      </svg>
+      <figcaption>Contour sketch around the Xinzhai Village cooperative. Drawn from public terrain data and cooperative accounts; not a survey map.</figcaption>
+    </figure>
+
+    <div>
+      <h2>This season's beans come from Xinzhai Village on the Nujiang River</h2>
+      <p>Lujiangba is a dry-hot valley cut by the Nujiang River. Coffee grows on slopes at 1,400 to 1,600 meters, under the shade of kapok and macadamia trees. Xinzhai Village's cooperative has 37 households; this season's beans come from old-tree Typica grown by 11 of them, most trees around fifty years old.</p>
+      <p>Harvested in January 2026. Ripe cherries are hand-picked and go straight onto raised beds without pulping, drying in the valley sun for eighteen days and turned five times a day until moisture drops to 11%. The brown sugar and smoked plum notes are what those eighteen days produce.</p>
+      <p>Green beans travel from Baoshan to Kunming and are roasted in our Ciba roasting room in a 12 kg drum. The light roast has bright acidity and turns black-tea-like as it cools; the medium roast is fuller and holds up with milk. Both bags are from the same plot, so you can taste the process and the roast difference.</p>
+      <dl class="facts">
+        <dt>Origin</dt><dd>Xinzhai Village, Lujiang Town, Longyang District, Baoshan, Yunnan</dd>
+        <dt>Varietal</dt><dd>Typica, old trees</dd>
+        <dt>Altitude</dt><dd class="num">1,450–1,580 m</dd>
+        <dt>Process</dt><dd>Natural, 18 days on raised beds</dd>
+        <dt>Harvest</dt><dd class="num">January 2026</dd>
+        <dt>Roast</dt><dd class="num">December 1, 2026, Kunming</dd>
+        <dt>Flavor</dt><dd>Brown sugar, smoked plum, dried tangerine peel; black tea as it cools</dd>
+      </dl>
+    </div>
+  </section>
+
+  <section class="seasons" id="seasons">
+    <h2>Four seasons, four origins</h2>
+    <p>One box per season; the origin dossier and brewing card inside change to that place. Past issues looked like this:</p>
+    <ol class="timeline">
+      <li>
+        <span class="no">04</span><span class="when">Spring 2026</span>
+        <h3>Ethiopia · Yirgacheffe · Kochere</h3>
+        <p class="proc">Washed</p>
+        <p class="flavor">Jasmine, lemon, honey</p>
+      </li>
+      <li>
+        <span class="no">05</span><span class="when">Summer 2026</span>
+        <h3>Yunnan · Pu'er · Menglian</h3>
+        <p class="proc">Natural</p>
+        <p class="flavor">Mango, osmanthus, cream</p>
+      </li>
+      <li>
+        <span class="no">06</span><span class="when">Autumn 2026</span>
+        <h3>Guatemala · Huehuetenango</h3>
+        <p class="proc">Washed</p>
+        <p class="flavor">Toasted walnut, cocoa, orange peel</p>
+      </li>
+      <li class="current">
+        <span class="no">07</span><span class="when">Winter 2026</span><span class="tag">Current</span>
+        <h3>Yunnan · Baoshan · Lujiangba</h3>
+        <p class="proc">Natural</p>
+        <p class="flavor">Brown sugar, smoked plum, dried tangerine peel</p>
+      </li>
+    </ol>
+    <p class="preview">Issue 8 (Spring 2027) preview: Ethiopia Sidamo, washed, ships March 1.</p>
+  </section>
+
+  <section class="plans" id="plans">
+    <h2>How subscription works</h2>
+    <p>No monthly plans, no points. Beans ship by season, and one box is one whole origin.</p>
+    <div class="plan-grid">
+      <div class="plan featured">
+        <p class="name">One season, one box</p>
+        <p class="price num">¥128<small>Shipping included</small></p>
+        <ul>
+          <li>250 g × 2 bags: one light roast, one medium roast</li>
+          <li>This season's brewing card and origin dossier on one A5 sheet</li>
+          <li>Ships via SF Express from December 1, arrives within two days</li>
+        </ul>
+        <a class="btn" href="#faq">Subscribe for one season, ¥128</a>
+      </div>
+      <div class="plan">
+        <p class="name">Four-season subscription</p>
+        <p class="price num">¥468<small>Saves ¥44 versus single seasons</small></p>
+        <ul>
+          <li>Issues 7 to 10: one box from each of four origins</li>
+          <li>Ships on the 1st of each season: December, March, June, September</li>
+          <li>Pause or cancel anytime, effective next season; shipped seasons are non-refundable</li>
+        </ul>
+        <a class="btn ghost" href="#faq">Subscribe for four seasons, ¥468</a>
+      </div>
+    </div>
+    <p class="ship-note">Shipping day is fixed on the 1st of each season. To change your address or pause a season, just message us on WeChat or by email.</p>
+  </section>
+
+  <section class="faq" id="faq">
+    <h2>FAQ</h2>
+    <details>
+      <summary>Can I subscribe for just one season?</summary>
+      <p>Yes. One season, one box is a single purchase with no auto-renewal. If you want more, order again when the next season opens; only the four-season subscription ships automatically each season.</p>
+    </details>
+    <details>
+      <summary>When are the beans roasted?</summary>
+      <p>Roasted within three days before each season's shipping, with the roast date printed on the bag. Best finished between two and six weeks from the roast date.</p>
+    </details>
+    <details>
+      <summary>Can you grind the beans?</summary>
+      <p>We ship whole beans by default, with a grind reference card in the box to adjust to your dripper and kettle. If you need ground coffee, note your equipment when ordering and we'll grind for it, though the flavor fades faster.</p>
+    </details>
+    <details>
+      <summary>How do I pause or cancel?</summary>
+      <p>Send us a WeChat message or email and the next season won't ship. The season already sent is non-refundable, but if the address is unchanged you can forward it to a friend.</p>
+    </details>
+    <details>
+      <summary>Will the beans spoil in summer?</summary>
+      <p>Boxes shipping June to August include an ice pack and use a route other than SF surface freight. The beans come in one-way valve bags; once they arrive, just keep them in a dark cupboard, no refrigeration needed.</p>
+    </details>
+  </section>
+
+  <section class="about" id="about">
+    <h2>About Chenye</h2>
+    <p>Chenye is a two-person roasting studio started in Kunming in 2024. We contact the cooperatives ourselves, roast ourselves and write our own brewing cards. We do only four seasons a year and only one origin per season, because we think understanding one place well is more interesting than having tasted many.</p>
+    <p>Questions? Just email:<a class="link" href="mailto:hi@chenye.coffee">hi@chenye.coffee</a>, or WeChat <span class="num">chenye-coffee</span>.</p>
+  </section>
+
+  <footer>
+    <span>Chenye Coffee, Ciba Roasting Room, Kunming (not open to visitors)</span>
+    <span>Issue 7 ships December 1, 2026</span>
+  </footer>
+
+  </div>
+
+<script>
+(function(){
+  var steps=[{t:0,label:'Bloom'},{t:30,label:'First pour'},{t:70,label:'Second pour'},{t:130,label:'Finish'}];
+  var total=130, elapsed=0, running=false, startAt=0, timer=null;
+  var clock=document.getElementById('clock'), status=document.getElementById('status');
+  var startBtn=document.getElementById('start'), resetBtn=document.getElementById('reset');
+  var items=Array.prototype.slice.call(document.querySelectorAll('.brew-step'));
+  function pad(n){return (n<10?'0':'')+n}
+  function fmt(s){return pad(Math.floor(s/60))+':'+pad(Math.floor(s%60))}
+  function render(){
+    clock.textContent=fmt(elapsed);
+    var idx=0;
+    for(var i=0;i<steps.length;i++){ if(elapsed>=steps[i].t) idx=i; }
+    items.forEach(function(li,i){
+      li.classList.toggle('is-active', (running||elapsed>0) && i===idx && elapsed<total);
+      li.classList.toggle('is-done', i<idx || elapsed>=total);
+    });
+    if(elapsed>=total){ status.textContent='Done. Ready to drink.'; }
+    else if(!running && elapsed===0){ status.textContent='Press start and brew along with the card.'; }
+    else { status.textContent='Currently'+steps[idx].label+', from '+fmt(steps[idx].t)+' onward'; }
+  }
+  function tick(){ elapsed=Math.min((Date.now()-startAt)/1000,total); render(); if(elapsed>=total){ stop('Brew another pot'); } }
+  function stop(label){ clearInterval(timer); running=false; startBtn.textContent=label; }
+  startBtn.addEventListener('click',function(){
+    if(running){ stop('Resume timer'); status.textContent='Paused at '+fmt(elapsed); return; }
+    if(elapsed>=total){ elapsed=0; render(); }
+    running=true; startAt=Date.now()-elapsed*1000; timer=setInterval(tick,200); startBtn.textContent='Pause'; tick();
+  });
+  resetBtn.addEventListener('click',function(){ stop('Start timer'); elapsed=0; render(); status.textContent='Press start and brew along with the card.'; });
+  render();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Remotion Captions Standard Contract and Highlight Preview Console</title>
+<style>
+  :root{--bg:#0D1117;--panel:#151B24;--card:#1C2431;--ink:#F3F6FA;--muted:#8B98AB;--line:#2A3446;--blue:#0B84F3;--sky:#38BDF8;--mint:#34D399;--amber:#FBBF24;--purple:#A78BFA}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);height:100vh;overflow:hidden;display:flex;flex-direction:column;padding:11px 15px;gap:9px}
+  header{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding-bottom:7px}
+  .hl h1{font-size:15px;font-weight:800;letter-spacing:-.01em}
+  .hl p{font-size:11px;color:var(--muted)}
+  .src-sw{display:flex;background:var(--panel);border:1px solid var(--line);padding:3px;border-radius:6px;gap:3px}
+  .sbtn{border:none;background:transparent;color:var(--muted);padding:4px 10px;border-radius:4px;font-size:11px;font-weight:700;cursor:pointer;font-family:inherit}
+  .sbtn.active{background:var(--blue);color:#fff}
+  .grid{flex:1;min-height:0;display:grid;grid-template-columns:305px 1fr;gap:12px}
+  .pane{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 11px;display:flex;flex-direction:column;gap:8px;min-height:0}
+  .phd{display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:800;color:var(--sky)}
+  .wlist{display:flex;flex-direction:column;gap:5px;flex:1;min-height:0}
+  .wrow{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:6px 8px;display:flex;justify-content:space-between;align-items:center;font-size:10.5px;cursor:pointer}
+  .wrow.active{border-color:var(--blue);background:rgba(11,132,243,.16)}
+  .w-l{display:flex;align-items:center;gap:7px}
+  .w-txt{font-weight:800;color:#fff}
+  .w-ms{font-family:Consolas,monospace;font-size:9.5px;color:var(--muted)}
+  .pb-tag{font-size:9px;font-weight:800;padding:2px 6px;border-radius:4px;border:1px solid var(--line);color:var(--muted);background:#121720}
+  .pb-tag.on{background:rgba(251,191,36,.18);border-color:var(--amber);color:var(--amber)}
+  .handoff{background:#111824;border:1px solid rgba(52,211,153,.35);border-radius:6px;padding:7px 9px;font-size:10px;line-height:1.45;color:#A7F3D0}
+  .handoff b{color:var(--mint);display:block;margin-bottom:2px}
+  .stage{background:linear-gradient(145deg,#0B1526,#090D14);border:1.5px solid #263A57;border-radius:8px;height:184px;padding:12px 16px;display:flex;flex-direction:column;justify-content:space-between;position:relative}
+  .st-top{display:flex;justify-content:space-between;font-size:10px;font-family:Consolas,monospace;color:var(--muted)}
+  .st-page{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
+  .tok{font-size:24px;font-weight:900;color:#94A3B8;padding:4px 10px;border-radius:7px;transition:.12s}
+  .tok.cur{background:var(--blue);color:#fff;transform:scale(1.06);box-shadow:0 4px 16px rgba(11,132,243,.45)}
+  .tok.past{color:#E2E8F0}
+  .st-bot{display:flex;justify-content:space-between;font-size:10px;color:var(--sky)}
+  .scrub{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:6px 10px;font-size:10px;font-family:Consolas,monospace}
+  .scrub input{flex:1;accent-color:var(--blue)}
+  .json-panel{flex:1;min-height:0;display:grid;grid-template-columns:1.15fr 0.85fr;gap:8px}
+  .jbox{background:#090C11;border:1px solid var(--line);border-radius:6px;padding:8px 10px;font-family:Consolas,monospace;font-size:10px;line-height:1.48;color:#CBD5E1;white-space:pre;overflow:hidden}
+  .jbox .k{color:#7DD3FC}.jbox .s{color:#A7F3D0}.jbox .n{color:#FBBF24}.jbox .nl{color:#A78BFA}
+  .route-box{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 9px;display:flex;flex-direction:column;gap:5px;font-size:10px}
+  .rstep{background:#121720;border:1px solid var(--line);border-radius:4px;padding:5px 7px;display:flex;justify-content:space-between;align-items:center}
+  .rstep.on{border-color:var(--blue);color:#fff}
+  .rstep b{font-family:Consolas,monospace;font-size:9.5px;color:var(--sky)}
+</style>
+</head>
+<body>
+<header>
+  <div class="hl">
+    <h1>@remotion/captions · Standard caption contract and paginated highlight studio</h1>
+    <p>End-to-end strongly typed JSON Caption · transcription / SRT import / display tracks · post-creation handoff best practices and Studio</p>
+  </div>
+  <div class="src-sw" id="srcSw">
+    <button class="sbtn active" data-s="transcribe">Audio/video transcription mode</button>
+    <button class="sbtn" data-s="srt">SRT external import mode</button>
+  </div>
+</header>
+
+<main class="grid">
+  <section class="pane">
+    <div class="phd"><span>Caption[] word list (click a marker on the right to split a page)</span><span style="color:var(--amber)">6 standard words</span></div>
+    <div class="wlist" id="wlist"></div>
+    <div class="handoff">
+      <b>Post-creation auto-handoff rules</b>
+      ① Auto-load remotion-best-practices to review the project<br>
+      ② Launch Remotion Studio by default to verify timeline alignment
+    </div>
+  </section>
+
+  <section class="pane">
+    <div class="phd"><span>Remotion Studio live caption pagination and word-by-word highlight</span><span id="pgTag" style="color:var(--mint)">Page 1 / 2 · display-captions</span></div>
+    <div class="stage">
+      <div class="st-top"><span>Composition: CaptionDemo · 1920×1080 · 30fps</span><span id="msTop">1150 ms / 3200 ms</span></div>
+      <div class="st-page" id="stPage"></div>
+      <div class="st-bot"><span id="confRead">confidence: 0.98 (measured from speech recognition)</span><span>Strictly follows @remotion/captions types</span></div>
+    </div>
+
+    <div class="scrub">
+      <span>TIMELINE</span>
+      <input type="range" id="msRng" min="0" max="3190" step="10" value="1150">
+      <span id="msRead">1150 ms</span>
+    </div>
+
+    <div class="json-panel">
+      <div class="jbox" id="jbox"></div>
+      <div class="route-box" id="rbox"></div>
+    </div>
+  </section>
+</main>
+
+<script>
+const WORDS = [
+  { text:"All captions", startMs:0, endMs:540, ts:270, conf:0.99, pb:false },
+  { text:"use the standard", startMs:540, endMs:1020, ts:780, conf:0.97, pb:false },
+  { text:"JSON type", startMs:1020, endMs:1620, ts:1320, conf:0.98, pb:true },
+  { text:"millisecond alignment", startMs:1620, endMs:2140, ts:1880, conf:0.96, pb:false },
+  { text:"precise pagination", startMs:2140, endMs:2680, ts:2410, conf:0.99, pb:false },
+  { text:"word-by-word highlight", startMs:2680, endMs:3200, ts:2940, conf:0.98, pb:false }
+];
+let src = "transcribe", ms = 1150;
+
+function getPages() {
+  const pages = [[]];
+  WORDS.forEach((w, idx) => {
+    pages[pages.length - 1].push({ ...w, idx });
+    if (w.pb && idx < WORDS.length - 1) pages.push([]);
+  });
+  return pages;
+}
+
+function render() {
+  const isSrt = src === "srt";
+  const curIdx = WORDS.findIndex(w => ms >= w.startMs && ms < w.endMs);
+  const actIdx = curIdx >= 0 ? curIdx : WORDS.length - 1;
+  const actWord = WORDS[actIdx];
+  const pages = getPages();
+  const pgIdx = pages.findIndex(p => p.some(w => w.idx === actIdx));
+  const curPage = pages[Math.max(0, pgIdx)];
+
+  document.getElementById("msTop").textContent = `${ms} ms / 3200 ms`;
+  document.getElementById("msRead").textContent = `${ms} ms`;
+  document.getElementById("pgTag").textContent = `Page ${pgIdx + 1} / ${pages.length} · paginated by pageBreakAfter`;
+  document.getElementById("confRead").textContent = isSrt
+    ? "confidence: null (nullable and valid for external SRT import)"
+    : `confidence: ${actWord.conf.toFixed(2)}(speech transcription confidence)`;
+
+  document.getElementById("stPage").innerHTML = curPage.map(w => {
+    const cls = w.idx === actIdx ? "tok cur" : (w.idx < actIdx ? "tok past" : "tok");
+    return `<span class="${cls}">${w.text}</span>`;
+  }).join("");
+
+  const wl = document.getElementById("wlist");
+  wl.innerHTML = WORDS.map((w, i) => `
+    <div class="wrow ${i===actIdx?'active':''}" data-i="${i}">
+      <div class="w-l"><span class="w-txt">${w.text}</span><span class="w-ms">${w.startMs}–${w.endMs}ms</span></div>
+      <span class="pb-tag ${w.pb?'on':''}" data-pb="${i}">${w.pb?'Page breaking ON':'continued line'}</span>
+    </div>
+  `).join("");
+  wl.querySelectorAll(".wrow").forEach(row => row.onclick = (e) => {
+    const i = +row.dataset.i;
+    if (e.target.dataset.pb !== undefined) { WORDS[i].pb = !WORDS[i].pb; }
+    else { ms = WORDS[i].startMs + 80; document.getElementById("msRng").value = ms; }
+    render();
+  });
+
+  const tsVal = isSrt ? '<span class="nl">null</span>' : `<span class="n">${actWord.ts}</span>`;
+  const cfVal = isSrt ? '<span class="nl">null</span>' : `<span class="n">${actWord.conf.toFixed(2)}</span>`;
+  document.getElementById("jbox").innerHTML =
+`// Currently matched Caption object (@remotion/captions)\n{\n  <span class="k">"text"</span>: <span class="s">"${actWord.text}"</span>,
+  <span class="k">"startMs"</span>: <span class="n">${actWord.startMs}</span>,
+  <span class="k">"endMs"</span>: <span class="n">${actWord.endMs}</span>,
+  <span class="k">"timestampMs"</span>: ${tsVal},
+  <span class="k">"confidence"</span>: ${cfVal},
+  <span class="k">"pageBreakAfter"</span>: <span class="n">${actWord.pb}</span>
+}`;
+
+  document.getElementById("rbox").innerHTML = `\n    <div style="font-weight:800;color:var(--sky);margin-bottom:2px">Load sub-guide routes on demand</div>\n    <div class="rstep ${!isSrt?'on':''}"><span>① Speech transcription</span><b>${!isSrt?'Loaded ✓':'Skipped'}</b></div>
+    <div class="rstep ${isSrt?'on':''}"><span>② SRT import</span><b>${isSrt?'Loaded ✓':'Skipped'}</b></div>\n    <div class="rstep on"><span>③ Caption display</span><b>Loaded ✓</b></div>\n    <div class="rstep on"><span>④ Post-creation handoff</span><b>Best practices + Studio</b></div>\n  `;
+}
+
+document.querySelectorAll(".sbtn").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".sbtn").forEach(x => x.classList.remove("active"));
+  b.classList.add("active"); src = b.dataset.s; render();
+});
+document.getElementById("msRng").addEventListener("input", e => { ms = +e.target.value; render(); });
+render();
+</script>
+</body>
+</html>

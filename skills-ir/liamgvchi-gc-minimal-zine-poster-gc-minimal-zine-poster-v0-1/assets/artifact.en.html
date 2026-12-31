@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Minimal Paper-Zine Poster — Offline Prompt Compiler, Variation Recipes &amp; Reference Teardown Workshop</title>
+<style>
+  :root {
+    --ground: #eeece6;
+    --panel: #faf9f5;
+    --ink: #171717;
+    --muted: #605d56;
+    --line: #d6d1c6;
+    --ok: #196b47;
+    --ok-soft: #e6f3ec;
+    --accent: #f04a1a;
+    --mono: "Cascadia Code", Consolas, ui-monospace, monospace;
+    --sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
+    --serif: "Songti SC", "STSong", Georgia, serif;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--ground);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 13.5px;
+    line-height: 1.54;
+  }
+  .studio {
+    max-width: 1248px;
+    margin: 0 auto;
+    padding: 18px 22px 26px;
+  }
+  .topbar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding-bottom: 12px;
+    border-bottom: 1.5px solid var(--ink);
+  }
+  .topbar h1 {
+    margin: 0;
+    font-family: var(--serif);
+    font-size: 20px;
+    font-weight: 700;
+  }
+  .mode-note {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+  .offline-pill {
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 4px 10px;
+    background: var(--panel);
+    border: 1px solid var(--ink);
+    font-weight: 700;
+  }
+
+  /* Main 2-column gallery studio */
+  .grid {
+    margin-top: 16px;
+    display: grid;
+    grid-template-columns: 452px minmax(0, 1fr);
+    gap: 18px;
+    align-items: start;
+  }
+
+  /* Left Poster + Dual-Scale Strip */
+  .poster-col {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .recipe-switcher {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    border: 1px solid var(--ink);
+    background: var(--panel);
+  }
+  .recipe-switcher button {
+    border: 0;
+    border-right: 1px solid var(--line);
+    background: transparent;
+    padding: 7px 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .recipe-switcher button:last-child { border-right: 0; }
+  .recipe-switcher button.active {
+    background: var(--ink);
+    color: #fff;
+  }
+
+  .stage-row {
+    display: grid;
+    grid-template-columns: 1fr 122px;
+    gap: 12px;
+    align-items: start;
+  }
+  /* Full-bleed flat-scan 3:5 zine poster (NO mockup border, NO 3D shadow — SYS-01) */
+  .poster-frame {
+    width: 100%;
+    aspect-ratio: 3 / 5;
+    position: relative;
+    overflow: hidden;
+    border: 1px solid #d1cbc0;
+    background: #f3efe6;
+  }
+  .poster-frame svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  /* Dual-Scale QA Sidebar */
+  .thumb-col {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .thumb-card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    padding: 8px;
+  }
+  .thumb-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+    margin-bottom: 6px;
+    font-weight: 700;
+  }
+  .thumb-stage {
+    width: 100%;
+    aspect-ratio: 3 / 5;
+    border: 1px solid #d1cbc0;
+    overflow: hidden;
+  }
+  .thumb-stage svg { width: 100%; height: 100%; display: block; }
+  .stat-mini {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    padding: 8px 9px;
+    display: grid;
+    gap: 6px;
+    font-size: 11.5px;
+  }
+  .stat-line {
+    display: flex;
+    justify-content: space-between;
+    font-variant-numeric: tabular-nums;
+  }
+  .stat-line strong { font-family: var(--mono); }
+  .swatch-dot {
+    width: 11px;
+    height: 11px;
+    display: inline-block;
+    vertical-align: middle;
+    margin-right: 4px;
+    border: 1px solid rgba(0,0,0,0.2);
+  }
+
+  /* Right Compiler & Reference-Analysis Panel */
+  .right-col {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    display: flex;
+    flex-direction: column;
+  }
+  .tabs {
+    display: flex;
+    border-bottom: 1px solid var(--line);
+    background: #f1eee7;
+  }
+  .tab-btn {
+    border: 0;
+    border-right: 1px solid var(--line);
+    background: transparent;
+    padding: 10px 15px;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--muted);
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .tab-btn.active {
+    background: var(--panel);
+    color: var(--ink);
+    box-shadow: inset 0 -2px 0 var(--ink);
+  }
+  .tab-body {
+    display: none;
+    padding: 16px 18px;
+  }
+  .tab-body.active { display: block; }
+
+  /* 4-Stage Compiled Prompt Card */
+  .recipe-bar {
+    padding: 8px 11px;
+    background: #f3f0e8;
+    border: 1px solid var(--line);
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: #2c2925;
+    margin-bottom: 12px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .para-list {
+    display: grid;
+    gap: 10px;
+  }
+  .para-card {
+    padding: 11px 13px;
+    background: #ffffff;
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--ink);
+  }
+  .para-card.p-chroma { border-left-color: var(--accent); }
+  .para-card.p-neg { border-left-color: #8c2f1f; }
+  .para-meta {
+    display: flex;
+    justify-content: space-between;
+    font-family: var(--mono);
+    font-size: 10.5px;
+    color: var(--muted);
+    margin-bottom: 4px;
+    font-weight: 700;
+  }
+  .para-text {
+    margin: 0;
+    font-size: 12.5px;
+    color: #23211e;
+    line-height: 1.62;
+  }
+  .copy-row {
+    margin-top: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .copy-btn {
+    border: 1px solid var(--ink);
+    background: var(--ink);
+    color: #fff;
+    padding: 7px 14px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+  }
+
+  /* Reference Analysis Mode (ANA-01 / REF-01) */
+  .ana-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .ana-box {
+    background: #fff;
+    border: 1px solid var(--line);
+    padding: 11px 13px;
+  }
+  .ana-box h3 {
+    margin: 0 0 6px;
+    font-size: 13px;
+    display: flex;
+    justify-content: space-between;
+  }
+  .ana-box ul {
+    margin: 0;
+    padding-left: 16px;
+    display: grid;
+    gap: 5px;
+    font-size: 12px;
+    color: #322f2a;
+  }
+  .residue-box {
+    margin-top: 12px;
+    padding: 11px 13px;
+    background: #fbf1ef;
+    border: 1px solid #d9b2ab;
+    font-size: 12px;
+    color: #7c2418;
+  }
+
+  /* Quality Gate & Photo Contract */
+  .qa-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: 8px;
+  }
+  .qa-item {
+    background: #fff;
+    border: 1px solid var(--line);
+    padding: 9px 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 10px;
+    font-size: 12.5px;
+  }
+  .qa-pass {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    padding: 1px 6px;
+    background: var(--ok-soft);
+    color: var(--ok);
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+
+  @media (max-width: 960px) {
+    .grid, .ana-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="studio">
+  <header class="topbar">
+    <div>
+      <h1>Poetic Paper-Zine Poster · Offline Prompt Compiler &amp; Reference Teardown Workshop</h1>
+      <div class="mode-note">3:5 vertical full-frame flat-scan paper · 79%-83% high whitespace · single metaphor event · single high-purity primary color · switch three variation grammars to validate VAR-01</div>
+    </div>
+    <span class="offline-pill">Offline prompt-only and composition mode · zero claims of external image generation</span>
+  </header>
+
+  <div class="grid">
+    <!-- Left: Interactive 3:5 Poster + Real Dual-Scale Thumbnail -->
+    <section class="poster-col">
+      <div class="recipe-switcher" role="tablist" aria-label="Variation Grammar Recipes">
+        <button type="button" class="active" data-recipe="soda">Recipe A · Off-Axis Single Object</button>
+        <button type="button" data-recipe="book">Recipe B · Diptych Cut-Out</button>
+        <button type="button" data-recipe="wind">Recipe C · Big-Type Counterweight</button>
+      </div>
+
+      <div class="stage-row">
+        <div class="poster-frame" id="mainPoster"></div>
+        <div class="thumb-col">
+          <div class="thumb-card">
+            <div class="thumb-label">QA-01 Thumbnail Review</div>
+            <div class="thumb-stage" id="thumbPoster"></div>
+          </div>
+          <div class="stat-mini">
+            <div class="stat-line"><span>Paper whitespace</span><strong id="stWhite">83%</strong></div>
+            <div class="stat-line"><span>Primary color ratio</span><strong id="stChroma">1.9%</strong></div>
+            <div class="stat-line"><span>Sole primary color</span><strong id="stColorName"><i class="swatch-dot" style="background:#f04a1a"></i>Orange-red</strong></div>
+            <div class="stat-line"><span>Visible in thumbnail</span><strong style="color:var(--ok);">PASS</strong></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right: 4-Stage Compiled Prompt + Reference Analysis + Dual-Scale QA -->
+    <section class="right-col">
+      <div class="tabs" role="tablist">
+        <button type="button" class="tab-btn active" data-tab="prompt">Four-Paragraph Concrete Prompt Card</button>
+        <button type="button" class="tab-btn" data-tab="analysis">Reference Teardown &amp; Residual Removal</button>
+        <button type="button" class="tab-btn" data-tab="qa">Dual-Scale QA &amp; Boundary Statement</button>
+      </div>
+
+      <!-- Tab 1: 4-Paragraph Compiled Prompt Card -->
+      <div class="tab-body active" id="tab-prompt">
+        <div class="recipe-bar">
+          <span id="recipeLine">Recipe record: off-axis lower-left drift × physical object flat-scan carrier × edge-hugging vertical micro-line × orange-red high-purity primary color × stencil grain</span>
+          <span style="color:var(--ok);font-weight:700;">COMP-01 Ten fields compressed into four paragraphs</span>
+        </div>
+        <div class="para-list" id="paraHost"></div>
+        <div class="copy-row">
+          <span style="font-size:11.5px;color:var(--muted);" id="copyStatus">All paragraphs use renderable concrete words; strictly forbid diluting the high-purity primary color with "overall low-saturation light gray" (COLOR-01).</span>
+          <button type="button" class="copy-btn" id="btnCopy">Copy current four-paragraph prompt</button>
+        </div>
+      </div>
+
+      <!-- Tab 2: Offline Reference-Analysis Mode -->
+      <div class="tab-body" id="tab-analysis">
+        <div class="ana-grid">
+          <div class="ana-box">
+            <h3>Objective verified evidence (not subjective guesswork) <span style="font-family:var(--mono);font-size:10.5px;color:var(--muted);">ANA-01</span></h3>
+            <ul>
+              <li><strong>Aspect ratio:</strong>Vertical 3:5 (1200×2000 measured metadata), full-frame paper with no white border and no mockup drop shadow.</li>
+              <li><strong>Whitespace area:</strong>About 78%-86% is aged matte paper base, with only one single visual event cluster occupying 12%-20% of the frame.</li>
+              <li><strong>Color structure:</strong>Paper base and black-and-white collage are low-contrast grayscale; only the primary-color carrier stays highly saturated pure color (about 1.8% of the full frame).</li>
+              <li><strong>Lighting marks:</strong>Orthographic flat-scan diffused light, with slight stencil-print ink grain and paper-fiber micro-flecks.</li>
+            </ul>
+          </div>
+          <div class="ana-box">
+            <h3>Fixed Skeleton vs. Ten Variable Axes <span style="font-family:var(--mono);font-size:10.5px;color:var(--muted);">VAR-01</span></h3>
+            <ul>
+              <li><strong>Fixed across samples:</strong>3:5 paper flat scan, 70%-90% whitespace, single metaphor event, single high-purity primary color, anti-commercial poster style.</li>
+              <li><strong>Layout family axis:</strong>Force switching among 10 types including off-axis drift, diptych panels, torn-paper cut-outs, big-type dominance, and corner counterweights.</li>
+              <li><strong>Carrier form axis:</strong>Rotate among flat-scanned physical objects, original-image cut-outs, pressed ink marks, and large type color blocks; eliminate the centered square image with blue dot cliché.</li>
+              <li><strong>Confidence statement:</strong>Incidental elements from a single sample are recorded only as variables, not exaggerated into iron laws for the whole family.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="residue-box">
+          <strong>REF-01 Strictly forbidden sample-residue blacklist (fully stripped):</strong>
+          Isolated the original English exhibition title, specific city and date credits, lower-right institutional stamp watermark, and centered original composition coordinates from the reference poster; the new generation recipe inherits only the paper-whitespace grammar, with subject and layout 100% reconstructed.
+        </div>
+      </div>
+
+      <!-- Tab 3: Dual-Scale QA & Offline Honesty -->
+      <div class="tab-body" id="tab-qa">
+        <ul class="qa-list">
+          <li class="qa-item">
+            <span><strong>Whitespace and single-event verification (SYS-01):</strong>Paper whitespace for all three recipes falls within 79%-83%, with only one focused metaphor cluster in the whole frame and no superfluous decorative icons.</span>
+            <span class="qa-pass">PASS</span>
+          </li>
+          <li class="qa-item">
+            <span><strong>Full-image + thumbnail dual-scale primary-color check (QA-01 / COLOR-01):</strong>In the 112px thumbnail window on the left, the orange-red bottle cap, cobalt-blue library card, and emerald-green printed type are all recognizable at a glance, not washed out by gray-toned wording.</span>
+            <span class="qa-pass">PASS</span>
+          </li>
+          <li class="qa-item">
+            <span><strong>Anti-commercial-ad drift verification:</strong>Zero big-poster promotional hierarchy, zero 3D mockup shadows, zero brand logos or call-to-action buttons; firmly keeps a micro-editorial zine character.</span>
+            <span class="qa-pass">PASS</span>
+          </li>
+          <li class="qa-item">
+            <span><strong>Photo fidelity and single-parameter image contract (PHOTO-01):</strong>When user photos of people/objects are involved, lock to high-fidelity original-image cropping, select one image parameter and pass the real image directly; strictly forbid verbal redrawing detached from the original photo.</span>
+            <span class="qa-pass">Contract ready</span>
+          </li>
+          <li class="qa-item">
+            <span><strong>Offline mode boundary disclosure:</strong>This page runs in offline prompt-only compilation, vector paper-layout preview, and reference teardown mode; it does not call external raster image models and never claims to have produced an AI bitmap image.</span>
+            <span class="qa-pass">Honest disclosure</span>
+          </li>
+        </ul>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+  const RECIPES = {
+    soda: {
+      accent: "#f04a1a",
+      colorName: "Orange-red",
+      white: "83%",
+      chroma: "1.9%",
+      recipeLine: "Recipe A: off-axis lower-left drift × flat-scanned physical bottle cap × edge-hugging vertical short phrase × orange-red high-purity primary color × stencil micro-grain",
+      svg: `\n        <svg viewBox="0 0 360 600" fill="none" aria-label="Recipe A: Late-summer unopened orange soda cap zine poster">\n          <rect width="360" height="600" fill="#f2ede2"/>\n          <!-- Subtle flat-scan archival paper fibers (no frame, no 3D mockup shadow) -->\n          <g fill="#cfc7b7" opacity="0.55">\n            <circle cx="48" cy="72" r="1.1"/><circle cx="286" cy="118" r="1.3"/><circle cx="192" cy="240" r="0.9"/>\n            <circle cx="312" cy="364" r="1.1"/><circle cx="74" cy="512" r="1.2"/><circle cx="242" cy="542" r="0.9"/>\n            <circle cx="144" cy="96" r="0.8"/><circle cx="268" cy="442" r="1.1"/>\n          </g>\n          <!-- Faint horizontal archival fold scan line -->\n          <line x1="0" y1="302" x2="360" y2="302" stroke="#dfd8ca" stroke-width="0.9"/>\n\n          <!-- Single visual metaphor event: off-axis lower-left serrated orange soda cap (16% cluster) -->\n          <g transform="translate(88, 378)">\n            <!-- Delicate monochrome photocopy ring impression slightly offset (risograph misregistration) -->\n            <circle cx="4" cy="4" r="46" fill="none" stroke="#2c2a27" stroke-width="1.2" stroke-dasharray="3 3" opacity="0.45"/>\n            <!-- 18-tooth crimped metal bottle cap silhouette in vivid unmuted vermilion-orange -->\n            <path fill="#f04a1a" d="M0,-47 L7,-41 L16,-45 L21,-36 L30,-38 L32,-28 L41,-27 L39,-17 L47,-13 L42,-4 L47,5 L39,11 L41,21 L32,23 L30,33 L21,31 L16,40 L7,36 L0,43 L-7,36 L-16,40 L-21,31 L-30,33 L-32,23 L-41,21 L-39,11 L-47,5 L-42,-4 L-47,-13 L-39,-17 L-41,-27 L-32,-28 L-30,-38 L-21,-36 L-16,-45 L-7,-41 Z"/>\n            <!-- Inner flat-scanned cap recess + crisp un-opened seal line -->\n            <circle cx="0" cy="-2" r="30" fill="#f2ede2" opacity="0.18"/>\n            <circle cx="0" cy="-2" r="28" fill="none" stroke="#f2ede2" stroke-width="1.6"/>\n            <line x1="-18" y1="-2" x2="18" y2="-2" stroke="#f2ede2" stroke-width="1.5"/>\n          </g>\n\n          <!-- Tight edge-hugging micro-editorial typography (zero promo hierarchy) -->\n          <text x="316" y="64" text-anchor="end" fill="#1d1b18" font-family="Songti SC, Georgia, serif" font-size="16" letter-spacing="4">Late Summer, Unopened</text>\n          <text x="316" y="84" text-anchor="end" fill="#7a746a" font-family="monospace" font-size="9.5" letter-spacing="1.5">ISSUE 09 · FLAT SCAN</text>\n          <text x="42" y="458" fill="#f04a1a" font-family="monospace" font-size="9.5" font-weight="700" letter-spacing="1.2">ORANGE SODA · SEALED</text>\n        </svg>\n      `,
+      paragraphs: [
+        { tag: "Paragraph 1 · Frame, paper feel, and high-whitespace composition", cls: "", text: "A 3:5 vertical full-frame flat-scan paper poster, throughout showing the fine fibers and soft diffused scan light of slightly yellowed aged recycled cotton paper; no border around the image, no 3D mockup shadow. The whole frame keeps about 83% open blank paper, placing the sole visual event off-axis in the lower-left quadrant and leaving large breathing space at the upper-right edge." },
+        { tag: "Paragraph 2 · Single metaphor and physical focal carrier", cls: "", text: "The core visual metaphor is \"the last orange soda bottle cap of late summer, not yet pried open\": in the lower-left area place an orthographic top-down scanned serrated metal bottle-cap silhouette, with a 1mm slightly misregistered black-and-white charcoal halftone overprint ring around the outer edge, simulating the hand-registered texture of an indie zine stencil print; add no extra water drops or decorative symbols elsewhere." },
+        { tag: "Paragraph 3 · Sole high-purity primary-color carrier and micro-editorial typography", cls: "p-chroma", text: "Only the paper base and overprint lines keep low-contrast grayscale across the whole image; the sole high-purity saturated orange-red is carried directly by the bottle-cap body and the very short note beneath it, about 1.9% of the full area, ensuring it is still visible at a glance at thumbnail scale. Along the top-right edge, lightly set a four-character short phrase \"Late Summer, Unopened\" in a thin Song serif and a very restrained issue-number index, keeping the calm order of a magazine appendix." },
+        { tag: "Paragraph 4 · Precise avoidance of commercial drift", cls: "p-neg", text: "Strictly forbid beverage-bottle studio highlights, big promotional headlines, brand trademarks, 3D shadow cards, full-screen bubble illustrations, or superfluous colored dots; avoid vague light-gray low-saturation modifiers that weaken the orange-red subject." }
+      ]
+    },
+    book: {
+      accent: "#1a4bff",
+      colorName: "Cobalt blue",
+      white: "81%",
+      chroma: "2.1%",
+      recipeLine: "Recipe B: diptych narrow-column alignment × old library card cut-out × upper-right diagonal poem lines × cobalt-blue high-purity primary color × rubber stamp marks",
+      svg: `\n        <svg viewBox="0 0 360 600" fill="none" aria-label="Recipe B: Rainy-season used bookstore lending card zine poster">\n          <rect width="360" height="600" fill="#efeee9"/>\n          <g fill="#c9c6be" opacity="0.5">\n            <circle cx="62" cy="96" r="1"/><circle cx="300" cy="480" r="1.2"/><circle cx="118" cy="410" r="1"/>\n            <circle cx="240" cy="140" r="0.9"/><circle cx="180" cy="520" r="1.1"/>\n          </g>\n          <!-- Dual narrow editorial panel alignment (off-center upper-right) -->\n          <g transform="translate(184, 128)">\n            <!-- Monochrome scanned book-pocket slip -->\n            <rect x="0" y="0" width="96" height="148" fill="#e2dfd7" stroke="#2a2926" stroke-width="1"/>\n            <line x1="12" y1="26" x2="84" y2="26" stroke="#2a2926" stroke-width="0.9"/>\n            <line x1="12" y1="48" x2="84" y2="48" stroke="#99948b" stroke-width="0.8"/>\n            <line x1="12" y1="70" x2="84" y2="70" stroke="#99948b" stroke-width="0.8"/>\n            <line x1="12" y1="92" x2="84" y2="92" stroke="#99948b" stroke-width="0.8"/>\n            <!-- Single vivid cobalt-blue rubber stamp bar carrying the sole high-chroma accent -->\n            <rect x="-18" y="88" width="112" height="24" fill="#1a4bff" transform="rotate(-6 38 100)"/>\n            <text x="38" y="104" text-anchor="middle" fill="#efeee9" font-family="monospace" font-size="10.5" font-weight="700" transform="rotate(-6 38 100)">RETURN · JUNE</text>\n          </g>\n          <!-- Paired quiet counter-weight hairline & short phrase -->\n          <line x1="48" y1="496" x2="152" y2="496" stroke="#1a4bff" stroke-width="1.8"/>\n          <text x="48" y="484" fill="#181818" font-family="Songti SC, Georgia, serif" font-size="15.5" letter-spacing="3">Returned After the Rain</text>\n          <text x="48" y="514" fill="#706d66" font-family="monospace" font-size="9.5">SECOND-HAND ARCHIVE · 3:5</text>\n        </svg>\n      `,
+      paragraphs: [
+        { tag: "Paragraph 1 · Frame, paper feel, and diptych whitespace composition", cls: "", text: "A 3:5 vertical flat-scan poster on cool gray-white old book paper, full bleed with no outer frame, keeping about 81% open matte whitespace. The layout switches to a diptych diagonal-angle alignment: a single cut-out subject in the upper-right quadrant, balanced by a thin horizontal line at the lower-left edge, completely breaking away from centered composition clichés." },
+        { tag: "Paragraph 2 · Single metaphor and old-paper cut-out carrier", cls: "", text: "Use an old bookstore paper lending card as the only visible metaphor; the card has low-contrast black-and-white scan tones with pencil grid lines; a pure-color rubber return stamp tilted 6° spans the card edge, creating the tactile feel of a real library archive reprint." },
+        { tag: "Paragraph 3 · Sole high-purity cobalt blue and minimal typography", cls: "p-chroma", text: "Only the tilted stamp rectangle and the lower-left counterweight thin line carry the sole highly saturated cobalt blue (about 2.1% of the frame), vivid and sharp without being absorbed by the paper base; lightly set the four-character Song-style short phrase \"Returned After the Rain\" and a single line of catalog text at lower left, restrained whitespace." },
+        { tag: "Paragraph 4 · Anti-plagiarism and anti-ad constraints", cls: "p-neg", text: "Strictly forbid reproducing the old bookstore trademark, original exhibition dates, or watermarks from the reference sample; strictly forbid full bookshelf photography, piles of coffee cups, large promotional slogans, or any gradient 3D effects." }
+      ]
+    },
+    wind: {
+      accent: "#009958",
+      colorName: "Emerald green",
+      white: "79%",
+      chroma: "2.4%",
+      recipeLine: "Recipe C: big-type dominance with corner counterweight × stencil overprint type blocks × bottom-edge micro postmark × emerald-green high-purity primary color × coarse cotton paper",
+      svg: `\n        <svg viewBox="0 0 360 600" fill="none" aria-label="Recipe C: Afternoon cross-breeze stencil-type zine poster">\n          <rect width="360" height="600" fill="#f4f1e8"/>\n          <g fill="#ccc6b8" opacity="0.52">\n            <circle cx="82" cy="142" r="1.2"/><circle cx="290" cy="288" r="1"/><circle cx="136" cy="466" r="1.1"/>\n          </g>\n          <!-- Typography-led focal cluster upper-left in vivid risograph emerald green -->\n          <g transform="translate(46, 98)">\n            <text x="4" y="88" fill="#1c1b18" opacity="0.16" font-family="Songti SC, Georgia, serif" font-size="94" font-weight="700">Wind</text>\n            <text x="0" y="84" fill="#009958" font-family="Songti SC, Georgia, serif" font-size="94" font-weight="700">Wind</text>\n            <text x="98" y="84" fill="#009958" font-family="Songti SC, Georgia, serif" font-size="94" font-weight="700">Passed</text>\n            <line x1="2" y1="108" x2="188" y2="108" stroke="#1c1b18" stroke-width="1.2"/>\n            <text x="2" y="128" fill="#5e5a52" font-family="monospace" font-size="10" letter-spacing="1.8">EMPTY ROOM · 15:20</text>\n          </g>\n          <!-- Tiny monochrome postmark corner counterweight bottom-right -->\n          <g transform="translate(262, 504)">\n            <rect width="54" height="54" fill="none" stroke="#2c2a27" stroke-width="1" stroke-dasharray="3 2"/>\n            <circle cx="27" cy="27" r="16" fill="none" stroke="#2c2a27" stroke-width="1.1"/>\n            <path d="M12 27 Q27 20 42 27" stroke="#009958" stroke-width="1.5" fill="none"/>\n          </g>\n        </svg>\n      `,
+      paragraphs: [
+        { tag: "Paragraph 1 · Frame, paper feel, and big-type dominant layout", cls: "", text: "A 3:5 vertical flat-scan poster on warm coarse watercolor paper, full frame with no border and no shadow, maintaining about 79% pure whitespace across the whole image. Proactively switch to a big-type-dominant layout with diagonal small-object counterweight, anchoring the visual weight in the upper-left quadrant and leaving the middle-lower area as a large expanse of still air." },
+        { tag: "Paragraph 2 · Single metaphor and stencil overprint type block", cls: "", text: "Use \"a gust of afternoon wind passing through an empty room\" as the single poetic image, with two large serif Chinese characters \"Wind Passed\" as the main carrier; the characters carry a 3-pixel slightly offset light charcoal-gray overprint ghost behind them, and the lower-right bottom corner has only one tiny black-and-white wavy postmark as a visual anchor." },
+        { tag: "Paragraph 3 · Sole high-purity stencil emerald green and coverage control", cls: "p-chroma", text: "The highly saturated stencil-print emerald green lands directly on the main \"Wind Passed\" characters and the tiny wind-trace curve in the bottom corner, about 2.4% of the frame; against the paper and black-and-white line art it remains clear and sharp even at thumbnail size; a single auxiliary timestamp line hugs the lower edge of the thin line." },
+        { tag: "Paragraph 4 · Precise avoidance of commercial drift", cls: "p-neg", text: "Strictly forbid generating realistic fluttering curtain photography, landscape illustrations, multicolor gradient type, e-commerce poster borders, or any irrelevant decorative dots and icons." }
+      ]
+    }
+  };
+
+  let curRecipe = "soda";
+
+  function renderRecipe(key) {
+    curRecipe = key;
+    const r = RECIPES[key];
+    document.documentElement.style.setProperty("--accent", r.accent);
+    document.getElementById("mainPoster").innerHTML = r.svg;
+    document.getElementById("thumbPoster").innerHTML = r.svg;
+    document.getElementById("stWhite").textContent = r.white;
+    document.getElementById("stChroma").textContent = r.chroma;
+    document.getElementById("stColorName").innerHTML = `<i class="swatch-dot" style="background:${r.accent}"></i>${r.colorName}`;
+    document.getElementById("recipeLine").textContent = r.recipeLine;
+    document.getElementById("paraHost").innerHTML = r.paragraphs.map(p => `
+      <div class="para-card ${p.cls}">
+        <div class="para-meta"><span>${p.tag}</span><span>Pure concrete words · no field labels</span></div>\n        <p class="para-text">${p.text}</p>
+      </div>
+    `).join("");
+  }
+
+  document.querySelectorAll("[data-recipe]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("[data-recipe]").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      renderRecipe(btn.dataset.recipe);
+    });
+  });
+
+  document.querySelectorAll(".tab-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      document.querySelectorAll(".tab-body").forEach(p => p.classList.remove("active"));
+      btn.classList.add("active");
+      document.getElementById(`tab-${btn.dataset.tab}`).classList.add("active");
+    });
+  });
+
+  document.getElementById("btnCopy").addEventListener("click", () => {
+    const text = RECIPES[curRecipe].paragraphs.map(p => p.text).join("\n\n");
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).catch(() => {});
+    }
+    document.getElementById("copyStatus").textContent = "Copied the full four-paragraph concrete prompt (can be pasted directly into any image generation tool).";
+  });
+
+  renderRecipe("soda");
+</script>
+</body>
+</html>

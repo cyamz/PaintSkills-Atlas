@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Taste-Design after · Pulse Cloud precision release cockpit</title>
+<style>
+  :root {
+    --bg: #111317; --surface: #181c22; --surface-hi: #1f242d;
+    --ink: #e8ecf1; --muted: #8b93a1; --line: #272d37;
+    --accent: #3c9d90; --accent-soft: rgba(60,157,144,.14); --amber: #d4943a; --amber-soft: rgba(212,148,58,.14);
+    --spring: cubic-bezier(0.22, 1.18, 0.36, 1);
+    --sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+    --mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--sans); background: var(--bg); color: var(--ink); width: 100%; height: 100vh; overflow: hidden; display: flex; flex-direction: column; padding: 10px 14px; gap: 8px; }
+  header { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); padding-bottom: 7px; }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .dot-live { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); animation: pulse 2.2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.22); opacity: .65; } }
+  h1 { font-size: 15px; font-weight: 700; letter-spacing: -.01em; }
+  .sub { font-size: 11px; color: var(--muted); }
+  .ctl-row { display: flex; align-items: center; gap: 7px; }
+  .ctl-btn { min-height: 32px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-size: 11.5px; font-weight: 600; padding: 0 11px; border-radius: 6px; cursor: pointer; font-family: var(--sans); transition: transform .22s var(--spring), border-color .18s, background .18s; }
+  .ctl-btn:hover { border-color: var(--accent); transform: translateY(-1px); }
+  .ctl-btn.active { background: var(--accent-soft); color: #7ae0d1; border-color: var(--accent); }
+  .cockpit { display: grid; grid-template-columns: 1.44fr .96fr; gap: 13px; flex: 1; min-height: 0; }
+  .left-pane, .right-pane { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+  .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 9px; padding: 9px 12px; display: flex; flex-direction: column; gap: 6px; transition: transform .42s var(--spring), opacity .36s ease; will-change: transform, opacity; }
+  .panel.entering { opacity: 0; transform: translateY(14px); }
+  .p-hd { display: flex; justify-content: space-between; align-items: center; }
+  .eyebrow { font-size: 10.5px; font-weight: 700; color: var(--muted); letter-spacing: .04em; }
+  .pill { font-family: var(--mono); font-size: 10px; padding: 2px 7px; border-radius: 99px; background: var(--accent-soft); color: #7ae0d1; }
+  .pill.honest { background: var(--amber-soft); color: #f3c178; }
+  .hero-split { display: grid; grid-template-columns: 1.2fr .8fr; gap: 11px; align-items: center; }
+  .hero-split h2 { font-size: 17.5px; font-weight: 700; line-height: 1.24; letter-spacing: -.02em; margin-bottom: 4px; }
+  .hero-split p { font-size: 11px; color: var(--muted); line-height: 1.45; margin-bottom: 7px; }
+  .primary-btn { min-height: 31px; padding: 0 13px; background: var(--accent); color: #091a18; border: none; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; font-family: var(--sans); transition: transform .22s var(--spring), opacity .18s; }
+  .primary-btn:hover { transform: translateY(-1px); opacity: .92; }
+  .stage-rail { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .stage-node { border: 1px solid var(--line); background: var(--bg); border-radius: 6px; padding: 6px 8px; cursor: pointer; text-align: left; font-family: var(--sans); color: var(--ink); transition: transform .24s var(--spring), border-color .18s, background .18s; }
+  .stage-node:hover { transform: translateY(-2px); border-color: #3d4654; }
+  .stage-node.active { border-color: var(--accent); background: var(--accent-soft); }
+  .stage-node code { font-family: var(--mono); font-size: 9.5px; color: var(--muted); display: block; }
+  .stage-node strong { font-size: 11px; display: block; margin: 2px 0; }
+  .stage-node span { font-family: var(--mono); font-size: 10px; color: #7ae0d1; font-variant-numeric: tabular-nums; }
+  .log-list { display: flex; flex-direction: column; gap: 5px; flex: 1; }
+  .log-row { display: grid; grid-template-columns: 58px 1fr 68px; gap: 7px; align-items: center; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 5px 9px; font-size: 11px; font-variant-numeric: tabular-nums; }
+  .log-row code { font-family: var(--mono); color: #7ae0d1; font-size: 10.5px; }
+  .log-row small { font-family: var(--mono); color: var(--muted); text-align: right; font-size: 10px; }
+  .honest-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .h-tile { background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 7px 9px; }
+  .h-tile span { font-size: 10px; color: var(--muted); display: block; }
+  .h-tile strong { font-family: var(--mono); font-size: 13px; display: block; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .h-tile.placeholder { border-style: dashed; border-color: rgba(212,148,58,.55); background: rgba(212,148,58,.06); }
+  .h-tile.placeholder strong { color: #f3c178; font-size: 11px; }
+  .motion-card { background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 7px 9px; display: flex; flex-direction: column; gap: 4px; font-size: 10.5px; line-height: 1.42; color: var(--muted); }
+  .motion-card b { color: var(--ink); }
+  .skel { height: 26px; border-radius: 5px; background: linear-gradient(90deg, #161a20 25%, #262c36 50%, #161a20 75%); background-size: 200% 100%; animation: sh 1.3s infinite; }
+  @keyframes sh { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+  .foot-strip { margin-top: auto; border-top: 1px solid var(--line); padding-top: 5px; display: flex; justify-content: space-between; font-family: var(--mono); font-size: 10px; color: var(--muted); }
+</style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span class="dot-live" aria-hidden="true"></span>
+      <div>
+        <h1>Pulse Cloud · Release pipeline precision cockpit</h1>
+        <div class="sub">Deep zinc gray base #111317 · all sans-serif + tabular numerals · single low-saturation accent #3C9D90</div>
+      </div>
+    </div>
+    <div class="ctl-row">
+      <button class="ctl-btn" id="replayBtn" type="button">Replay spring cascade entrance</button>
+      <button class="ctl-btn" id="dataToggle" type="button">Toggle measured metrics / honest placeholders</button>
+      <button class="ctl-btn" id="skelToggle" type="button">Skeleton shimmer state</button>
+    </div>
+  </header>
+
+  <main class="cockpit">
+    <section class="left-pane">
+      <div class="panel" data-cascade="0">
+        <div class="hero-split">
+          <div>
+            <div class="eyebrow" style="color:#7ae0d1;margin-bottom:5px;">Production cluster · East China Region 1 · Release #418</div>
+            <h2>See real build evidence first, then advance canary traffic</h2>
+            <p>Fictional uptime, purple neon, and mixed serifs have been stripped; every production change is tracked live in four stages: build, scan, canary, and full rollout.</p>
+            <button class="primary-btn" id="advanceBtn" type="button">Advance to next verification node</button>
+          </div>
+          <svg viewBox="0 0 210 116" width="100%" height="94" role="img" aria-label="Release traffic step curve">
+            <rect width="210" height="116" rx="7" fill="#111317" stroke="#272d37"/>
+            <line x1="16" y1="88" x2="194" y2="88" stroke="#272d37" stroke-width="1"/>
+            <line x1="16" y1="54" x2="194" y2="54" stroke="#272d37" stroke-dasharray="3 3" stroke-width="1"/>
+            <polyline id="flowLine" points="16,86 64,86 64,62 128,62 128,36 194,36" fill="none" stroke="#3c9d90" stroke-width="2.4" stroke-linejoin="round"/>
+            <circle id="flowDot" cx="128" cy="36" r="4.5" fill="#7ae0d1"/>
+            <text x="16" y="20" fill="#8b93a1" font-size="10" font-family="monospace">Canary weight 25% → verifying</text>
+            <text x="16" y="104" fill="#8b93a1" font-size="9.5" font-family="monospace">Build    Scan    Canary    Full</text>
+          </svg>
+        </div>
+
+        <div class="stage-rail" id="stageRail">
+          <button type="button" class="stage-node" data-st="0"><code>01 BUILD</code><strong>Image build</strong><span>Passed · 48s</span></button>
+          <button type="button" class="stage-node" data-st="1"><code>02 AUDIT</code><strong>Dependency and secret scan</strong><span>0 high-severity items</span></button>
+          <button type="button" class="stage-node active" data-st="2"><code>03 CANARY</code><strong>25% canary observation</strong><span>Manual verification in progress</span></button>
+          <button type="button" class="stage-node" data-st="3"><code>04 ROLLOUT</code><strong>Full traffic switch</strong><span>Awaiting manual approval</span></button>
+        </div>
+      </div>
+
+      <div class="panel" style="flex:1;" data-cascade="1">
+        <div class="p-hd">
+          <span class="eyebrow" id="logTitle">Node 03 · 25% canary verification pipeline (real commit records)</span>
+          <span class="pill">No emoji · no fabrication</span>
+        </div>
+        <div class="log-list" id="logList">
+          <div class="log-row"><code>#418-c3</code><span>4 East China instances ready; billing route verification hashes match</span><small>14:18:04</small></div>
+          <div class="log-row"><code>#418-c2</code><span>Resident memory steady at 312MB, no restart records</span><small>14:16:39</small></div>
+          <div class="log-row"><code>#418-c1</code><span>Manual reviewer: Zhao Zhiming (issued canary weight 25%)</span><small>14:14:12</small></div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="right-pane">
+      <div class="panel" data-cascade="2">
+        <div class="p-hd">
+          <span class="eyebrow">Real-data honesty guard (TD-03)</span>
+          <span class="pill honest" id="honestPill">Telemetry not connected · explicit placeholder</span>
+        </div>
+        <div class="honest-grid" id="honestGrid">
+          <div class="h-tile"><span>Measured build time for this run</span><strong>48.2 seconds</strong></div>
+          <div class="h-tile"><span>Current canary instances</span><strong>4 / 16 machines</strong></div>
+          <div class="h-tile placeholder" id="slotA"><span>Annual uptime (no real source)</span><strong>[Awaiting real metrics]</strong></div>
+          <div class="h-tile placeholder" id="slotB"><span>Global latency (no real source)</span><strong>[Awaiting real telemetry]</strong></div>
+        </div>
+      </div>
+
+      <div class="panel" style="flex:1;" data-cascade="3">
+        <div class="p-hd">
+          <span class="eyebrow">Code-time spring motion and taste contract (TD-06)</span>
+          <span class="pill">Transform and opacity only</span>
+        </div>
+        <div class="motion-card">
+          <div><b>Physical curve: </b>Default spring-damped transitions; cards enter in a 70ms cascade, completely abandoning abrupt linear jumps.</div>
+          <div><b>Hardware acceleration: </b>Only transform and opacity are animated, zero layout reflow, consistently smooth at 60 frames per second.</div>
+          <div><b>Anti-pattern list: </b>Banned: pure black backgrounds, purple neon, dashboard serifs, three equal-width cards, and fictional 99.98% metrics.</div>
+        </div>
+        <div class="foot-strip">
+          <span>Creativity 9 · Density 5 · Differentiation 8 · Motion 6</span>
+          <span style="color:#7ae0d1;">&lt;768px single-column collapse</span>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+<script>
+const stageData = [
+  { title: "Node 01 · Image build pipeline (real commit records)", dot: [40, 86], rows: [["#418-b3","Multi-stage image build passed; artifact digest written to the repository","14:10:52"],["#418-b2","Unit tests 184/184 passed in 19.4 seconds","14:10:21"],["#418-b1","Trigger commit: cap retry backoff in settlement queue","14:09:44"]] },
+  { title: "Node 02 · Dependency and secret scan pipeline", dot: [96, 62], rows: [["#418-s3","Static code and hard-coded secret scan: 0 blocking alerts","14:12:18"],["#418-s2","SBOM verification complete; 138 dependencies valid","14:11:50"],["#418-s1","Container image non-privileged user run permission recheck passed","14:11:25"]] },
+  { title: "Node 03 · 25% canary verification pipeline (real commit records)", dot: [128, 36], rows: [["#418-c3","4 East China instances ready; billing route verification hashes match","14:18:04"],["#418-c2","Resident memory steady at 312MB, no restart records","14:16:39"],["#418-c1","Manual reviewer: Zhao Zhiming (issued canary weight 25%)","14:14:12"]] },
+  { title: "Node 04 · Full traffic switch readiness check", dot: [194, 36], rows: [["#418-r3","Awaiting final full-release confirmation from the on-call lead","Pending"],["#418-r2","One-click rollback image version #417 is warm-standby ready","Ready"],["#418-r1","Traffic window preset: gradual switch during off-peak hours","14:30 preparation"]] }
+];
+let curStage = 2, realMetric = false, skelMode = false;
+
+function renderStage(idx) {
+  curStage = idx;
+  document.querySelectorAll("#stageRail .stage-node").forEach((b, i) => b.classList.toggle("active", i === idx));
+  const d = stageData[idx];
+  document.getElementById("logTitle").textContent = d.title;
+  document.getElementById("flowDot").setAttribute("cx", d.dot[0]);
+  document.getElementById("flowDot").setAttribute("cy", d.dot[1]);
+  if (!skelMode) {
+    document.getElementById("logList").innerHTML = d.rows.map(r => `<div class="log-row"><code>${r[0]}</code><span>${r[1]}</span><small>${r[2]}</small></div>`).join("");
+  }
+}
+
+document.querySelectorAll("#stageRail .stage-node").forEach(b => b.onclick = () => renderStage(Number(b.dataset.st)));
+document.getElementById("advanceBtn").onclick = () => renderStage((curStage + 1) % 4);
+document.getElementById("replayBtn").onclick = () => {
+  const panels = [...document.querySelectorAll("[data-cascade]")];
+  panels.forEach(p => { p.style.transition = "none"; p.classList.add("entering"); });
+  void document.body.offsetHeight;
+  panels.forEach((p, i) => {
+    p.style.transition = "";
+    setTimeout(() => p.classList.remove("entering"), 60 + i * 75);
+  });
+};
+document.getElementById("dataToggle").onclick = function () {
+  realMetric = !realMetric;
+  this.classList.toggle("active", realMetric);
+  const pill = document.getElementById("honestPill");
+  const a = document.getElementById("slotA"), b = document.getElementById("slotB");
+  pill.textContent = realMetric ? "User-measured telemetry connected" : "Telemetry not connected · explicit placeholder";
+  a.classList.toggle("placeholder", !realMetric);
+  b.classList.toggle("placeholder", !realMetric);
+  a.innerHTML = realMetric ? `<span>Measured uptime last 30 days (source bound)</span><strong style="color:#7ae0d1">99.74%</strong>` : `<span>Annual uptime (no real source)</span><strong>[Awaiting real metrics]</strong>`;
+  b.innerHTML = realMetric ? `<span>East China measured P95 latency (source bound)</span><strong style="color:#7ae0d1">168 ms</strong>` : `<span>Global latency (no real source)</span><strong>[Awaiting real telemetry]</strong>`;
+};
+document.getElementById("skelToggle").onclick = function () {
+  skelMode = !skelMode;
+  this.classList.toggle("active", skelMode);
+  if (skelMode) {
+    document.getElementById("logList").innerHTML = `<div class="skel"></div><div class="skel"></div><div class="skel"></div>`;
+  } else {
+    renderStage(curStage);
+  }
+};
+</script>
+</body>
+</html>

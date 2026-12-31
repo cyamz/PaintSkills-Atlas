@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Motion Doctrine disabled · pause dissolve, reversed depth and idle floating</title>
+<style>
+  :root {
+    --bg: #110f14; --panel: #191620; --line: #34293d; --ink: #f8fafc;
+    --muted: #a1a1aa; --bad: #ef4444; --warn: #f59e0b;
+    --sans: ui-sans-serif, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: var(--sans); background: var(--bg); color: var(--ink);
+    height: 100vh; overflow: hidden; display: grid;
+    grid-template-rows: 44px 1fr 124px; padding: 12px 16px; gap: 10px;
+  }
+  header {
+    background: #231318; border: 1px solid #6b212a; border-radius: 10px;
+    padding: 0 14px; display: flex; align-items: center; justify-content: space-between;
+  }
+  .brand { font-size: 13px; font-weight: 700; color: #fecaca; }
+  .exit-badge {
+    font-family: var(--mono); font-size: 11px; font-weight: 700;
+    padding: 3px 9px; border-radius: 999px; background: rgba(239, 68, 68, 0.2);
+    color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.5);
+  }
+  main { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 12px; min-height: 0; }
+  .stage {
+    background: #09080c; border: 1px solid var(--line); border-radius: 14px;
+    position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center;
+  }
+  .scene {
+    position: absolute; inset: 22px; border-radius: 12px; padding: 18px;
+    display: flex; flex-direction: column; justify-content: center; gap: 10px;
+    will-change: transform, opacity;
+  }
+  .s1 { background: linear-gradient(135deg, #1e293b, #312e81); border: 1px solid #6366f1; }
+  .s2 { background: linear-gradient(135deg, #271a2d, #4c1d3d); border: 1px solid #ec4899; }
+  .scene .ey { font-family: var(--mono); font-size: 10px; color: #c4b5fd; }
+  .scene h3 { font-size: 21px; font-weight: 800; }
+  .scene p { font-size: 12px; color: #e2e8f0; line-height: 1.45; }
+  .float-card {
+    margin-top: 6px; padding: 10px 12px; border-radius: 9px;
+    background: rgba(255, 255, 255, 0.08); border: 1px dashed rgba(255, 255, 255, 0.25);
+    font-size: 11px; color: #fde68a;
+  }
+  .overlap-flag {
+    position: absolute; top: 10px; left: 12px; z-index: 6; font-family: var(--mono); font-size: 10px;
+    padding: 3px 8px; border-radius: 6px; background: rgba(239, 68, 68, 0.88); color: #fff; font-weight: 700;
+  }
+  .frame-flag {
+    position: absolute; top: 10px; right: 12px; z-index: 6; font-family: var(--mono); font-size: 10px;
+    padding: 3px 8px; border-radius: 6px; background: rgba(9, 8, 12, 0.8); border: 1px solid var(--line);
+  }
+  .side {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+    padding: 12px 13px; display: flex; flex-direction: column; gap: 8px;
+  }
+  .side h4 { font-size: 12px; font-weight: 700; display: flex; justify-content: space-between; }
+  .graph { height: 126px; background: #0d0b11; border: 1px solid #2b2234; border-radius: 9px; padding: 4px; }
+  .graph svg { width: 100%; height: 100%; display: block; }
+  .gate-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .gitem {
+    border: 1px solid #4c2329; background: rgba(239, 68, 68, 0.09); border-radius: 7px;
+    padding: 6px 8px; font-size: 11px; display: flex; justify-content: space-between;
+  }
+  .gitem.ok { border-color: #1f3d32; background: rgba(16, 185, 129, 0.08); }
+  .gitem b { font-family: var(--mono); font-size: 10px; color: #f87171; }
+  .gitem.ok b { color: #34d399; }
+  .dock {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+    padding: 10px 14px; display: flex; flex-direction: column; gap: 8px;
+  }
+  .ctrl { display: flex; align-items: center; gap: 8px; }
+  .btn {
+    border: 1px solid var(--line); background: #261e2f; color: var(--ink); border-radius: 7px;
+    padding: 5px 10px; font-size: 11px; font-weight: 600; cursor: pointer; font-family: var(--sans);
+  }
+  .btn.red { background: var(--bad); border-color: var(--bad); color: #fff; }
+  input[type="range"] { flex: 1; accent-color: var(--bad); cursor: pointer; }
+  .bar-meta { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 10px; color: var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">Motion Doctrine disabled default video draft · pause dissolve + reversed depth collision + idle floating</div>
+  <div class="exit-badge">SEAM-GATE 5/8 FAIL · exit code 1</div>
+</header>
+<main>
+  <section class="stage">
+    <div class="overlap-flag" id="ovFlag">⚠ Dual-image dissolve overlap (24-frame violation)</div>
+    <div class="frame-flag" id="fFlag">F088 / 180 · cut point zone</div>
+    <div class="scene s1" id="s1">
+      <div class="ey">SCENE 01 · Settle first, then shrink and fade out (-Z)</div>
+      <h3>Product core metrics overview</h3>
+      <p>No narrative progression in the middle section; cards float up and down in a sine wave to fill three seconds, decelerating to zero before the cut point.</p>
+      <div class="float-card" id="wobble1">⟳ Idle breathing floating cards (DOCTRINE-NO-IDLE violation)</div>
+    </div>
+    <div class="scene s2" id="s2">
+      <div class="ey">SCENE 02 · Pop out from small to large (+Z reverse conflict)</div>
+      <h3>Global edge node overview</h3>
+      <p>The previous scene shrinks out while the next scene bounces in from small to large, stopping visual momentum head-on and blurring both scenes in a cross dissolve.</p>
+      <div class="float-card" id="wobble2">⟳ Cheap bouncy overshoot + continuous up-and-down wobble</div>
+    </div>
+  </section>
+
+  <aside class="side">
+    <h4><span>Velocity curve and seam diagnostics (F90 cut point)</span><span style="font-family:var(--mono);color:var(--bad)">Velocity drops to zero at cut</span></h4>
+    <div class="graph">
+      <svg viewBox="0 0 320 118">
+        <rect x="136" y="8" width="48" height="96" fill="rgba(239,68,68,0.18)"/>
+        <line x1="160" y1="8" x2="160" y2="104" stroke="#ef4444" stroke-dasharray="3 3"/>
+        <line x1="14" y1="98" x2="306" y2="98" stroke="#3f334a"/>
+        <path d="M 14 98 C 46 38, 92 42, 138 97 L 182 97 C 204 20, 224 14, 246 86 C 262 62, 276 92, 306 94" fill="none" stroke="#f87171" stroke-width="2.4"/>
+        <line id="vCursor" x1="156" y1="8" x2="156" y2="104" stroke="#fbbf24" stroke-width="2"/>
+        <text x="116" y="18" fill="#fca5a5" font-size="9" font-family="monospace">24f overlapping dissolve + velocity cliff</text>
+      </svg>
+    </div>
+    <div class="gate-grid">
+      <div class="gitem"><span>Cut mid-motion on both sides</span><b>FAIL</b></div>
+      <div class="gitem"><span>Zero frame overlap</span><b>FAIL (24f)</b></div>
+      <div class="gitem"><span>Depth scale same sign</span><b>FAIL (-Z/+Z)</b></div>
+      <div class="gitem"><span>No idle floating</span><b>FAIL</b></div>
+      <div class="gitem"><span>No bounce easing</span><b>FAIL</b></div>
+      <div class="gitem ok"><span>Frame grid aligned</span><b>PASS</b></div>
+    </div>
+  </aside>
+</main>
+
+<section class="dock">
+  <div class="ctrl">
+    <button class="btn red" id="btnPlay">▶ Play violation sample</button>
+    <input type="range" id="scrubber" min="0" max="180" value="88" />
+    <button class="btn" data-f="45">F45 idle floating</button>
+    <button class="btn" data-f="88">F88 overlap collision</button>
+    <button class="btn" data-f="115">F115 bounce overshoot</button>
+  </div>
+  <div class="bar-meta">
+    <span>S1 exit: F78-F102 linear fade-out + scale 1.0→0.82 (-Z)</span>
+    <span>S2 entrance: F78-F112 dissolve fade-in + scale 0.72→1.0 (+Z reversed)</span>
+  </div>
+</section>
+<script>
+(() => {
+  const s1 = document.getElementById("s1"), s2 = document.getElementById("s2");
+  const w1 = document.getElementById("wobble1"), w2 = document.getElementById("wobble2");
+  const scrubber = document.getElementById("scrubber"), fFlag = document.getElementById("fFlag");
+  const ovFlag = document.getElementById("ovFlag"), vCursor = document.getElementById("vCursor");
+  const btnPlay = document.getElementById("btnPlay");
+  let frame = 88, playing = false, raf = 0, lastTs = 0;
+
+  function apply(f) {
+    frame = Math.max(0, Math.min(180, f));
+    scrubber.value = Math.round(frame);
+    fFlag.textContent = `F${String(Math.round(frame)).padStart(3, "0")} / 180 · ${(frame / 30).toFixed(2)}s`;
+    const cx = 14 + (frame / 180) * 292;
+    vCursor.setAttribute("x1", cx.toFixed(1));
+    vCursor.setAttribute("x2", cx.toFixed(1));
+
+    // S1: 78-102 slow linear crossfade & shrink (-Z)
+    let o1 = frame <= 78 ? 1 : frame >= 102 ? 0 : 1 - (frame - 78) / 24;
+    let sc1 = frame <= 78 ? 1 : Math.max(0.82, 1 - ((frame - 78) / 24) * 0.18);
+    s1.style.opacity = o1.toFixed(2);
+    s1.style.transform = `scale(${sc1.toFixed(3)})`;
+
+    // S2: 78-112 overlaps S1, pops IN from 0.72 (+Z mirror conflict + elastic overshoot)
+    let t2 = Math.max(0, Math.min(1, (frame - 78) / 34));
+    let o2 = frame <= 78 ? 0 : frame >= 102 ? 1 : (frame - 78) / 24;
+    let bounce = t2 < 1 ? 0.72 + 0.28 * (t2 + Math.sin(t2 * Math.PI * 2.4) * 0.22 * (1 - t2)) : 1;
+    s2.style.opacity = o2.toFixed(2);
+    s2.style.transform = `scale(${bounce.toFixed(3)})`;
+
+    // Amateur idle sinusoidal wobble
+    w1.style.transform = `translateY(${(Math.sin(frame * 0.22) * 9).toFixed(1)}px)`;
+    w2.style.transform = `translateY(${(Math.cos(frame * 0.24) * 9).toFixed(1)}px)`;
+
+    const overlap = o1 > 0.05 && o2 > 0.05;
+    ovFlag.style.opacity = overlap ? "1" : "0.28";
+    ovFlag.textContent = overlap ? `⚠ Dual-image dissolve overlap (S1:${Math.round(o1*100)}% + S2:${Math.round(o2*100)}%)` : "⚠ Mid-section idle sine wobble padding time";
+  }
+
+  function tick(ts) {
+    if (!playing) return;
+    if (!lastTs) lastTs = ts;
+    const next = frame + ((ts - lastTs) / 1000) * 30;
+    lastTs = ts;
+    apply(next > 180 ? 0 : next);
+    raf = requestAnimationFrame(tick);
+  }
+  btnPlay.onclick = () => {
+    playing = !playing; btnPlay.textContent = playing ? "⏸ Pause" : "▶ Play violation sample"; lastTs = 0;
+    if (playing) raf = requestAnimationFrame(tick); else cancelAnimationFrame(raf);
+  };
+  scrubber.oninput = e => { playing = false; btnPlay.textContent = "▶ Play violation sample"; apply(Number(e.target.value)); };
+  document.querySelectorAll("[data-f]").forEach(b => b.onclick = () => { playing = false; btnPlay.textContent = "▶ Play violation sample"; apply(Number(b.dataset.f)); });
+  apply(88);
+})();
+</script>
+</body>
+</html>

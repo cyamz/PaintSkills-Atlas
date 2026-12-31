@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Penpot MCP Artboard Anti-Overlap and Accessibility Spec Console (local side-evidence mockup)</title>
+<style>
+:root{
+  --chrome:#182026;--chrome2:#222c34;--canvas:#edf1f5;--card:#ffffff;
+  --ink:#111827;--muted:#4b5563;--line:#d1d5db;--teal:#0f766e;--mint:#2dd4bf;
+  --err:#b91c1c;--ok:#15803d;--warn:#b45309;
+  --font:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Consolas,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  background:var(--canvas);color:var(--ink);font-family:var(--font);font-size:12px;
+  height:100vh;display:flex;flex-direction:column;overflow:hidden;
+}
+.top{
+  background:var(--chrome);color:#f3f4f6;padding:8px 14px;display:flex;
+  align-items:center;justify-content:space-between;gap:8px;flex-shrink:0;
+}
+.brand{display:flex;align-items:center;gap:8px;font-weight:600;font-size:13px}
+.logo{
+  width:18px;height:18px;border-radius:4px;background:var(--mint);color:#062825;
+  display:grid;place-items:center;font-weight:800;font-size:11px;
+}
+.ports{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.pchip{
+  font-size:10.5px;font-family:var(--mono);padding:2px 7px;border-radius:4px;
+  background:var(--chrome2);border:1px solid #374151;color:#d1d5db;
+}
+.pchip.sim{border-color:#f59e0b;color:#fde68a}
+.bar{
+  background:#fff;border-bottom:1px solid var(--line);padding:6px 14px;
+  display:flex;align-items:center;justify-content:space-between;gap:8px;flex-shrink:0;
+}
+.group{display:flex;gap:6px;align-items:center}
+button{
+  font-family:inherit;font-size:11.5px;padding:4px 10px;border-radius:5px;
+  border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer;
+}
+button.on{background:var(--teal);border-color:var(--teal);color:#fff}
+button.act{background:#111827;border-color:#111827;color:#fff}
+.main{flex:1;display:grid;grid-template-columns:1fr 330px;min-height:0}
+.canvas-pane{
+  padding:12px;display:flex;flex-direction:column;gap:8px;min-height:0;
+  background-image:radial-gradient(#cbd5e1 1px,transparent 1px);background-size:16px 16px;
+}
+.ruler-bar{
+  display:flex;justify-content:space-between;font-size:11px;color:var(--muted);
+  background:rgba(255,255,255,.88);padding:5px 9px;border-radius:6px;border:1px solid var(--line);
+}
+.board-wrap{
+  flex:1;background:rgba(255,255,255,.65);border:1px solid var(--line);border-radius:8px;
+  overflow:hidden;position:relative;
+}
+.side{
+  background:#fff;border-left:1px solid var(--line);padding:9px 11px;
+  display:flex;flex-direction:column;gap:7px;overflow-y:auto;min-height:0;
+}
+.sec{border:1px solid var(--line);border-radius:7px;padding:7px 9px;display:flex;flex-direction:column;gap:4px}
+.sec-t{font-size:10.5px;font-weight:700;color:var(--muted);display:flex;justify-content:space-between}
+.sw-row{
+  display:flex;align-items:center;justify-content:space-between;font-size:11px;
+  padding:3px 6px;border-radius:4px;background:#f8fafc;border:1px solid #e5e7eb;
+}
+.sw-left{display:flex;align-items:center;gap:6px}
+.sw{width:12px;height:12px;border-radius:3px;border:1px solid rgba(0,0,0,.15)}
+.aa{font-family:var(--mono);font-size:9.8px;padding:1px 5px;border-radius:4px;background:#dcfce7;color:#166534}
+.chk{
+  display:flex;align-items:center;justify-content:space-between;gap:6px;
+  padding:4px 6px;border-radius:4px;border:1px solid #e5e7eb;font-size:10.5px;background:#f9fafb;
+}
+.code-log{
+  font-family:var(--mono);font-size:10px;background:#0f172a;color:#e2e8f0;
+  padding:6px 8px;border-radius:5px;line-height:1.42;white-space:pre-wrap;
+}
+.ok-tag{color:var(--ok);font-weight:600}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="logo">P</span><span>Penpot MCP Artboard Orchestration and Component Token Spec Console</span></div>
+  <div class="ports">
+    <span class="pchip">MCP :4401</span>
+    <span class="pchip">Plugin :4400</span>
+    <span class="pchip">WS :4402</span>
+    <span class="pchip sim">Side-evidence mockup · local plugin not connected</span>
+  </div>
+</header>
+
+<div class="bar">
+  <div class="group" id="platBar">
+    <span style="font-size:11px;color:var(--muted)">Target platform:</span>
+    <button type="button" class="on" data-p="web">Web 1440×900</button>
+    <button type="button" data-p="ios">iOS 375×812 (44pt)</button>
+    <button type="button" data-p="android">Android 360×800 (48dp)</button>
+  </div>
+  <div class="group">
+    <button type="button" id="overlayBtn">Show accessibility and overflow rulers</button>
+    <button type="button" class="act" id="addBoardBtn">+ New non-overlapping artboard (+100px)</button>
+  </div>
+</div>
+
+<div class="main">
+  <section class="canvas-pane">
+    <div class="ruler-bar">
+      <span id="coordInfo">Anti-overlap formula: nextX = maxRight + 100px (current rightmost edge 375 → new board X = 475)</span>
+      <span>Flex layout · 8px default base grid</span>
+    </div>
+    <div class="board-wrap">
+      <svg id="canvasSvg" viewBox="0 0 600 392" width="100%" height="100%" role="img" aria-label="Penpot anti-overlap multi-artboard and accessible form component preview"></svg>
+    </div>
+  </section>
+
+  <aside class="side">
+    <div class="sec">
+      <div class="sec-t"><span>Design system tokens and WCAG AA contrast</span><span>PP-02 / PP-05</span></div>
+      <div class="sw-row"><span class="sw-left"><span class="sw" style="background:#0f766e"></span>Brand primary teal #0F766E</span><span class="aa">5.4:1 AA</span></div>
+      <div class="sw-row"><span class="sw-left"><span class="sw" style="background:#111827"></span>Main body ink #111827</span><span class="aa">17.4:1 AAA</span></div>
+      <div class="sw-row"><span class="sw-left"><span class="sw" style="background:#b91c1c"></span>Error semantic #B91C1C</span><span class="aa">6.5:1 AA</span></div>
+      <div class="sw-row"><span class="sw-left"><span class="sw" style="background:#4b5563"></span>Secondary note #4B5563</span><span class="aa">7.5:1 AA</span></div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-t"><span>Pre-export structure and accessibility inspection</span><span class="ok-tag">4/4 passed</span></div>
+      <div class="chk"><span><b>PP-03 anti-overlap and API</b> · rightmost +100px, must use resize()</span><span class="ok-tag">Compliant</span></div>
+      <div class="chk"><span><b>PP-04 overflow and font size</b> · 0 overflow, minimum font size 12px</span><span class="ok-tag">Pass</span></div>
+      <div class="chk"><span><b>PP-05 non-color-only errors</b> · red border + icon + fix message</span><span class="ok-tag">Pass</span></div>
+      <div class="chk"><span><b>PP-06 button five states</b> · label on top, all 5 states present</span><span class="ok-tag">Pass</span></div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-t"><span>MCP plugin compliant call trace</span><span>PP-03</span></div>
+      <div class="code-log" id="apiLog"></div>
+    </div>
+  </aside>
+</div>
+
+<script>
+const PLATS = {
+  web: { name:"Web dashboard", w:1440, h:900, touch:"44×44px", safe:"Top bar 64px · sidebar 240px", gap:100 },
+  ios: { name:"iOS checkout page", w:375, h:812, touch:"44×44pt", safe:"Top 47pt · bottom 34pt safe area", gap:100 },
+  android: { name:"Android form page", w:360, h:800, touch:"48×48dp", safe:"Status bar 24dp · gesture bar 16dp", gap:100 }
+};
+
+let plat = "web";
+let showGuides = true;
+let boardCount = 2;
+
+function render(){
+  const p = PLATS[plat];
+  const baseRight = 375;
+  const nextX = baseRight + p.gap + (boardCount - 2) * (p.w + p.gap);
+  document.getElementById("coordInfo").textContent =
+    `Anti-overlap coordinates: existing rightmost ${baseRight + (boardCount - 2) * (p.w + p.gap)}px + gap 100px → new artboard X = ${nextX}px (${p.safe})`;
+
+  const guide = showGuides ? `
+    <line x1="164" y1="196" x2="214" y2="196" stroke="#0f766e" stroke-width="1.6" stroke-dasharray="3 2"/>
+    <rect x="169" y="177" width="40" height="16" rx="3" fill="#0f766e"/>
+    <text x="189" y="188.5" text-anchor="middle" font-size="9" fill="#fff" font-weight="600">+100px</text>
+    <rect x="218" y="34" width="248" height="20" fill="rgba(45,212,191,.18)" stroke="#0f766e" stroke-dasharray="3 2"/>
+    <text x="342" y="47.5" text-anchor="middle" font-size="9" fill="#0f766e">${p.safe}</text>\n    <rect x="230" y="316" width="100" height="32" rx="6" fill="none" stroke="#b45309" stroke-width="1.4" stroke-dasharray="3 2"/>\n    <text x="232" y="362" font-size="9" fill="#b45309" font-weight="600">↑ Meets minimum touch target ${p.touch} · zero child overflow</text>\n  ` : "";
+
+  const extraBoard = boardCount > 2 ? `
+    <g transform="translate(486,34)">
+      <text x="0" y="-8" font-size="10" fill="#0f766e" font-weight="600">Board #${boardCount} (X:${nextX})</text>\n      <rect x="0" y="0" width="98" height="346" rx="6" fill="#fff" stroke="#0f766e" stroke-width="1.5"/>\n      <rect x="10" y="14" width="78" height="20" rx="4" fill="#ccfbf1"/>\n      <rect x="10" y="44" width="78" height="54" rx="4" fill="#f1f5f9"/>\n      <rect x="10" y="108" width="78" height="54" rx="4" fill="#f1f5f9"/>\n      <rect x="10" y="172" width="78" height="24" rx="4" fill="#0f766e"/>\n      <text x="49" y="187" text-anchor="middle" font-size="9" fill="#fff">Flex auto layout</text>\n      <text x="49" y="232" text-anchor="middle" font-size="9" fill="#64748b">+100px gap reserved</text>\n      <text x="49" y="246" text-anchor="middle" font-size="9" fill="#64748b">Zero coordinate overlap</text>\n    </g>` : `\n    <g transform="translate(486,138)">\n      <rect x="0" y="0" width="98" height="118" rx="6" fill="none" stroke="#94a3b8" stroke-dasharray="4 3"/>\n      <text x="49" y="52" text-anchor="middle" font-size="10" fill="#64748b">Click the top-right button</text>\n      <text x="49" y="68" text-anchor="middle" font-size="10" fill="#0f766e">to simulate anti-overlap board expansion</text>\n    </g>`;
+
+  document.getElementById("canvasSvg").innerHTML = `\n    <g transform="translate(16,34)">\n      <text x="0" y="-8" font-size="9.5" fill="#4b5563">Existing artboard #1 · Login page (X:0)</text>\n      <rect x="0" y="0" width="146" height="346" rx="6" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.3"/>\n      <rect x="14" y="20" width="64" height="12" rx="3" fill="#cbd5e1"/>\n      <rect x="14" y="48" width="118" height="28" rx="4" fill="#fff" stroke="#cbd5e1"/>\n      <rect x="14" y="88" width="118" height="28" rx="4" fill="#fff" stroke="#cbd5e1"/>\n      <rect x="14" y="132" width="118" height="30" rx="5" fill="#0f766e"/>\n      <text x="73" y="151" text-anchor="middle" font-size="10" fill="#fff">Login workspace</text>\n      <text x="14" y="330" font-size="9" fill="#64748b">System primary color: #0F766E</text>\n    </g>\n\n    <g transform="translate(216,34)">\n      <text x="0" y="-8" font-size="9.8" fill="#0f766e" font-weight="600">New artboard #2 · ${p.name} (X:475 · ${p.w}×${p.h})</text>\n      <rect x="0" y="0" width="252" height="346" rx="7" fill="#ffffff" stroke="#0f766e" stroke-width="1.8"/>\n      <rect x="12" y="26" width="228" height="30" rx="5" fill="#f1f5f9"/>\n      <text x="22" y="45" font-size="10.8" font-weight="700" fill="#111827">Flex top bar · 5 nav items (≤7±2)</text>\n\n      <rect x="12" y="64" width="110" height="54" rx="6" fill="#f8fafc" stroke="#e2e8f0"/>\n      <text x="22" y="83" font-size="9.5" fill="#4b5563">Monthly active workflows</text>\n      <text x="22" y="104" font-size="15.5" font-weight="700" fill="#111827">1,284</text>\n      <rect x="130" y="64" width="110" height="54" rx="6" fill="#f8fafc" stroke="#e2e8f0"/>\n      <text x="140" y="83" font-size="9.5" fill="#4b5563">WCAG AA pass rate</text>\n      <text x="140" y="104" font-size="15.5" font-weight="700" fill="#0f766e">100%</text>\n\n      <text x="16" y="138" font-size="10.2" font-weight="600" fill="#111827">Team notification email (label on top · validate on blur)</text>\n      <rect x="16" y="145" width="220" height="28" rx="5" fill="#fef2f2" stroke="#b91c1c" stroke-width="1.5"/>\n      <text x="26" y="163" font-size="10.2" fill="#111827">design-ops@invalid</text>\n      <circle cx="24" cy="186" r="5.5" fill="#b91c1c"/>\n      <text x="24" y="189.5" text-anchor="middle" font-size="8.5" fill="#fff" font-weight="700">!</text>\n      <text x="34" y="189.5" font-size="9.5" fill="#b91c1c">Enter a full domain email (icon + text, not color alone)</text>\n\n      <text x="16" y="214" font-size="10" font-weight="600" fill="#4b5563">Button five-state spec (PP-06)</text>\n      <rect x="16" y="222" width="44" height="24" rx="4" fill="#0f766e"/><text x="38" y="237" text-anchor="middle" font-size="9" fill="#fff">Default</text>\n      <rect x="64" y="222" width="44" height="24" rx="4" fill="#115e59"/><text x="86" y="237" text-anchor="middle" font-size="9" fill="#fff">Hover</text>\n      <rect x="112" y="222" width="44" height="24" rx="4" fill="#134e4a"/><text x="134" y="237" text-anchor="middle" font-size="9" fill="#fff">Pressed</text>\n      <rect x="160" y="222" width="42" height="24" rx="4" fill="#cbd5e1"/><text x="181" y="237" text-anchor="middle" font-size="9" fill="#475569">Disabled</text>\n      <rect x="206" y="222" width="34" height="24" rx="4" fill="#0f766e" opacity=".75"/><text x="223" y="237" text-anchor="middle" font-size="9" fill="#fff">Loading</text>\n\n      <rect x="16" y="284" width="96" height="28" rx="6" fill="#0f766e"/>\n      <text x="64" y="302" text-anchor="middle" font-size="10.2" fill="#fff" font-weight="600">Save and export</text>\n      <text x="122" y="302" font-size="9.5" fill="#4b5563">Minimum font size 12px</text>\n    </g>\n    ${guide}
+    ${extraBoard}
+  `;
+
+  document.getElementById("apiLog").textContent =
+`const maxX = scanBoardsMaxX(); // ${baseRight + (boardCount - 2) * (p.w + p.gap)}
+const b = penpot.createBoard();
+b.x = maxX + 100; // ${nextX}
+b.resize(${p.w}, ${p.h}); // disable read-only width=\nauditOverflowAndFont(b, { minPx: 12 });`;
+}
+
+document.getElementById("platBar").addEventListener("click", e => {
+  const b = e.target.closest("button[data-p]");
+  if(!b) return;
+  plat = b.dataset.p;
+  document.querySelectorAll("#platBar button").forEach(x => x.classList.toggle("on", x === b));
+  render();
+});
+document.getElementById("overlayBtn").addEventListener("click", e => {
+  showGuides = !showGuides;
+  e.target.classList.toggle("on", showGuides);
+  e.target.textContent = showGuides ? "Hide accessibility and overflow rulers" : "Show accessibility and overflow rulers";
+  render();
+});
+document.getElementById("addBoardBtn").addEventListener("click", () => {
+  boardCount = boardCount >= 3 ? 2 : 3;
+  document.getElementById("addBoardBtn").textContent = boardCount === 3 ? "Reset to two-artboard comparison" : "+ New non-overlapping artboard (+100px)";
+  render();
+});
+document.getElementById("overlayBtn").classList.add("on");
+document.getElementById("overlayBtn").textContent = "Hide accessibility and overflow rulers";
+render();
+</script>
+</body>
+</html>

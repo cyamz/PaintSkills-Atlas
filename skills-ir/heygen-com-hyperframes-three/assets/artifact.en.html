@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HyperFrames Three.js deterministic 3D seek stage</title>
+<style>
+  :root{--bg:#090d14;--panel:#111723;--line:#222c40;--ink:#e8eef8;--muted:#8a99b5;--accent:#4cc9f0;--amber:#f59e0b;--ok:#34d399}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:radial-gradient(circle at 20% 0%,#162238 0%,var(--bg) 60%);color:var(--ink);font:12px/1.36 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;height:100vh;padding:9px 13px;display:flex;flex-direction:column;gap:7px;overflow:hidden}
+  .top{flex-shrink:0;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:6px 11px;background:rgba(17,23,35,.9);border:1px solid var(--line);border-radius:10px}
+  .brand{display:flex;align-items:center;gap:10px}
+  .dot{width:9px;height:9px;border-radius:50%;background:var(--accent);box-shadow:0 0 10px var(--accent)}
+  .brand h1{font-size:14px;font-weight:650;letter-spacing:.2px}
+  .pills{display:flex;gap:6px;flex-wrap:wrap}
+  .pill{font:600 11px/1 ui-monospace,SFMono-Regular,Consolas,monospace;padding:5px 8px;border-radius:999px;background:#162033;border:1px solid #263552;color:#b8c7e0}
+  .pill.ok{color:#86efac;border-color:#1f4d3b;background:#0f261e}
+  .pill.acc{color:#7dd3fc;border-color:#1d4e6b;background:#0d2233}
+  .main{display:grid;grid-template-columns:minmax(0,1fr) 244px;gap:10px;flex:1;min-height:0;overflow:hidden}
+  .stage-card{position:relative;background:#070a10;border:1px solid var(--line);border-radius:12px;overflow:hidden;min-height:0}
+  .stage-card.checker{background:conic-gradient(#1b2333 90deg,#121825 90deg 180deg,#1b2333 180deg 270deg,#121825 270deg) 0 0/22px 22px}
+  canvas{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:contain}
+  .hud{position:absolute;top:11px;left:12px;display:flex;gap:6px;flex-wrap:wrap;pointer-events:none}
+  .hud span{background:rgba(9,13,20,.78);border:1px solid rgba(76,201,240,.28);backdrop-filter:blur(4px);padding:4px 8px;border-radius:6px;font:600 11px/1.2 ui-monospace,Consolas,monospace;color:#cfe7ff}
+  .hud-br{position:absolute;right:12px;bottom:10px;background:rgba(9,13,20,.78);border:1px solid var(--line);padding:4px 8px;border-radius:6px;font:11px/1.2 ui-monospace,Consolas,monospace;color:var(--muted)}
+  .side{display:flex;flex-direction:column;gap:6px;min-height:0;overflow:hidden}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:7px 9px;display:flex;flex-direction:column;gap:5px}
+  .card h2{font-size:10.5px;font-weight:700;letter-spacing:.6px;color:var(--muted);text-transform:uppercase}
+  .kv{display:grid;grid-template-columns:1fr auto;gap:3px 8px;font-size:11.5px}
+  .kv span{color:var(--muted)}
+  .kv strong{font:600 12px/1.3 ui-monospace,Consolas,monospace;color:var(--ink)}
+  .bar-row{display:flex;flex-direction:column;gap:4px}
+  .bar-head{display:flex;justify-content:space-between;font-size:11px;color:#cbd5e1}
+  .bar-track{height:6px;border-radius:999px;background:#1b2436;overflow:hidden}
+  .bar-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,#38bdf8,#818cf8)}
+  .bar-fill.b{background:linear-gradient(90deg,#f59e0b,#fb7185)}
+  .seg{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+  button{cursor:pointer;border:1px solid var(--line);background:#172033;color:var(--ink);border-radius:7px;padding:6px 8px;font:500 12px/1 inherit;transition:border-color .15s,background .15s}
+  button:hover{border-color:#3b527a;background:#1e2b45}
+  button.on{background:#12334a;border-color:var(--accent);color:#e0f7ff}
+  .rules{display:flex;flex-direction:column;gap:5px;font-size:11.5px;color:#b6c3da}
+  .rules div{display:flex;gap:6px;align-items:flex-start}
+  .rules b{color:var(--ok);font-family:ui-monospace,monospace}
+  .dock{flex-shrink:0;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:7px 12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .btns{display:flex;gap:6px;align-items:center}
+  .btn-play{background:#0e3a52;border-color:var(--accent);color:#e6f9ff;padding:7px 12px;font-weight:600}
+  .scrub-wrap{flex:1;min-width:200px;display:flex;align-items:center;gap:10px}
+  input[type=range]{flex:1;accent-color:var(--accent);cursor:pointer;height:5px}
+  .tc{font:700 12px/1 ui-monospace,Consolas,monospace;color:#7dd3fc;min-width:128px;text-align:right}
+  .marks{display:flex;gap:5px}
+  @media (max-width:780px){.main{grid-template-columns:1fr}.stage-card{min-height:300px}}
+</style>
+</head>
+<body>
+  <header class="top">
+    <div class="brand"><i class="dot"></i><h1>HyperFrames · Three.js deterministic frame-by-frame seek stage</h1></div>
+    <div class="pills">
+      <span class="pill acc">1920×1080 · DPR 1</span>
+      <span class="pill ok">hf-seek single source of truth</span>
+      <span class="pill">Zero system clock · zero free-running loops</span>
+    </div>
+  </header>
+
+  <section class="main">
+    <div class="stage-card" id="stageCard">
+      <canvas id="cv" width="960" height="540"></canvas>
+      <div class="hud">
+        <span id="hudEvent">EVENT: hf-seek</span>
+        <span id="hudAngle">ORBIT: 0.0°</span>
+        <span id="hudSeed">SEED: #HF-30</span>
+      </div>
+      <div class="hud-br" id="hudMeta">Alpha channel: off · stateless shading</div>
+    </div>
+
+    <aside class="side">
+      <div class="card">
+        <h2>Render display mode</h2>
+        <div class="seg" id="modeSeg">
+          <button class="on" data-mode="shaded">Shaded wireframe</button>
+          <button data-mode="wire">Wireframe only</button>
+          <button data-mode="alpha">Alpha compositing</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Synchronized animation mixer</h2>
+        <div class="bar-row">
+          <div class="bar-head"><span>Mixer A · Geometry self-rotation</span><span id="mixA">0.00s</span></div>
+          <div class="bar-track"><div class="bar-fill" id="barA" style="width:28%"></div></div>
+        </div>
+        <div class="bar-row">
+          <div class="bar-head"><span>Mixer B · Orbit sweep</span><span id="mixB">0.00s</span></div>
+          <div class="bar-track"><div class="bar-fill b" id="barB" style="width:28%"></div></div>
+        </div>
+        <div class="kv">
+          <span>Camera elevation</span><strong id="kvPitch">18.4°</strong>
+          <span>Field of view</span><strong>42.0°</strong>
+          <span>Render time</span><strong id="kvMs">0.4 ms</strong>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Adapter determinism red lines</h2>
+        <div class="rules">
+          <div><b>✓</b><span>Preload vertices synchronously; zero remote fetches during seeking</span></div>
+          <div><b>✓</b><span>Poses and mixers are both derived from absolute time</span></div>
+          <div><b>✓</b><span>No history buffers; pixels identical at any seek</span></div>
+        </div>
+      </div>
+    </aside>
+  </section>
+
+  <footer class="dock">
+    <div class="btns">
+      <button class="btn-play" id="btnPlay">▶ Step seek</button>
+      <button id="btnPrev">-1f</button>
+      <button id="btnNext">+1f</button>
+    </div>
+    <div class="scrub-wrap">
+      <input type="range" id="scrub" min="0" max="150" step="1" value="42" aria-label="Frame number seek">
+      <span class="tc" id="tc">F 042 / 150 · 1.40s</span>
+    </div>
+    <div class="marks">
+      <button data-jump="0">F0</button>
+      <button data-jump="42">F42</button>
+      <button data-jump="90">F90</button>
+      <button data-jump="138">F138</button>
+    </div>
+  </footer>
+
+<script>
+(() => {
+  const cv = document.getElementById("cv");
+  const ctx = cv.getContext("2d");
+  const stageCard = document.getElementById("stageCard");
+  const scrub = document.getElementById("scrub");
+  const FPS = 30, TOTAL = 150;
+  let mode = "shaded", playing = false, timer = null, curFrame = 42;
+
+  // Synchronous preloaded icosahedron vertices & faces (zero runtime fetch)
+  const phi = (1 + Math.sqrt(5)) / 2;
+  const rawV = [
+    [-1,phi,0],[1,phi,0],[-1,-phi,0],[1,-phi,0],
+    [0,-1,phi],[0,1,phi],[0,-1,-phi],[0,1,-phi],
+    [phi,0,-1],[phi,0,1],[-phi,0,-1],[-phi,0,1]
+  ].map(([x,y,z]) => { const l = Math.hypot(x,y,z); return [x/l,y/l,z/l]; });
+  const faces = [
+    [0,11,5],[0,5,1],[0,1,7],[0,7,10],[0,10,11],
+    [1,5,9],[5,11,4],[11,10,2],[10,7,6],[7,1,8],
+    [3,9,4],[3,4,2],[3,2,6],[3,6,8],[3,8,9],
+    [4,9,5],[2,4,11],[6,2,10],[8,6,7],[9,8,1]
+  ];
+  const stars = Array.from({length: 36}, (_, i) => {
+    const a = (i * 2.39996) % (Math.PI * 2);
+    const r = 1.9 + ((i * 37) % 100) / 85;
+    const y = (((i * 53) % 100) - 50) / 48;
+    return [Math.cos(a) * r, y, Math.sin(a) * r];
+  });
+
+  function rotY(p, a){ const c=Math.cos(a),s=Math.sin(a); return [p[0]*c+p[2]*s,p[1],-p[0]*s+p[2]*c]; }
+  function rotX(p, a){ const c=Math.cos(a),s=Math.sin(a); return [p[0],p[1]*c-p[2]*s,p[1]*s+p[2]*c]; }
+  function proj(p, camPitch, camYaw, w, h){
+    let q = rotX(rotY(p, camYaw), camPitch);
+    const z = q[2] + 5.1;
+    const f = Math.min(w, h) * 1.18 / z;
+    return [w * 0.5 + q[0] * f, h * 0.52 - q[1] * f, z, q];
+  }
+
+  function renderAtTime(t, frame){
+    const t0 = performance.now();
+    const w = cv.width, h = cv.height;
+    ctx.clearRect(0, 0, w, h);
+    if (mode !== "alpha") {
+      const bg = ctx.createRadialGradient(w*.5, h*.44, 20, w*.5, h*.5, w*.68);
+      bg.addColorStop(0, "#15253e");
+      bg.addColorStop(0.55, "#0b1322");
+      bg.addColorStop(1, "#060911");
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, w, h);
+    }
+
+    const camYaw = t * 0.92;
+    const camPitch = 0.28 + Math.sin(t * 0.85) * 0.16;
+    const meshYaw = t * 1.35;
+    const meshPitch = Math.sin(t * 1.15) * 0.35;
+
+    // Ground deterministic grid
+    ctx.strokeStyle = mode === "alpha" ? "rgba(76,201,240,0.22)" : "rgba(76,201,240,0.13)";
+    ctx.lineWidth = 1;
+    for (let i = -4; i <= 4; i++) {
+      const a = proj([i * 0.65, -1.55, -2.6], camPitch, camYaw, w, h);
+      const b = proj([i * 0.65, -1.55,  2.6], camPitch, camYaw, w, h);
+      ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+      const c = proj([-2.6, -1.55, i * 0.65], camPitch, camYaw, w, h);
+      const d = proj([ 2.6, -1.55, i * 0.65], camPitch, camYaw, w, h);
+      ctx.beginPath(); ctx.moveTo(c[0], c[1]); ctx.lineTo(d[0], d[1]); ctx.stroke();
+    }
+
+    // Orbit rings driven by Mixer B time
+    const ringTilt = 0.42 + Math.cos(t * 0.9) * 0.2;
+    [1.82, 2.22].forEach((rad, idx) => {
+      ctx.beginPath();
+      for (let s = 0; s <= 64; s++) {
+        const ang = (s / 64) * Math.PI * 2 + t * (idx ? -0.6 : 0.8);
+        let p = [Math.cos(ang) * rad, Math.sin(ang * 2) * 0.08, Math.sin(ang) * rad];
+        p = rotX(p, idx ? -ringTilt : ringTilt);
+        const q = proj(p, camPitch, camYaw, w, h);
+        s === 0 ? ctx.moveTo(q[0], q[1]) : ctx.lineTo(q[0], q[1]);
+      }
+      ctx.strokeStyle = idx ? "rgba(245,158,11,0.45)" : "rgba(76,201,240,0.55)";
+      ctx.lineWidth = idx ? 1.2 : 1.6;
+      ctx.stroke();
+    });
+
+    // Seeded datum satellites
+    stars.forEach((st, i) => {
+      const q = proj(rotY(st, t * 0.3), camPitch, camYaw, w, h);
+      const r = Math.max(1.2, 7 / q[2]);
+      ctx.fillStyle = i % 3 === 0 ? "rgba(245,158,11,0.75)" : "rgba(125,211,252,0.55)";
+      ctx.beginPath(); ctx.arc(q[0], q[1], r, 0, Math.PI * 2); ctx.fill();
+    });
+
+    // Transform & depth-sort icosahedron faces
+    const scale = 1.18 + Math.sin(t * 1.4) * 0.05;
+    const tv = rawV.map(v => {
+      const p = rotX(rotY([v[0]*scale, v[1]*scale, v[2]*scale], meshYaw), meshPitch);
+      return proj(p, camPitch, camYaw, w, h);
+    });
+    const light = [-0.45, 0.72, 0.52];
+    const sorted = faces.map(f => {
+      const a = tv[f[0]], b = tv[f[1]], c = tv[f[2]];
+      const ux = b[3][0]-a[3][0], uy = b[3][1]-a[3][1], uz = b[3][2]-a[3][2];
+      const vx = c[3][0]-a[3][0], vy = c[3][1]-a[3][1], vz = c[3][2]-a[3][2];
+      let nx = uy*vz - uz*vy, ny = uz*vx - ux*vz, nz = ux*vy - uy*vx;
+      const nl = Math.hypot(nx, ny, nz) || 1;
+      nx /= nl; ny /= nl; nz /= nl;
+      const ndl = Math.max(0, nx*light[0] + ny*light[1] + nz*light[2]);
+      return { a, b, c, z: (a[2]+b[2]+c[2])/3, nz, ndl };
+    }).sort((p, q) => q.z - p.z);
+
+    sorted.forEach(f => {
+      ctx.beginPath();
+      ctx.moveTo(f.a[0], f.a[1]); ctx.lineTo(f.b[0], f.b[1]); ctx.lineTo(f.c[0], f.c[1]);
+      ctx.closePath();
+      if (mode !== "wire") {
+        const lum = Math.round(16 + f.ndl * 48);
+        const hue = Math.round(202 + f.ndl * 18);
+        ctx.fillStyle = `hsla(${hue},78%,${lum}%,${mode === "alpha" ? 0.86 : 0.94})`;
+        ctx.fill();
+      }
+      ctx.strokeStyle = mode === "wire" ? "rgba(76,201,240,0.9)" : `rgba(125,211,252,${(0.32 + f.ndl * 0.55).toFixed(2)})`;
+      ctx.lineWidth = mode === "wire" ? 1.5 : 1.1;
+      ctx.stroke();
+    });
+
+    // Sync HUD + AnimationMixers
+    const pct = (frame / TOTAL) * 100;
+    document.getElementById("tc").textContent = `F ${String(frame).padStart(3,"0")} / ${TOTAL} · ${t.toFixed(2)}s`;
+    document.getElementById("hudEvent").textContent = `hf-seek · t=${t.toFixed(2)}s`;
+    document.getElementById("hudAngle").textContent = `ORBIT: ${((camYaw * 180 / Math.PI) % 360).toFixed(1)}°`;
+    document.getElementById("mixA").textContent = `setTime(${t.toFixed(2)})`;
+    document.getElementById("mixB").textContent = `setTime(${t.toFixed(2)})`;
+    document.getElementById("barA").style.width = `${pct}%`;
+    document.getElementById("barB").style.width = `${((t * 1.2) % 5) / 5 * 100}%`;
+    document.getElementById("kvPitch").textContent = `${(camPitch * 180 / Math.PI).toFixed(1)}°`;
+    document.getElementById("kvMs").textContent = `${(performance.now() - t0).toFixed(1)} ms`;
+  }
+
+  function seekFrame(f){
+    curFrame = Math.max(0, Math.min(TOTAL, Number(f)));
+    scrub.value = curFrame;
+    const time = curFrame / FPS;
+    window.dispatchEvent(new CustomEvent("hf-seek", { detail: { time, frame: curFrame } }));
+  }
+
+  window.addEventListener("hf-seek", e => renderAtTime(e.detail.time, e.detail.frame));
+  scrub.addEventListener("input", () => { stopPlay(); seekFrame(scrub.value); });
+  document.getElementById("btnPrev").addEventListener("click", () => { stopPlay(); seekFrame(curFrame - 1); });
+  document.getElementById("btnNext").addEventListener("click", () => { stopPlay(); seekFrame(curFrame + 1); });
+  document.querySelectorAll("[data-jump]").forEach(b => b.addEventListener("click", () => { stopPlay(); seekFrame(b.dataset.jump); }));
+  document.getElementById("modeSeg").addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    mode = b.dataset.mode;
+    document.querySelectorAll("#modeSeg button").forEach(x => x.classList.toggle("on", x === b));
+    stageCard.classList.toggle("checker", mode === "alpha");
+    document.getElementById("hudMeta").textContent = mode === "alpha" ? "Alpha channel: on · composite grid" : mode === "wire" ? "Wireframe-only mode · zero texture fetches" : "Alpha channel: off · stateless shading";
+    seekFrame(curFrame);
+  });
+
+  function stopPlay(){
+    playing = false;
+    clearInterval(timer);
+    document.getElementById("btnPlay").textContent = "▶ Step seek";
+  }
+  document.getElementById("btnPlay").addEventListener("click", () => {
+    if (playing) { stopPlay(); return; }
+    playing = true;
+    document.getElementById("btnPlay").textContent = "❚❚ Pause seek";
+    timer = setInterval(() => seekFrame(curFrame >= TOTAL ? 0 : curFrame + 1), 33);
+  });
+
+  // Initial synchronous first-frame render via hf-seek
+  seekFrame(curFrame);
+})();
+</script>
+</body>
+</html>

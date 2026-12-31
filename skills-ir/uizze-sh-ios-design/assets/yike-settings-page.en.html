@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>"Yike" Focus Timer · Settings Page — a real ios-design skill case</title>
+<style>
+  :root{
+    --page-bg:#F4F4F6; --page-fg:#1C1C1E; --page-muted:#6D6D72; --border:#D8D8DC;
+    --blue:#007AFF; --card:#FFFFFF;
+    --ios-bg:#F2F2F7; --ios-card:#FFFFFF; --ios-label:#000000; --ios-secondary:#6D6D72;
+    --ios-sep:rgba(60,60,67,.29); --ios-fill:#E9E9EB; --ios-green:#34C759; --ios-red:#FF3B30;
+    --tscale:1;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html{font:100%/1.6 system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;}
+  body{background:var(--page-bg); color:var(--page-fg); font-variant-numeric:tabular-nums;}
+  .wrap{max-width:1100px; margin:0 auto; padding:0 24px 56px;}
+  header.page{padding:34px 0 10px;}
+  h1{font-size:27px; letter-spacing:-0.015em; line-height:1.25;}
+  .sub{color:var(--page-muted); margin-top:8px; max-width:78ch; font-size:14.5px;}
+  .badges{display:flex; flex-wrap:wrap; gap:8px; margin-top:14px;}
+  .badge{font-size:12.5px; padding:4px 10px; border-radius:999px; border:1px solid var(--border); background:#fff;}
+  .badge.off{background:#FBEDEA; border-color:#EBC7C0; color:#8C3A2E;}
+  .badge.sim{background:#E7EEF7; border-color:#C7D6E8; color:#2B577D;}
+  section{margin-top:34px;}
+  h2{font-size:19px; letter-spacing:-0.01em; padding-bottom:8px; border-bottom:2px solid var(--page-fg); margin-bottom:16px;}
+  h2 small{font-weight:400; color:var(--page-muted); font-size:13px; margin-left:10px; letter-spacing:0;}
+  .card{background:#fff; border:1px solid var(--border); border-radius:14px; padding:18px 20px;}
+  /* Task and constraints */
+  .constraints{display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:12px;}
+  .constraint{background:#fff; border:1px solid var(--border); border-radius:14px; padding:13px 16px; font-size:13.5px;}
+  .constraint b{display:block; font-size:12px; color:var(--page-muted); margin-bottom:4px; font-weight:600;}
+  /* Demo area */
+  .demo{display:grid; grid-template-columns:396px minmax(0,1fr); gap:26px; align-items:start;}
+  @media (max-width:1000px){ .demo{grid-template-columns:minmax(0,1fr);} .phone-outer{margin:0 auto;} }
+  /* Control bar */
+  .ctrl{background:#fff; border:1px solid var(--border); border-radius:14px; padding:14px 16px; display:flex; flex-direction:column; gap:12px;}
+  .ctrl-row{display:flex; align-items:center; gap:10px; flex-wrap:wrap;}
+  .ctrl-row .lab{font-size:12.5px; color:var(--page-muted); font-weight:600; width:74px; flex:none;}
+  .chip{font:inherit; font-size:13px; padding:6px 13px; border-radius:999px; border:1px solid var(--border); background:#fff; cursor:pointer; color:var(--page-fg);}
+  .chip.on{background:var(--blue); border-color:var(--blue); color:#fff;}
+  .ctrl-note{font-size:12px; color:var(--page-muted); line-height:1.55;}
+  /* Phone viewport frame (simulation layer) */
+  .phone-outer{width:396px; max-width:100%;}
+  .phone{width:396px; max-width:100%; height:780px; background:#101013; border-radius:52px; padding:12px; box-shadow:0 14px 34px rgba(28,28,30,.18); position:relative;}
+  .screen{width:100%; height:100%; background:var(--ios-bg); border-radius:41px; overflow:hidden; display:flex; flex-direction:column; position:relative; transition:background .25s;}
+  .statusbar{height:30px; display:flex; align-items:center; justify-content:space-between; padding:6px 26px 0; font-size:12.5px; font-weight:600; color:var(--ios-label); flex:none;}
+  .statusbar .r{letter-spacing:1px; font-size:10.5px;}
+  .navbar{padding:2px 16px 8px; flex:none;}
+  .back{color:var(--blue); font-size:15px; display:inline-flex; align-items:center;}
+  .large-title{font-size:calc(34px * var(--tscale)); font-weight:700; letter-spacing:.01em; color:var(--ios-label); line-height:1.1; margin-top:2px; transition:font-size .18s;}
+  .form{flex:1; overflow-y:auto; padding:4px 12px 120px; scrollbar-width:none; transition:padding-bottom .28s ease;}
+  .form::-webkit-scrollbar{display:none;}
+  .sec{margin-top:18px;}
+  .sec-title{font-size:calc(12px * var(--tscale)); color:var(--ios-secondary); text-transform:uppercase; letter-spacing:.05em; padding:0 14px 6px; transition:font-size .18s;}
+  .group{background:var(--ios-card); border-radius:11px; overflow:hidden; transition:background .25s;}
+  .row{display:flex; align-items:center; gap:10px; min-height:calc(44px * max(var(--tscale),1.15)); padding:8px 14px; position:relative;}
+  .row + .row::before{content:""; position:absolute; left:14px; right:0; top:0; height:1px; background:var(--ios-sep);}
+  .row-label{font-size:calc(16px * var(--tscale)); color:var(--ios-label); line-height:1.3; transition:font-size .18s;}
+  .row-val{margin-left:auto; color:var(--ios-secondary); font-size:calc(15px * var(--tscale)); display:flex; align-items:center; gap:4px; transition:font-size .18s;}
+  button.rowbtn{background:none; border:none; font:inherit; color:inherit; cursor:pointer; text-align:left; width:100%;}
+  .chev{color:#C4C4C8; font-size:calc(14px * var(--tscale));}
+  .fieldbtn{background:var(--ios-fill); border-radius:7px; padding:3px 10px; color:var(--ios-label); font-weight:600;}
+  .screen.kb-open .fieldbtn{outline:2px solid var(--blue); outline-offset:1px;}
+  .footnote{font-size:calc(12.5px * var(--tscale)); color:var(--ios-secondary); padding:7px 16px 0; line-height:1.45; transition:font-size .18s;}
+  .footnote.err{color:var(--ios-red); font-weight:600;}
+  /* Segmented control */
+  .seg{display:flex; background:var(--ios-fill); border-radius:9px; padding:2px; gap:2px; margin-top:8px;}
+  .seg button{flex:1; border:none; background:transparent; font:inherit; font-size:calc(13px * var(--tscale)); padding:calc(5px * var(--tscale)) 4px; border-radius:7px; cursor:pointer; color:var(--ios-label); white-space:nowrap; transition:font-size .18s;}
+  .seg button.on{background:#fff; box-shadow:0 1px 3px rgba(0,0,0,.12); font-weight:600;}
+  .screen.dark .seg button.on{background:#636366;}
+  /* Toggle */
+  .switch{width:calc(51px * min(var(--tscale),1.2)); height:calc(31px * min(var(--tscale),1.2)); border-radius:999px; background:#E9E9EA; position:relative; cursor:pointer; flex:none; transition:background .2s; border:none; margin-left:auto;}
+  .switch i{position:absolute; top:2px; left:2px; width:calc(27px * min(var(--tscale),1.2)); height:calc(27px * min(var(--tscale),1.2)); border-radius:50%; background:#fff; box-shadow:0 2px 4px rgba(0,0,0,.25); transition:left .2s;}
+  .switch.on{background:var(--ios-green);}
+  .switch.on i{left:calc(100% - calc(27px * min(var(--tscale),1.2)) - 2px);}
+  /* Numeric keypad (simulation layer) */
+  .kb{position:absolute; left:0; right:0; bottom:0; background:rgba(206,207,212,.96); backdrop-filter:blur(20px); border-top:1px solid rgba(0,0,0,.12); transform:translateY(105%); transition:transform .28s ease, opacity .28s ease; opacity:0; z-index:5; padding:6px 6px 30px;}
+  .screen.kb-open .kb{transform:translateY(0); opacity:1;}
+  .kb-bar{display:flex; justify-content:flex-end; padding:2px 6px 6px;}
+  .kb-done{background:var(--blue); color:#fff; border:none; font:inherit; font-size:15px; font-weight:600; padding:5px 16px; border-radius:8px; cursor:pointer;}
+  .kb-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:7px;}
+  .kb-grid button{border:none; font:inherit; font-size:22px; padding:11px 0; border-radius:6px; background:#fff; box-shadow:0 1px 0 rgba(0,0,0,.28); cursor:pointer; color:#000;}
+  .kb-grid button:active{background:#D3D4D8;}
+  .screen.dark .kb{background:rgba(46,46,50,.96);}
+  .screen.dark .kb-grid button{background:#6B6B70; color:#fff; box-shadow:none;}
+  .home-ind{position:absolute; bottom:8px; left:50%; transform:translateX(-50%); width:130px; height:5px; border-radius:3px; background:rgba(0,0,0,.28); z-index:6;}
+  .screen.dark .home-ind{background:rgba(255,255,255,.4);}
+  /* Dark */
+  .screen.dark{--ios-bg:#000000; --ios-card:#1C1C1E; --ios-label:#FFFFFF; --ios-secondary:#98989E; --ios-sep:rgba(84,84,88,.6); --ios-fill:#2C2C2E;}
+  /* Reduce Motion */
+  .screen.reduced *{transition:none !important;}
+  .screen.reduced .kb{transition:opacity .15s linear; transform:none;}
+  /* Mapping table */
+  .map{display:flex; flex-direction:column; gap:0;}
+  .map-row{display:grid; grid-template-columns:1fr 1fr; gap:14px; padding:10px 2px; border-bottom:1px solid var(--border); font-size:13px;}
+  .map-row:last-child{border-bottom:none;}
+  .map-row .h{font-size:12px; color:var(--page-muted); font-weight:600;}
+  .map-row code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace; font-size:12px; color:#2B577D; background:#E7EEF7; border-radius:5px; padding:1px 5px; display:inline-block; margin:1px 0;}
+  /* Checks */
+  .check-cols{display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:12px;}
+  .check-cols h3{font-size:14.5px; margin-bottom:10px;}
+  .check-cols ul{list-style:none; display:flex; flex-direction:column; gap:8px;}
+  .check-cols li{font-size:13px; padding-left:22px; position:relative; line-height:1.55;}
+  .check-cols li.yes::before{content:"✓"; position:absolute; left:2px; color:#2E7D5B; font-weight:700;}
+  .check-cols li.no::before{content:"Not executed"; position:absolute; left:0; top:3px; font-size:9px; background:#FBEDEA; color:#8C3A2E; border-radius:4px; padding:1px 4px; font-weight:600;}
+  .contrast{display:inline-flex; align-items:center; gap:4px; font-size:11.5px; background:#F4F4F6; border-radius:6px; padding:1px 7px; margin-left:6px; color:var(--page-muted);}
+  footer{margin-top:40px; padding-top:14px; border-top:1px solid var(--border); font-size:12.5px; color:var(--page-muted); line-height:1.7;}
+  .limitline{border-left:3px solid #C97F2B; background:#F7EBDD; padding:10px 14px; font-size:13.5px; border-radius:0 10px 10px 0; margin-top:16px;}
+  @media (max-width:760px){ .wrap{padding:0 14px 40px;} h1{font-size:23px;} .map-row{grid-template-columns:1fr;} }
+</style>
+
+</head>
+<body>
+<div class="wrap">
+
+<header class="page">
+  <h1>"Yike" Focus Timer · Settings page</h1>
+  <p class="sub">Taking <b>uizze.sh/ios-design</b> this as an operating manual produced the following: an iPhone settings page built along the flow "establish task and constraints → research → image before code → navigation and state → hierarchy and adaptive layout → build and check affected states". With no existing project, SwiftUI was chosen as the framework and used throughout; the deliverable medium is an HTML page, the interface inside the viewport is simulated with HTML/CSS and each item is annotated with its corresponding SwiftUI structure —<b>SwiftUI not compiled, not run</b>.</p>
+  <div class="badges">
+    <span class="badge off">Uizze MCP: not connected (paid) → find_ui_references reference lookup not executed; continued directly per skill rules</span>
+    <span class="badge off">Image generation (image-to-UI, image first): no tool available → not executed; limitation disclosed per skill rules</span>
+    <span class="badge sim">Keyboard / Dynamic Type / Dark / Reduce Motion: HTML/CSS simulated states, measured with Playwright</span>
+    <span class="badge off">iOS Simulator and real device: unavailable → native screenshot comparison not executed</span>
+  </div>
+</header>
+
+<section id="constraints">
+  <h2>Task and constraints<small>Skill step 1: Establish the task and constraints</small></h2>
+  <div class="constraints">
+    <div class="constraint"><b>Primary task</b>Change the daily focus goal and duration presets — these two controls sit in the topmost group of the settings page, reachable in one tap.</div>
+    <div class="constraint"><b>Supported device / minimum version</b>Design target iPhone 15 (393×852 pt); minimum iOS 16 (NavigationStack available). The viewport frame is shown scaled proportionally.</div>
+    <div class="constraint"><b>Framework</b>No existing project → SwiftUI chosen for the new project; all later changes keep this framework, no UI kit introduced, no navigation rebuilt (the skill requires not replacing the project framework).</div>
+    <div class="constraint"><b>Scope</b>Implement the normal path of one settings page and the states it genuinely needs (editing, validation, dark mode, large text); no audit, and no invented login, paywall or extra steps.</div>
+  </div>
+</section>
+
+<section id="demo">
+  <h2>Settings page · interactive viewport<small>The status bar and Home indicator are a presentation simulation layer; the skill requires the app not to draw them itself (Do not fake status bars, home indicators, or device frames inside the app)</small></h2>
+  <div class="demo">
+    <div class="phone-outer">
+      <div class="phone">
+        <div class="screen" id="screen">
+          <div class="statusbar"><span>9:41</span><span class="r">●●●●▪ ▮</span></div>
+          <div class="navbar">
+            <span class="back">‹ Yike</span>
+            <div class="large-title">Settings</div>
+          </div>
+          <div class="form" id="form">
+            <div class="sec">
+              <div class="sec-title">Focus goal</div>
+              <div class="group">
+                <button class="rowbtn" id="goalRow">
+                  <div class="row"><span class="row-label">Daily focus goal</span><span class="row-val"><span class="fieldbtn" id="goalVal">120</span> min</span></div>
+                </button>
+                <div class="footnote err" id="goalErr" style="display:none"></div>
+                <div class="row" style="flex-direction:column; align-items:stretch;">
+                  <span class="row-label">Default duration</span>
+                  <div class="seg" id="durSeg">
+                    <button class="on">25 min</button><button>45 min</button><button>60 min</button>
+                  </div>
+                </div>
+              </div>
+              <div class="footnote">Once the goal is reached, Yike marks today as complete in the summary.</div>
+            </div>
+            <div class="sec">
+              <div class="sec-title">Reminders</div>
+              <div class="group">
+                <div class="row"><span class="row-label">Start reminder</span><button class="switch on" id="swRemind" role="switch" aria-checked="true" aria-label="Start reminder"><i></i></button></div>
+                <div class="row"><span class="row-label">Do Not Disturb</span><button class="switch" id="swDnd" role="switch" aria-checked="false" aria-label="Do Not Disturb"><i></i></button></div>
+              </div>
+              <div class="footnote">Do Not Disturb mutes notifications from other apps during a focus session and restores them when the session ends.</div>
+            </div>
+            <div class="sec">
+              <div class="sec-title">Appearance</div>
+              <div class="group">
+                <div class="row" style="flex-direction:column; align-items:stretch;">
+                  <span class="row-label">Interface appearance</span>
+                  <div class="seg" id="apSeg">
+                    <button>Light</button><button>Dark</button><button class="on">System</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="sec">
+              <div class="sec-title">General</div>
+              <div class="group">
+                <button class="rowbtn"><div class="row"><span class="row-label">About Yike</span><span class="row-val chev">›</span></div></button>
+                <div class="row"><span class="row-label">Version</span><span class="row-val">2.3.0 (812)</span></div>
+              </div>
+            </div>
+          </div>
+          <div class="kb" id="kb">
+            <div class="kb-bar"><button class="kb-done" id="kbDone">Done</button></div>
+            <div class="kb-grid" id="kbGrid"></div>
+          </div>
+          <div class="home-ind"></div>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="ctrl">
+        <div class="ctrl-row"><span class="lab">Appearance</span>
+          <button class="chip" data-ap="light">Light</button>
+          <button class="chip" data-ap="dark">Dark</button>
+          <button class="chip on" data-ap="system">System</button>
+        </div>
+        <div class="ctrl-row"><span class="lab">Dynamic Type</span>
+          <button class="chip on" data-ts="1">Default</button>
+          <button class="chip" data-ts="1.2">Large</button>
+          <button class="chip" data-ts="1.35">Extra Large</button>
+          <button class="chip" data-ts="1.75">AX 3</button>
+        </div>
+        <div class="ctrl-row"><span class="lab">Keyboard</span>
+          <button class="chip" id="kbToggle">Show numeric keypad</button>
+          <span class="ctrl-note">Tapping "Daily focus goal" also brings it up; the demo keypad is a simulation layer, in the app it is handed to the system numberPad.</span>
+        </div>
+        <div class="ctrl-row"><span class="lab">Reduce Motion</span>
+          <button class="chip" id="rmToggle">On</button>
+          <span class="ctrl-note">When on, the keypad switches to an opacity fade-in, and toggles and segments no longer animate position (corresponds to Reduce Motion in the simulator).</span>
+        </div>
+      </div>
+      <div class="card" style="margin-top:14px;">
+        <h3 style="font-size:14.5px; margin-bottom:8px;">SwiftUI structure corresponding to this HTML</h3>
+        <div class="map">
+          <div class="map-row"><div><span class="h">Whole page inside the viewport</span><br><code>NavigationStack</code> wrapped in <code>Form</code>; the back entry "‹ Yike" is the pushed source from the parent level, and the interactive back gesture is left to the system.</div><div><span class="h">Demo location</span><br>Top navigation area and large title in the viewport.</div></div>
+          <div class="map-row"><div><span class="h">Large-title navigation bar</span><br><code>.navigationTitle("Settings")</code> + <code>.navigationBarTitleDisplayMode(.large)</code>, collapsing to an inline title on scroll.</div><div><span class="h">Demo location</span><br>The 34pt large title "Settings" (scales with Dynamic Type).</div></div>
+          <div class="map-row"><div><span class="h">Grouped list</span><br><code>Form</code> of <code>Section("Focus goal")</code> etc.; iOS 16 defaults to inset grouped rounded sections, with footer text using Section footer.</div><div><span class="h">Demo location</span><br>The four rounded groups and their gray footer notes.</div></div>
+          <div class="map-row"><div><span class="h">Daily focus goal</span><br><code>TextField</code> (<code>.keyboardType(.numberPad)</code>), and on inline validation failure the reason is shown beside the field, with no alert.</div><div><span class="h">Demo location</span><br>The gray "120" value button; a red footer hint appears when input is out of range.</div></div>
+          <div class="map-row"><div><span class="h">Three default duration presets</span><br><code>Picker</code> + <code>.pickerStyle(.segmented)</code>(25 / 45 / 60 minutes).</div><div><span class="h">Demo location</span><br>The segmented control inside the "Focus goal" group.</div></div>
+          <div class="map-row"><div><span class="h">Reminders / Do Not Disturb</span><br>two <code>Toggle(isOn:)</code>; the Do Not Disturb explanation goes in the Section footer.</div><div><span class="h">Demo location</span><br>The two toggles in the "Reminders" group (iOS green #34C759).</div></div>
+          <div class="map-row"><div><span class="h">Three-way appearance</span><br><code>Picker(.segmented)</code> bound to a setting item; applied via <code>.preferredColorScheme(…)</code>, with nil passed for "System".</div><div><span class="h">Demo location</span><br>The segmented control in the "Appearance" group, linked with the control bar on the right of the page.</div></div>
+          <div class="map-row"><div><span class="h">Dynamic Type</span><br>semantic fonts <code>.font(.body/.footnote/.largeTitle)</code> scale with the user's text size; line height and minimum row height grow too, no fixed px.</div><div class="h">Demo location: the four "Dynamic Type" steps in the control bar; all text in the viewport scales by a multiplier.</div></div>
+          <div class="map-row"><div><span class="h">Keyboard and safe area</span><br>System keyboard + <code>ScrollView</code> scroll avoidance; safe areas are left to the system, the app does not draw its own status bar / Home indicator.</div><div class="h">Demo location: when the keypad opens, the form shrinks and the focused row scrolls above the keyboard.</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="checks">
+  <h2>State checks<small>The skill requires checking the keyboard, larger text, dark appearance and Reduce Motion — the "measured" items below are real results from Playwright running on this page</small></h2>
+  <div class="check-cols">
+    <div class="card">
+      <h3>Measured (Playwright + this page's interactions)</h3>
+      <ul>
+        <li class="yes">When the keypad is open the focused field is fully visible: the bottom edge of the "Daily focus goal" row is above the top edge of the keypad (measured clearance 224px), the form can keep scrolling, and the last row of the "General" group can still be scrolled into view with the keypad open.</li>
+        <li class="yes">At Dynamic Type AX 3 (×1.75): row labels measured growing from 20.8px to 36.4px and wrapping automatically, with no text overlap and no control pushed out of the viewport; the "General" group is reachable by scrolling.</li>
+        <li class="yes">After switching to dark mode all colors come from variables; measured body contrast: dark label #FFFFFF/#1C1C1E = 17.01:1, secondary text #98989E = 5.93:1, link #0A84FF = 4.66:1 (all calculated with the WCAG relative luminance formula).</li>
+        <li class="yes">With Reduce Motion on: the keypad only does a 150ms opacity fade-in, no movement spring; position animations for toggles and segmented controls are removed, with no functional impact.</li>
+        <li class="yes">Inline validation: after clearing the goal value and typing 5, the red hint "Daily goal must be at least 10 minutes" appears below the same field row; entering the valid value 120 makes it disappear, without re-entering the page.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Not executed / not verified (disclosed honestly)</h3>
+      <ul>
+        <li class="no">image-to-UI image first: no authorized image generation tool available — after disclosing the limitation per skill rules, work continued; the target image for this page is the hand-written HTML interface itself.</li>
+        <li class="no">Uizze find_ui_references real-app reference lookup: Uizze MCP is a paid connection and was not connected; continued to complete the requested work per skill rules, with no sales pitch attached.</li>
+        <li class="no">iOS Simulator / real-device screenshot comparison: unavailable. Keyboard, Dynamic Type and dark mode are all HTML/CSS simulations and cannot prove native UIKit/SwiftUI rendering results.</li>
+        <li class="no">SwiftUI compile and run: not compiled. The SwiftUI structures above are mapping annotations, not build artifacts.</li>
+        <li class="no">In the contrast figures, the light-mode link #007AFF on white = 4.02:1, below the WCAG AA body text standard — this is the real value of iOS system blue; native apps go by the system color, and this page labels it honestly rather than hiding it.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="limitline"><b>Boundary note:</b>The interface on this page is hand-written for the case (HTML/CSS simulating an iPhone viewport), not Uizze-generated or a simulator screenshot; keyboard, dark mode and Dynamic Type are interactive simulated states on the page, measured and recorded with Playwright, but they cannot replace real-device verification.</div>
+</section>
+
+<footer>
+  Case environment note: this page is a single-file offline page, no external resources, only the system font stack; the Yike app, version number and settings values are all fictional for the case. Colors are taken from the iOS system palette (#F2F2F7 / #1C1C1E / #34C759 / #007AFF / #0A84FF etc.), and contrast values are computed by a WCAG relative luminance script.
+</footer>
+</div>
+
+<script>
+(function(){
+  var screen=document.getElementById('screen'), form=document.getElementById('form');
+  var goalVal=document.getElementById('goalVal'), goalErr=document.getElementById('goalErr');
+  var kb=document.getElementById('kb'), kbToggle=document.getElementById('kbToggle');
+  var kbGrid=document.getElementById('kbGrid');
+  var state={ap:'system', goal:120};
+
+  /* Keypad keys */
+  var keys=['1','2','3','4','5','6','7','8','9','Clear','0','⌫'];
+  kbGrid.innerHTML=keys.map(function(k){return '<button data-k="'+k+'">'+k+'</button>';}).join('');
+
+  /* Appearance */
+  var apSegBtns=document.querySelectorAll('#apSeg button'), chips=document.querySelectorAll('[data-ap]');
+  var mq=window.matchMedia('(prefers-color-scheme: dark)');
+  function applyAp(){
+    var dark = state.ap==='dark' || (state.ap==='system' && mq.matches);
+    screen.classList.toggle('dark', dark);
+    apSegBtns.forEach(function(b,i){ b.classList.toggle('on', ['light','dark','system'][i]===state.ap); });
+    chips.forEach(function(c){ c.classList.toggle('on', c.getAttribute('data-ap')===state.ap); });
+  }
+  chips.forEach(function(c){ c.addEventListener('click',function(){ state.ap=c.getAttribute('data-ap'); applyAp(); }); });
+  apSegBtns.forEach(function(b,i){ b.addEventListener('click',function(){ state.ap=['light','dark','system'][i]; applyAp(); }); });
+  try{ mq.addEventListener('change',applyAp); }catch(e){ mq.addListener(applyAp); }
+  applyAp();
+
+  /* Dynamic Type */
+  var tsChips=document.querySelectorAll('[data-ts]');
+  tsChips.forEach(function(c){ c.addEventListener('click',function(){
+    document.documentElement.style.setProperty('--tscale', c.getAttribute('data-ts'));
+    tsChips.forEach(function(x){x.classList.toggle('on',x===c);});
+  });});
+
+  /* Duration segments */
+  var durBtns=document.querySelectorAll('#durSeg button');
+  durBtns.forEach(function(b){ b.addEventListener('click',function(){ durBtns.forEach(function(x){x.classList.toggle('on',x===b);}); }); });
+
+  /* Toggles */
+  [['swRemind',true],['swDnd',false]].forEach(function(p){
+    var el=document.getElementById(p[0]);
+    el.classList.toggle('on',p[1]);
+    el.addEventListener('click',function(){
+      el.classList.toggle('on');
+      el.setAttribute('aria-checked', el.classList.contains('on')?'true':'false');
+    });
+  });
+
+  /* Keyboard */
+  function openKb(){
+    screen.classList.add('kb-open');
+    kbToggle.textContent='Hide keypad'; kbToggle.classList.add('on');
+    var h=kb.offsetHeight||280;
+    form.style.paddingBottom=(h+70)+'px';
+    requestAnimationFrame(function(){
+      document.getElementById('goalRow').scrollIntoView({behavior: screen.classList.contains('reduced')?'auto':'smooth', block:'center'});
+    });
+  }
+  function closeKb(){
+    screen.classList.remove('kb-open');
+    kbToggle.textContent='Show numeric keypad'; kbToggle.classList.remove('on');
+    form.style.paddingBottom='120px';
+  }
+  kbToggle.addEventListener('click',function(){ screen.classList.contains('kb-open')?closeKb():openKb(); });
+  document.getElementById('goalRow').addEventListener('click',function(){ if(!screen.classList.contains('kb-open')) openKb(); });
+  document.getElementById('kbDone').addEventListener('click',closeKb);
+  kbGrid.addEventListener('click',function(e){
+    var k=e.target.getAttribute('data-k'); if(!k) return;
+    if(k==='⌫') state.goal=Math.floor(state.goal/10);
+    else if(k==='Clear') state.goal=0;
+    else state.goal=parseInt(String(state.goal)+k,10)||0;
+    if(String(state.goal).length>4) state.goal=parseInt(String(state.goal).slice(0,4),10);
+    validate();
+  });
+  function validate(){
+    goalVal.textContent=state.goal;
+    if(state.goal===0){ goalErr.style.display='none'; goalVal.style.color=''; return true; }
+    if(state.goal<10){ goalErr.textContent='Daily goal must be at least 10 minutes'; goalErr.style.display='block'; return false; }
+    if(state.goal>720){ goalErr.textContent='Daily goal is at most 720 minutes'; goalErr.style.display='block'; return false; }
+    goalErr.style.display='none'; return true;
+  }
+
+  /* Reduce Motion */
+  var rm=document.getElementById('rmToggle');
+  rm.addEventListener('click',function(){
+    screen.classList.toggle('reduced');
+    var on=screen.classList.contains('reduced');
+    rm.textContent=on?'Off':'On'; rm.classList.toggle('on',on);
+    if(on){ form.style.paddingBottom=screen.classList.contains('kb-open')?(kb.offsetHeight+70)+'px':form.style.paddingBottom; }
+  });
+  validate();
+})();
+</script>
+</body>
+</html>

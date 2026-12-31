@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Account Security Key Revocation · Accessibility Defect Baseline</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  /* Anti-pattern: stripping focus outlines globally without replacement */
+  *:focus { outline: none !important; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI", sans-serif; background: #eef1f5; color: #334155; padding: 14px; font-size: 13px; }
+  .wrap { max-width: 932px; margin: 0 auto; position: relative; min-height: 556px; background: #fff; border: 1px solid #dde3ec; border-radius: 12px; padding: 16px; overflow: hidden; }
+  .bg-head { display: flex; justify-content: space-between; align-items: center; padding-bottom: 12px; border-bottom: 1px solid #e5e7eb; }
+  .bg-nav { display: flex; gap: 14px; }
+  .bg-nav a { color: #64748b; text-decoration: none; font-size: 12px; padding: 4px 8px; border-radius: 5px; }
+  .bg-nav a.hit { background: #fee2e2; color: #b91c1c; font-weight: 700; }
+  .bg-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; opacity: 0.55; }
+  .bg-card { border: 1px solid #e5e7eb; border-radius: 8px; padding: 12px; background: #f8fafc; }
+  .bg-link { display: inline-block; margin-top: 8px; color: #2563eb; font-size: 12px; }
+  .scrim { position: absolute; inset: 0; background: rgba(15, 23, 42, 0.34); display: flex; align-items: center; justify-content: center; padding: 16px; }
+  /* Defective pseudo-modal: plain div, low contrast, div fake buttons */
+  .fake-modal { width: 452px; background: #ffffff; border-radius: 12px; padding: 20px; box-shadow: 0 18px 40px rgba(0,0,0,0.18); position: relative; }
+  .bad-badge { display: inline-block; background: #fee2e2; color: #b91c1c; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; margin-bottom: 8px; }
+  .m-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+  .m-title { font-size: 17px; font-weight: 700; color: #64748b; }
+  /* Tiny 18x18 low-contrast div close button */
+  .fake-close { width: 18px; height: 18px; display: flex; align-items: center; justify-content: center; color: #cbd5e1; font-size: 15px; cursor: pointer; user-select: none; }
+  .m-desc { margin-top: 7px; font-size: 12.5px; line-height: 1.5; color: #a3adb8; }
+  .m-meta { margin-top: 10px; padding: 9px 11px; border-radius: 7px; background: #fafafa; border: 1px solid #f1f5f9; font-size: 11.5px; color: #a3adb8; }
+  .m-input { width: 100%; margin-top: 12px; padding: 9px 10px; border: 1px solid #e2e8f0; border-radius: 7px; font-size: 13px; color: #64748b; }
+  .m-input::placeholder { color: #cbd5e1; }
+  .m-err { margin-top: 6px; font-size: 11.5px; color: #fca5a5; min-height: 16px; }
+  .m-actions { margin-top: 14px; display: flex; justify-content: flex-end; gap: 8px; }
+  /* Div fake buttons with low contrast */
+  .fake-btn { padding: 8px 14px; border-radius: 7px; font-size: 12.5px; cursor: pointer; user-select: none; }
+  .fake-cancel { background: #f8fafc; color: #a3adb8; border: 1px solid #e2e8f0; }
+  .fake-submit { background: #f87171; color: #ffffff; opacity: 0.58; }
+  .diag { position: absolute; left: 14px; right: 14px; bottom: 12px; background: #7f1d1d; color: #fee2e2; border-radius: 8px; padding: 8px 12px; font-size: 11.5px; display: flex; justify-content: space-between; align-items: center; gap: 10px; z-index: 5; }
+  .diag b { color: #fde047; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="bg-head">
+    <strong>CloudShield Workspace · Account and API Key Management</strong>
+    <div class="bg-nav">
+      <a href="#sec" id="bgLink1">Security overview</a>
+      <a href="#audit" id="bgLink2">Audit log</a>
+      <a href="#team" id="bgLink3">Member permissions</a>
+    </div>
+  </div>
+  <div class="bg-cards">
+    <div class="bg-card">
+      <strong>Production cluster master key (sk_live_••••94a2)</strong>
+      <p style="margin-top:4px;font-size:12px;color:#64748b">Last call: 2 minutes ago · Payment gateway</p>
+      <a href="#key" class="bg-link" id="bgLink4">View call quota</a>
+    </div>
+    <div class="bg-card">
+      <strong>Webhook signing secret (whsec_••••31f0)</strong>
+      <p style="margin-top:4px;font-size:12px;color:#64748b">Last rotated: 18 days ago · Order events</p>
+      <a href="#hook" class="bg-link" id="bgLink5">Configure callback URL</a>
+    </div>
+  </div>
+
+  <div class="scrim" id="scrim">
+    <div class="fake-modal" id="fakeModal">
+      <span class="bad-badge">Defect baseline · div fake button / 2.2:1 low contrast / focus escape</span>
+      <div class="m-top">
+        <div class="m-title">Revoke production API key</div>
+        <div class="fake-close" id="fakeClose">×</div>
+      </div>
+      <div class="m-desc">After revocation, all live gateway requests using this key will immediately return unauthorized errors; this action cannot be undone.</div>
+      <div class="m-meta">Target key: sk_live_prod_94a2 · linked to 3 production microservice channels</div>
+      <!-- Anti-pattern: placeholder-only, no label -->
+      <input class="m-input" id="fakeInput" placeholder="Enter REVOKE to confirm revocation (no explicit label)">
+      <div class="m-err" id="fakeErr">Hint: indicated only by a pale red border and low-contrast gray text; the button stays locked with no feedback</div>
+      <div class="m-actions">
+        <div class="fake-btn fake-cancel" id="fakeCancel">Cancel</div>
+        <div class="fake-btn fake-submit" id="fakeSubmit">Confirm key revocation</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="diag" id="diagBar">
+    <span>Keyboard test diagnosis:<b id="diagText">Pressing Tab passes straight through to underlying nav links; Escape does not close; buttons are divs and cannot receive focus</b></span>
+    <span>Body text contrast 2.2:1 · focus ring cleared</span>
+  </div>
+</div>
+<script>
+  const diagText = document.getElementById("diagText");
+  const bgLinks = [1,2,3,4,5].map(i => document.getElementById("bgLink" + i));
+  const fakeInput = document.getElementById("fakeInput");
+  const fakeErr = document.getElementById("fakeErr");
+  const fakeSubmit = document.getElementById("fakeSubmit");
+
+  document.addEventListener("focusin", (e) => {
+    bgLinks.forEach(a => a.classList.remove("hit"));
+    if (bgLinks.includes(e.target)) {
+      e.target.classList.add("hit");
+      diagText.textContent = "Focus escape! Tab has passed through the dialog and landed on the background link \"" + e.target.textContent + "\", and there is no focus outline anywhere";
+    } else if (e.target === fakeInput) {
+      diagText.textContent = "Focus only stops at the input (missing label); pressing Tab again skips the div button and passes straight to the background!";
+    }
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      diagText.textContent = "Pressed Escape: the plain div dialog does not listen for the exit key, no response at all!";
+    }
+  });
+  fakeInput.addEventListener("input", () => {
+    const ok = fakeInput.value.trim() === "REVOKE";
+    fakeSubmit.style.opacity = ok ? "1" : "0.58";
+  });
+  fakeSubmit.addEventListener("click", () => {
+    if (fakeInput.value.trim() !== "REVOKE") {
+      fakeInput.style.borderColor = "#f87171";
+      fakeErr.textContent = "Validation failed (contrast only 1.9:1, aria-invalid and live region not bound)";
+    } else {
+      fakeErr.textContent = "Revocation triggered by div click (keyboard-only users cannot press this button at all)";
+    }
+  });
+  document.getElementById("fakeCancel").addEventListener("click", () => {
+    diagText.textContent = "Clicked the div cancel with a mouse; keyboard users can neither reach this item nor press Esc";
+  });
+  document.getElementById("fakeClose").addEventListener("click", () => {
+    diagText.textContent = "Tiny 18×18px close icon, below the 24px minimum target and with no accessible name";
+  });
+</script>
+</body>
+</html>

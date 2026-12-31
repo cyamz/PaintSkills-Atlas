@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>pptx Case · QA and Two Rounds of Fix Records</title>
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #F6F4F0; color: #1F1B16;
+    font: 16px/1.75 -apple-system, "Segoe UI", "Microsoft YaHei", "PingFang SC", "Noto Sans SC", sans-serif; }
+  .notice { background: #EDE7DC; color: #4A4238; font-size: 13px; padding: 8px 16px; }
+  .notice b { color: #8C6A3F; }
+  main { max-width: 1100px; margin: 0 auto; padding: 20px 16px 56px; }
+  h1 { font-size: 26px; margin: 14px 0 6px; }
+  .sub { color: #55514B; margin: 0 0 8px; }
+  .dl { font-size: 14px; color: #4A4238; margin: 0 0 18px; }
+  .dl a { color: #8C6A3F; }
+  figure.slide { margin: 0 0 28px; }
+  figure.slide img { display: block; width: 100%; height: auto; border-radius: 8px;
+    box-shadow: 0 1px 4px rgba(31,27,22,.14); border: 1px solid #E3DDD2; }
+  figcaption { padding: 12px 4px 0; }
+  figcaption h3 { font-size: 17px; margin: 0 0 8px; }
+  .note { display: flex; gap: 10px; padding: 5px 0; font-size: 14px; }
+  .note dt { flex: 0 0 3.2em; font-weight: 700; color: #8C6A3F; }
+  .note dd { margin: 0; color: #3E3830; }
+  h2 { font-size: 20px; margin: 34px 0 10px; }
+  ol.fixes { padding-left: 20px; margin: 0; }
+  ol.fixes li { margin: 8px 0; font-size: 14px; color: #3E3830; }
+  .qa { background: #fff; border: 1px solid #E3DDD2; border-radius: 10px; padding: 14px 18px; font-size: 14px; }
+  .qa p { margin: 6px 0; }
+  code { background: #EFEAE1; border-radius: 4px; padding: 1px 6px; font: 13px/1.6 Consolas, "Courier New", monospace; }
+  @media (max-width: 640px) { .note { flex-direction: column; gap: 2px; } h1 { font-size: 22px; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>QA and Two Rounds of Fix Records</h1>
+  <p class="sub">This is the execution record of the case, not the deliverable itself: it records the real results of three QA checks and the issues fixed after reviewing page-by-page rendered images.</p>
+  <h2>The Three QA Checks Specified in SKILL.md and Their Real Results</h2>
+  <div class="qa">
+    <p><b>Content QA</b>(slide_text.py): extract titles, body, and notes page by page to check order and omissions; run the skill's grep for leftover placeholders (lorem / TODO / [insert...), with 0 hits.</p>
+    <p><b>File QA</b>(office/validate.py): run XSD, relationship, content type, and chart checks on the OOXML --<code>All validations PASSED!</code> (schema files are obtained alongside the skill scripts).</p>
+    <p><b>Visual QA</b>: LibreOffice to PDF → pdftoppm to 150dpi JPEG → view all six pages one by one. As SKILL.md anticipated, the first render 'usually has a few real issues'; the issues found and fixed:</p>
+    <ol class="fixes"><li><b>Placeholders failed across the whole page</b>: pptxgenjs v4 silently ignores the placeholders array of defineSlideMaster (SKILL.md already warned: A misspelt placeholder or masterName fails silently -- once positions are lost, all text piles up at 0,0). After rewriting placeholders into objects' { placeholder: … } and rebuilding, the four text blocks returned to their correct positions.</li><li><b>Motif drawn as right-angle rectangles</b>: objects only support rect/line/text/image/chart, and writing shape for ellipses and rounded rectangles has no effect; switched to per-page addShape to draw the motif (the layout keeps only footer and page number, matching the positioning of layout as the 'page frame').</li><li><b>Page 3 grid overlapping footer + word break</b>: in the first version, the third row of the 4-column grid covered the footer, and the group 11 title 'Prototype' was split into two lines 'Proto / type' (word broken across two lines in the visual QA checklist); after changing to 3 columns × 4 rows, the title fits on one line and the footer is unobstructed.</li><li><b>Page 4 chart and word break</b>: bar chart categories default to reverse order (core at the bottom); added catAxisOrientation: maxMin so core / recommended / long-tail go top to bottom; in 'SKILL.md Original Text Key Points' the word 'original text' broke across lines, and after shortening the copy it fits on one line.</li><li><b>Chinese theme font</b>: pptxgenjs's theme only writes the latin font, so Chinese falls back to the default East Asian font in PowerPoint; after generation, post-process theme1.xml and chart1.xml to write &lt;a:ea&gt; as Microsoft YaHei (SKILL.md allows post-processing OOXML for capabilities the library doesn't expose).</li></ol>
+  </div>
+</main>
+</body>
+</html>

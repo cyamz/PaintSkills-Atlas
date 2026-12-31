@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stardust R&amp;D Workbench · Motion opportunities and four-gate map</title>
+<style>
+  :root{--bg:#f5f5f3;--card:#fff;--ink:#111113;--muted:#63636b;--line:#e4e4e7;--ok:#059669;--okbg:#ecfdf5;--okbd:#a7f3d0;--no:#dc2626;--nobg:#fef2f2;--nobd:#fecaca;--ease:cubic-bezier(0.23,1,0.32,1)}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font:12.5px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Segoe UI",sans-serif;background:var(--bg);color:var(--ink);padding:10px 14px;min-height:100vh}
+  .shell{max-width:932px;margin:0 auto;display:grid;gap:9px}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px}
+  .tag{background:#111113;color:#fff;font-size:11px;font-weight:700;padding:3px 8px;border-radius:6px;white-space:nowrap}
+  .title{font-size:13.5px;font-weight:650}
+  .sub{font-size:11px;color:var(--muted)}
+  .seg{display:inline-flex;background:#f0f0f2;border-radius:8px;padding:2px;gap:2px;flex-shrink:0}
+  .seg button{border:0;background:transparent;color:var(--muted);font:inherit;font-size:11px;font-weight:500;padding:4px 8px;border-radius:6px;cursor:pointer;white-space:nowrap}
+  .seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+  .main{display:grid;grid-template-columns:1.52fr 1fr;gap:10px;align-items:stretch}
+  /* Left annotated product workspace */
+  .app{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:grid;grid-template-columns:122px 1fr}
+  .side{background:#fafaf9;border-right:1px solid var(--line);padding:9px 7px;display:flex;flex-direction:column;gap:3px;position:relative}
+  .logo{font-weight:700;font-size:12px;padding:3px 7px 6px;display:flex;align-items:center;gap:6px}
+  .dot{width:8px;height:8px;border-radius:3px;background:#111113}
+  .nav-i{padding:4.5px 7px;border-radius:6px;font-size:11.5px;color:var(--muted);display:flex;justify-content:space-between}
+  .nav-i.on{background:#ececef;color:var(--ink);font-weight:600}
+  .work{padding:9px 11px;display:grid;gap:7px;align-content:start;position:relative}
+  .wbar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-bottom:6px;border-bottom:1px solid #f0f0f2}
+  .cmd{flex:1;background:#f4f4f5;border:1px solid var(--line);border-radius:7px;padding:5px 9px;font-size:11.5px;color:var(--muted);display:flex;justify-content:space-between;align-items:center;position:relative}
+  .kbd{font-family:ui-monospace,Menlo,monospace;font-size:10px;background:#fff;border:1px solid var(--line);padding:0 4px;border-radius:4px}
+  .pri-btn{border:0;background:#111113;color:#fff;font:inherit;font-size:11.5px;font-weight:600;padding:5.5px 11px;border-radius:7px;cursor:pointer;white-space:nowrap;transition:transform 150ms var(--ease)}
+  .pri-btn:active,.pri-btn.press{transform:scale(.96)}
+  .row2{display:grid;grid-template-columns:1.1fr 1fr;gap:7px}
+  .box{border:1px solid var(--line);border-radius:9px;padding:8px 9px;background:#fcfcfb;position:relative}
+  .box h3{font-size:11.5px;font-weight:650;margin-bottom:4px;display:flex;justify-content:space-between}
+  .chart-svg{width:100%;height:64px;display:block}
+  .empty-card{display:grid;gap:4px;align-content:center;min-height:64px;padding:5px;background:#fff;border:1px dashed #d4d4d8;border-radius:7px;text-align:center;transition:transform 220ms var(--ease),opacity 200ms var(--ease)}
+  .empty-card.anim{opacity:0;transform:translateY(8px)}
+  .tbl{width:100%;border-collapse:collapse;font-size:11px;font-variant-numeric:tabular-nums}
+  .tbl th{text-align:left;color:var(--muted);font-weight:600;padding:4px 6px;border-bottom:1px solid var(--line)}
+  .tbl td{padding:5px 6px;border-bottom:1px solid #f0f0f2}
+  .tbl tr:hover td{background:#f7f7f8}
+  .st{font-size:10px;padding:1px 6px;border-radius:99px;background:#f4f4f5;color:#3f3f46;font-weight:600}
+  .toast-bar{background:#111113;color:#fff;border-radius:8px;padding:7px 11px;font-size:11.5px;display:flex;align-items:center;justify-content:space-between;position:relative;transition:transform 340ms var(--ease),opacity 220ms var(--ease)}
+  .toast-bar.hide{opacity:0;transform:translateY(10px)}
+  /* Pins */
+  .pin{position:absolute;z-index:6;width:22px;height:22px;border-radius:99px;border:2px solid #fff;font-size:11px;font-weight:800;color:#fff;cursor:pointer;display:grid;place-items:center;box-shadow:0 2px 6px rgba(0,0,0,.22);transition:transform 140ms var(--ease),opacity 140ms var(--ease)}
+  .pin:hover{transform:scale(1.12)}
+  .pin.ok{background:var(--ok)}
+  .pin.no{background:var(--no)}
+  .pin.sel{transform:scale(1.18);box-shadow:0 0 0 3px rgba(17,17,19,.24)}
+  .pin.dim{opacity:.22}
+  /* Right four-gate inspector */
+  .insp{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 11px;display:flex;flex-direction:column;gap:7px}
+  .ih{display:flex;align-items:center;justify-content:space-between}
+  .ih h2{font-size:12px;font-weight:650}
+  .badge{font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:6px;white-space:nowrap}
+  .badge.ok{background:var(--okbg);color:var(--ok);border:1px solid var(--okbd)}
+  .badge.no{background:var(--nobg);color:var(--no);border:1px solid var(--nobd)}
+  .sel-card{background:#fafaf9;border:1px solid var(--line);border-radius:9px;padding:7px 9px;display:grid;gap:5px}
+  .sel-card h3{font-size:12.5px;font-weight:650}
+  .sel-card p{font-size:11px;color:var(--muted);line-height:1.35}
+  .gates{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+  .g-item{border:1px solid var(--line);background:#fff;border-radius:7px;padding:3.5px 6px;font-size:10.5px;display:flex;justify-content:space-between;align-items:center;gap:4px;font-weight:600;white-space:nowrap}
+  .g-item.pass{border-color:var(--okbd);background:var(--okbg);color:#065f46}
+  .g-item.fail{border-color:var(--nobd);background:var(--nobg);color:#991b1b}
+  .recipe{font-family:ui-monospace,Menlo,monospace;font-size:10px;background:#18181b;color:#e4e4e7;border-radius:7px;padding:6px 8px;line-height:1.4}
+  .list{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+  .li{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:4px 6px;border-radius:6px;border:1px solid transparent;cursor:pointer;font-size:10.5px;background:#fafaf9;white-space:nowrap;overflow:hidden}
+  .li:last-child{grid-column:1 / -1}
+  .li:hover{background:#f0f0f2}
+  .li.sel{border-color:#111113;background:#fff}
+  .li-dot{width:16px;height:16px;border-radius:99px;color:#fff;font-size:10px;font-weight:700;display:grid;place-items:center;flex-shrink:0}
+  .try-btn{border:1px solid #d4d4d8;background:#fff;color:var(--ink);font:inherit;font-size:11.5px;font-weight:600;padding:5px 10px;border-radius:7px;cursor:pointer}
+  .try-btn:hover{background:#f4f4f5}
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="top">
+    <div style="display:flex;align-items:center;gap:9px">
+      <span class="tag">Restrained screening · keep 3, reject 4</span>
+      <div>
+        <div class="title">Stardust R&amp;D Workbench — high-value motion opportunities vs. must-be-still areas map</div>
+        <div class="sub">First scan six experience-gap categories, then pass the four gates of frequency / purpose / budget / utility; app-wide recommendations capped at ≤ 7</div>
+      </div>
+    </div>
+    <div class="seg" role="group" aria-label="Filter pins">
+      <button id="fAll" class="on" type="button">All 7</button>
+      <button id="fOk" type="button">✓ Recommended additions 3</button>
+      <button id="fNo" type="button">✕ Must stay still 4</button>
+    </div>
+  </header>
+
+  <div class="main">
+    <section class="app" aria-label="Product workbench annotated canvas">
+      <aside class="side">
+        <div class="logo"><span class="dot"></span>Stardust Workbench</div>
+        <div class="nav-i on"><span>Iteration tickets</span><span>18</span></div>
+        <div class="nav-i"><span>Deployment pipeline</span><span>4</span></div>
+        <div class="nav-i"><span>Throughput monitoring</span><span></span></div>
+        <div class="nav-i"><span>Integration hooks</span><span>0</span></div>
+        <div class="nav-i"><span>Team permissions</span><span></span></div>
+        <button class="pin no" data-id="5" style="right:8px;top:98px" title="Navigation switching: must stay still" type="button">5</button>
+      </aside>
+
+      <div class="work">
+        <div class="wbar">
+          <div class="cmd">
+            <span>Search tickets, branches, or commands globally...</span>
+            <span class="kbd">⌘ K</span>
+            <button class="pin no" data-id="4" style="right:36px;top:-7px" title="Shortcut command bar: must stay still" type="button">4</button>
+          </div>
+          <div style="position:relative">
+            <button class="pri-btn" id="createBtn" type="button">+ New ticket</button>
+            <button class="pin ok sel" data-id="1" style="right:-8px;top:-8px" title="New button: add subtle press feedback" type="button">1</button>
+          </div>
+        </div>
+
+        <div class="row2">
+          <div class="box">
+            <h3><span>Live request throughput (rps)</span><span style="color:var(--ok);font-variant-numeric:tabular-nums">1,482/s</span></h3>
+            <svg class="chart-svg" viewBox="0 0 210 78" aria-label="Live line chart">
+              <line x1="0" y1="20" x2="210" y2="20" stroke="#efefef"/><line x1="0" y1="45" x2="210" y2="45" stroke="#efefef"/>
+              <path d="M4 58 L30 48 L56 52 L82 32 L108 38 L134 22 L160 28 L186 16 L206 19" fill="none" stroke="#111113" stroke-width="2"/>
+              <circle cx="186" cy="16" r="3" fill="#059669"/>
+            </svg>
+            <button class="pin no" data-id="6" style="right:8px;bottom:8px" title="Live line chart: must stay still" type="button">6</button>
+          </div>
+
+          <div class="box">
+            <h3><span>Webhook integration status</span><span style="color:var(--muted)">First-run empty state</span></h3>
+            <div class="empty-card" id="emptyCard">
+              <strong style="font-size:12px">No automation hooks configured yet</strong>
+              <span style="font-size:11px;color:var(--muted)">Automatically sync ticket status after connecting pushes</span>
+            </div>
+            <button class="pin ok" data-id="3" style="right:8px;bottom:8px" title="Empty-state guide: gentle entrance recommended" type="button">3</button>
+          </div>
+        </div>
+
+        <div class="box">
+          <h3><span>Iteration ticket list (high-frequency scanning and sorting)</span><span style="color:var(--muted)">By priority ▾</span></h3>
+          <table class="tbl">
+            <thead><tr><th>ID</th><th>Task title</th><th>Owner</th><th>Status</th></tr></thead>
+            <tbody>
+              <tr><td>ST-408</td><td>Fix idempotency check in settlement callback</td><td>Lin Zhiyuan</td><td><span class="st">In progress</span></td></tr>
+              <tr><td>ST-409</td><td>Switch read-only token refresh window</td><td>Zhou Mingyue</td><td><span class="st">Pending review</span></td></tr>
+              <tr><td>ST-410</td><td>Add resumable upload for export tasks</td><td>Chen Xinghe</td><td><span class="st">Merged</span></td></tr>
+            </tbody>
+          </table>
+          <button class="pin no" data-id="7" style="right:10px;top:34px" title="Data table rows: must stay still" type="button">7</button>
+        </div>
+
+        <div class="toast-bar" id="toastBar">
+          <span>✓ Ticket ST-411 created and assigned to the R&amp;D team</span>
+          <span style="font-size:10.5px;color:#6ee7b7">Edge slide-in 340ms</span>
+          <button class="pin ok" data-id="2" style="right:-6px;top:-9px" title="Toast: add edge transition" type="button">2</button>
+        </div>
+      </div>
+    </section>
+
+    <aside class="insp">
+      <div class="ih">
+        <h2>Four-gate admission panel</h2>
+        <span class="badge ok" id="vBadge">✓ Passed · recommended addition</span>
+      </div>
+      <div class="sel-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+          <h3 id="sTitle">#1 New ticket primary button</h3>
+          <button class="try-btn" id="tryBtn" type="button">Preview suggested effect</button>
+        </div>
+        <p id="sDesc">Current clicks give no feedback, a "missing press feedback" gap; triggered dozens of times daily, a very subtle scale confirms the click took effect without slowing efficiency.</p>
+        <div class="gates" id="gatesBox"></div>
+        <div class="recipe" id="sRecipe">transform: scale(0.97) · 150ms cubic-bezier(.23,1,.32,1)<br>Reduced motion: keep press color change, drop scaling</div>
+      </div>
+
+      <div class="list" id="pinList"></div>
+    </aside>
+  </div>
+</div>
+
+<script>
+const PINS = [
+  {id:1,ok:true,name:"#1 New ticket primary button",tag:"Tactile feedback",desc:"Current clicks give no feedback, a \"missing press feedback\" gap; triggered dozens of times daily, a very subtle press scale confirms the click took effect without slowing interaction.",gates:[["Gate 1 Frequency","Dozens/day",1],["Gate 2 Purpose","Tactile confirmation",1],["Gate 3 Budget","150ms within budget",1],["Gate 4 Utility","No distraction",1]],recipe:"active: scale(0.97) · 150ms cubic-bezier(.23,1,.32,1)\nReduced motion: color change only · hover limited to hover:hover"},
+  {id:2,ok:true,name:"#2 Bottom result toast",tag:"Eliminate teleporting",desc:"Currently conditional rendering makes it appear out of nowhere, visually abrupt; it is occasional, low-frequency feedback, so adding an edge transition and same-edge quick exit establishes clear spatial continuity.",gates:[["Gate 1 Frequency","Occasional notifications",1],["Gate 2 Purpose","Eliminate teleporting",1],["Gate 3 Budget","340ms within budget",1],["Gate 4 Utility","Clear of content",1]],recipe:"@starting-style translateY(10px) → 0 · 340ms ease-out\nExit 180ms collapse on same edge · reduced motion: fade only"},
+  {id:3,ok:true,name:"#3 First-integration empty-state guide",tag:"Low-frequency delight",desc:"Users see it only once when first configuring an integration, so the low-frequency \"delight budget\" can legitimately be used; restrained micro-movement and fade-in create a polished first impression.",gates:[["Gate 1 Frequency","Once, first time",1],["Gate 2 Purpose","Spatial placement",1],["Gate 3 Budget","220ms within budget",1],["Gate 4 Utility","Not a high-frequency surface",1]],recipe:"translateY(8px) + opacity:0 → 1 · 220ms strong ease-out\nReduced motion: remove movement, keep only 160ms fade-in"},
+  {id:4,ok:false,name:"#4 Top ⌘K command bar",tag:"Gate 1 reject",desc:"Keyboard shortcuts trigger over a hundred times a day, the highest-frequency efficiency path; even a 180ms scale animation creates noticeable lag after a hundred repetitions.",gates:[["Gate 1 Frequency","Hundreds of keyboard uses",0],["Gate 2 Purpose","No guidance needed",0],["Gate 3 Budget","Must be 0ms",0],["Gate 4 Utility","Slows input",0]],recipe:"Reject: strictly no open/close transition animation\nKeep 0ms instant show/hide and zero-delay cursor focus"},
+  {id:5,ok:false,name:"#5 Left high-frequency navigation switching",tag:"Gate 1 reject",desc:"Developers switch modules dozens to hundreds of times daily; adding a springy slider to navigation or a page-wide fade lengthens every context-switch wait.",gates:[["Gate 1 Frequency","High-frequency switching",0],["Gate 2 Purpose","Purely decorative",0],["Gate 3 Budget","0ms is best",0],["Gate 4 Utility","Instant presentation",0]],recipe:"Reject: keep instant background highlight on switch\nAdd no transition wait to navigation routes"},
+  {id:6,ok:false,name:"#6 Live throughput line chart",tag:"Gates 2/4 reject",desc:"Core monitoring data helps on-call staff quickly spot spikes; replaying stroke draw-on or bar bounces on each refresh is purely \"looks cool\" and directly hinders data decisions.",gates:[["Gate 1 Frequency","High-frequency refresh",0],["Gate 2 Purpose","Showing off only",0],["Gate 3 Budget","Delays reading",0],["Gate 4 Utility","Disrupts decisions",0]],recipe:"Reject: strictly no decorative stroke on data charts\nRefresh real data points directly to ensure zero visual noise"},
+  {id:7,ok:false,name:"#7 Ticket list row hover and sorting",tag:"Gate 1 reject",desc:"High-frequency scanning tables most need to avoid hover zoom, lifted shadows, and staggered sort animations; visual wobble breaks eye alignment and slows batch triage.",gates:[["Gate 1 Frequency","High-frequency scanning",0],["Gate 2 Purpose","No benefit",0],["Gate 3 Budget","Instant background tint",0],["Gate 4 Utility","Breaks alignment",0]],recipe:"Reject: strictly no row scaling or staggered entrance\nKeep only a non-moving instant light-gray hover tint"}
+];
+let curId = 1;
+const listEl = document.getElementById("pinList");
+PINS.forEach(p=>{
+  const d = document.createElement("div");
+  d.className = "li" + (p.id===1?" sel":"");
+  d.dataset.id = p.id;
+  d.innerHTML = `<span style="display:flex;align-items:center;gap:5px;min-width:0;overflow:hidden"><span class="li-dot" style="background:${p.ok?'var(--ok)':'var(--no)'}">${p.id}</span><span style="overflow:hidden;text-overflow:ellipsis">${p.name.slice(3)}</span></span><span style="font-size:10px;color:${p.ok?'var(--ok)':'var(--no)'};font-weight:700;flex-shrink:0">${p.ok?'✓':'✕'}</span>`;
+  d.addEventListener("click",()=>pick(p.id));
+  listEl.appendChild(d);
+});
+function pick(id){
+  curId = id;
+  const p = PINS.find(x=>x.id===Number(id));
+  document.querySelectorAll(".pin").forEach(b=>b.classList.toggle("sel", Number(b.dataset.id)===p.id));
+  document.querySelectorAll(".li").forEach(b=>b.classList.toggle("sel", Number(b.dataset.id)===p.id));
+  vBadge.className = "badge " + (p.ok?"ok":"no");
+  vBadge.textContent = p.ok ? "✓ Passes four gates · recommended addition" : "✕ Rejected by gates · must stay still";
+  sTitle.textContent = p.name;
+  sDesc.textContent = p.desc;
+  sRecipe.innerHTML = p.recipe.replace(/\n/g,"<br>");
+  tryBtn.style.display = p.ok ? "inline-block" : "none";
+  gatesBox.innerHTML = p.gates.map(g=>`<div class="g-item ${g[2]?'pass':'fail'}"><span>${g[0]}</span><span>${g[2]?'✓':'✕'} ${g[1]}</span></div>`).join("");
+}
+document.querySelectorAll(".pin").forEach(b=>b.addEventListener("click",()=>pick(b.dataset.id)));
+function setFilter(mode){
+  [fAll,fOk,fNo].forEach(b=>b.classList.remove("on"));
+  (mode==="all"?fAll:mode==="ok"?fOk:fNo).classList.add("on");
+  document.querySelectorAll(".pin").forEach(b=>{
+    const p = PINS.find(x=>x.id===Number(b.dataset.id));
+    b.classList.toggle("dim", (mode==="ok"&&!p.ok)||(mode==="no"&&p.ok));
+  });
+}
+fAll.addEventListener("click",()=>setFilter("all"));
+fOk.addEventListener("click",()=>setFilter("ok"));
+fNo.addEventListener("click",()=>setFilter("no"));
+tryBtn.addEventListener("click",()=>{
+  if(curId===1){ createBtn.classList.add("press"); setTimeout(()=>createBtn.classList.remove("press"),170); }
+  if(curId===2){ toastBar.classList.add("hide"); setTimeout(()=>toastBar.classList.remove("hide"),110); }
+  if(curId===3){ emptyCard.classList.add("anim"); setTimeout(()=>emptyCard.classList.remove("anim"),110); }
+});
+createBtn.addEventListener("click",()=>{ pick(1); toastBar.classList.add("hide"); setTimeout(()=>toastBar.classList.remove("hide"),90); });
+pick(1);
+</script>
+</body>
+</html>

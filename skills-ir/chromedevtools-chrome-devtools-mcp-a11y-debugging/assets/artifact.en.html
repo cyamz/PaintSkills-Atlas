@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chrome DevTools MCP accessibility debugging offline simulation bench</title>
+<style>
+  :root{--bg:#0d121a;--panel:#151c27;--panel2:#1b2433;--line:#2a3548;--ink:#e5edf7;--muted:#93a4bc;--cyan:#38bdf8;--ok:#34d399;--warn:#fbbf24;--bad:#f87171;--mono:ui-monospace,SFMono-Regular,Consolas,monospace;}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);padding:16px 18px;line-height:1.45}
+  .top{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding-bottom:10px;margin-bottom:12px;gap:10px}
+  .title-wrap h1{font-size:18px;font-weight:800;letter-spacing:-.01em}
+  .sub{font-size:11px;color:var(--muted);margin-top:2px;font-family:var(--mono)}
+  .honest{font-size:11px;font-weight:700;padding:4px 10px;border-radius:999px;background:rgba(251,191,36,.14);color:var(--warn);border:1px solid rgba(251,191,36,.4);white-space:nowrap}
+  .bar{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+  .btn{background:var(--panel2);color:var(--muted);border:1px solid var(--line);padding:5px 10px;border-radius:7px;font-size:12px;font-weight:700;cursor:pointer}
+  .btn.active{background:#0ea5e9;color:#081019;border-color:#38bdf8}
+  .btn.action{background:rgba(52,211,153,.15);color:var(--ok);border-color:rgba(52,211,153,.45)}
+  .btn:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+  .grid{display:grid;grid-template-columns:1.15fr 1fr;gap:12px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 13px}
+  .card h2{font-size:13px;font-weight:800;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;color:#f8fafc}
+  .tag{font-size:10px;font-weight:800;padding:2px 7px;border-radius:999px;font-family:var(--mono)}
+  .tag.bad{background:rgba(248,113,113,.16);color:var(--bad);border:1px solid rgba(248,113,113,.4)}
+  .tag.ok{background:rgba(52,211,153,.15);color:var(--ok);border:1px solid rgba(52,211,153,.4)}
+  .tag.warn{background:rgba(251,191,36,.15);color:var(--warn);border:1px solid rgba(251,191,36,.4)}
+  .tree{display:flex;flex-direction:column;gap:5px;font-family:var(--mono);font-size:11.5px}
+  .node{padding:6px 8px;border-radius:7px;background:var(--panel2);border:1px solid transparent;display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .node.focused{border-color:var(--cyan);background:rgba(56,189,248,.14);box-shadow:0 0 0 1px rgba(56,189,248,.3)}
+  .node.escaped{border-color:var(--bad);background:rgba(248,113,113,.16)}
+  .indent1{margin-left:14px}.indent2{margin-left:28px}
+  .meta{font-size:10.5px;color:var(--muted)}
+  .stage-box{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:10px 11px;font-size:12px;margin-bottom:10px}
+  .cmd{font-family:var(--mono);font-size:10.5px;color:#7dd3fc;background:#0b1017;padding:7px 9px;border-radius:6px;border:1px solid #223045;margin-bottom:8px;overflow-x:auto;white-space:pre-wrap}
+  .row-item{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.07);font-size:12px}
+  .row-item:last-child{border-bottom:none}
+  .focus-log{margin-top:8px;padding:8px 10px;border-radius:7px;font-size:12px;background:#0b1017;border:1px solid var(--line)}
+  .bar-row{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:11px}
+  .meter{flex:1;height:8px;background:#0b1017;border-radius:999px;overflow:hidden;border:1px solid var(--line)}
+  .meter i{display:block;height:100%}
+</style>
+</head>
+<body>
+  <header class="top">
+    <div class="title-wrap">
+      <h1>Chrome DevTools MCP accessibility debugging simulation workbench</h1>
+      <div class="sub">pageId: p_01 · take_snapshot + press_key("Tab") + evaluate_script + lighthouse_audit</div>
+    </div>
+    <span class="honest">Offline simulation · not connected to a real MCP</span>
+  </header>
+
+  <nav class="bar" aria-label="Debug stage switch">
+    <button type="button" class="btn active" data-tab="lh">1. Baseline failure filtering</button>
+    <button type="button" class="btn" data-tab="issues">2. Native load-time warnings</button>
+    <button type="button" class="btn" data-tab="snippets">3. 48px tap targets and contrast</button>
+    <button type="button" class="btn action" id="tabBtn" style="margin-left:auto">Simulate pressing Tab (step focus)</button>
+    <button type="button" class="btn" id="resetBtn">Reset focus</button>
+  </nav>
+
+  <main class="grid">
+    <section class="card" aria-label="Accessibility tree snapshot simulation">
+      <h2><span>take_snapshot · live accessibility tree nodes</span><span id="focusBadge" class="tag ok">Focus inside dialog</span></h2>
+      <div class="tree" id="treeBox"></div>
+      <div class="focus-log" id="focusLog"></div>
+    </section>
+
+    <section class="card" aria-label="Protocol detection output">
+      <h2><span id="paneTitle">Lighthouse failure filtering (reading the whole report is strictly forbidden)</span><span id="paneTag" class="tag bad">3 items failed</span></h2>
+      <div id="paneBody"></div>
+    </section>
+  </main>
+
+<script>
+const NODES=[
+  {id:"uid_01",indent:0,role:"dialog",name:"\"Account login\"",flag:"modal",status:"ok",note:"Dialog container"},
+  {id:"uid_02",indent:1,role:"button",name:"\"\"",flag:"empty-name",status:"bad",note:"Empty name · 28×28px"},
+  {id:"uid_03",indent:1,role:"textbox",name:"\"\"",flag:"orphan",status:"bad",note:"Orphan input (no label)"},
+  {id:"uid_04",indent:1,role:"button",name:"\"Log in now\"",flag:"submit",status:"ok",note:"Contrast 6.4:1"},
+  {id:"uid_05",indent:1,role:"generic",name:"\"Hidden validation hint\"",flag:"opacity-0",status:"warn",note:"opacity:0 still read by screen readers"},
+  {id:"uid_06",indent:0,role:"navigation",name:"\"Underlying main navigation\"",flag:"bg-leak",status:"bad",note:"Background layer · focus escape target"}
+];
+const TAB_SEQ=[1,2,3,5];
+let seqIdx=0;
+
+function renderTree(){
+  const cur=TAB_SEQ[seqIdx];
+  const escaped=cur===5;
+  document.getElementById("focusBadge").className="tag "+(escaped?"bad":"ok");
+  document.getElementById("focusBadge").textContent=escaped?"Alert: focus escaped to the background":"Focus inside dialog";
+  document.getElementById("treeBox").innerHTML=NODES.map((n,i)=>{
+    const cls=["node",n.indent===1?"indent1":"",i===cur?(escaped?"escaped":"focused"):""].join(" ");
+    return `<div class="${cls}">
+      <div><span style="color:#7dd3fc">${n.id}</span> <strong>${n.role}</strong> ${n.name}${i===cur?' <span class="tag ok">focused</span>':""}</div>
+      <span class="tag ${n.status}">${n.note}</span>
+    </div>`;
+  }).join("");
+  const curNode=NODES[cur];
+  document.getElementById("focusLog").innerHTML=escaped
+    ? `<strong style="color:var(--bad)">✗ Tab step ${seqIdx+1} detected focus escape:</strong> after press_key("Tab") focus lands on <code>${curNode.id}</code>(underlying main navigation); the dialog lacks a focus trap and must keep Tab inside the dialog before it closes.`
+    : `<strong style="color:var(--cyan)">→ Tab step ${seqIdx+1} focus:</strong><code>${curNode.id}</code> (${curNode.role} ${curNode.name}) · ${curNode.note}. Keep clicking "Simulate Tab" to test dialog closure.`;
+}
+
+const PANES={
+  lh:{
+    title:"Lighthouse failure filtering (reading the whole report is strictly forbidden)",
+    tag:["3 items failed","bad"],
+    html:`<div class="cmd">node -e "Object.values(r.audits).filter(a=>a.score!==null&&a.score&lt;1)..."</div>\n      <div class="stage-box">\n        <div class="row-item"><div><strong>button-name</strong><div class="meta">selector: .modal-close-icon · button is missing an accessible name</div></div><span class="tag bad">score 0</span></div>\n        <div class="row-item"><div><strong>label</strong><div class="meta">selector: input#phone · input is not associated with a label element</div></div><span class="tag bad">score 0</span></div>\n        <div class="row-item"><div><strong>color-contrast</strong><div class="meta">selector: .promo-hint · gradient background suggests manual screenshot review</div></div><span class="tag warn">needs visual check</span></div>\n      </div>\n      <div class="meta">Summary score: Accessibility 74 / 100 (Passed: 26 · Failed: 3). Extracting only failed selectors saves 92% of context.</div>`
+  },
+  issues:{
+    title:"list_console_messages · native load-time warnings",
+    tag:["includePreserved: true","warn"],
+    html:`<div class="cmd">list_console_messages({ pageId:"p_01", types:["issue"], includePreservedMessages:true })</div>\n      <div class="stage-box">\n        <div class="row-item"><div><strong>FormFieldMissingLabel</strong><div class="meta">Load-time detection: form field has no associated label and autofill attribute</div></div><span class="tag bad">Issue</span></div>\n        <div class="row-item"><div><strong>InvalidAriaAttribute</strong><div class="meta">aria-labeledby typo leaves the dialog title unbound</div></div><span class="tag bad">Issue</span></div>\n        <div class="row-item"><div><strong>HeadingLevelSkipped</strong><div class="meta">Accessibility tree headings skip from h1 to h4, breaking outline navigation</div></div><span class="tag warn">Structure</span></div>\n      </div>\n      <div class="meta">Combine with take_screenshot to compare visual reading order against the accessibility tree order and confirm no floating misorder.</div>`
+  },
+  snippets:{
+    title:"evaluate_script · 48px tap target and contrast measurement",
+    tag:["Precise uid measurement","warn"],
+    html:`<div class="cmd">evaluate_script({ pageId:"p_01", args:[{ uid:"uid_02" }], fn:"measureTapTarget" })</div>\n      <div class="stage-box">\n        <div class="row-item"><div><strong>Close button (uid_02)</strong><div class="meta">Measured 28×28px, below the web.dev 48×48px recommendation</div></div><span class="tag bad">28×28px</span></div>\n        <div class="bar-row"><span style="width:72px">28 / 48px</span><div class="meter"><i style="width:58%;background:var(--bad)"></i></div><span>58%</span></div>\n        <div class="row-item" style="margin-top:6px"><div><strong>Login submit (uid_04)</strong><div class="meta">Measured 220×48px · contrast 6.4:1 · global lang="en-US"</div></div><span class="tag ok">Pass</span></div>\n        <div class="bar-row"><span style="width:72px">48 / 48px</span><div class="meter"><i style="width:100%;background:var(--ok)"></i></div><span>100%</span></div>\n      </div>\n      <div class="meta">If text sits on a complex gradient background so the script cannot compute contrast accurately, use take_screenshot to inspect readability visually.</div>`
+  }
+};
+
+function setPane(k){
+  const p=PANES[k];
+  document.getElementById("paneTitle").textContent=p.title;
+  const t=document.getElementById("paneTag");t.textContent=p.tag[0];t.className="tag "+p.tag[1];
+  document.getElementById("paneBody").innerHTML=p.html;
+  document.querySelectorAll("[data-tab]").forEach(b=>b.classList.toggle("active",b.dataset.tab===k));
+}
+document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>setPane(b.dataset.tab)));
+document.getElementById("tabBtn").addEventListener("click",()=>{seqIdx=(seqIdx+1)%TAB_SEQ.length;renderTree();});
+document.getElementById("resetBtn").addEventListener("click",()=>{seqIdx=0;renderTree();});
+renderTree();setPane("lh");
+</script>
+</body>
+</html>

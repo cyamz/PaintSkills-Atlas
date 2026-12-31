@@ -1,0 +1,1011 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="night">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Core Pipeline Layered Streaming Architecture Upgrade — 20-Minute Tech Talk Slides</title>
+<style>
+  /* 100% CSS custom properties (TOKEN-01): ZERO hardcoded literal text colors on accent fills */
+  :root,
+  [data-theme="night"] {
+    --theme-name: "Blue Night Talk";
+    --bg: #161822;
+    --surface: #1f2232;
+    --surface-2: #282c42;
+    --ink: #ebedf7;
+    --muted: #9aa2be;
+    --accent: #7aa2f7;
+    --accent-2: #bb9af7;
+    --accent-3: #e0af68;
+    --accent-fg: #0d111a;
+    --border: rgba(235, 237, 247, 0.14);
+    --radius: 12px;
+    --shadow: 0 18px 48px rgba(0, 0, 0, 0.36);
+    --code-bg: #11131c;
+    --grid-dot: rgba(122, 162, 247, 0.12);
+  }
+  [data-theme="blueprint"] {
+    --theme-name: "Cream Blueprint";
+    --bg: #f0eae0;
+    --surface: #faf6ee;
+    --surface-2: #e6dfd2;
+    --ink: #121212;
+    --muted: #55514a;
+    --accent: #b5392a;
+    --accent-2: #121212;
+    --accent-3: #2a5f53;
+    --accent-fg: #ffffff;
+    --border: #121212;
+    --radius: 2px;
+    --shadow: none;
+    --code-bg: #e8e1d5;
+    --grid-dot: rgba(18, 18, 18, 0.08);
+  }
+  [data-theme="terminal"] {
+    --theme-name: "Dark Terminal Review";
+    --bg: #0a0c10;
+    --surface: #11151c;
+    --surface-2: #181f29;
+    --ink: #e4f2ea;
+    --muted: #86998f;
+    --accent: #7ed3a4;
+    --accent-2: #f59e0b;
+    --accent-3: #60a5fa;
+    --accent-fg: #06140c;
+    --border: rgba(126, 211, 164, 0.24);
+    --radius: 4px;
+    --shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+    --code-bg: #06080b;
+    --grid-dot: rgba(126, 211, 164, 0.11);
+  }
+  [data-theme="graph"] {
+    --theme-name: "Dark Atlas";
+    --bg: #070811;
+    --surface: #101324;
+    --surface-2: #181c33;
+    --ink: #eef0fa;
+    --muted: #98a0be;
+    --accent: #e8a87c;
+    --accent-2: #7ed3a4;
+    --accent-3: #7eb8da;
+    --accent-fg: #180f08;
+    --border: rgba(232, 168, 124, 0.22);
+    --radius: 14px;
+    --shadow: 0 20px 52px rgba(0, 0, 0, 0.48);
+    --code-bg: #0b0d1a;
+    --grid-dot: rgba(232, 168, 124, 0.11);
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    transition: background-color 200ms ease-out, color 200ms ease-out;
+  }
+
+  .app {
+    min-height: 100vh;
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    background-image: radial-gradient(var(--grid-dot) 1px, transparent 1px);
+    background-size: 24px 24px;
+  }
+
+  /* Minimal presenter HUD header */
+  .hud-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 28px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+  }
+  .deck-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .brand-mark {
+    width: 24px;
+    height: 24px;
+    border-radius: var(--radius);
+    background: var(--accent);
+    color: var(--accent-fg);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-family: ui-monospace, Consolas, monospace;
+    font-size: 12px;
+    font-weight: 800;
+  }
+  .hud-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .hud-btn {
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--ink);
+    padding: 6px 12px;
+    border-radius: var(--radius);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .hud-btn.active {
+    background: var(--accent);
+    color: var(--accent-fg);
+    border-color: var(--accent);
+  }
+  .kbd {
+    font-family: ui-monospace, Consolas, monospace;
+    font-size: 10.5px;
+    padding: 1px 5px;
+    border-radius: 4px;
+    border: 1px solid currentColor;
+    opacity: 0.78;
+  }
+
+  /* Main layout: audience stage + optional presenter notes dock */
+  .workspace {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 20px;
+    padding: 22px 28px;
+    align-items: center;
+    justify-items: center;
+  }
+  .workspace.presenter-open {
+    grid-template-columns: minmax(0, 1.45fr) minmax(320px, 0.85fr);
+    align-items: stretch;
+  }
+
+  /* 16:9 Slide Stage (pure audience surface — ZERO speaker notes leaked!) */
+  .stage-shell {
+    width: 100%;
+    max-width: 1120px;
+    aspect-ratio: 16 / 9;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .slide {
+    display: none;
+    height: 100%;
+    padding: 44px 52px 36px;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .slide.active {
+    display: flex;
+    animation: slideFade 220ms ease-out;
+  }
+  @keyframes slideFade {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .slide-kicker {
+    font-family: ui-monospace, Consolas, monospace;
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    color: var(--accent);
+    font-weight: 700;
+    margin-bottom: 10px;
+  }
+  .slide h1 {
+    margin: 0;
+    font-size: clamp(32px, 3.6vw, 48px);
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+  }
+  .slide h2 {
+    margin: 0;
+    font-size: clamp(24px, 2.5vw, 34px);
+    line-height: 1.22;
+    letter-spacing: -0.015em;
+  }
+  .slide-sub {
+    margin: 14px 0 0;
+    font-size: 16px;
+    color: var(--muted);
+    max-width: 620px;
+    line-height: 1.55;
+  }
+  .slide-foot {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
+    font-size: 12px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Layout 1: Cover Grid */
+  .cover-grid {
+    display: grid;
+    grid-template-columns: 1.15fr 1fr;
+    gap: 36px;
+    align-items: center;
+    flex: 1;
+  }
+  .meta-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 22px;
+  }
+  .token-chip {
+    padding: 5px 12px;
+    border-radius: var(--radius);
+    background: var(--accent);
+    color: var(--accent-fg);
+    font-size: 12.5px;
+    font-weight: 700;
+  }
+  .token-chip.ghost {
+    background: var(--surface-2);
+    color: var(--ink);
+    border: 1px solid var(--border);
+  }
+
+  /* Aspect-locked Image/Diagram Frame Primitive (IMG-01: ZERO bare <img>!) */
+  .img-frame {
+    width: 100%;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--code-bg);
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .img-frame.ratio-16x10 { aspect-ratio: 16 / 10; }
+  .img-frame.ratio-21x9 { aspect-ratio: 21 / 9; }
+  .img-frame svg {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+  }
+
+  /* Layout 2: Comparison Split */
+  .compare-cols {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 22px;
+    flex: 1;
+    margin: 22px 0 14px;
+  }
+  .panel-card {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 22px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .panel-card.accent-edge {
+    border-color: var(--accent);
+  }
+  .panel-tag {
+    align-self: flex-start;
+    padding: 3px 10px;
+    border-radius: var(--radius);
+    font-size: 12px;
+    font-weight: 700;
+    background: var(--surface);
+    border: 1px solid var(--border);
+  }
+  .panel-card.accent-edge .panel-tag {
+    background: var(--accent);
+    color: var(--accent-fg);
+    border-color: var(--accent);
+  }
+  .bullet-list {
+    margin: 0;
+    padding-left: 18px;
+    display: grid;
+    gap: 10px;
+    font-size: 15px;
+    line-height: 1.5;
+  }
+
+  /* Layout 4: Code Contract */
+  .code-grid {
+    display: grid;
+    grid-template-columns: 1.25fr 0.85fr;
+    gap: 22px;
+    flex: 1;
+    margin: 20px 0 12px;
+    align-items: stretch;
+  }
+  pre.code-box {
+    margin: 0;
+    padding: 20px 22px;
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    font-family: "Cascadia Code", Consolas, ui-monospace, monospace;
+    font-size: 13.5px;
+    line-height: 1.62;
+    color: var(--ink);
+    overflow: auto;
+  }
+  .tok-k { color: var(--accent); font-weight: 700; }
+  .tok-t { color: var(--accent-2); }
+  .tok-s { color: var(--accent-3); }
+  .tok-c { color: var(--muted); }
+
+  /* Layout 5: Metrics Cards */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+    margin: 24px 0 16px;
+    flex: 1;
+    align-items: stretch;
+  }
+  .kpi-card {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 26px 24px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .kpi-val {
+    font-size: 46px;
+    font-weight: 800;
+    color: var(--accent);
+    line-height: 1.05;
+    font-variant-numeric: tabular-nums;
+    margin: 10px 0;
+  }
+  .kpi-sub { font-size: 14px; color: var(--muted); }
+
+  /* Layout 6: 3-Phase Roadmap */
+  .roadmap {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px;
+    margin: 22px 0 14px;
+    flex: 1;
+  }
+  .phase-box {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .phase-step {
+    font-family: ui-monospace, Consolas, monospace;
+    font-size: 12px;
+    padding: 3px 9px;
+    align-self: flex-start;
+    border-radius: var(--radius);
+    background: var(--accent);
+    color: var(--accent-fg);
+    font-weight: 700;
+  }
+
+  /* Presenter Notes Dock (Hidden by default; shown on S key — NOTES-01 & TALK-01) */
+  .presenter-dock {
+    display: none;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px 18px;
+    flex-direction: column;
+    gap: 12px;
+    height: 100%;
+    max-height: 630px;
+    overflow: auto;
+  }
+  .workspace.presenter-open .presenter-dock { display: flex; }
+  .p-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+    font-size: 12.5px;
+    font-weight: 700;
+  }
+  .timer-box {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: ui-monospace, Consolas, monospace;
+    font-variant-numeric: tabular-nums;
+    font-size: 15px;
+    color: var(--accent);
+  }
+  .notes-script {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    font-size: 14px;
+    line-height: 1.72;
+    flex: 1;
+  }
+  .notes-script p { margin: 0 0 10px; }
+  .notes-script p:last-child { margin-bottom: 0; }
+  .notes-script .transition-cue {
+    padding-top: 8px;
+    border-top: 1px dashed var(--border);
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .next-preview {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 10px 12px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .next-preview strong { display: block; color: var(--ink); margin-top: 3px; font-size: 13px; }
+
+  /* Footer Nav Bar */
+  .nav-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 28px 14px;
+    border-top: 1px solid var(--border);
+    background: var(--surface);
+    gap: 12px;
+  }
+  .dots {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .dot-btn {
+    width: 28px;
+    height: 6px;
+    border-radius: 99px;
+    border: 0;
+    background: var(--border);
+    cursor: pointer;
+    padding: 0;
+  }
+  .dot-btn.active { background: var(--accent); width: 42px; }
+  .nav-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  /* Overview Grid Modal (O key) */
+  .overview-modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    background: rgba(6, 8, 14, 0.84);
+    padding: 36px;
+    overflow: auto;
+  }
+  .overview-modal.open { display: block; }
+  .overview-inner {
+    max-width: 1120px;
+    margin: 0 auto;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 22px 24px;
+  }
+  .overview-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+    margin-top: 16px;
+  }
+  .thumb-card {
+    text-align: left;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    color: var(--ink);
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .thumb-card.active { border: 2px solid var(--accent); }
+  .thumb-num { font-family: ui-monospace, Consolas, monospace; font-size: 11px; color: var(--accent); font-weight: 700; }
+  .thumb-title { font-size: 14px; font-weight: 700; margin: 5px 0 4px; }
+  .thumb-layout { font-size: 11.5px; color: var(--muted); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .slide.active { animation: none; }
+    * { transition: none !important; }
+  }
+  @media (max-width: 960px) {
+    .workspace.presenter-open, .cover-grid, .compare-cols, .code-grid, .kpi-grid, .roadmap, .overview-grid {
+      grid-template-columns: 1fr;
+    }
+    .stage-shell { aspect-ratio: auto; min-height: 460px; }
+    .slide { padding: 24px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="hud-bar">
+    <div class="deck-brand">
+      <span class="brand-mark">A2</span>
+      <span>Core Pipeline Architecture Upgrade · 20-Minute R&amp;D Sharing</span>
+      <span style="color:var(--muted);font-weight:500;" id="themeBadge">Theme: Blue Night Talk</span>
+    </div>
+    <div class="hud-actions">
+      <button type="button" class="hud-btn" id="btnTheme">Switch Theme <span class="kbd">T</span></button>
+      <button type="button" class="hud-btn" id="btnOverview">Overview <span class="kbd">O</span></button>
+      <button type="button" class="hud-btn" id="btnPresenter">Speaker Notes <span class="kbd">S</span></button>
+    </div>
+  </header>
+
+  <main class="workspace" id="workspace">
+    <!-- Audience Slide Stage: strictly clean audience content only -->
+    <div class="stage-shell" id="stageShell">
+      <!-- Slide 1: Cover -->
+      <section class="slide active" data-title="From Monolithic Event Bus to Layered Streaming Architecture" data-layout="Two-Column Cover · Architecture Topology Frame">
+        <div class="cover-grid">
+          <div>
+            <div class="slide-kicker">ARCHITECTURE REVIEW · 20 MIN TALK</div>
+            <h1>From a Monolithic Event Bus to<br/>A Layered Streaming Architecture</h1>
+            <p class="slide-sub">Dissecting the 480ms tail-latency bottleneck in the order fulfillment pipeline, we used zero-downtime dual writes and partition backpressure to raise peak throughput to 3.4x.</p>
+            <div class="meta-pills">
+              <span class="token-chip">Pure Variable Theme · Zero Hardcoded Colors</span>
+              <span class="token-chip ghost">6 Distinct Slide Layouts</span>
+              <span class="token-chip ghost">Isolated Implicit Speaker Script</span>
+            </div>
+          </div>
+          <div class="img-frame ratio-16x10">
+            <svg viewBox="0 0 460 288" fill="none" aria-label="Layered Streaming Architecture Overview">
+              <rect x="14" y="18" width="114" height="58" rx="8" fill="var(--surface-2)" stroke="var(--border)" stroke-width="1.5"/>
+              <text x="71" y="45" text-anchor="middle" fill="var(--ink)" font-size="13" font-weight="700">Gateway Access Layer</text>
+              <text x="71" y="63" text-anchor="middle" fill="var(--muted)" font-size="10.5">Idempotency Check · Rate Limiting</text>
+
+              <rect x="172" y="18" width="118" height="58" rx="8" fill="var(--accent)" stroke="var(--accent)"/>
+              <text x="231" y="45" text-anchor="middle" fill="var(--accent-fg)" font-size="13" font-weight="700">Partitioned Streaming Bus</text>
+              <text x="231" y="63" text-anchor="middle" fill="var(--accent-fg)" font-size="10.5" opacity="0.86">Backpressure Control · Ordering Key</text>
+
+              <rect x="334" y="18" width="112" height="58" rx="8" fill="var(--surface-2)" stroke="var(--border)" stroke-width="1.5"/>
+              <text x="390" y="45" text-anchor="middle" fill="var(--ink)" font-size="13" font-weight="700">Independent Consumption Domains</text>
+              <text x="390" y="63" text-anchor="middle" fill="var(--muted)" font-size="10.5">Billing / Inventory / Notifications</text>
+
+              <path d="M128 47 H172 M290 47 H334" stroke="var(--accent)" stroke-width="2.2"/>
+              <polygon points="172,47 164,42 164,52" fill="var(--accent)"/>
+              <polygon points="334,47 326,42 326,52" fill="var(--accent)"/>
+
+              <!-- 3 isolated stream lanes -->
+              <rect x="14" y="114" width="432" height="44" rx="8" fill="var(--surface)" stroke="var(--border)"/>
+              <rect x="26" y="126" width="84" height="20" rx="4" fill="var(--accent)"/>
+              <text x="68" y="140" text-anchor="middle" fill="var(--accent-fg)" font-size="11" font-weight="700">Core Trunk Track</text>
+              <text x="128" y="140" fill="var(--ink)" font-size="12">Deductions &amp; Orders · P99 62ms · No Slow Tasks Allowed</text>
+
+              <rect x="14" y="170" width="432" height="44" rx="8" fill="var(--surface)" stroke="var(--border)"/>
+              <rect x="26" y="182" width="84" height="20" rx="4" fill="var(--accent-2)"/>
+              <text x="68" y="196" text-anchor="middle" fill="var(--accent-fg)" font-size="11" font-weight="700">Async Compensation Track</text>
+              <text x="128" y="196" fill="var(--ink)" font-size="12">Invoices &amp; Points · Exponential Backoff Retry · Auto-Archive Dead Letters</text>
+
+              <rect x="14" y="226" width="432" height="44" rx="8" fill="var(--surface)" stroke="var(--border)"/>
+              <rect x="26" y="238" width="84" height="20" rx="4" fill="var(--accent-3)"/>
+              <text x="68" y="252" text-anchor="middle" fill="var(--accent-fg)" font-size="11" font-weight="700">Observability Replay Track</text>
+              <text x="128" y="252" fill="var(--ink)" font-size="12">Full Event Snapshots · Lossless Replay at Any Point for Troubleshooting</text>
+            </svg>
+          </div>
+        </div>
+        <div class="slide-foot">
+          <span>Platform Infrastructure Team · 2026 Q4 Technical Review</span>
+          <span>01 / 06</span>
+        </div>
+      </section>
+
+      <!-- Slide 2: Before vs After Diagnosis -->
+      <section class="slide" data-title="Why the Old Monolithic Bus Collapsed at Peak Load" data-layout="Two-Column Diagnosis Comparison Slide">
+        <div>
+          <div class="slide-kicker">01 · PROBLEM DIAGNOSIS</div>
+          <h2>Why the Legacy Monolithic Event Bus Collapsed During Evening Peaks</h2>
+        </div>
+        <div class="compare-cols">
+          <div class="panel-card">
+            <span class="panel-tag">Before Upgrade: Shared Global Bus</span>
+            <ul class="bullet-list">
+              <li><strong>Fast and Slow Workloads Mixed in One Queue</strong>: Email exports and core inventory deductions competed for the same consumer thread pool.</li>
+              <li><strong>No Backpressure Feedback Mechanism</strong>: Slow downstream queries caused memory buildup, triggering repeated container restarts.</li>
+              <li><strong>Uncontrolled Blast Radius</strong>: A single non-critical subscription timeout took down the entire payment callback chain.</li>
+            </ul>
+          </div>
+          <div class="panel-card accent-edge">
+            <span class="panel-tag">After Upgrade: Three-Track Isolated Streaming Bus</span>
+            <ul class="bullet-list">
+              <li><strong>Physical Track Separation by Latency Budget</strong>: Core orders, async compensation, and observability replay are fully decoupled.</li>
+              <li><strong>Token Bucket Backpressure at the Ingress</strong>: When consumption watermark exceeds 75%, non-core batch jobs are automatically degraded.</li>
+              <li><strong>Partition Ordering Keys Prevent Concurrent Overwrites</strong>: Events for the same order are strictly serialized, while different orders are consumed fully concurrently.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="slide-foot">
+          <span>Production Incident Review Evidence · Oct 2026 Peak Load Test</span>
+          <span>02 / 06</span>
+        </div>
+      </section>
+
+      <!-- Slide 3: Full-Width Architecture Diagram inside .img-frame -->
+      <section class="slide" data-title="Three-Track Layered Data Flow and Backpressure Boundaries" data-layout="Single-Frame Primitive Slide (Zero Raw Images)">
+        <div>
+          <div class="slide-kicker">02 · SYSTEM TOPOLOGY</div>
+          <h2>Three-Track Layered Data Flow and Backpressure Protection Boundaries</h2>
+        </div>
+        <div class="img-frame ratio-21x9" style="margin:18px 0 12px;flex:1;">
+          <svg viewBox="0 0 880 340" fill="none" aria-label="Complete Three-Track Layered Data Flow Architecture Diagram">
+            <!-- Producer -->
+            <rect x="20" y="112" width="136" height="116" rx="10" fill="var(--surface-2)" stroke="var(--border)" stroke-width="1.5"/>
+            <text x="88" y="154" text-anchor="middle" fill="var(--ink)" font-size="15" font-weight="700">Transaction Gateway</text>
+            <text x="88" y="178" text-anchor="middle" fill="var(--muted)" font-size="12">Write to Local Transaction Table</text>
+            <text x="88" y="198" text-anchor="middle" fill="var(--accent)" font-size="11.5" font-weight="700">Zero Dual-Write Loss</text>
+
+            <!-- Router -->
+            <rect x="210" y="96" width="154" height="148" rx="10" fill="var(--accent)"/>
+            <text x="287" y="146" text-anchor="middle" fill="var(--accent-fg)" font-size="16" font-weight="800">Tiered Router</text>
+            <text x="287" y="172" text-anchor="middle" fill="var(--accent-fg)" font-size="12" opacity="0.9">Hash Partition by order_id</text>
+            <text x="287" y="196" text-anchor="middle" fill="var(--accent-fg)" font-size="12" opacity="0.9">Dynamic Backpressure from Watermark</text>
+
+            <!-- Lanes -->
+            <rect x="434" y="26" width="224" height="80" rx="8" fill="var(--surface-2)" stroke="var(--accent)" stroke-width="1.8"/>
+            <text x="454" y="56" fill="var(--accent)" font-size="13" font-weight="700">L1 Core Fulfillment Stream (SLA &lt; 80ms)</text>
+            <text x="454" y="82" fill="var(--ink)" font-size="12.5">Inventory Reservation · Payment Capture · State Machine Advancement</text>
+
+            <rect x="434" y="130" width="224" height="80" rx="8" fill="var(--surface-2)" stroke="var(--border)" stroke-width="1.5"/>
+            <text x="454" y="160" fill="var(--accent-2)" font-size="13" font-weight="700">L2 Async Peripheral Stream (Peak Shaving)</text>
+            <text x="454" y="186" fill="var(--ink)" font-size="12.5">E-Invoices · Member Points · SMS Push</text>
+
+            <rect x="434" y="234" width="224" height="80" rx="8" fill="var(--surface-2)" stroke="var(--border)" stroke-width="1.5"/>
+            <text x="454" y="264" fill="var(--accent-3)" font-size="13" font-weight="700">L3 Audit Replay Stream (Cold Archive)</text>
+            <text x="454" y="290" fill="var(--ink)" font-size="12.5">Behavior Snapshots · Load Test Traffic Recording · Reconciliation</text>
+
+            <!-- Guard -->
+            <rect x="716" y="74" width="144" height="192" rx="10" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5"/>
+            <text x="788" y="122" text-anchor="middle" fill="var(--ink)" font-size="15" font-weight="700">Watermark Station</text>
+            <text x="788" y="152" text-anchor="middle" fill="var(--muted)" font-size="12">Backlog &gt; 75% triggers</text>
+            <text x="788" y="176" text-anchor="middle" fill="var(--accent)" font-size="12.5" font-weight="700">Pause L2 Batch Processing</text>
+            <text x="788" y="206" text-anchor="middle" fill="var(--muted)" font-size="12">Prioritize L1 Main Path</text>
+            <text x="788" y="232" text-anchor="middle" fill="var(--accent-2)" font-size="12" font-weight="700">Auto-Isolate Dead Letters</text>
+
+            <!-- Arrows -->
+            <path d="M156 170 H210" stroke="var(--accent)" stroke-width="2.5"/>
+            <path d="M364 140 L434 66 M364 170 H434 M364 200 L434 274" stroke="var(--accent)" stroke-width="2"/>
+            <path d="M658 66 L716 128 M658 170 H716 M658 274 L716 212" stroke="var(--muted)" stroke-width="1.6" stroke-dasharray="5 4"/>
+          </svg>
+        </div>
+        <div class="slide-foot">
+          <span>Frame primitive scales with padding to prevent clipping · All colors inherit theme variables</span>
+          <span>03 / 06</span>
+        </div>
+      </section>
+
+      <!-- Slide 4: Code Contract -->
+      <section class="slide" data-title="Partition Ordering Keys and Consumption Idempotency Contract" data-layout="Two-Column Code Contract and Key Points Slide">
+        <div>
+          <div class="slide-kicker">03 · CONSUMER CONTRACT</div>
+          <h2>Unify partition keys and consumption idempotency contracts to fully eliminate concurrent overwrites</h2>
+        </div>
+        <div class="code-grid">
+          <pre class="code-box"><span class="tok-k">export interface</span> <span class="tok-t">StreamEnvelope</span>&lt;T&gt; {
+  <span class="tok-k">readonly</span> eventId: <span class="tok-t">string</span>;        <span class="tok-c">// Global idempotent deduplication key</span>
+  <span class="tok-k">readonly</span> partitionKey: <span class="tok-t">string</span>;   <span class="tok-c">// Strict ordering for the same order</span>
+  <span class="tok-k">readonly</span> lane: <span class="tok-s">"L1_CORE"</span> | <span class="tok-s">"L2_ASYNC"</span> | <span class="tok-s">"L3_AUDIT"</span>;
+  <span class="tok-k">readonly</span> deadlineMs: <span class="tok-t">number</span>;     <span class="tok-c">// Exceeding budget goes directly to dead letters</span>
+  <span class="tok-k">readonly</span> payload: T;
+}
+
+<span class="tok-k">export async function</span> handleOrderEvent(env: <span class="tok-t">StreamEnvelope</span>&lt;<span class="tok-t">OrderPaid</span>&gt;) {
+  <span class="tok-k">if</span> (<span class="tok-k">await</span> dedupStore.seen(env.eventId)) <span class="tok-k">return</span> <span class="tok-s">"SKIPPED"</span>;
+  <span class="tok-k">return await</span> fulfillWithBudget(env.payload, env.deadlineMs);
+}</pre>
+          <div class="panel-card">
+            <span class="panel-tag">Three Launch Red Lines</span>
+            <ul class="bullet-list">
+              <li><strong>Mandatory Idempotency Key at Ingress</strong>: Replaying any historical segment will never cause duplicate charges.</li>
+              <li><strong>Explicit Timeout Budget</strong>: Exceeding a track's deadline immediately moves the event to compensation dead letters.</li>
+              <li><strong>Strongly Typed Track Declaration</strong>: Compile-time checks block slow tasks from being placed on the core trunk track.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="slide-foot">
+          <span>All newly onboarded microservices reuse this contract package</span>
+          <span>04 / 06</span>
+        </div>
+      </section>
+
+      <!-- Slide 5: Metrics Impact -->
+      <section class="slide" data-title="End-to-End Load Test and Production Results" data-layout="Three-Card Core Metrics Slide">
+        <div>
+          <div class="slide-kicker">04 · PRODUCTION BENCHMARK</div>
+          <h2>Measured Production Results After 14 Days of Canary and Full Traffic Cutover</h2>
+        </div>
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div style="font-size:14px;font-weight:700;">Core Order P99 Latency</div>
+            <div class="kpi-val">62 ms</div>
+            <div class="kpi-sub">Down 87% from 480 ms before the upgrade, with evening peaks fully smoothed and spike-free.</div>
+          </div>
+          <div class="kpi-card">
+            <div style="font-size:14px;font-weight:700;">Peak Steady-State Throughput</div>
+            <div class="kpi-val">3.4 ×</div>
+            <div class="kpi-sub">With the same compute resources, increased from 2,100 orders/sec to 7,150 orders/sec.</div>
+          </div>
+          <div class="kpi-card">
+            <div style="font-size:14px;font-weight:700;">Dual-Write Cutover Data Loss</div>
+            <div class="kpi-val">0 records</div>
+            <div class="kpi-sub">14 days of parallel runs with automated reconciliation verified 180 million events with zero discrepancies.</div>
+          </div>
+        </div>
+        <div class="slide-foot">
+          <span>Production Cluster Measurement Window · 14 Consecutive Days with Zero Alerts or Rollbacks</span>
+          <span>05 / 06</span>
+        </div>
+      </section>
+
+      <!-- Slide 6: 3-Phase Rollout -->
+      <section class="slide" data-title="Zero-Downtime Three-Phase Migration and Next Steps" data-layout="Three-Phase Roadmap Closing Slide">
+        <div>
+          <div class="slide-kicker">05 · ROLLOUT &amp; NEXT</div>
+          <h2>Zero-Downtime Three-Phase Migration Review and Next-Quarter Evolution</h2>
+        </div>
+        <div class="roadmap">
+          <div class="phase-box">
+            <span class="phase-step">WEEK 1–2 · Shadow Dual Writes</span>
+            <strong style="font-size:17px;">Read-Only Side-Path Reconciliation Verification</strong>
+            <p style="margin:0;color:var(--muted);font-size:14px;line-height:1.55;">Keep the old bus as primary writer; the new streaming track only mirrors asynchronously and compares final states record by record.</p>
+          </div>
+          <div class="phase-box">
+            <span class="phase-step">WEEK 3–4 · Merchant-by-Merchant Canary</span>
+            <strong style="font-size:17px;">1% → 20% → 100% Traffic Cutover</strong>
+            <p style="margin:0;color:var(--muted);font-size:14px;line-height:1.55;">Switch consumption ownership tier by tier by merchant ID suffix, with one-click rollback to the old bus within 30 seconds.</p>
+          </div>
+          <div class="phase-box">
+            <span class="phase-step">NEXT · Multi-Active Disaster Recovery</span>
+            <strong style="font-size:17px;">Cross-AZ Event Mirroring</strong>
+            <p style="margin:0;color:var(--muted);font-size:14px;line-height:1.55;">Next quarter we will complete cross-region cold standby drills based on the L3 replay track; feel free to discuss details on site.</p>
+          </div>
+        </div>
+        <div class="slide-foot">
+          <span>Thank You · Welcome to the 5-Minute Live Q&amp;A</span>
+          <span>06 / 06</span>
+        </div>
+      </section>
+    </div>
+
+    <!-- Speaker Notes Teleprompter Dock (Strictly hidden unless toggled via S — NOTES-01) -->
+    <aside class="presenter-dock" id="presenterDock" aria-label="Speaker Notes Workbench">
+      <div class="p-head">
+        <span>Speaker Notes Mode (Not Visible on Audience Screen)</span>
+        <div class="timer-box">
+          <span id="timerText">00:00</span>
+          <button type="button" class="hud-btn" id="btnTimerToggle" style="padding:3px 8px;font-size:11px;">Pause</button>
+          <button type="button" class="hud-btn" id="btnTimerReset" style="padding:3px 8px;font-size:11px;">Reset <span class="kbd">R</span></button>
+        </div>
+      </div>
+      <div class="notes-script" id="notesScript"></div>
+      <div class="next-preview">
+        <span>Next Slide Preview</span>
+        <strong id="nextSlideTitle">—</strong>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="nav-bar">
+    <div style="font-size:12px;color:var(--muted);" id="slideStatus">Slide 1 / 6 · Arrow keys ← / → to navigate · T theme · O overview · S speaker notes</div>
+    <div class="dots" id="dotsHost"></div>
+    <div class="nav-controls">
+      <button type="button" class="hud-btn" id="btnPrev">← Previous</button>
+      <button type="button" class="hud-btn" id="btnNext">Next →</button>
+    </div>
+  </footer>
+</div>
+
+<!-- Overview Modal (O key) -->
+<div class="overview-modal" id="overviewModal" role="dialog" aria-modal="true" aria-label="Full Deck Overview">
+  <div class="overview-inner">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <strong style="font-size:16px;">Slide Overview (6 slides · Check layout and title clipping)</strong>
+      <button type="button" class="hud-btn" id="btnCloseOverview">Close <span class="kbd">Esc</span></button>
+    </div>
+    <div class="overview-grid" id="overviewGrid"></div>
+  </div>
+</div>
+
+<script>
+  const THEMES = [
+    { id: "night", name: "Blue Night Talk" },
+    { id: "blueprint", name: "Cream Blueprint" },
+    { id: "terminal", name: "Dark Terminal Review" },
+    { id: "graph", name: "Dark Atlas" }
+  ];
+
+  // Spoken presenter cue scripts: 150-220 spoken words per slide, bold cues + standalone transition paragraph (TALK-01)
+  const SPEAKER_NOTES = [
+    {
+      body: [
+        "Hello everyone. Today I'll use <strong>20 minutes</strong> to walk through a tough problem we just solved last month: smoothly upgrading a four-year-old monolithic event bus into a <strong>three-track layered streaming architecture</strong>.",
+        "Let's start with the most intuitive feeling: during the evening peak before the National Day promotion, order latency once spiked to <strong>480 ms</strong>; after the upgrade it was steadily brought back to <strong>62 ms</strong>, and the entire cutover did not stop service for a single second."
+      ],
+      transition: "So where exactly was the old system stuck? Let's turn to the next slide and look at the three most critical root causes we saw in production."
+    },
+    {
+      body: [
+        "When reviewing the logs, we found the root cause was not a lack of machines, but <strong>fast and slow workloads crammed into the same lane</strong>. Whenever operations exported bills in bulk or sent marketing SMS, the core inventory deduction threads got blocked.",
+        "Worse, the old queue had no <strong>backpressure feedback</strong>. When the downstream database hiccuped, upstream kept flooding traffic, blowing up the memory of consumer nodes."
+      ],
+      transition: "With the root causes clear, let's use an architecture diagram to see how the new design completely separates fast and slow lanes."
+    },
+    {
+      body: [
+        "Look at the three horizontal tracks in the middle of the screen: <strong>L1 Core Trunk Track</strong> runs only deductions and order creation, with a hard latency budget of 80 ms; invoices and points are all moved to <strong>L2 Async Peripheral Track</strong>.",
+        "The <strong>Watermark Station</strong> on the far right is key: once backlog exceeds 75%, the system automatically brakes L2 first, ensuring L1 is always unobstructed."
+      ],
+      transition: "Track separation is just the skeleton. To ensure concurrent traffic cutover produces no dirty data, we also established an ironclad contract — see the code on the next slide."
+    },
+    {
+      body: [
+        "This interface definition looks like only a dozen lines, but it is the talisman for a zero-incident launch. We require every event to carry a <strong>global idempotency key eventId</strong> and an <strong>ordering partition key</strong> computed from the order number.",
+        "That way, even if network jitter causes three redeliveries, or we replay yesterday's data from L3 for troubleshooting, consumers naturally skip duplicate events and never charge an extra cent."
+      ],
+      transition: "With the rules in place, was the four weeks of investment worth it in production? Look at the real numbers from 14 days of canary."
+    },
+    {
+      body: [
+        "All three numbers come from 14 consecutive days of production monitoring, with no inflation: core order <strong>P99 dropped from 480ms to 62ms</strong>, and with the same machine configuration throughput rose <strong>3.4x</strong>.",
+        "What reassures me most is the <strong>0 discrepancies</strong> on the far right — 180 million parallel-run reconciliation events fully matched, validating the reliability of the local transaction table plus idempotency contract."
+      ],
+      transition: "Let's spend one minute reviewing how we achieved zero-downtime cutover, and also touch on next quarter's multi-active plan."
+    },
+    {
+      body: [
+        "We strictly split the rollout into three steps: the first two weeks ran only <strong>shadow dual writes</strong> without switching ownership; in weeks three and four we ramped by merchant ID suffix <strong>1%, 20%, 100%</strong>, keeping a 30-second one-click rollback switch at every tier.",
+        "Next quarter we'll extend the <strong>L3 replay track</strong> to complete cross-AZ cold standby. That's all for my talk; the remaining 5 minutes are for your questions!"
+      ],
+      transition: "Closing tip: stay on this slide for Q&A; if someone asks about code details, press O to jump back to slide 4."
+    }
+  ];
+
+  const slides = [...document.querySelectorAll(".slide")];
+  const dotsHost = document.getElementById("dotsHost");
+  const overviewGrid = document.getElementById("overviewGrid");
+  let cur = 0;
+  let themeIdx = 0;
+  let presenterOn = false;
+  let timerSec = 0;
+  let timerRunning = true;
+
+  slides.forEach((s, i) => {
+    const dot = document.createElement("button");
+    dot.type = "button";
+    dot.className = "dot-btn" + (i === 0 ? " active" : "");
+    dot.setAttribute("aria-label", `Jump to ${i + 1} page`);
+    dot.addEventListener("click", () => goTo(i));
+    dotsHost.appendChild(dot);
+
+    const card = document.createElement("button");
+    card.type = "button";
+    card.className = "thumb-card" + (i === 0 ? " active" : "");
+    card.innerHTML = `<div class="thumb-num">SLIDE 0${i + 1}</div><div class="thumb-title">${s.dataset.title}</div><div class="thumb-layout">${s.dataset.layout}</div>`;
+    card.addEventListener("click", () => {
+      goTo(i);
+      closeOverview();
+    });
+    overviewGrid.appendChild(card);
+  });
+
+  function renderNotes() {
+    const note = SPEAKER_NOTES[cur];
+    const host = document.getElementById("notesScript");
+    host.innerHTML = note.body.map(p => `<p>${p}</p>`).join("") + `<p class="transition-cue">Transition:${note.transition}</p>`;
+    const nextEl = slides[cur + 1];
+    document.getElementById("nextSlideTitle").textContent = nextEl ? `0${cur + 2} · ${nextEl.dataset.title}` : "Already on the last slide (Q&A wrap-up)";
+  }
+
+  function goTo(idx) {
+    cur = Math.max(0, Math.min(slides.length - 1, idx));
+    slides.forEach((s, i) => s.classList.toggle("active", i === cur));
+    [...dotsHost.children].forEach((d, i) => d.classList.toggle("active", i === cur));
+    [...overviewGrid.children].forEach((c, i) => c.classList.toggle("active", i === cur));
+    document.getElementById("slideStatus").textContent = `Slide ${cur + 1} / ${slides.length} · ${slides[cur].dataset.layout}`;
+    renderNotes();
+  }
+
+  function cycleTheme() {
+    themeIdx = (themeIdx + 1) % THEMES.length;
+    const t = THEMES[themeIdx];
+    document.documentElement.setAttribute("data-theme", t.id);
+    document.getElementById("themeBadge").textContent = `Theme:${t.name}`;
+  }
+
+  function togglePresenter() {
+    presenterOn = !presenterOn;
+    document.getElementById("workspace").classList.toggle("presenter-open", presenterOn);
+    document.getElementById("btnPresenter").classList.toggle("active", presenterOn);
+  }
+
+  function toggleOverview() {
+    document.getElementById("overviewModal").classList.toggle("open");
+  }
+  function closeOverview() {
+    document.getElementById("overviewModal").classList.remove("open");
+  }
+
+  document.getElementById("btnPrev").addEventListener("click", () => goTo(cur - 1));
+  document.getElementById("btnNext").addEventListener("click", () => goTo(cur + 1));
+  document.getElementById("btnTheme").addEventListener("click", cycleTheme);
+  document.getElementById("btnPresenter").addEventListener("click", togglePresenter);
+  document.getElementById("btnOverview").addEventListener("click", toggleOverview);
+  document.getElementById("btnCloseOverview").addEventListener("click", closeOverview);
+
+  document.getElementById("btnTimerToggle").addEventListener("click", (e) => {
+    timerRunning = !timerRunning;
+    e.currentTarget.textContent = timerRunning ? "Pause" : "Resume";
+  });
+  document.getElementById("btnTimerReset").addEventListener("click", () => {
+    timerSec = 0;
+    updateTimer();
+  });
+
+  function updateTimer() {
+    const m = String(Math.floor(timerSec / 60)).padStart(2, "0");
+    const s = String(timerSec % 60).padStart(2, "0");
+    document.getElementById("timerText").textContent = `${m}:${s}`;
+  }
+  setInterval(() => {
+    if (presenterOn && timerRunning) {
+      timerSec++;
+      updateTimer();
+    }
+  }, 1000);
+
+  window.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowRight" || e.key === " ") { e.preventDefault(); goTo(cur + 1); }
+    else if (e.key === "ArrowLeft") { e.preventDefault(); goTo(cur - 1); }
+    else if (e.key === "t" || e.key === "T") { cycleTheme(); }
+    else if (e.key === "s" || e.key === "S") { togglePresenter(); }
+    else if (e.key === "o" || e.key === "O") { toggleOverview(); }
+    else if (e.key === "r" || e.key === "R") { timerSec = 0; updateTimer(); }
+    else if (e.key === "Escape") { closeOverview(); }
+  });
+
+  goTo(0);
+</script>
+</body>
+</html>

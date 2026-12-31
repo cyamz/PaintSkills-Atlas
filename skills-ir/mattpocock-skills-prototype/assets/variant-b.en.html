@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Variant B · Top-right badge + slide-out drawer cart</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,sans-serif;background:#F1F5F9;color:#0F172A;padding:18px;display:grid;grid-template-columns:360px 1fr;gap:18px;min-height:100vh;align-items:start}
+@media(max-width:760px){body{grid-template-columns:1fr}}
+.phone{position:relative;background:#fff;border:2px solid #0F172A;border-radius:20px;overflow:hidden;display:flex;flex-direction:column;height:520px;box-shadow:0 12px 30px rgba(15,23,42,.1)}
+.top{background:#0F172A;color:#F8FAFC;padding:12px 14px;display:flex;justify-content:space-between;align-items:center}
+.cart-btn{position:relative;padding:5px 10px;border-radius:8px;border:1px solid #475569;background:#1E293B;color:#fff;font-size:12px;font-weight:700;cursor:pointer}
+.cart-btn b{margin-left:5px;padding:1px 6px;border-radius:999px;background:#38BDF8;color:#0F172A;font-size:11px}
+.menu{flex:1;overflow:auto;padding:12px;display:grid;grid-template-columns:1fr 1fr;gap:10px;align-content:start}
+.card{border:1px solid #E2E8F0;border-radius:10px;padding:11px;display:grid;gap:6px;background:#F8FAFC}
+.card strong{font-size:13px}.card small{font-size:11px;color:#64748B}
+.card-foot{display:flex;justify-content:space-between;align-items:center;margin-top:4px}
+.card-foot span{font-family:ui-monospace,monospace;font-weight:800;color:#0284C7}
+.card-foot button{padding:3px 9px;border-radius:6px;border:0;background:#0F172A;color:#fff;font-size:11.5px;font-weight:700;cursor:pointer}
+.drawer{position:absolute;inset:0 0 0 72px;background:#fff;border-left:2px solid #0F172A;box-shadow:-12px 0 32px rgba(15,23,42,.25);display:flex;flex-direction:column;transform:translateX(100%);transition:transform .2s ease}
+.drawer.open{transform:translateX(0)}
+.dr-head{padding:12px 14px;border-bottom:1px solid #E2E8F0;display:flex;justify-content:space-between;align-items:center}
+.dr-body{flex:1;overflow:auto;padding:12px 14px;display:grid;gap:8px;align-content:start}
+.dr-row{display:flex;justify-content:space-between;align-items:center;font-size:12.5px;padding-bottom:6px;border-bottom:1px dashed #E2E8F0}
+.dr-foot{padding:12px 14px;border-top:1px solid #E2E8F0;display:grid;gap:8px}
+.dr-foot button{padding:9px;border:0;border-radius:8px;background:#0284C7;color:#fff;font-weight:700;cursor:pointer}
+.state-card{background:#fff;border:1.5px solid #CBD5E1;border-radius:12px;padding:14px;display:grid;gap:10px}
+.state-card h2{font-size:14px}.note{font-size:12px;line-height:1.6;color:#475569}
+pre{background:#0F172A;color:#7DD3FC;padding:12px;border-radius:8px;font-size:11.5px;line-height:1.55;overflow:auto;font-family:ui-monospace,monospace}
+</style></head><body>
+<section class="phone">
+  <div class="top"><strong>"Three Bowls" · Variant B</strong><button class="cart-btn" id="openDr">Shopping bag <b id="badge">0</b></button></div>
+  <div class="menu" id="menu"></div>
+  <div class="drawer open" id="drawer">
+    <div class="dr-head"><strong>Selected items</strong><button id="closeDr" style="border:0;background:none;font-weight:800;cursor:pointer">✕</button></div>
+    <div class="dr-body" id="drBody"></div>
+    <div class="dr-foot"><div style="display:flex;justify-content:space-between;font-weight:800"><span>Total</span><span id="sum">¥0</span></div><button id="go">Checkout ›</button></div>
+  </div>
+</section>
+<aside class="state-card">
+  <h2>Structural traits: no bottom bar, spacious two-column view + top-right drawer</h2>
+  <p class="note">Frees the bottom 64px entirely so the menu becomes a spacious two-column card view; item details and checkout move into a slide-out drawer triggered by the top-right badge — the cost is that reaching the top-right corner one-handed takes more effort and one extra tap to open and check.</p>
+  <pre id="dump"></pre>
+</aside>
+<script>
+const MENU = [
+  { id: "beef", name: "Signature Braised Pork Rice", price: 24, tag: "Best seller" },
+  { id: "noodle", name: "Scallion Oil Noodles", price: 18, tag: "Ready in 3 minutes" },
+  { id: "soup", name: "Slow-Simmered Winter Melon and Rib Soup", price: 14, tag: "Hot soup" },
+  { id: "tea", name: "Chilled Plum Drink", price: 8, tag: "Refreshing" }
+];
+
+const st={variant:"B_top_badge_drawer",drawerOpen:true,step:"inspect_drawer",cart:{beef:1,noodle:1},lastAction:"init"};
+function render(){
+  document.getElementById("menu").innerHTML=MENU.map(m=>'<div class="card"><strong>'+m.name+'</strong><small>'+m.tag+'</small><div class="card-foot"><span>¥'+m.price+'</span><button onclick="add(\''+m.id+'\')">+ Add</button></div></div>').join("");
+  let qty=0,sum=0,rows=[];
+  for(const m of MENU){const q=st.cart[m.id]||0;if(q){qty+=q;sum+=q*m.price;rows.push('<div class="dr-row"><span>'+m.name+' × '+q+'</span><span>¥'+(q*m.price)+' <button onclick="dec(\''+m.id+'\')" style="margin-left:6px;padding:1px 6px">−</button></span></div>');}}
+  document.getElementById("badge").textContent=qty;
+  document.getElementById("drBody").innerHTML=rows.length?rows.join(""):'<p style="font-size:12px;color:#94A3B8">Your bag is empty</p>';
+  document.getElementById("sum").textContent="¥"+sum;
+  document.getElementById("drawer").classList.toggle("open",st.drawerOpen);
+  document.getElementById("dump").textContent=JSON.stringify({variant:st.variant,drawerOpen:st.drawerOpen,step:st.step,totalItems:qty,totalPrice:sum,cart:st.cart,lastAction:st.lastAction},null,2);
+}
+window.add=id=>{st.cart[id]=(st.cart[id]||0)+1;st.lastAction="add:"+id;render();};
+window.dec=id=>{const n=Math.max(0,(st.cart[id]||0)-1);if(n)st.cart[id]=n;else delete st.cart[id];st.lastAction="dec:"+id;render();};
+document.getElementById("openDr").onclick=()=>{st.drawerOpen=true;st.lastAction="open_drawer";render();};
+document.getElementById("closeDr").onclick=()=>{st.drawerOpen=false;st.lastAction="close_drawer";render();};
+document.getElementById("go").onclick=()=>{st.step="confirm";st.lastAction="submit_from_drawer";render();};
+render();
+</script></body></html>

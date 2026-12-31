@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lemo-Opuscar · Ukiyo-e Woodblock Short Film Keyframes</title>
+<style>
+  :root{--paper:#efe5cc;--panel:#e5d8b8;--line:#bfa982;--ink:#1c1916;--indigo:#17365e;--vermilion:#c83e2b}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:#dfd2b4;color:var(--ink);font:12.5px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;height:100vh;padding:10px 14px;display:flex;flex-direction:column;gap:8px;overflow:hidden}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 12px;background:var(--paper);border:1.5px solid var(--ink);border-radius:8px}
+  .top h1{font-size:13.5px;font-weight:800;letter-spacing:.4px}
+  .tags{display:flex;gap:6px}
+  .tag{font:700 11px/1 ui-monospace,Consolas,monospace;padding:4px 8px;border-radius:4px;background:#f7f0df;border:1px solid var(--ink);color:var(--indigo)}
+  .tag.red{color:var(--vermilion);border-color:var(--vermilion)}
+  .stage{position:relative;flex:1;min-height:0;border-radius:8px;overflow:hidden;border:2.5px solid var(--ink);background:var(--paper);box-shadow:0 14px 36px rgba(28,25,22,.22)}
+  canvas{width:100%;height:100%;display:block}
+  .cap{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);background:rgba(244,235,213,.94);border:1.5px solid var(--ink);padding:6px 18px;border-radius:4px;font-size:14.5px;font-weight:700;color:var(--ink);letter-spacing:.08em;white-space:nowrap}
+  .dock{display:flex;align-items:center;gap:9px;padding:8px 12px;background:var(--paper);border:1.5px solid var(--ink);border-radius:8px}
+  button{cursor:pointer;border:1.5px solid var(--ink);background:#f7f0df;color:var(--ink);border-radius:5px;padding:5px 10px;font:700 11.5px/1 inherit}
+  button:hover{background:#e7d8b5}
+  button.primary{background:var(--vermilion);border-color:var(--ink);color:#fff}
+  input[type=range]{flex:1;accent-color:var(--indigo);cursor:pointer}
+  .tc{font:700 12px/1 ui-monospace,Consolas,monospace;color:var(--indigo);min-width:96px;text-align:right}
+</style>
+</head>
+<body>
+  <header class="top">
+    <h1>Ukiyo-e woodblock · pure-code keyframes for "Tides and Ocean Current Pulses"</h1>
+    <div class="tags"><span class="tag">UKIYO-E WOODBLOCK</span><span class="tag red">Vermilion seal · ink-line registration</span></div>
+  </header>
+  <main class="stage">
+    <canvas id="cv" width="960" height="540"></canvas>
+    <div class="cap" id="cap">Prussian blue and ink-line registration carve the giant wave's arc and crest, showing the rhythm of a woodblock print</div>
+  </main>
+  <footer class="dock">
+    <button class="primary" id="btnPlay">▶ Play short film</button>
+    <button data-t="1.4">Swell</button>
+    <button data-t="3.8">Crest</button>
+    <button data-t="6.6">Ebb</button>
+    <input type="range" id="scrub" min="0" max="8" step="0.04" value="3.8" aria-label="Ukiyo-e timeline">
+    <span class="tc" id="tc">3.80s / 8.00s</span>
+  </footer>
+<script>
+(() => {
+  const cv = document.getElementById("cv");
+  const ctx = cv.getContext("2d");
+  const scrub = document.getElementById("scrub");
+  let curT = 3.8, playing = false, raf = 0, last = 0;
+
+  const CAPS = [
+    [0, 2.7, "Washi paper texture spreads the sunset glow; distant mountains and a red sun outline a classical seascape horizon"],
+    [2.7, 5.4, "Prussian blue and ink-line registration carve the giant wave's arc and crest, showing the rhythm of a woodblock print"],
+    [5.4, 8.1, "Snow-white foam claws curl down and back; the tide falls still beside the cinnabar seal"]
+  ];
+
+  function drawCloud(x, y, s){
+    ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+    ctx.fillStyle = "#e8d6b0"; ctx.strokeStyle = "#5c4a32"; ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(-90, 8); ctx.bezierCurveTo(-70, -18, -32, -16, -15, -4);
+    ctx.bezierCurveTo(2, -24, 48, -22, 66, -2); ctx.bezierCurveTo(88, -6, 108, 4, 102, 14);
+    ctx.lineTo(-96, 14); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawWaveLayer(yBase, amp, freq, phase, col, stripeCol, claws){
+    const w = cv.width, h = cv.height;
+    ctx.beginPath(); ctx.moveTo(0, h);
+    for (let x = 0; x <= w; x += 12) {
+      const y = yBase + Math.sin(x * freq + phase) * amp + Math.cos(x * freq * 1.9 - phase * 0.7) * (amp * 0.35);
+      ctx.lineTo(x, y);
+    }
+    ctx.lineTo(w, h); ctx.closePath();
+    ctx.fillStyle = col; ctx.fill();
+    ctx.strokeStyle = "#191714"; ctx.lineWidth = 2.6; ctx.stroke();
+
+    // Traditional interior woodblock flow lines
+    ctx.strokeStyle = stripeCol; ctx.lineWidth = 1.6;
+    for (let k = 1; k <= 3; k++) {
+      ctx.beginPath();
+      for (let x = 0; x <= w; x += 16) {
+        const y = yBase + k * 20 + Math.sin(x * freq + phase + k * 0.35) * (amp * 0.85);
+        x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+
+    if (claws) {
+      // Iconic curling great wave crest on left-center
+      const cx = 310 + Math.sin(phase * 0.4) * 32, cy = yBase - 18;
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(cx - 190, cy + 125);
+      ctx.bezierCurveTo(cx - 140, cy - 30, cx - 20, cy - 135, cx + 112, cy - 86);
+      ctx.bezierCurveTo(cx + 158, cy - 68, cx + 154, cy - 12, cx + 106, cy - 28);
+      ctx.bezierCurveTo(cx + 42, cy - 48, cx - 22, cy + 15, cx + 28, cy + 115);
+      ctx.closePath();
+      ctx.fillStyle = "#1d4272"; ctx.fill();
+      ctx.strokeStyle = "#191714"; ctx.lineWidth = 3; ctx.stroke();
+
+      // Cream foam cap & claw droplets
+      ctx.fillStyle = "#f7f1e1"; ctx.strokeStyle = "#191714"; ctx.lineWidth = 1.8;
+      for (let i = 0; i < 9; i++) {
+        const a = -1.6 + i * 0.24;
+        const fx = cx + 76 + Math.cos(a) * (48 + (i % 2) * 14);
+        const fy = cy - 58 + Math.sin(a) * (36 + (i % 3) * 8) + Math.sin(phase + i) * 4;
+        ctx.beginPath(); ctx.ellipse(fx, fy, 14 - i * 0.6, 7.5, a + 0.6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }
+
+  function render(t){
+    curT = Math.max(0, Math.min(8, t));
+    scrub.value = curT.toFixed(2);
+    const w = cv.width, h = cv.height;
+
+    // Aged washi background with sunset bokashi gradient
+    const bg = ctx.createLinearGradient(0, 0, 0, h * 0.62);
+    bg.addColorStop(0, "#d8c39b"); bg.addColorStop(0.42, "#efe4ca"); bg.addColorStop(1, "#e8c49a");
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
+
+    // Woodgrain horizontal fibers
+    ctx.strokeStyle = "rgba(110,85,50,0.08)"; ctx.lineWidth = 1;
+    for (let y = 8; y < h; y += 7) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y + Math.sin(y) * 2); ctx.stroke();
+    }
+
+    // Vermilion sun
+    const sunX = 720, sunY = 128 + Math.sin(curT * 0.4) * 8;
+    ctx.fillStyle = "#c83e2b"; ctx.beginPath(); ctx.arc(sunX, sunY, 44, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "#191714"; ctx.lineWidth = 2; ctx.stroke();
+
+    // Stylized drifting clouds
+    drawCloud(180 + curT * 12, 92, 0.95);
+    drawCloud(560 - curT * 9, 138, 0.8);
+
+    // Distant volcanic mountain silhouette with snow cap
+    ctx.beginPath();
+    ctx.moveTo(520, 310); ctx.quadraticCurveTo(645, 250, 684, 178);
+    ctx.quadraticCurveTo(725, 250, 860, 310); ctx.closePath();
+    ctx.fillStyle = "#2b4669"; ctx.fill();
+    ctx.strokeStyle = "#191714"; ctx.lineWidth = 2.4; ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(655, 218); ctx.lineTo(684, 178); ctx.lineTo(713, 218);
+    ctx.lineTo(698, 210); ctx.lineTo(684, 224); ctx.lineTo(670, 210); ctx.closePath();
+    ctx.fillStyle = "#f7f1e1"; ctx.fill();
+
+    // Three layered woodblock ocean plates
+    drawWaveLayer(305, 16, 0.011, curT * 0.9, "#3b6998", "rgba(247,241,225,0.45)", false);
+    drawWaveLayer(355, 24, 0.009, -curT * 1.15 + 1.2, "#1f497a", "rgba(182,212,236,0.42)", true);
+    drawWaveLayer(432, 22, 0.013, curT * 1.45 + 2.4, "#122a4a", "rgba(130,174,214,0.38)", false);
+
+    // Traditional cartouche title & red hanko seal (top-left)
+    ctx.fillStyle = "#f5ebd3"; ctx.strokeStyle = "#191714"; ctx.lineWidth = 2;
+    ctx.fillRect(26, 24, 44, 152); ctx.strokeRect(26, 24, 44, 152);
+    ctx.fillStyle = "#191714"; ctx.font = "800 20px 'Songti SC','SimSun',serif";
+    ["Tai","Ping","Yang","Chao","Xi"].forEach((ch, i) => ctx.fillText(ch, 38, 52 + i * 26));
+    ctx.fillStyle = "#c83e2b"; ctx.fillRect(32, 186, 32, 32);
+    ctx.fillStyle = "#f7f1e1"; ctx.font = "700 13px 'Songti SC','SimSun',serif";
+    ctx.fillText("Woodblock", 35, 207);
+
+    const c = CAPS.find(x => curT >= x[0] && curT <= x[1]) || CAPS[1];
+    document.getElementById("cap").textContent = c[1];
+    document.getElementById("tc").textContent = `${curT.toFixed(2)}s / 8.00s`;
+  }
+
+  function stop(){ playing = false; cancelAnimationFrame(raf); document.getElementById("btnPlay").textContent = "▶ Play short film"; }
+  function loop(ts){
+    if (!playing) return;
+    if (!last) last = ts;
+    const dt = Math.min(0.05, (ts - last) / 1000); last = ts;
+    render((curT + dt) % 8);
+    raf = requestAnimationFrame(loop);
+  }
+  document.getElementById("btnPlay").addEventListener("click", () => {
+    if (playing) { stop(); return; }
+    playing = true; last = 0; document.getElementById("btnPlay").textContent = "❚❚ Pause";
+    raf = requestAnimationFrame(loop);
+  });
+  scrub.addEventListener("input", () => { stop(); render(Number(scrub.value)); });
+  document.querySelectorAll("[data-t]").forEach(b => b.addEventListener("click", () => { stop(); render(Number(b.dataset.t)); }));
+  render(3.8);
+})();
+</script>
+</body>
+</html>

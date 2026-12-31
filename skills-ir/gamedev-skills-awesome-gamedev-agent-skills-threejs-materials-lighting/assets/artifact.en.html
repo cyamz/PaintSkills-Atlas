@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Three.js r188 PBR material lighting and shadow inspector</title>
+<style>
+  :root{--bg:#0d1017;--panel:#151a24;--panel2:#1d2433;--line:#2b354a;--ink:#edf2fa;--muted:#97a5bd;--amber:#f59e0b;--cyan:#38bdf8;--ok:#34d399;--bad:#f87171;--mono:ui-monospace,SFMono-Regular,Consolas,monospace;}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);padding:15px 18px;line-height:1.42}
+  .top{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding-bottom:9px;margin-bottom:11px;gap:10px}
+  h1{font-size:17.5px;font-weight:800}
+  .sub{font-size:11px;color:var(--muted);font-family:var(--mono);margin-top:2px}
+  .badge{font-size:10.5px;font-weight:800;padding:3px 9px;border-radius:999px;font-family:var(--mono)}
+  .badge.ok{background:rgba(52,211,153,.14);color:var(--ok);border:1px solid rgba(52,211,153,.42)}
+  .badge.bad{background:rgba(248,113,113,.15);color:var(--bad);border:1px solid rgba(248,113,113,.45)}
+  .grid{display:grid;grid-template-columns:1.25fr 1fr;gap:12px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:11px 13px}
+  .card h2{font-size:12.5px;font-weight:800;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center}
+  canvas{width:100%;height:300px;display:block;border-radius:8px;border:1px solid #2c364d;background:#0a0d14}
+  .row{display:flex;gap:5px;flex-wrap:wrap;margin-top:8px}
+  .btn{background:var(--panel2);color:var(--muted);border:1px solid var(--line);padding:5px 9px;border-radius:6px;font-size:11.5px;font-weight:700;cursor:pointer}
+  .btn.active{background:var(--amber);color:#170f03;border-color:var(--amber)}
+  .btn.cyan.active{background:var(--cyan);color:#06131f;border-color:var(--cyan)}
+  .sl{margin-bottom:9px}
+  .sl-head{display:flex;justify-content:space-between;font-size:11.5px;margin-bottom:3px}
+  .sl-head code{font-family:var(--mono);color:var(--cyan)}
+  input[type=range]{width:100%;accent-color:var(--amber);cursor:pointer}
+  .sw-box{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin:9px 0}
+  .sw-box strong{display:block;font-size:11.5px;margin-bottom:6px;color:#f8fafc}
+  .chk-row{display:flex;gap:6px;flex-wrap:wrap}
+  .chk{display:flex;align-items:center;gap:4px;font-size:11px;font-family:var(--mono);background:#121722;border:1px solid var(--line);padding:4px 7px;border-radius:6px;cursor:pointer;user-select:none}
+  .chk input{accent-color:var(--ok)}
+  .probe{background:#090c12;border:1px solid var(--line);border-radius:7px;padding:8px 9px;font-family:var(--mono);font-size:10.5px;color:#cbd5e1;line-height:1.45;white-space:pre-wrap}
+</style>
+</head>
+<body>
+  <header class="top">
+    <div>
+      <h1>Three.js r188 PBR material lighting and three-switch shadow inspector</h1>
+      <div class="sub">MeshStandardMaterial · HDRLoader IBL · PCFShadowMap (2048) · ACESFilmicToneMapping + OutputPass</div>
+    </div>
+    <span id="topStatus" class="badge ok">PBR physical lighting OK</span>
+  </header>
+
+  <main class="grid">
+    <section class="card" aria-label="PBR real-time per-pixel shaded sphere">
+      <h2><span id="matLabel">Current material: MeshStandardMaterial (PBR)</span><span id="shBadge" class="badge ok">Shadows 3/3 on</span></h2>
+      <canvas id="cv" width="460" height="300"></canvas>
+      <div class="row">
+        <button type="button" class="btn active" data-mat="pbr">MeshStandard (PBR)</button>
+        <button type="button" class="btn cyan" data-mat="normal">MeshNormal (geometry debugging)</button>
+        <button type="button" class="btn" data-mat="basic">MeshBasic (unlit)</button>
+        <button type="button" class="btn cyan active" id="btnIbl">HDR environment light</button>
+        <button type="button" class="btn active" id="btnAces">ACES + OutputPass</button>
+      </div>
+    </section>
+
+    <section class="card" aria-label="Physical parameters and probes">
+      <h2><span>Physical parameters and r188 runtime probes</span><span style="font-family:var(--mono);font-size:10.5px;color:var(--muted)">sRGB / Linear</span></h2>
+      <div class="sl">
+        <div class="sl-head"><span>Roughness (0 mirror → 1 matte)</span><code id="vRough">0.28</code></div>
+        <input type="range" id="rRough" min="0.06" max="0.98" step="0.02" value="0.28">
+      </div>
+      <div class="sl">
+        <div class="sl-head"><span>Metalness (0 dielectric → 1 bare metal)</span><code id="vMetal">0.82</code></div>
+        <input type="range" id="rMetal" min="0" max="1" step="0.02" value="0.82">
+      </div>
+      <div class="sl">
+        <div class="sl-head"><span>Key directional light intensity (recommended 2–3 on r155+)</span><code id="vKey">2.60</code></div>
+        <input type="range" id="rKey" min="0" max="4.2" step="0.1" value="2.6">
+      </div>
+
+      <div class="sw-box">
+        <strong>Three shadow switches (any one missing means no shadows)</strong>
+        <div class="chk-row">
+          <label class="chk"><input type="checkbox" id="sRen" checked>renderer.shadowMap</label>
+          <label class="chk"><input type="checkbox" id="sLit" checked>light.castShadow</label>
+          <label class="chk"><input type="checkbox" id="sMsh" checked>mesh.cast/receive</label>
+        </div>
+      </div>
+
+      <div class="probe" id="probeOut"></div>
+    </section>
+  </main>
+
+<script>
+const cv=document.getElementById("cv"), ctx=cv.getContext("2d");
+let mat="pbr", ibl=true, aces=true;
+const rRough=document.getElementById("rRough"), rMetal=document.getElementById("rMetal"), rKey=document.getElementById("rKey");
+const sRen=document.getElementById("sRen"), sLit=document.getElementById("sLit"), sMsh=document.getElementById("sMsh");
+
+function acesTone(v){return (v*(2.51*v+0.03))/(v*(2.43*v+0.59)+0.14);}
+function clamp01(v){return v<0?0:v>1?1:v;}
+function srgb(v){return Math.round(Math.pow(clamp01(v),1/2.2)*255);}
+
+function draw(){
+  const rough=+rRough.value, metal=+rMetal.value, keyI=+rKey.value;
+  const shadowOn=sRen.checked && sLit.checked && sMsh.checked;
+  const shCnt=[sRen.checked,sLit.checked,sMsh.checked].filter(Boolean).length;
+  document.getElementById("vRough").textContent=rough.toFixed(2);
+  document.getElementById("vMetal").textContent=metal.toFixed(2);
+  document.getElementById("vKey").textContent=keyI.toFixed(2);
+  const sb=document.getElementById("shBadge");
+  sb.textContent=`Shadows ${shCnt}/3 ${shadowOn?"On":"Missing"}`;
+  sb.className="badge "+(shadowOn?"ok":"bad");
+
+  const blackRisk=mat==="pbr" && !ibl && keyI<0.15;
+  const ts=document.getElementById("topStatus");
+  ts.textContent=blackRisk?"Warning: no lights and no environment map; materials render black":(!aces && mat==="pbr"?"Tip: with ACES off, highlights blow out easily":"PBR physical lighting OK");
+  ts.className="badge "+(blackRisk?"bad":"ok");
+
+  const W=cv.width, H=cv.height;
+  const bg=ctx.createLinearGradient(0,0,0,H);
+  bg.addColorStop(0,ibl?"#1a2538":"#0b0e15"); bg.addColorStop(0.62,ibl?"#111722":"#080a10"); bg.addColorStop(1,"#181e2a");
+  ctx.fillStyle=bg; ctx.fillRect(0,0,W,H);
+
+  ctx.fillStyle=ibl?"#202838":"#11151f";
+  ctx.beginPath();ctx.ellipse(W*0.5,H*0.79,195,46,0,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle="rgba(148,163,184,0.18)";ctx.stroke();
+
+  if(shadowOn && keyI>0.05){
+    const sg=ctx.createRadialGradient(W*0.56,H*0.80,12,W*0.56,H*0.80,108);
+    sg.addColorStop(0,"rgba(3,6,12,0.78)");sg.addColorStop(0.55,"rgba(3,6,12,0.42)");sg.addColorStop(1,"rgba(3,6,12,0)");
+    ctx.fillStyle=sg; ctx.beginPath();ctx.ellipse(W*0.56,H*0.80,115,30,0,0,Math.PI*2);ctx.fill();
+  }
+
+  const cx=W*0.48, cy=H*0.47, R=94;
+  const img=ctx.getImageData(cx-R,cy-R,R*2,R*2), d=img.data;
+  const lx=-0.52, ly=-0.58, lz=0.63;
+  const base=[0.84,0.34,0.20];
+  for(let py=0;py<R*2;py++){
+    for(let px=0;px<R*2;px++){
+      const nx=(px-R)/R, ny=(py-R)/R, r2=nx*nx+ny*ny;
+      if(r2>1) continue;
+      const nz=Math.sqrt(1-r2);
+      const idx=(py*R*2+px)*4;
+      let col;
+      if(mat==="normal"){
+        col=[nx*0.5+0.5, -ny*0.5+0.5, nz*0.5+0.5];
+      } else if(mat==="basic"){
+        col=base;
+      } else {
+        const ndl=Math.max(0,nx*lx+ny*ly+nz*lz);
+        const hx=lx, hy=ly, hz=lz+1, hl=Math.hypot(hx,hy,hz);
+        const ndh=Math.max(0,(nx*hx+ny*hy+nz*hz)/hl);
+        const shininess=Math.pow(2, (1-rough)*8.5+1.5);
+        const specAmt=Math.pow(ndh,shininess)*(0.25+(1-rough)*2.2)*keyI;
+        const fres=0.04+(1-0.04)*Math.pow(1-nz,4);
+        const skyT=clamp01(-ny*0.5+0.5);
+        const envCol=ibl?[0.22+0.42*skyT, 0.30+0.46*skyT, 0.42+0.50*skyT]:[0,0,0];
+        const envStr=ibl?(1-rough*0.65)*(0.35+metal*0.85+fres*0.5):0;
+        const diffK=(1-metal)*ndl*keyI*0.42;
+        const amb=ibl?(1-metal)*0.09:0.01;
+        col=[0,1,2].map(c=>{
+          const f0=0.04*(1-metal)+base[c]*metal;
+          let v=base[c]*(diffK+amb)+specAmt*f0+envCol[c]*envStr*(metal?base[c]:(0.2+fres));
+          return aces?acesTone(v):v;
+        });
+      }
+      d[idx]=srgb(col[0]); d[idx+1]=srgb(col[1]); d[idx+2]=srgb(col[2]); d[idx+3]=255;
+    }
+  }
+  ctx.putImageData(img,cx-R,cy-R);
+  ctx.fillStyle="#97a5bd";ctx.font="11px ui-monospace,monospace";
+  ctx.fillText(`Key(${keyI.toFixed(1)}) · IBL:${ibl?"ON":"OFF"} · ${aces?"ACESFilmic":"NoToneMapping"}`,14,22);
+
+  document.getElementById("probeOut").textContent=JSON.stringify({
+    material: mat==="pbr"?"MeshStandardMaterial":(mat==="normal"?"MeshNormalMaterial":"MeshBasicMaterial"),
+    lights: [`DirectionalLight:${keyI.toFixed(1)}${sLit.checked?":shadow":""}`],
+    environment: ibl,
+    shadowMap: sRen.checked,
+    shadowReady: shadowOn,
+    toneMapping: aces?"ACESFilmic + OutputPass":"NoToneMapping (blows out easily)",
+    colorMapsNotSRGB: []
+  },null,2);
+}
+
+document.querySelectorAll("[data-mat]").forEach(b=>b.addEventListener("click",()=>{
+  mat=b.dataset.mat;
+  document.querySelectorAll("[data-mat]").forEach(x=>x.classList.toggle("active",x.dataset.mat===mat));
+  document.getElementById("matLabel").textContent="Current material: "+(mat==="pbr"?"MeshStandardMaterial (PBR)":mat==="normal"?"MeshNormalMaterial (geometry debugging)":"MeshBasicMaterial (unlit)");
+  draw();
+}));
+document.getElementById("btnIbl").addEventListener("click",()=>{ibl=!ibl;document.getElementById("btnIbl").classList.toggle("active",ibl);draw();});
+document.getElementById("btnAces").addEventListener("click",()=>{aces=!aces;document.getElementById("btnAces").classList.toggle("active",aces);draw();});
+[rRough,rMetal,rKey,sRen,sLit,sMsh].forEach(el=>el.addEventListener("input",draw));
+draw();
+</script>
+</body>
+</html>

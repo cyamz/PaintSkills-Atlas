@@ -1,0 +1,1008 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Dual-track academic close-reading report and defense slides · Attention Is All You Need</title>
+<style>
+  :root {
+    --bg: #f4f6f9;
+    --surface: #ffffff;
+    --surface-sub: #f8fafc;
+    --surface-inset: #eef2f7;
+    --ink: #172033;
+    --ink-2: #3b475e;
+    --ink-muted: #64748b;
+    --border: rgba(23, 32, 51, 0.11);
+    --border-strong: rgba(23, 32, 51, 0.22);
+    --navy: #1b365d;
+    --navy-soft: #eaf0f8;
+    --burgundy: #8b2635;
+    --burgundy-soft: #fdf2f4;
+    --ok: #15803d;
+    --ok-soft: #f0fdf4;
+    --amber: #b45309;
+    --amber-soft: #fffbeb;
+    --teal: #0f766e;
+    --teal-soft: #f0fdfa;
+    --purple: #6d28d9;
+    --purple-soft: #f5f3ff;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", system-ui, -apple-system, sans-serif;
+    font-size: 13px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    padding: 12px 16px 18px;
+  }
+
+  :focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
+
+  .shell {
+    max-width: 1240px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  /* Header Bar */
+  .topbar {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .title-area { display: flex; flex-direction: column; gap: 3px; }
+  .badge-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface-sub);
+    color: var(--ink-2);
+  }
+  .chip.navy { background: var(--navy-soft); color: var(--navy); border-color: rgba(27,54,93,0.22); }
+  .chip.ok { background: var(--ok-soft); color: var(--ok); border-color: rgba(21,128,61,0.25); }
+  .chip.burg { background: var(--burgundy-soft); color: var(--burgundy); border-color: rgba(139,38,53,0.25); }
+
+  .title-area h1 {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .title-area .sub {
+    font-size: 12px;
+    color: var(--ink-muted);
+    font-family: Georgia, "Times New Roman", "Microsoft YaHei", serif;
+  }
+
+  .nav-tabs {
+    display: inline-flex;
+    background: var(--surface-inset);
+    padding: 3px;
+    border-radius: 9px;
+    border: 1px solid var(--border);
+    gap: 2px;
+  }
+  .nav-tabs button {
+    border: none;
+    background: transparent;
+    color: var(--ink-2);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background-color 140ms ease, color 140ms ease;
+  }
+  .nav-tabs button[aria-selected="true"] {
+    background: var(--navy);
+    color: #fff;
+  }
+
+  /* Panels */
+  .view-panel { display: none; }
+  .view-panel.active { display: block; }
+
+  /* VIEW 1: 12-Section Word Report Studio */
+  .word-layout {
+    display: grid;
+    grid-template-columns: 235px 1fr 270px;
+    gap: 10px;
+    align-items: start;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+  }
+
+  .toc-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--border);
+  }
+  .toc-head h2 { font-size: 12.5px; font-weight: 700; color: var(--navy); }
+  .toc-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .toc-btn {
+    width: 100%;
+    text-align: left;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--ink-2);
+    font-family: inherit;
+    font-size: 12px;
+    padding: 5px 8px;
+    border-radius: 7px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    transition: background-color 120ms ease;
+  }
+  .toc-btn:hover { background: var(--surface-sub); }
+  .toc-btn[aria-current="true"] {
+    background: var(--navy-soft);
+    color: var(--navy);
+    font-weight: 700;
+    border-color: rgba(27,54,93,0.2);
+  }
+  .toc-num {
+    font-family: ui-monospace, Consolas, monospace;
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--ink-muted);
+    width: 18px;
+    flex-shrink: 0;
+  }
+  .toc-btn[aria-current="true"] .toc-num { color: var(--navy); }
+
+  /* Center A4 Document Sheet */
+  .doc-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding-bottom: 10px;
+    margin-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  .lang-seg {
+    display: inline-flex;
+    background: var(--surface-inset);
+    padding: 2px;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+  }
+  .lang-seg button {
+    border: none;
+    background: transparent;
+    font-family: inherit;
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 5px;
+    color: var(--ink-2);
+    cursor: pointer;
+  }
+  .lang-seg button[aria-pressed="true"] {
+    background: #fff;
+    color: var(--navy);
+    box-shadow: 0 1px 2px rgba(0,0,0,0.06);
+  }
+
+  .doc-file-tag {
+    font-family: ui-monospace, Consolas, monospace;
+    font-size: 11px;
+    color: var(--ink-muted);
+  }
+
+  .a4-sheet {
+    background: #fff;
+    border: 1px solid rgba(23, 32, 51, 0.14);
+    border-top: 3px solid var(--navy);
+    border-radius: 6px;
+    padding: 16px 20px;
+    min-height: 540px;
+    box-shadow: 0 2px 10px rgba(23, 32, 51, 0.04);
+  }
+
+  .sec-kicker {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--burgundy);
+    letter-spacing: 0.04em;
+    margin-bottom: 3px;
+  }
+  .sec-title {
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--navy);
+    margin-bottom: 2px;
+  }
+  .sec-en {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 12px;
+    color: var(--ink-muted);
+    font-style: italic;
+    margin-bottom: 10px;
+  }
+  .en-line {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 12px;
+    color: #475569;
+    background: #f8fafc;
+    border-left: 2.5px solid #cbd5e1;
+    padding: 5px 9px;
+    margin: 5px 0 9px;
+    border-radius: 0 4px 4px 0;
+  }
+  body.zh-only .en-line, body.zh-only .sec-en { display: none; }
+
+  .doc-p {
+    font-size: 13px;
+    color: var(--ink);
+    margin-bottom: 8px;
+    line-height: 1.65;
+  }
+
+  .formula-box {
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 14px;
+    margin: 8px 0 10px;
+    font-family: "Cambria Math", Georgia, "Times New Roman", serif;
+    font-size: 14.5px;
+    text-align: center;
+    color: var(--navy);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .formula-eq { flex: 1; font-weight: 600; }
+  .formula-num { font-family: ui-monospace, Consolas, monospace; font-size: 11px; color: var(--ink-muted); }
+
+  /* 5-Tier Evidence Tags (AC-05) */
+  .ev {
+    display: inline-flex;
+    align-items: center;
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 4px;
+    vertical-align: middle;
+    margin: 0 2px;
+    white-space: nowrap;
+  }
+  .ev-paper { background: var(--navy-soft); color: var(--navy); }
+  .ev-fig { background: var(--teal-soft); color: var(--teal); }
+  .ev-code { background: var(--purple-soft); color: var(--purple); }
+  .ev-infer { background: var(--amber-soft); color: var(--amber); }
+  .ev-adv { background: var(--ok-soft); color: var(--ok); }
+  .ev-missing { background: var(--burgundy-soft); color: var(--burgundy); }
+
+  .mini-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+    margin: 8px 0 10px;
+    font-variant-numeric: tabular-nums;
+  }
+  .mini-table th, .mini-table td {
+    border: 1px solid var(--border);
+    padding: 6px 8px;
+    text-align: left;
+  }
+  .mini-table th {
+    background: var(--navy-soft);
+    color: var(--navy);
+    font-weight: 700;
+    font-size: 11.5px;
+  }
+  .mini-table tr.highlight td { background: #f8fbff; font-weight: 600; }
+
+  .doc-list {
+    margin: 6px 0 10px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  /* Right QA & Defense Preview Rail */
+  .rail-stack { display: flex; flex-direction: column; gap: 10px; }
+  .qa-list { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+  .qa-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11.5px;
+    padding: 5px 8px;
+    border-radius: 7px;
+    background: var(--surface-sub);
+    border: 1px solid var(--border);
+  }
+  .qa-pass { color: var(--ok); font-weight: 700; font-variant-numeric: tabular-nums; }
+
+  .slide-mini-preview {
+    border: 1px solid var(--border-strong);
+    border-radius: 8px;
+    overflow: hidden;
+    background: #fff;
+    margin-top: 8px;
+    cursor: pointer;
+    transition: border-color 140ms ease;
+  }
+  .slide-mini-preview:hover { border-color: var(--navy); }
+  .slide-mini-head {
+    background: var(--navy);
+    color: #fff;
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 5px 8px;
+    display: flex;
+    justify-content: space-between;
+  }
+  .slide-mini-body {
+    padding: 8px;
+    font-size: 11px;
+    color: var(--ink-2);
+  }
+  .btn-jump {
+    width: 100%;
+    margin-top: 8px;
+    border: 1px solid var(--navy);
+    background: var(--navy-soft);
+    color: var(--navy);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 6px 10px;
+    border-radius: 7px;
+    cursor: pointer;
+  }
+  .btn-jump:hover { background: var(--navy); color: #fff; }
+
+  /* VIEW 2: Traceability Table */
+  .filter-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+  .filter-pills { display: flex; gap: 5px; flex-wrap: wrap; }
+  .fpill {
+    border: 1px solid var(--border);
+    background: var(--surface-sub);
+    color: var(--ink-2);
+    font-family: inherit;
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 4px 9px;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  .fpill[aria-pressed="true"] {
+    background: var(--navy);
+    color: #fff;
+    border-color: var(--navy);
+  }
+
+  .trace-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+  }
+  .trace-table th, .trace-table td {
+    border-bottom: 1px solid var(--border);
+    padding: 8px 10px;
+    text-align: left;
+    vertical-align: top;
+  }
+  .trace-table th {
+    background: var(--surface-sub);
+    color: var(--navy);
+    font-weight: 700;
+    font-size: 11.5px;
+  }
+  .verbatim {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 11.5px;
+    color: var(--ink-2);
+    background: #f8fafc;
+    padding: 4px 7px;
+    border-radius: 4px;
+    border-left: 2px solid var(--navy);
+    display: block;
+  }
+
+  /* VIEW 3: Defense Slides & Contact Sheet */
+  .slides-layout {
+    display: grid;
+    grid-template-columns: 1.25fr 0.75fr;
+    gap: 12px;
+    align-items: start;
+  }
+  .slide-canvas {
+    aspect-ratio: 16 / 9;
+    background: #ffffff;
+    border: 1px solid var(--border-strong);
+    border-radius: 10px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 4px 16px rgba(23, 32, 51, 0.07);
+  }
+  .slide-banner {
+    background: var(--navy);
+    color: #fff;
+    padding: 12px 18px 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 10px;
+  }
+  .slide-action-title { font-size: 15px; font-weight: 700; line-height: 1.3; }
+  .slide-idx { font-family: ui-monospace, Consolas, monospace; font-size: 11px; opacity: 0.85; white-space: nowrap; }
+  .slide-main {
+    flex: 1;
+    padding: 14px 18px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    align-items: center;
+  }
+  .slide-foot {
+    padding: 6px 18px;
+    border-top: 1px solid var(--border);
+    background: var(--surface-sub);
+    font-size: 10.5px;
+    color: var(--ink-muted);
+    display: flex;
+    justify-content: space-between;
+  }
+  .notes-box {
+    margin-top: 10px;
+    background: var(--amber-soft);
+    border: 1px solid rgba(180,83,9,0.25);
+    border-radius: 8px;
+    padding: 9px 12px;
+    font-size: 12px;
+    color: #78350f;
+  }
+
+  .contact-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 7px;
+    margin-top: 8px;
+  }
+  .cs-tile {
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    background: var(--surface-sub);
+    padding: 7px;
+    cursor: pointer;
+    text-align: left;
+    font-family: inherit;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .cs-tile[aria-selected="true"] {
+    border-color: var(--navy);
+    background: var(--navy-soft);
+    box-shadow: inset 0 0 0 1px var(--navy);
+  }
+  .cs-num { font-family: ui-monospace, Consolas, monospace; font-size: 10px; font-weight: 700; color: var(--navy); }
+  .cs-h { font-size: 11px; font-weight: 700; color: var(--ink); line-height: 1.3; }
+  .cs-ok { font-size: 10px; color: var(--ok); font-weight: 600; }
+
+  @media (max-width: 980px) {
+    .word-layout { grid-template-columns: 1fr; }
+    .slides-layout { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="topbar">
+    <div class="title-area">
+      <div class="badge-row">
+        <span class="chip navy">OF-01 Twelve-section close reading, two versions</span>
+        <span class="chip ok">AC-02 Originals read-only · timestamped copy output</span>
+        <span class="chip burg">AC-01 Zero-fabrication provenance check</span>
+      </div>
+      <h1>Chinese-first dual-track academic close-reading report and defense slides</h1>
+      <div class="sub">Source paper: Vaswani et al. (NeurIPS 2017, arXiv:1706.03762) — Attention Is All You Need</div>
+    </div>
+    <div class="nav-tabs" role="tablist" aria-label="Academic deliverables view">
+      <button type="button" role="tab" data-view="word" aria-selected="true">1. Word twelve-section close-reading report</button>
+      <button type="button" role="tab" data-view="trace" aria-selected="false">2. Source provenance table (10 entries)</button>
+      <button type="button" role="tab" data-view="slides" aria-selected="false">3. Defense slides and contact-sheet inspection</button>
+    </div>
+  </header>
+
+  <!-- VIEW 1: 12-Section Word Report -->
+  <section class="view-panel active" id="view-word">
+    <div class="word-layout">
+      <!-- Left: 12-Section Outline -->
+      <aside class="card" aria-label="Twelve-section contents">
+        <div class="toc-head">
+          <h2>Twelve-section structure navigation</h2>
+          <span class="chip ok">12 / 12 complete</span>
+        </div>
+        <ul class="toc-list" id="tocList"></ul>
+      </aside>
+
+      <!-- Center: Editable-Style Word Preview -->
+      <main class="card">
+        <div class="doc-toolbar">
+          <div class="lang-seg" role="group" aria-label="Word output version switch">
+            <button type="button" data-lang="bilingual" aria-pressed="true">Bilingual Chinese-English quick-browse edition</button>
+            <button type="button" data-lang="zh" aria-pressed="false">Chinese-only submission edition</button>
+          </div>
+          <span class="doc-file-tag" id="docFileName">Copy: Attention2017_CloseReading_Report_Bilingual_20261229.docx</span>
+        </div>
+        <article class="a4-sheet" id="a4Sheet" aria-live="polite"></article>
+      </main>
+
+      <!-- Right: Automated QA + Companion Defense Slide Preview -->
+      <aside class="rail-stack">
+        <div class="card">
+          <div class="toc-head">
+            <h2>Legend of five evidence tags (AC-05)</h2>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:5px;">
+            <span class="ev ev-paper">[Original paper]</span>
+            <span class="ev ev-fig">[Table/Figure/Formula]</span>
+            <span class="ev ev-code">[Simulation/Code]</span>
+            <span class="ev ev-infer">[Contextual inference]</span>
+            <span class="ev ev-adv">[Personal suggestion]</span>
+            <span class="ev ev-missing">[Not given in original]</span>
+          </div>
+          <div class="qa-list">
+            <div class="qa-item"><span>Underlying structure package check</span><span class="qa-pass">Passed · 0 errors</span></div>
+            <div class="qa-item"><span>Chinese/English font and encoding check</span><span class="qa-pass">Microsoft YaHei + Latin</span></div>
+            <div class="qa-item"><span>Quantitative claims without provenance</span><span class="qa-pass">0 items</span></div>
+            <div class="qa-item"><span>Placeholders left in the template</span><span class="qa-pass">0 occurrences</span></div>
+            <div class="qa-item"><span>Original paper / template file</span><span class="qa-pass">Read-only, unmodified</span></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="toc-head">
+            <h2>Accompanying 15-minute defense template preview</h2>
+            <span class="chip navy">9 pages</span>
+          </div>
+          <p style="font-size:11.5px;color:var(--ink-muted);">Uses action titles that state conclusions directly, figure-led layouts, and per-page speaker notes (click to open the full contact-sheet inspection):</p>
+          <div class="slide-mini-preview" id="miniSlideCard" role="button" tabindex="0">
+            <div class="slide-mini-head">
+              <span>Page 5 · Quantitative results (action title)</span>
+              <span>16:9 template copy</span>
+            </div>
+            <div class="slide-mini-body">
+              <div style="font-weight:700;color:var(--navy);margin-bottom:5px;">Transformer reaches 28.4 BLEU on WMT14 EN-DE with only about 1/4 the training compute of prior work</div>
+              <svg viewBox="0 0 240 82" width="100%" height="82" aria-label="BLEU vs. training compute comparison thumbnail">
+                <rect x="0" y="0" width="240" height="82" fill="#f8fafc" rx="4"/>
+                <line x1="28" y1="66" x2="226" y2="66" stroke="#94a3b8" stroke-width="1"/>
+                <rect x="44" y="34" width="28" height="32" fill="#94a3b8" rx="2"/>
+                <rect x="92" y="29" width="28" height="37" fill="#64748b" rx="2"/>
+                <rect x="140" y="21" width="28" height="45" fill="#1b365d" rx="2"/>
+                <rect x="188" y="14" width="28" height="52" fill="#8b2635" rx="2"/>
+                <text x="58" y="30" text-anchor="middle" font-size="8.5" fill="#475569">24.6</text>
+                <text x="106" y="25" text-anchor="middle" font-size="8.5" fill="#475569">25.2</text>
+                <text x="154" y="17" text-anchor="middle" font-size="8.5" font-weight="700" fill="#1b365d">27.3</text>
+                <text x="202" y="10" text-anchor="middle" font-size="8.5" font-weight="700" fill="#8b2635">28.4</text>
+                <text x="58" y="76" text-anchor="middle" font-size="7.5" fill="#64748b">GNMT</text>
+                <text x="106" y="76" text-anchor="middle" font-size="7.5" fill="#64748b">ConvS2S</text>
+                <text x="154" y="76" text-anchor="middle" font-size="7.5" fill="#1b365d">Base</text>
+                <text x="202" y="76" text-anchor="middle" font-size="7.5" fill="#8b2635">Big</text>
+              </svg>
+            </div>
+          </div>
+          <button type="button" class="btn-jump" id="btnJumpSlides">View the 9-page defense slides and 3×3 contact sheet →</button>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- VIEW 2: Verbatim Traceability Table -->
+  <section class="view-panel" id="view-trace">
+    <div class="card">
+      <div class="filter-bar">
+        <div>
+          <h2 style="font-size:14px;color:var(--navy);">Source basis and verbatim provenance index table (AC-01 / AC-05)</h2>
+          <p style="font-size:11.5px;color:var(--ink-muted);">All quantitative metrics, formulas, and figure/table locations are anchored to actual passages in arXiv:1706.03762; missing metadata is explicitly marked as "not explicitly given in the original", eliminating any inferred fabrication.</p>
+        </div>
+        <div class="filter-pills" id="traceFilters"></div>
+      </div>
+      <table class="trace-table">
+        <thead>
+          <tr>
+            <th style="width:90px;">Evidence type</th>
+            <th style="width:130px;">Source location</th>
+            <th style="width:240px;">Claim in Chinese report</th>
+            <th>Verbatim excerpt / missing-item verification note</th>
+          </tr>
+        </thead>
+        <tbody id="traceTbody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- VIEW 3: Defense Slides & 3x3 Contact Sheet -->
+  <section class="view-panel" id="view-slides">
+    <div class="slides-layout">
+      <div class="card">
+        <div class="toc-head">
+          <h2>College native template clone · single-page close-up (OF-03 / OF-04)</h2>
+          <span class="chip ok">Overflow scan: 0 · leftover placeholders: 0</span>
+        </div>
+        <div class="slide-canvas" id="slideCanvas"></div>
+        <div class="notes-box" id="slideNotes"></div>
+      </div>
+
+      <div class="card">
+        <div class="toc-head">
+          <h2>3×3 thumbnail contact-sheet inspection (OF-05)</h2>
+          <span class="chip navy">15-minute defense · 9 pages</span>
+        </div>
+        <p style="font-size:11.5px;color:var(--ink-muted);">Click any thumbnail to switch the left close-up and speaker notes, then check action titles, axis units, and layout whitespace page by page.</p>
+        <div class="contact-grid" id="contactGrid"></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+(function () {
+  var SECTIONS = [
+    {
+      num: "01", short: "One-page summary", title: "I. One-page core summary", en: "1. Executive One-Page Summary",
+      html:
+        '<p class="doc-p"><strong>Core contribution:</strong>This paper proposes a sequence transduction architecture based entirely on attention, <code>Transformer</code>, completely abandoning recurrent neural networks (RNNs) and convolution modules, and using scaled dot-product multi-head self-attention to achieve highly parallel global dependency modeling.<span class="ev ev-paper">[Original paper · Abstract]</span></p>' +
+        '<div class="en-line">We propose a new simple network architecture, the Transformer, based solely on attention mechanisms, dispensing with recurrence and convolutions entirely.</div>' +
+        '<p class="doc-p"><strong>Key quantitative conclusion:</strong>On the WMT 2014 English-German translation task, <code>Transformer (big)</code> achieves <strong>28.4 BLEU</strong>, surpassing the previous best ensemble model by more than 2.0 BLEU; on WMT 2014 English-French it sets a new single-model high of <strong>41.8 BLEU</strong>, and trains for only 3.5 days on 8 P100 GPUs.<span class="ev ev-fig">[Table/Figure/Formula · Table 2]</span></p>' +
+        '<div class="en-line">On WMT 2014 English-to-German, the big Transformer model establishes a new state-of-the-art BLEU score of 28.4; on English-to-French, 41.8 BLEU after training for 3.5 days on eight GPUs.</div>' +
+        '<table class="mini-table"><thead><tr><th>Model configuration</th><th>WMT14 EN-DE BLEU</th><th>WMT14 EN-FR BLEU</th><th>Training compute (FLOPs)</th><th>Source anchor</th></tr></thead><tbody>' +
+        '<tr><td>GNMT + RL</td><td>24.6</td><td>39.92</td><td>2.3 × 10<sup>19</sup></td><td>Table 2</td></tr>' +
+        '<tr><td>ConvS2S</td><td>25.16</td><td>40.46</td><td>9.6 × 10<sup>18</sup></td><td>Table 2</td></tr>' +
+        '<tr class="highlight"><td>Transformer (base)</td><td>27.3</td><td>38.1</td><td>3.3 × 10<sup>18</sup></td><td>Table 2</td></tr>' +
+        '<tr class="highlight"><td>Transformer (big)</td><td>28.4</td><td>41.8</td><td>2.3 × 10<sup>19</sup></td><td>Table 2</td></tr>' +
+        '</tbody></table>' +
+        '<p class="doc-p"><strong>Methodological insight:</strong>The maximum path length between any two positions is compressed to constant order <code>O(1)</code>, so long-range dependency learning is no longer limited by the sequential computation bottleneck.<span class="ev ev-infer">[Contextual inference · §4]</span></p>'
+    },
+    {
+      num: "02", short: "Bibliographic metadata and provenance map", title: "II. Bibliographic metadata and provenance map", en: "2. Bibliographic Metadata & Provenance Map",
+      html:
+        '<p class="doc-p">Before writing, a metadata verification mapping is established; any field not provided in the preprint original is honestly marked, never filled in from memory or inference:<span class="ev ev-paper">[AC-01 provenance gate]</span></p>' +
+        '<table class="mini-table"><thead><tr><th>Metadata field</th><th>Verification result</th><th>Verification status</th></tr></thead><tbody>' +
+        '<tr><td>Original English title</td><td>Attention Is All You Need</td><td><span class="ev ev-paper">[Original paper · p.1]</span></td></tr>' +
+        '<tr><td>Author list</td><td>Ashish Vaswani, Noam Shazeer, Niki Parmar, Jakob Uszkoreit, Llion Jones, Aidan N. Gomez, Łukasz Kaiser, Illia Polosukhin</td><td><span class="ev ev-paper">[Original paper · p.1]</span></td></tr>' +
+        '<tr><td>Preprint / conference</td><td>arXiv:1706.03762v7 · 31st Conference on Neural Information Processing Systems (NIPS 2017)</td><td><span class="ev ev-paper">[Original paper · p.1]</span></td></tr>' +
+        '<tr><td>Formal publication DOI</td><td><strong>Not explicitly given in the original</strong> (the arXiv preprint header lists no publisher DOI)</td><td><span class="ev ev-missing">[Not given in original]</span></td></tr>' +
+        '<tr><td>Paper proceedings page range</td><td><strong>Not explicitly given in the original</strong> (only internal preprint page numbers 1-15)</td><td><span class="ev ev-missing">[Not given in original]</span></td></tr>' +
+        '</tbody></table>'
+    },
+    {
+      num: "03", short: "Research question and background", title: "III. Research question and background motivation", en: "3. Research Problem & Motivation",
+      html:
+        '<p class="doc-p">Traditional recurrent sequence models (LSTM, GRU) compute hidden states sequentially at each time step <code>h_t = f(h_{t-1}, x_t)</code>; this inherent sequential dependency blocks parallel computation within a single training example, and for long sequences memory constraints make it hard to increase batch size.<span class="ev ev-paper">[Original paper · §1]</span></p>' +
+        '<div class="en-line">This inherently sequential nature precludes parallelization within training examples, which becomes critical at longer sequence lengths.</div>' +
+        '<p class="doc-p">Convolutional alternatives (ByteNet, ConvS2S) ease sequential computation, but the number of operations needed to relate two distant positions still grows linearly or logarithmically with distance, making it harder to learn long-range semantic dependencies.<span class="ev ev-paper">[Original paper · §2]</span></p>'
+    },
+    {
+      num: "04", short: "Core method and formula derivation", title: "IV. Core method and key formulas", en: "4. Core Method & Key Equations",
+      html:
+        '<p class="doc-p">Scaled Dot-Product Attention suppresses variance inflation of high-dimensional inner products by dividing by <code>√d_k</code>, preventing <code>softmax</code> from entering a saturation region with very small gradients:<span class="ev ev-fig">[Table/Figure/Formula · §3.2.1 Eq.1]</span></p>' +
+        '<div class="formula-box"><span class="formula-eq">Attention(Q, K, V) = softmax( (Q K<sup>T</sup>) / √d<sub>k</sub> ) V</span><span class="formula-num">Eq. (1)</span></div>' +
+        '<div class="en-line">We suspect that for large values of d_k, the dot products grow large in magnitude, pushing the softmax function into regions where it has extremely small gradients.</div>' +
+        '<p class="doc-p">Multi-head attention projects <code>d_model = 512</code> into <code>h = 8</code> parallel subspaces (each head <code>d_k = d_v = 64</code>), letting the model attend simultaneously to information at different positions and in different representation subspaces, with total computation similar to single-head full-dimensional attention:<span class="ev ev-fig">[Table/Figure/Formula · §3.2.2 Eq.2]</span></p>' +
+        '<div class="formula-box"><span class="formula-eq">MultiHead(Q, K, V) = Concat(head<sub>1</sub>, ..., head<sub>h</sub>) W<sup>O</sup></span><span class="formula-num">Eq. (2)</span></div>'
+    },
+    {
+      num: "05", short: "Model architecture and complexity", title: "V. Encoder-decoder architecture and complexity comparison", en: "5. Architecture & Complexity Analysis",
+      html:
+        '<p class="doc-p">Both encoder and decoder stack <code>N = 6</code> layers; each layer has residual connections and layer normalization <code>LayerNorm(x + Sublayer(x))</code>, and the decoder adds masked self-attention to prevent autoregressive prediction from leaking future tokens.<span class="ev ev-fig">[Table/Figure/Formula · Figure 1, §3.1]</span></p>' +
+        '<table class="mini-table"><thead><tr><th>Layer type</th><th>Complexity per layer</th><th>Sequential operations</th><th>Maximum path length</th></tr></thead><tbody>' +
+        '<tr class="highlight"><td>Self-Attention</td><td>O(n² · d)</td><td>O(1)</td><td>O(1)</td></tr>' +
+        '<tr><td>Recurrent</td><td>O(n · d²)</td><td>O(n)</td><td>O(n)</td></tr>' +
+        '<tr><td>Convolutional</td><td>O(k · n · d²)</td><td>O(1)</td><td>O(log<sub>k</sub>(n))</td></tr>' +
+        '</tbody></table>' +
+        '<p class="doc-p">When sequence length <code>n</code> is smaller than representation dimension <code>d</code>, self-attention layers are faster than recurrent layers; and sinusoidal positional encoding preserves the theoretical possibility of extrapolating to longer unseen sequences.<span class="ev ev-paper">[Original paper · Table 1, §3.5]</span></p>'
+    },
+    {
+      num: "06", short: "Experimental setup and baselines", title: "VI. Datasets, training configuration, and baselines", en: "6. Experimental Setup & Baselines",
+      html:
+        '<ul class="doc-list">' +
+        '<li><strong>Datasets:</strong>WMT 2014 EN-DE about 4.5 million sentence pairs (shared 37,000 BPE vocabulary); WMT 2014 EN-FR about 36 million sentence pairs (32,000 wordpiece vocabulary).<span class="ev ev-paper">[Original paper · §5.1]</span></li>' +
+        '<li><strong>Hardware and duration:</strong>8 NVIDIA P100 GPUs; the Base model trains for 100,000 steps in about 12 hours, and the Big model for 300,000 steps in about 3.5 days.<span class="ev ev-paper">[Original paper · §5.2]</span></li>' +
+        '<li><strong>Optimizer and regularization:</strong>Adam (<code>β_1=0.9, β_2=0.98, ε=10^-9</code>), linear warmup for <code>warmup_steps = 4000</code> then decay by the inverse square root of the step number; residual dropout and <code>ε_ls = 0.1</code> label smoothing.<span class="ev ev-fig">[Table/Figure/Formula · §5.3 Eq.3, §5.4]</span></li>' +
+        '</ul>'
+    },
+    {
+      num: "07", short: "Quantitative results and ablation evidence", title: "VII. Core quantitative results and ablation analysis", en: "7. Quantitative Results & Ablations",
+      html:
+        '<p class="doc-p">In the Table 3 ablation experiments, single-head attention is 0.9 BLEU below the best 8-head setting, and too many heads (<code>h=32</code>) also degrades performance because each head\'s dimension becomes too narrow.<span class="ev ev-fig">[Table/Figure/Formula · Table 3 Row A]</span></p>' +
+        '<div class="en-line">Single-head attention is 0.9 BLEU worse than the best setting, though quality also drops off with too many heads.</div>' +
+        '<p class="doc-p">In addition, on English constituency parsing (WSJ) it reaches 91.3 (purely supervised) and 92.7 (semi-supervised) F1 without major task-specific structural changes, confirming the architecture\'s generalization beyond translation.<span class="ev ev-fig">[Table/Figure/Formula · Table 4, §6.3]</span></p>'
+    },
+    {
+      num: "08", short: "Innovations and boundary assessment", title: "VIII. Innovations and methodological boundaries", en: "8. Innovations & Boundary Assessment",
+      html:
+        '<p class="doc-p"><strong>Innovation confirmed by the original:</strong>The first encoder-decoder framework built purely on attention; through scaled dot products, multi-head parallel subspaces, and sinusoidal positional encoding, it improves both quality and parallel training efficiency on machine translation and syntactic parsing.<span class="ev ev-paper">[Original paper · §3, §6]</span></p>' +
+        '<p class="doc-p"><strong>Cautious boundary assessment:</strong>The original\'s empirical work focuses on sentence-level machine translation and WSJ parsing (limited sequence lengths); for very long documents or multimodal dense signals it only offers outlooks in the conclusion, with no empirical metrics.<span class="ev ev-infer">[Contextual inference · §7]</span></p>'
+    },
+    {
+      num: "09", short: "Limitations and reproduction risks", title: "IX. Limitations and engineering reproduction checklist", en: "9. Limitations & Reproducibility Risks",
+      html:
+        '<ul class="doc-list">' +
+        '<li><strong>Quadratic memory bottleneck:</strong>Self-attention complexity is <code>O(n² · d)</code>, so memory and compute grow rapidly in long-text or high-resolution image scenarios.<span class="ev ev-fig">[Table/Figure/Formula · Table 1]</span></li>' +
+        '<li><strong>Sensitivity to training hyperparameters:</strong>Without warmup or with mismatched learning-rate scaling, deep Post-LN architectures easily become unstable during training; the open-source reference implementation is publicly available in the tensor2tensor repository.<span class="ev ev-code">[Simulation/Code · §7 Footnote]</span></li>' +
+        '<li><strong>Reproduction differences:</strong>Checkpoint averaging (last 5 for Base, last 20 for Big) and beam search length penalty <code>α=0.6</code> significantly affect final BLEU and must not be omitted when reproducing.<span class="ev ev-paper">[Original paper · §6.1]</span></li>' +
+        '</ul>'
+    },
+    {
+      num: "10", short: "Transfer to personal research topic", title: "X. Suggestions for transferring to a personal research topic", en: "10. Adaptation to Own Research Topic",
+      html:
+        '<p class="doc-p">If the topic involves long-sequence time-series forecasting or research document understanding, it is advisable to keep the multi-head self-attention backbone while introducing locally restricted attention for very long windows (the restricted neighborhood <code>r</code> mentioned in §4) to reduce complexity to <code>O(r · n · d)</code>.<span class="ev ev-adv">[Personal suggestion]</span></p>' +
+        '<p class="doc-p">The experimental control design can replicate the controlled-variable paradigm of Table 3: with parameter count and total compute fixed, ablate head count, <code>d_k</code> size, and positional encoding form one factor at a time.<span class="ev ev-adv">[Personal suggestion]</span></p>'
+    },
+    {
+      num: "11", short: "Key points for group meeting and defense talk", title: "XI. 15-minute academic talk script skeleton", en: "11. 15-Minute Academic Talk Outline",
+      html:
+        '<p class="doc-p">The accompanying defense slides use a nine-part research structure with the following time allocation:<span class="ev ev-adv">[Personal suggestion · talk timing]</span></p>' +
+        '<ul class="doc-list">' +
+        '<li><strong>0-3 minutes (pages 1-3):</strong>Hit the pain points of RNN sequential bottlenecks and long-path attenuation, and present the core thesis of pure attention.</li>' +
+        '<li><strong>3-9 minutes (pages 4-6):</strong>Use Eq.(1)-(2) to explain the scaling factor <code>√d_k</code> and the division of labor across 8 head subspaces, then switch to the complexity comparison table.</li>' +
+        '<li><strong>9-13 minutes (pages 7-8):</strong>Present the main results in Table 2, the ablation trends in Table 3, and the WSJ generalization evidence.</li>' +
+        '<li><strong>13-15 minutes (page 9):</strong>Candidly analyze the <code>O(n²)</code> limitations, reproduction key points, and the transfer landing point for this topic.</li>' +
+        '</ul>'
+    },
+    {
+      num: "12", short: "Source basis index table", title: "XII. Overview of source basis for core conclusions", en: "12. Verbatim Citation Index Summary",
+      html:
+        '<p class="doc-p">Every core conclusion and number in this report has been registered with provenance item by item, anchoring 10 core records in total (8 of which hit original page numbers/figures/tables/formulas, while 2 metadata items honestly state they are not given in the preprint).<span class="ev ev-paper">[AC-01 verification closed loop]</span></p>' +
+        '<p class="doc-p">Click <strong>2. Source provenance table (10 entries)</strong> at the top to filter and review all verbatim original excerpts by the five evidence tags, or click <strong>3. Defense slides and contact-sheet inspection</strong> to check the layout of the 9-page defense template.</p>'
+    }
+  ];
+
+  var TRACES = [
+    { type: "paper", tag: "[Original paper]", loc: "Abstract, p.1", claim: "Completely abandons recurrent and convolutional structures, building a sequence transduction model with attention alone.", quote: "We propose a new simple network architecture, the Transformer, based solely on attention mechanisms, dispensing with recurrence and convolutions entirely." },
+    { type: "fig", tag: "[Table/Figure/Formula]", loc: "Section 3.2.1, Eq.(1)", claim: "Dot-product results are scaled by dividing by √d_k to prevent softmax gradient vanishing.", quote: "Attention(Q, K, V) = softmax(QK^T / sqrt(d_k))V." },
+    { type: "fig", tag: "[Table/Figure/Formula]", loc: "Section 3.2.2, p.5", claim: "Uses h=8 parallel attention heads, each with dimension d_k=d_v=64, and total model dimension 512.", quote: "In this work we employ h = 8 parallel attention layers, or heads. For each of these we use d_k = d_v = d_model/h = 64." },
+    { type: "fig", tag: "[Table/Figure/Formula]", loc: "Table 1, p.6", claim: "Self-attention has O(1) sequential operations and maximum path length, with per-layer complexity O(n²·d).", quote: "Self-Attention: Complexity per Layer O(n^2·d), Sequential Operations O(1), Maximum Path Length O(1)." },
+    { type: "paper", tag: "[Original paper]", loc: "Section 5.2, p.7", claim: "On 8 NVIDIA P100 GPUs, Base trains for 12 hours and Big for 3.5 days.", quote: "We trained our models on one machine with 8 NVIDIA P100 GPUs... big models were trained for 300,000 steps (3.5 days)." },
+    { type: "fig", tag: "[Table/Figure/Formula]", loc: "Table 2, p.8", claim: "WMT 2014 EN-DE 28.4 BLEU, EN-FR 41.8 BLEU (a new single-model record).", quote: "Transformer (big): EN-DE 28.4 BLEU, EN-FR 41.8 BLEU, Training Cost 2.3·10^19 FLOPs." },
+    { type: "fig", tag: "[Table/Figure/Formula]", loc: "Table 3 Row A, p.9", claim: "Single-head attention is 0.9 BLEU lower than the best multi-head configuration, and too many heads also loses points.", quote: "Single-head attention is 0.9 BLEU worse than the best setting, though quality also drops off with too many heads." },
+    { type: "code", tag: "[Simulation/Code]", loc: "Section 7, p.10", claim: "Official training and evaluation code is released in the tensor2tensor open-source repository.", quote: "The code we used to train and evaluate our models is available at https://github.com/tensorflow/tensor2tensor." },
+    { type: "infer", tag: "[Contextual inference]", loc: "Section 4 & 7", claim: "Empirical evidence concentrates on sentence-level translation and parsing; very long contexts remain constrained by O(n²) memory.", quote: "Inferred from the quadratic complexity in Table 1 and the fact that §7 lists locally restricted attention only as future work; the original does not test lengths on the order of ten thousand." },
+    { type: "missing", tag: "[Not given in original]", loc: "arXiv:1706.03762 first page", claim: "The formal publisher DOI and the start/end page numbers of the NIPS print proceedings.", quote: "Not explicitly given in the original — per the AC-01 red line, an honest gap is kept and publication numbers must never be fabricated from memory." }
+  ];
+
+  var SLIDES = [
+    {
+      num: "01", kind: "Cover", title: "Attention Is All You Need: close reading and defense presentation of a pure-attention sequence architecture",
+      left: "<strong>Presenter:</strong>Graduate academic group meeting sample<br><strong>Source paper:</strong>Vaswani et al., NeurIPS 2017<br><strong>Template source:</strong>College 16:9 blue defense template (cloned copy)<br><strong>Original check:</strong>Original template read-only, unmodified",
+      right: '<div style="background:#eaf0f8;border:1px solid rgba(27,54,93,0.2);border-radius:8px;padding:12px;text-align:center;"><div style="font-size:11px;color:#1b365d;font-weight:700;">Nine-part research defense structure</div><div style="font-size:22px;font-weight:800;color:#1b365d;margin:4px 0;">9 pages · 15 minutes</div><div style="font-size:11px;color:#475569;">One argument per page · conclusion-style action titles · full evidence anchoring</div></div>',
+      notes: "Opening 45 seconds: note that this report traces everything item by item to the arXiv original, and today covers three parts: why RNNs are abandoned, how multi-head scaling works, and experiments and limitations."
+    },
+    {
+      num: "02", kind: "Pain point", title: "RNN sequential dependency blocks training parallelism, and long-range signals attenuate over O(n) steps",
+      left: "<ul style='margin-left:16px;font-size:12px;line-height:1.7'><li>Recurrent hidden states are computed serially word by word, so a single sample cannot be parallelized.</li><li>Convolutional models still need O(n/k) or O(log_k n) layers to connect distant tokens.</li><li>Core question: can recurrence and convolution be removed entirely?</li></ul>",
+      right: '<svg viewBox="0 0 220 110" width="100%"><rect width="220" height="110" fill="#f8fafc" rx="6"/><text x="14" y="22" font-size="10" font-weight="700" fill="#64748b">RNN sequential path O(n)</text><circle cx="28" cy="42" r="10" fill="#94a3b8"/><circle cx="76" cy="42" r="10" fill="#94a3b8"/><circle cx="124" cy="42" r="10" fill="#94a3b8"/><circle cx="172" cy="42" r="10" fill="#94a3b8"/><line x1="38" y1="42" x2="66" y2="42" stroke="#64748b" stroke-width="2"/><line x1="86" y1="42" x2="114" y2="42" stroke="#64748b" stroke-width="2"/><line x1="134" y1="42" x2="162" y2="42" stroke="#64748b" stroke-width="2"/><text x="14" y="75" font-size="10" font-weight="700" fill="#1b365d">Self-Attention direct path O(1)</text><path d="M28 92 Q100 68 172 92" fill="none" stroke="#8b2635" stroke-width="2.2"/><circle cx="28" cy="92" r="8" fill="#1b365d"/><circle cx="172" cy="92" r="8" fill="#1b365d"/></svg>',
+      notes: "Page 2, 1.5 minutes: emphasize the two hard metrics \"sequential operations\" and \"maximum path length\" to set up the introduction of Transformer."
+    },
+    {
+      num: "03", kind: "Architecture", title: "Encoder and decoder each stack 6 layers, using residuals and masking to ensure parallelism and causality",
+      left: "<ul style='margin-left:16px;font-size:12px;line-height:1.7'><li><strong>Encoder:</strong>Multi-head self-attention + position-wise feed-forward networks (N=6).</li><li><strong>Decoder:</strong>First masked self-attention blocks future token leakage, then cross-attention.</li><li>Each sublayer is wrapped by <code>LayerNorm(x + Sublayer(x))</code>.</li></ul>",
+      right: '<div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:10px;font-size:11px;display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:center;"><div style="border:1.5px solid #1b365d;border-radius:6px;padding:8px;background:#eaf0f8;"><strong>Encoder ×6</strong><br>Multi-Head Attn<br>Add &amp; Norm<br>FFN (2048)</div><div style="border:1.5px solid #8b2635;border-radius:6px;padding:8px;background:#fdf2f4;"><strong>Decoder ×6</strong><br>Masked Self-Attn<br>Cross-Attn<br>FFN (2048)</div></div>',
+      notes: "Page 3, 2 minutes: corresponds to Figure 1 of the original; specifically explain how the decoder achieves parallel computation during training via an upper-triangular mask."
+    },
+    {
+      num: "04", kind: "Formula", title: "The scaling factor 1/√d_k suppresses inner-product variance, and 8 head subspaces capture heterogeneous relations in parallel",
+      left: "<div style='background:#eaf0f8;padding:10px;border-radius:6px;font-family:Georgia,serif;font-size:13px;color:#1b365d;font-weight:700;margin-bottom:8px;'>Attention(Q,K,V) = softmax(QKᵀ / √d_k) V</div><p style='font-size:12px;'>If q and k components are zero-mean and unit-variance, the dot product variance is d_k; dividing by √d_k normalizes the variance, avoiding softmax gradient saturation (§3.2.1).</p>",
+      right: "<ul style='margin-left:16px;font-size:12px;line-height:1.7'><li>h = 8 parallel heads, each with d_k = d_v = 64.</li><li>Total computational cost is basically on par with a single 512-dimensional head.</li><li>Different heads automatically specialize toward coreference resolution and phrase-structure attention.</li></ul>",
+      notes: "Page 4, 2.5 minutes: explain the variance intuition behind √d_k on the board or orally; this is the mathematical detail reviewers ask about most."
+    },
+    {
+      num: "05", kind: "Main results", title: "Transformer reaches 28.4 BLEU on WMT14 EN-DE with only about 1/4 the compute of prior work",
+      left: "<ul style='margin-left:16px;font-size:12px;line-height:1.7'><li><strong>EN-DE:</strong>Big reaches <strong>28.4 BLEU</strong> (+2.0 over the previous best ensemble).</li><li><strong>EN-FR:</strong>Big reaches <strong>41.8 BLEU</strong> (3.5 days of training on 8×P100).</li><li><strong>Base model:</strong>reaches 27.3 BLEU with only 3.3×10¹⁸ FLOPs.</li></ul>",
+      right: '<svg viewBox="0 0 240 120" width="100%"><rect width="240" height="120" fill="#f8fafc" rx="6"/><text x="12" y="16" font-size="9" font-weight="700" fill="#475569">WMT14 EN-DE BLEU (unit: points, higher is better)</text><line x1="26" y1="96" x2="226" y2="96" stroke="#94a3b8"/><rect x="40" y="54" width="30" height="42" fill="#94a3b8" rx="2"/><rect x="90" y="48" width="30" height="48" fill="#64748b" rx="2"/><rect x="140" y="34" width="30" height="62" fill="#1b365d" rx="2"/><rect x="190" y="24" width="30" height="72" fill="#8b2635" rx="2"/><text x="55" y="49" text-anchor="middle" font-size="9" fill="#334155">24.6</text><text x="105" y="43" text-anchor="middle" font-size="9" fill="#334155">25.2</text><text x="155" y="29" text-anchor="middle" font-size="9" font-weight="700" fill="#1b365d">27.3</text><text x="205" y="19" text-anchor="middle" font-size="9" font-weight="700" fill="#8b2635">28.4</text><text x="55" y="109" text-anchor="middle" font-size="8.5" fill="#475569">GNMT</text><text x="105" y="109" text-anchor="middle" font-size="8.5" fill="#475569">ConvS2S</text><text x="155" y="109" text-anchor="middle" font-size="8.5" fill="#1b365d">Base</text><text x="205" y="109" text-anchor="middle" font-size="8.5" fill="#8b2635">Big</text></svg>',
+      notes: "Page 5, 2 minutes: emphasize axis units and the FLOPs comparison, pointing out that high performance is not merely bought with compute but comes from structural parallelism dividends."
+    },
+    {
+      num: "06", kind: "Ablation", title: "Head count and key dimension show an inverted-U tradeoff: h=8 is optimal, and sinusoidal encoding ties learned embeddings",
+      left: "<ul style='margin-left:16px;font-size:12px;line-height:1.7'><li><strong>Head count ablation (Table 3A):</strong>h=1 loses 0.9 BLEU, and h=32 also loses points.</li><li><strong>Reduced key dimension (Table 3B):</strong>reducing d_k harms the expressiveness of the compatibility function.</li><li><strong>Positional encoding (Table 3E):</strong>sinusoidal and learned embeddings are almost tied (25.8 vs 25.7).</li></ul>",
+      right: '<table class="mini-table" style="margin:0;"><thead><tr><th>Variant</th><th>dev PPL</th><th>dev BLEU</th></tr></thead><tbody><tr><td>h=1, d_k=512</td><td>5.29</td><td>24.9</td></tr><tr class="highlight"><td>Base (h=8)</td><td>4.92</td><td>25.8</td></tr><tr><td>h=32, d_k=16</td><td>5.01</td><td>25.4</td></tr><tr><td>Learned positional encoding</td><td>4.92</td><td>25.7</td></tr></tbody></table>',
+      notes: "Page 6, 1.5 minutes: from Table 3 (newstest2013 dev set); specifically distinguish dev-set and test-set numbers to avoid confusion in reporting."
+    },
+    {
+      num: "07", kind: "Generalization", title: "Without changing the core structure, it reaches 92.7 F1 on English syntactic parsing, showing cross-task validity",
+      left: "<ul style='margin-left:16px;font-size:12px;line-height:1.7'><li>A 4-layer Transformer alone generalizes to WSJ syntactic tree generation tests.</li><li>Purely supervised with 40K sentences it reaches <strong>91.3 F1</strong>, and semi-supervised <strong>92.7 F1</strong>.</li><li>This proves the architecture is not limited to machine translation and has general sequence modeling potential.</li></ul>",
+      right: '<div style="background:#f0fdf4;border:1px solid rgba(21,128,61,0.25);border-radius:8px;padding:12px;"><div style="font-size:11px;font-weight:700;color:#15803d;">WSJ Constituency Parsing (Table 4)</div><div style="font-size:12px;margin-top:6px;line-height:1.7;">WSJ-only supervision:<strong>91.3 F1</strong><br>Semi-supervised extension:<strong>92.7 F1</strong><br>vs. RNNG discriminative: 91.7 F1</div></div>',
+      notes: "Page 7, 1 minute: briefly cover the cross-task evidence to answer the common question of whether it only works for translation."
+    },
+    {
+      num: "08", kind: "Limitations", title: "The O(n²) memory bottleneck and reproduction hyperparameter sensitivity are the current core engineering constraints",
+      left: "<ul style='margin-left:16px;font-size:12px;line-height:1.7'><li>When sequence length n is much larger than d, global attention computation and memory grow quadratically.</li><li>Warmup steps, checkpoint averaging (5/20) and length penalty α=0.6 have significant impact.</li><li>The original does not cover empirical tests on contexts of tens of thousands of tokens, only future outlook.</li></ul>",
+      right: '<div style="background:#fffbeb;border:1px solid rgba(180,83,9,0.25);border-radius:8px;padding:12px;font-size:11.5px;color:#78350f;"><strong>Evidence boundary statement (AC-05)</strong><br>This page explicitly separates "formula facts from the original" from "reproduction risk inferences", as a reference for the group\'s subsequent experiments.</div>',
+      notes: "Page 8, 1.5 minutes: show critical reading depth by distinguishing the paper's empirical boundaries from engineering pitfalls."
+    },
+    {
+      num: "09", kind: "Transfer", title: "Landing point for this topic: reuse the multi-head backbone and add local windows to control long-sequence cost",
+      left: "<ul style='margin-left:16px;font-size:12px;line-height:1.7'><li>Step 1: reproduce the baseline with the official configuration, locking random seeds and the checkpoint strategy.</li><li>Step 2: introduce restricted-neighborhood attention (r window) to reduce memory usage on long sequences.</li><li>Step 3: use an equal-compute single-factor ablation table like Table 3 to verify the net gain of improvements.</li></ul>",
+      right: '<div style="background:#eaf0f8;border:1px solid rgba(27,54,93,0.2);border-radius:8px;padding:12px;font-size:11.5px;color:#1b365d;"><strong>Delivery and QA closed loop (OF-05)</strong><br>Bilingual/Chinese-only Word reports generated<br>9-page contact-sheet inspection: 0 overflow · 0 leftover placeholders<br>Comments and corrections from the teachers are most welcome</div>',
+      notes: "Page 9, 1.5 minutes: close with an actionable three-step experiment plan for your own topic, leaving time for questions."
+    }
+  ];
+
+  var state = {
+    view: "word",
+    sectionIdx: 0,
+    lang: "bilingual",
+    traceFilter: "all",
+    slideIdx: 4
+  };
+
+  function renderToc() {
+    var ul = document.getElementById("tocList");
+    ul.innerHTML = SECTIONS.map(function (s, idx) {
+      return '<li><button type="button" class="toc-btn" data-sec="' + idx + '" aria-current="' + (idx === state.sectionIdx) + '"><span class="toc-num">' + s.num + '</span><span>' + s.short + '</span></button></li>';
+    }).join("");
+    ul.querySelectorAll(".toc-btn").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        state.sectionIdx = Number(btn.getAttribute("data-sec"));
+        renderToc();
+        renderSection();
+      });
+    });
+  }
+
+  function renderSection() {
+    var s = SECTIONS[state.sectionIdx];
+    document.body.classList.toggle("zh-only", state.lang === "zh");
+    document.getElementById("docFileName").textContent = state.lang === "bilingual"
+      ? "Copy: Attention2017_CloseReading_Report_Bilingual_20261229.docx"
+      : "Copy: Attention2017_CloseReading_Report_ChineseOnly_20261229.docx";
+    document.getElementById("a4Sheet").innerHTML =
+      '<div class="sec-kicker">SECTION ' + s.num + ' / 12 · editable structured Word body preview</div>' +
+      '<h2 class="sec-title">' + s.title + '</h2>' +
+      '<div class="sec-en">' + s.en + '</div>' +
+      s.html;
+  }
+
+  function renderTrace() {
+    var filters = [
+      { id: "all", label: "All (10)" },
+      { id: "paper", label: "Original paper" },
+      { id: "fig", label: "Table/Figure/Formula" },
+      { id: "code", label: "Simulation/Code" },
+      { id: "infer", label: "Contextual inference" },
+      { id: "missing", label: "Not given in original" }
+    ];
+    var fHost = document.getElementById("traceFilters");
+    fHost.innerHTML = filters.map(function (f) {
+      return '<button type="button" class="fpill" data-tf="' + f.id + '" aria-pressed="' + (state.traceFilter === f.id) + '">' + f.label + '</button>';
+    }).join("");
+    fHost.querySelectorAll(".fpill").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        state.traceFilter = btn.getAttribute("data-tf");
+        renderTrace();
+      });
+    });
+
+    var rows = TRACES.filter(function (r) { return state.traceFilter === "all" || r.type === state.traceFilter; });
+    document.getElementById("traceTbody").innerHTML = rows.map(function (r) {
+      return '<tr>' +
+        '<td><span class="ev ev-' + r.type + '">' + r.tag + '</span></td>' +
+        '<td style="font-family:ui-monospace,Consolas,monospace;font-size:11.5px;color:var(--navy);">' + r.loc + '</td>' +
+        '<td>' + r.claim + '</td>' +
+        '<td><span class="verbatim">' + r.quote + '</span></td>' +
+      '</tr>';
+    }).join("");
+  }
+
+  function renderSlides() {
+    var sl = SLIDES[state.slideIdx];
+    document.getElementById("slideCanvas").innerHTML =
+      '<div class="slide-banner">' +
+        '<div class="slide-action-title">' + sl.title + '</div>' +
+        '<div class="slide-idx">SLIDE ' + sl.num + ' / 09 · ' + sl.kind + '</div>' +
+      '</div>' +
+      '<div class="slide-main">' +
+        '<div>' + sl.left + '</div>' +
+        '<div>' + sl.right + '</div>' +
+      '</div>' +
+      '<div class="slide-foot">' +
+        '<span>Attention Is All You Need (NeurIPS 2017) · college defense template copy</span>' +
+        '<span>Action titles ✓ · units clear ✓ · zero overflow ✓</span>' +
+      '</div>';
+
+    document.getElementById("slideNotes").innerHTML =
+      '<strong>Speaker Notes · page ' + sl.num + '): </strong>' + sl.notes;
+
+    var grid = document.getElementById("contactGrid");
+    grid.innerHTML = SLIDES.map(function (s, idx) {
+      return '<button type="button" class="cs-tile" data-si="' + idx + '" aria-selected="' + (idx === state.slideIdx) + '">' +
+        '<span class="cs-num">P' + s.num + ' · ' + s.kind + '</span>' +
+        '<span class="cs-h">' + s.title.slice(0, 22) + (s.title.length > 22 ? "…" : "") + '</span>' +
+        '<span class="cs-ok">Layout inspection passed ✓</span>' +
+      '</button>';
+    }).join("");
+    grid.querySelectorAll(".cs-tile").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        state.slideIdx = Number(btn.getAttribute("data-si"));
+        renderSlides();
+      });
+    });
+  }
+
+  function switchView(v) {
+    state.view = v;
+    document.querySelectorAll(".nav-tabs button").forEach(function (b) {
+      b.setAttribute("aria-selected", String(b.getAttribute("data-view") === v));
+    });
+    document.querySelectorAll(".view-panel").forEach(function (p) {
+      p.classList.toggle("active", p.id === "view-" + v);
+    });
+  }
+
+  document.querySelectorAll(".nav-tabs button").forEach(function (b) {
+    b.addEventListener("click", function () { switchView(b.getAttribute("data-view")); });
+  });
+
+  document.querySelectorAll("[data-lang]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      state.lang = b.getAttribute("data-lang");
+      document.querySelectorAll("[data-lang]").forEach(function (x) {
+        x.setAttribute("aria-pressed", String(x.getAttribute("data-lang") === state.lang));
+      });
+      renderSection();
+    });
+  });
+
+  document.getElementById("btnJumpSlides").addEventListener("click", function () { switchView("slides"); });
+  document.getElementById("miniSlideCard").addEventListener("click", function () { switchView("slides"); });
+
+  renderToc();
+  renderSection();
+  renderTrace();
+  renderSlides();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Night Voyage · Today Sleep Dashboard (UI Taste revised)</title>
+<style>
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:#F3F5F7;color:#17212B;font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;font-variant-numeric:tabular-nums}
+.r{--bg:#F3F5F7;--surface:#FFFFFF;--ink:#17212B;--ink2:#4A5665;--ink3:#5B6673;--line:#D9DEE5;--accent:#A85A14;--r-card:16px;--r-ctl:8px;
+  max-width:1080px;margin:0 auto;padding:24px 28px 36px;background:var(--bg);color:var(--ink)}
+.r-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+.r-date{margin:0 0 6px;font-size:13px;color:var(--ink2)}
+.r h1{margin:0 0 6px;font-size:30px;line-height:1.15;letter-spacing:-.015em;font-weight:700}
+.r-sub{margin:0;color:var(--ink2)}
+.r-actions{display:flex;gap:10px;flex-wrap:wrap}
+.r-btn{border:0;border-radius:var(--r-ctl);font-family:inherit;font-weight:600;font-size:14px;line-height:1;padding:12px 16px;cursor:pointer;color:#fff;background:var(--accent)}
+.r-btn.sec{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.r-btn:focus-visible,.r-btn.sec:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.r-grid{display:grid;grid-template-columns:2fr 1fr;gap:16px}
+.r-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);padding:16px 18px}
+.r-card h2{margin:0 0 12px;font-size:14px;font-weight:600;color:var(--ink)}
+.r-hypno{display:flex;height:44px;border-radius:6px;overflow:hidden;margin:4px 0 6px}
+.r-seg{display:flex;align-items:center;justify-content:center;font-size:12px;white-space:nowrap;overflow:hidden;color:#fff}
+.r-seg.wake{background:#C9D1DA;color:#17212B}.r-seg.light{background:#8E9BA8;color:#fff}.r-seg.deep{background:#17212B}.r-seg.rem{background:#4A5665}
+.r-labels{display:flex;font-size:12px;color:var(--ink2);margin-bottom:8px}
+.r-labels span{text-align:center;white-space:nowrap;overflow:visible}
+.r-labels span.edge{text-align:right}
+.r-axis{display:flex;justify-content:space-between;font-size:12px;color:var(--ink3);border-top:1px solid var(--line);padding-top:6px}
+.r-stages{display:grid;grid-template-columns:repeat(4,1fr);gap:8px 16px;margin:14px 0 0;padding:0;list-style:none}
+.r-stages li{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:baseline;font-size:13px;border-top:1px solid var(--line);padding-top:8px}
+.r-stages i{width:10px;height:10px;border-radius:2px;display:inline-block}
+.r-stages b{font-weight:600}
+.r-stages .pct{color:var(--ink3)}
+.r-week{display:flex;align-items:flex-end;gap:8px;height:132px;position:relative;padding-top:34px}
+.r-week::before{content:"";position:absolute;left:0;right:0;top:54px;border-top:1px dashed #8E9BA8}
+.r-day{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;height:100%}
+.r-day b{font-size:11px;font-weight:500;color:var(--ink2)}
+.r-day i{display:block;width:100%;max-width:34px;background:#8E9BA8;border-radius:4px 4px 0 0;height:var(--h)}
+.r-day.today i{background:var(--accent)}
+.r-day span{font-size:11px;color:var(--ink3)}
+.r-advice{margin:0;padding:0;list-style:none;display:grid;gap:10px}
+.r-advice li{display:grid;grid-template-columns:20px 1fr;gap:8px;font-size:13px;color:var(--ink2)}
+.r-advice b{color:var(--ink);font-weight:600}
+.r-advice .dot{width:8px;height:8px;border-radius:50%;background:var(--accent);margin-top:7px}
+.r-row2{display:grid;grid-template-columns:1fr 2fr;gap:16px;margin-top:16px}
+.r-steps{display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin:0;padding:0;list-style:none}
+.r-steps li{padding:0 14px 0 0;position:relative;font-size:12px;color:var(--ink2)}
+.r-steps li::before{content:"";position:absolute;left:0;right:14px;top:5px;border-top:2px solid var(--line)}
+.r-steps li::after{content:"";position:absolute;left:0;top:1px;width:9px;height:9px;border-radius:50%;background:var(--ink)}
+.r-steps b{display:block;margin-top:14px;font-size:13px;color:var(--ink)}
+.r-states{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:16px}
+.r-state{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);padding:14px;font-size:12px;min-height:190px}
+.r-state .tag{display:inline-block;font-size:11px;color:var(--ink3);margin-bottom:10px;letter-spacing:.04em}
+.r-state h3{margin:0 0 6px;font-size:14px}
+.r-state p{margin:0 0 10px;color:var(--ink2)}
+.r-skel{height:10px;background:#E6EAEF;border-radius:4px;margin:8px 0}
+.r-skel.w60{width:60%}.r-skel.w40{width:40%}.r-skel.bar{height:44px;margin-top:12px}
+.r-state .r-btn{padding:8px 12px;font-size:12px}
+.r-state .r-btn.sec{font-size:12px;padding:7px 12px}
+.r-err{color:#9B2C20;font-weight:600}
+@media (max-width:860px){
+  .r{padding:18px 16px}
+  .r-grid,.r-row2{grid-template-columns:1fr}
+  .r-states{grid-template-columns:1fr 1fr}
+  .r-steps{grid-template-columns:1fr 1fr;gap:14px 0}
+  .r-stages{grid-template-columns:1fr 1fr}
+}
+</style>
+</head>
+<body>
+<main class="r">
+  <header class="r-head">
+    <div>
+      <p class="r-date">Today · Tuesday, December 8</p>
+      <h1>You slept 7 hours 42 minutes last night</h1>
+      <p class="r-sub">Bed at 23:12, woke at 06:54 · 18 minutes more than your 7-day average</p>
+    </div>
+    <div class="r-actions">
+      <button class="r-btn" type="button">Remind me at 23:00 tonight</button>
+      <button class="r-btn sec" type="button">Log a nap</button>
+    </div>
+  </header>
+
+  <div class="r-grid">
+    <section class="r-card">
+      <h2>Last night's sleep structure</h2>
+      <div class="r-labels"><span style="width:3.9%"></span><span style="width:24.2%">Light 1h52m</span><span style="width:23.4%">Deep 1h48m</span><span style="width:15.6%">Light 1h12m</span><span style="width:21.6%">REM 1h40m</span><span style="width:10.4%">Light 48m</span><span class="edge" style="width:0.9%"></span></div>
+      <div class="r-hypno" role="img" aria-label="Sleep structure: awake 18 minutes, light 1 hour 52 minutes, deep 1 hour 48 minutes, light 1 hour 12 minutes, REM 1 hour 40 minutes, light 48 minutes, awake 4 minutes">
+        <div class="r-seg wake" style="width:3.9%"></div>
+        <div class="r-seg light" style="width:24.2%"></div>
+        <div class="r-seg deep" style="width:23.4%"></div>
+        <div class="r-seg light" style="width:15.6%"></div>
+        <div class="r-seg rem" style="width:21.6%"></div>
+        <div class="r-seg light" style="width:10.4%"></div>
+        <div class="r-seg wake" style="width:0.9%"></div>
+      </div>
+      <div class="r-axis"><span>23:12 asleep</span><span>Awake 18m and 4m marked at both ends</span><span>06:54 awake</span></div>
+      <ul class="r-stages">
+        <li><i style="background:#17212B"></i><b>Deep</b><span>1h 48m</span><span class="pct">23%</span></li>
+        <li><i style="background:#8E9BA8"></i><b>Light</b><span>3h 52m</span><span class="pct">50%</span></li>
+        <li><i style="background:#4A5665"></i><b>REM</b><span>1h 40m</span><span class="pct">22%</span></li>
+        <li><i style="background:#C9D1DA"></i><b>Awake</b><span>22m</span><span class="pct">5%</span></li>
+      </ul>
+    </section>
+
+    <section class="r-card">
+      <h2>Last 7 days</h2>
+      <div class="r-week">
+        <div class="r-day"><b>6h50</b><i style="--h:74%"></i><span>Wed</span></div>
+        <div class="r-day"><b>7h05</b><i style="--h:76%"></i><span>Thu</span></div>
+        <div class="r-day"><b>6h20</b><i style="--h:68%"></i><span>Fri</span></div>
+        <div class="r-day"><b>7h40</b><i style="--h:83%"></i><span>Sat</span></div>
+        <div class="r-day"><b>7h15</b><i style="--h:78%"></i><span>Sun</span></div>
+        <div class="r-day"><b>6h45</b><i style="--h:73%"></i><span>Mon</span></div>
+        <div class="r-day today"><b>7h42</b><i style="--h:82%"></i><span>Today</span></div>
+      </div>
+      <p style="margin:10px 0 0;font-size:12px;color:var(--ink3)">Dashed line is the 7-day average 7h12m; today is 18 minutes above average.</p>
+    </section>
+  </div>
+
+  <div class="r-row2">
+    <section class="r-card">
+      <h2>What you can do tonight</h2>
+      <ul class="r-advice">
+        <li><i class="dot"></i><span><b>Keep going to bed before 23:00.</b>For the past 3 days your bedtime was after 23:30, about 20 minutes later than your target.</span></li>
+        <li><i class="dot"></i><span><b>Deep sleep of 1h48m has reached your 30-day median.</b>No need to change tonight's plan to 'increase deep sleep'.</span></li>
+      </ul>
+    </section>
+    <section class="r-card">
+      <h2>Where the data comes from</h2>
+      <ol class="r-steps">
+        <li><b>Band recording</b>23:12 to 06:54, heart rate and movement sampling</li>
+        <li><b>Phone sync</b>Completed today at 07:02, source: Night Voyage band</li>
+        <li><b>Stage determination</b>Estimated from heart rate variability and movement; not a medical measurement</li>
+        <li><b>Score explanation</b>The 92 score is based on the last 30 days of deep-sleep share and regularity, for reference only</li>
+      </ol>
+    </section>
+  </div>
+
+  <div class="r-states" aria-label="State samples">
+    <div class="r-state">
+      <span class="tag">State · Loading</span>
+      <h3>You slept last night</h3>
+      <div class="r-skel w60"></div><div class="r-skel w40"></div>
+      <div class="r-skel bar"></div>
+      <p style="margin-top:8px">Syncing last night's data from the band…</p>
+    </div>
+    <div class="r-state">
+      <span class="tag">State · Empty</span>
+      <h3>No record for last night yet</h3>
+      <p>Wear the 'Night Voyage band' to sleep, or tap 'Start recording' before bed, and your sleep structure will appear here tomorrow morning.</p>
+      <button class="r-btn" type="button">Connect band</button>
+    </div>
+    <div class="r-state">
+      <span class="tag">State · Error</span>
+      <h3 class="r-err">Band data sync failed</h3>
+      <p>Retry with the band within 2 meters and Bluetooth on; if it still fails, re-pair in 'Settings › Devices'.</p>
+      <button class="r-btn" type="button">Retry sync</button>
+    </div>
+    <div class="r-state">
+      <span class="tag">State · Unauthorized</span>
+      <h3>Health data access not allowed</h3>
+      <p>Night Voyage needs permission to read health data to generate sleep structure. You can turn it off anytime in system settings.</p>
+      <button class="r-btn sec" type="button">Open system settings</button>
+    </div>
+  </div>
+</main>
+</body>
+</html>

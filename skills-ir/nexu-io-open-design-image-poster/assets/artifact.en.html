@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>image-poster · Five-part prompt and poster composition bleed spec board</title>
+<style>
+  :root{--paper:#f3eee4;--card:#fbf8f2;--ink:#191714;--muted:#686055;--line:#dcd3c3;--ochre:#c45d27;--teal:#235c56;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;--sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:100%;height:100%;overflow:hidden}
+  body{font-family:var(--sans);background:var(--paper);color:var(--ink);display:flex;flex-direction:column}
+  .top{height:40px;padding:0 15px;background:#191714;color:#f4efe6;display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+  .t-left{display:flex;align-items:center;gap:9px}
+  .mark{width:18px;height:18px;border:2px solid var(--ochre);display:grid;place-items:center;font-size:10px;font-weight:800;color:var(--ochre)}
+  .t-title{font-size:13px;font-weight:700}
+  .t-note{font-size:10.5px;color:#c2b8a8;background:#2a2621;padding:2px 8px;border-radius:4px}
+  .ratios{display:flex;gap:5px}
+  .r-btn{border:1px solid #3f3932;background:#26221d;color:#d6cdc0;font-size:11px;font-weight:600;padding:4px 9px;border-radius:5px;cursor:pointer}
+  .r-btn.on{background:var(--ochre);border-color:var(--ochre);color:#fff}
+  .wrap{flex:1;display:grid;grid-template-columns:456px 1fr;gap:11px;padding:8px 14px 9px;min-height:0}
+  .board{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 10px;display:flex;flex-direction:column;gap:6px;min-height:0}
+  .b-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:10.5px;color:var(--muted);flex-shrink:0}
+  .b-bar strong{color:var(--ink);white-space:nowrap}
+  .toggles{display:flex;gap:5px;flex-shrink:0}
+  .chip{font-size:10px;padding:3px 8px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer;font-weight:600;white-space:nowrap}
+  .chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .stage{flex:1;background:#e8e1d3;border-radius:7px;border:1px solid #d4cab8;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;min-height:0;padding:12px 12px 24px}
+  .poster-frame{height:100%;max-width:100%;box-shadow:0 8px 20px rgba(25,23,20,.17);transition:all .2s ease;background:#efe7d8}
+  .bleed-tag{position:absolute;bottom:5px;left:8px;font-family:var(--mono);font-size:9.5px;color:#5e5548;background:rgba(251,248,242,.92);padding:1.5px 6px;border-radius:4px;border:1px solid var(--line)}
+  .spec-col{display:flex;flex-direction:column;gap:7px;min-height:0}
+  .steps{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 10px;display:flex;flex-direction:column;gap:4px;flex:1;min-height:0}
+  .sec-h{display:flex;justify-content:space-between;align-items:center;font-size:10.5px;font-weight:800;color:var(--muted)}
+  .step-row{display:grid;grid-template-columns:64px 1fr;gap:6px;padding:4.5px 7px;border-radius:5px;border:1px solid var(--line);background:#fff;align-items:start}
+  .step-row.dim{opacity:.58;background:#f7f3eb;border-style:dashed}
+  .st-k{font-family:var(--mono);font-size:9.8px;font-weight:700;color:var(--ochre)}
+  .st-v{font-size:10.5px;line-height:1.34;color:var(--ink)}
+  .dispatch{background:#1d1b18;color:#ede6da;border-radius:8px;padding:7px 10px;display:flex;flex-direction:column;gap:5px;flex-shrink:0}
+  .cmd{font-family:var(--mono);font-size:9.5px;line-height:1.36;color:#f5c59c;background:#12100e;padding:5px 7px;border-radius:5px;border:1px solid #322c26;white-space:pre-wrap}
+  .rules{display:grid;grid-template-columns:1fr 1fr;gap:4px;font-size:9.8px;color:#d6cdbe}
+  .rules span{background:#292520;padding:3px 6px;border-radius:4px;border-left:2px solid var(--ochre)}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="t-left">
+    <span class="mark">P</span>
+    <span class="t-title">image-poster · Five-part prompt and poster composition spec board</span>
+    <span class="t-note">Supporting illustration · no external image-generation dispatch called</span>
+  </div>
+  <div class="ratios" id="ratioBar">
+    <button class="r-btn on" data-id="film" type="button">3:4 Film festival</button>
+    <button class="r-btn" data-id="arch" type="button">2:3 Architecture exhibition</button>
+    <button class="r-btn" data-id="editorial" type="button">1:1 Column cover</button>
+  </div>
+</header>
+<main class="wrap">
+  <section class="board">
+    <div class="b-bar">
+      <strong id="boardTitle">3:4 portrait · Film festival print</strong>
+      <div class="toggles">
+        <button class="chip on" id="btnGrid" type="button">Grid and 3mm bleed</button>
+        <button class="chip" id="btnType" type="button">In-image text: off</button>
+      </div>
+    </div>
+    <div class="stage">
+      <div class="poster-frame" id="posterFrame" style="aspect-ratio:3/4">
+        <svg id="posterSvg" viewBox="0 0 300 400" width="100%" height="100%" role="img" aria-label="Poster composition and bleed crop diagram"></svg>
+      </div>
+      <div class="bleed-tag" id="bleedTag">3:4 · 3mm bleed · one image per round · model-agnostic unified dispatch</div>
+    </div>
+    <div class="b-bar" style="font-size:10.5px">
+      <span>Handoff: single-paragraph summary reporting parameters and filename; no artifact tags</span>
+      <span style="font-family:var(--mono);color:var(--ochre);font-weight:700" id="fileTag">indie-film-poster.png</span>
+    </div>
+  </section>
+  <section class="spec-col">
+    <div class="steps">
+      <div class="sec-h"><span>Fixed five-part ordered prompt compilation (PRM-01)</span><span style="color:var(--teal)" id="photoMode">Non-realistic · camera section auto-omitted</span></div>
+      <div id="stepList" style="display:flex;flex-direction:column;gap:5px"></div>
+    </div>
+    <div class="dispatch">
+      <div class="sec-h" style="color:#b8ad9d"><span>Unified media dispatch payload (DSP-01 · never connect upstream directly)</span><span style="color:#8cd7b7">Precise single-image save</span></div>
+      <div class="cmd" id="cmdOut"></div>
+      <div class="rules">
+        <span>✓ Strictly honor project aspect ratio to prevent re-rendering</span>
+        <span>✓ Must save a real file; no verbal image description</span>
+        <span>✓ Never insert placeholder fake text unless in-image text was requested</span>
+        <span>✓ Single-paragraph handoff must not wrap artifact tags</span>
+      </div>
+    </div>
+  </section>
+</main>
+<script>
+(() => {
+  const PRESETS = {
+    film: {
+      title: "3:4 portrait · Film festival print", ratio: "3:4", w: 252, h: 336, vb: "0 0 300 400", file: "indie-film-poster.png", photo: false,
+      s1: "Centered bold abstract film-silhouette figure, ample breathing space above and below, visual weight on the golden ratio line",
+      s2: "Soft diffused natural light on paper, quiet restrained indie film festival mood, no harsh glare",
+      s3: "Low-saturation warm ochre #C45D27 with deep ink black #191714 and fine-grain raw cotton paper texture",
+      s4: "(Non-realistic print style; camera focal length and aperture omitted per rules)",
+      s5: "No extra decorative borders, distorted contours, watermarks, or unauthorized placeholder marks",
+      draw: (t) => `<rect width="300" height="400" fill="#efe6d6"/><circle cx="150" cy="192" r="96" fill="#c45d27"/><path d="M98 318 C108 232,134 176,154 148 C172 178,198 236,206 318 Z" fill="#191714"/><circle cx="152" cy="122" r="24" fill="#191714"/><rect x="64" y="216" width="172" height="10" fill="#efe6d6" opacity="0.9"/><circle cx="90" cy="221" r="2.5" fill="#191714"/><circle cx="210" cy="221" r="2.5" fill="#191714"/>${t?`<text x="150" y="54" text-anchor="middle" fill="#191714" font-size="22" font-weight="800" letter-spacing="4">Independent Film Festival</text><text x="150" y="366" text-anchor="middle" fill="#544b40" font-size="11" font-family="monospace" letter-spacing="2">2026.11.14 · Shanghai Grand Theatre</text>`:""}`
+    },
+    arch: {
+      title: "2:3 portrait · Brutalist architecture exhibition", ratio: "2:3", w: 230, h: 345, vb: "0 0 280 420", file: "brutalist-arch-poster.png", photo: true,
+      s1: "Massive brutalist fair-faced concrete arch off-center left; the right wall forms a sharp diagonal light-and-shadow cut",
+      s2: "Low-angle warm golden afternoon sun slants through the arch, strong light-dark layering and serene architectural space",
+      s3: "Warm sandstone #D6C3A5 with deep carbon gray #2A2927 and fine cast-concrete formwork pore texture",
+      s4: "35mm tilt-shift architectural lens, zero perspective distortion on verticals, deep depth of field, sharp across the full frame",
+      s5: "No modern glass reflections, passersby or clutter, fabricated museum logos, or warped perspective lines",
+      draw: (t) => `<rect width="280" height="420" fill="#d9cbb5"/><polygon points="0,0 198,0 198,420 0,420" fill="#32302d"/><path d="M52 420 L52 175 A74 74 0 0 1 200 175 L200 420 Z" fill="#e6b66f"/><polygon points="104,420 198,175 280,296 280,420" fill="#c47a35" opacity="0.85"/><line x1="0" y1="312" x2="280" y2="312" stroke="#1e1c1a" stroke-width="2" opacity="0.35"/>${t?`<text x="32" y="58" fill="#f3eee4" font-size="21" font-weight="800" letter-spacing="3">Concrete and Light</text><text x="32" y="392" fill="#f3eee4" font-size="10.5" font-family="monospace">ARCHITECTURE · HALL B</text>`:""}`
+    },
+    editorial: {
+      title: "1:1 square · Technology column cover", ratio: "1:1", w: 292, h: 292, vb: "0 0 340 340", file: "collab-bird-cover.png", photo: false,
+      s1: "Centered precision clockwork mechanical bird holding a glowing folded paper leaf, wide balanced negative space around",
+      s2: "Warm diffused editorial desk-lamp light, intellectual atmosphere and handmade warmth",
+      s3: "Turquoise #235C56, burnt ochre #C45D27, and off-white printmaking paper with slightly misregistered texture",
+      s4: "(Editorial illustration style; realistic photography lens parameters omitted per rules)",
+      s5: "No cluttered piles of gears, cyber neon glows, or extra decorative subtitles",
+      draw: (t) => `<rect width="340" height="340" fill="#f5efe3"/><circle cx="170" cy="170" r="106" fill="#235c56" opacity="0.14"/><path d="M92 204 C118 140,178 118,232 146 C206 196,152 222,92 204 Z" fill="#235c56"/><circle cx="174" cy="166" r="24" fill="none" stroke="#f5efe3" stroke-width="3" stroke-dasharray="6 4"/><polygon points="230,144 264,132 238,158" fill="#c45d27"/><polygon points="262,130 286,114 276,144" fill="#c45d27" opacity="0.65"/><line x1="154" y1="208" x2="146" y2="256" stroke="#191714" stroke-width="3"/><line x1="180" y1="204" x2="188" y2="256" stroke="#191714" stroke-width="3"/>${t?`<text x="170" y="48" text-anchor="middle" fill="#191714" font-size="18" font-weight="800" letter-spacing="3">Human-AI Collaboration Yearbook</text>`:""}`
+    }
+  };
+  let cur = "film", showGrid = true, showType = false;
+  const $ = (id) => document.getElementById(id);
+  function render() {
+    const p = PRESETS[cur], f = $("posterFrame");
+    $("boardTitle").textContent = p.title; $("fileTag").textContent = p.file;
+    $("bleedTag").textContent = `${p.ratio} · 3mm bleed · one image per round · in-image copy: ${showType ? "User-specified" : "Left blank to avoid fake text"}`;
+    $("photoMode").textContent = p.photo ? "Realistic photography · camera section enabled" : "Non-realistic · camera section auto-omitted";
+    f.style.aspectRatio = p.ratio.replace(":", "/");
+    const [, , vw, vh] = p.vb.split(" ").map(Number);
+    const guides = showGrid ? `<rect x="12" y="12" width="${vw-24}" height="${vh-24}" fill="none" stroke="#c45d27" stroke-width="1" stroke-dasharray="4 3" opacity="0.85"/><rect x="26" y="26" width="${vw-52}" height="${vh-52}" fill="none" stroke="#235c56" stroke-width="0.9" stroke-dasharray="2 3" opacity="0.7"/><line x1="${vw/3}" y1="0" x2="${vw/3}" y2="${vh}" stroke="#191714" stroke-width="0.6" opacity="0.22"/><line x1="${vw*2/3}" y1="0" x2="${vw*2/3}" y2="${vh}" stroke="#191714" stroke-width="0.6" opacity="0.22"/><line x1="0" y1="${vh/3}" x2="${vw}" y2="${vh/3}" stroke="#191714" stroke-width="0.6" opacity="0.22"/><line x1="0" y1="${vh*2/3}" x2="${vw}" y2="${vh*2/3}" stroke="#191714" stroke-width="0.6" opacity="0.22"/><path d="M0 12 H8 M12 0 V8 M${vw} 12 H${vw-8} M${vw-12} 0 V8 M0 ${vh-12} H8 M12 ${vh} V${vh-8} M${vw} ${vh-12} H${vw-8} M${vw-12} ${vh} V${vh-8}" stroke="#191714" stroke-width="1.2"/>` : "";
+    $("posterSvg").setAttribute("viewBox", p.vb);
+    $("posterSvg").innerHTML = p.draw(showType) + guides;
+    const rows = [
+      ["01 Subject composition", p.s1 + (showType ? "; real title at the specified position" : "; no text inside the image"), false],
+      ["02 Light and mood", p.s2, false],
+      ["03 Color and texture", p.s3, false],
+      ["04 Camera lens", p.s4, !p.photo],
+      ["05 Pitfall checklist", p.s5 + (showType ? "" : ", no random placeholder fake text"), false]
+    ];
+    $("stepList").innerHTML = rows.map(([k, v, dim]) => `<div class="step-row ${dim?"dim":""}"><span class="st-k">${k}</span><span class="st-v">${v}</span></div>`).join("");
+    $("cmdOut").textContent = `dispatch_media --project active --model default-image-v2 --aspect ${p.ratio} \\\n  --count 1 --out "${p.file}" --order "subject>light>palette${p.photo?">camera":""}>avoid"`;
+    $("btnGrid").classList.toggle("on", showGrid);
+    $("btnType").classList.toggle("on", showType);
+    $("btnType").textContent = `In-image text: ${showType ? "On" : "Off"}`;
+  }
+  $("ratioBar").onclick = (e) => { const b = e.target.closest("[data-id]"); if (!b) return; cur = b.dataset.id; document.querySelectorAll(".r-btn").forEach((x) => x.classList.toggle("on", x === b)); render(); };
+  $("btnGrid").onclick = () => { showGrid = !showGrid; render(); };
+  $("btnType").onclick = () => { showType = !showType; render(); };
+  render();
+})();
+</script>
+</body>
+</html>

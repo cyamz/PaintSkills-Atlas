@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>n8n single-file wireframe interactive prototype workbench (local illustrative mock)</title>
+<style>
+:root{
+  --paper:#faf9f5;--surface:#ffffff;--ink:#18181b;--muted:#52525b;--line:#18181b;
+  --soft:#e8e6df;--ok:#15803d;--err:#b91c1c;--shadow:5px 5px 0 #18181b;
+  --font:"Segoe Print","Bradley Hand","Comic Sans MS","PingFang SC","Microsoft YaHei",sans-serif;
+}
+[data-theme="dark"]{
+  --paper:#161618;--surface:#1f1f23;--ink:#f4f4f0;--muted:#a1a1aa;--line:#e4e4df;
+  --soft:#2c2c32;--ok:#4ade80;--err:#f87171;--shadow:5px 5px 0 #09090b;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  background:var(--paper);color:var(--ink);font-family:var(--font);font-size:13px;
+  line-height:1.4;height:100vh;display:flex;flex-direction:column;
+  overflow:hidden;
+}
+.bar{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:8px 14px;border-bottom:1.5px dashed var(--muted);background:var(--soft);
+  flex-shrink:0;
+}
+.pills{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.tag{font-size:11px;color:var(--muted);letter-spacing:.3px;margin-right:4px}
+button{
+  font-family:inherit;font-size:12px;color:var(--ink);background:var(--surface);
+  border:1.5px solid var(--line);border-radius:4px;padding:4px 10px;cursor:pointer;
+}
+button:focus-visible,input:focus-visible{outline:2px solid var(--line);outline-offset:2px}
+button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+button:disabled{opacity:.48;cursor:not-allowed}
+.pill{border-radius:999px;padding:3px 10px;font-size:11.5px}
+.badge{font-size:11px;border:1px dashed var(--muted);padding:2px 7px;border-radius:3px;color:var(--muted)}
+.main{
+  flex:1;display:grid;grid-template-columns:340px 1fr;gap:12px;padding:10px 14px 12px;
+  max-width:1120px;width:100%;margin:0 auto;min-height:0;overflow:hidden;
+}
+.panel{
+  background:var(--surface);border:2px solid var(--line);border-radius:6px;
+  box-shadow:var(--shadow);padding:10px 13px;display:flex;flex-direction:column;gap:8px;min-height:0;
+}
+h1{font-size:15px;font-weight:400;border-bottom:1.5px solid var(--line);padding-bottom:6px;display:flex;justify-content:space-between;align-items:center}
+h2{font-size:13px;font-weight:400;margin-bottom:4px}
+.sub{font-size:11.5px;color:var(--muted)}
+.graph-box{
+  border:1.5px dashed var(--muted);border-radius:5px;padding:8px;background:var(--paper);
+}
+.rules{display:flex;flex-direction:column;gap:4px;font-size:11px}
+.rule-row{
+  border:1px solid var(--line);border-radius:4px;padding:3.5px 7px;background:var(--paper);
+  display:flex;justify-content:space-between;gap:8px;
+}
+.code{font-family:ui-monospace,Consolas,monospace;font-size:10.5px;border:1px solid var(--line);padding:0 4px;border-radius:3px;height:fit-content}
+.field{display:flex;flex-direction:column;gap:2px}
+label{font-size:11.5px}
+input{
+  font-family:inherit;font-size:12px;color:var(--ink);background:var(--paper);
+  border:1.5px solid var(--line);border-radius:4px;padding:4px 8px;width:100%;
+}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.status{
+  min-height:36px;border:1.5px dashed var(--muted);border-radius:4px;padding:7px 9px;
+  font-size:12px;display:flex;align-items:center;gap:8px;background:var(--paper);
+}
+.status.ok{color:var(--ok);border-color:var(--ok)}
+.status.err{color:var(--err);border-color:var(--err)}
+.spin{
+  width:10px;height:10px;border:1.8px solid var(--line);border-top-color:transparent;
+  border-radius:50%;display:inline-block;animation:sp .7s linear infinite;flex-shrink:0;
+}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation:none}}
+.lock-box{
+  border:1.5px solid var(--line);border-radius:4px;padding:9px 10px;background:var(--paper);
+  display:flex;justify-content:space-between;align-items:center;gap:8px;
+}
+.lock-box.locked{opacity:.52;border-style:dashed}
+.modal-backdrop{
+  position:fixed;inset:0;background:rgba(24,24,27,.45);display:flex;align-items:center;
+  justify-content:center;padding:16px;z-index:20;
+}
+.modal-card{
+  background:var(--surface);border:2px solid var(--line);box-shadow:var(--shadow);
+  border-radius:6px;padding:14px 16px;width:360px;display:flex;flex-direction:column;gap:10px;
+}
+.foot{
+  margin-top:auto;padding-top:8px;border-top:1px dashed var(--muted);
+  display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--muted);
+}
+</style>
+</head>
+<body>
+<div class="bar" role="region" aria-label="Top scenario pills and theme toggle">
+  <div class="pills" id="pillBar"></div>
+  <div class="row">
+    <span class="badge">Illustrative mock · not connected to a real backend</span>
+    <button type="button" id="themeBtn" aria-label="Toggle light or dark wireframe">Dark wireframe</button>
+  </div>
+</div>
+
+<div class="main" id="app"></div>
+<div id="modalRoot"></div>
+
+<script>
+const SCENARIOS = [
+  { id: "ok", label: "Scenario: connection success", outcome: "ok", url: "ops-gateway.acme.internal/v2", key: "n8n_live_9f2a8c" },
+  { id: "fail", label: "Scenario: address unreachable", outcome: "fail", url: "unreachable.acme.internal/v2", key: "n8n_live_9f2a8c" },
+  { id: "dirty", label: "Scenario: edit resets verification", outcome: "ok", url: "ops-gateway.acme.internal/v2", key: "n8n_live_9f2a8c", startVerified: true },
+  { id: "delete", label: "Scenario: delete double confirmation", outcome: "ok", url: "ops-gateway.acme.internal/v2", key: "n8n_live_9f2a8c", openConfirm: true }
+];
+
+let reqToken = 0;
+let state = {
+  scenario: "ok",
+  theme: "light",
+  url: SCENARIOS[0].url,
+  key: SCENARIOS[0].key,
+  phase: "verified", // idle | loading | verified | error | deleted
+  note: "Verified with a masked sample: handshake took 140ms, downstream sync node unlocked.",
+  confirmOpen: false,
+  lastAction: "Initially ready (deterministic pill)"
+};
+
+function esc(s){
+  return String(s).replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+}
+
+function applyScenario(id){
+  reqToken++;
+  const sc = SCENARIOS.find(x => x.id === id) || SCENARIOS[0];
+  state.scenario = sc.id;
+  state.url = sc.url;
+  state.key = sc.key;
+  state.confirmOpen = Boolean(sc.openConfirm);
+  if(sc.id === "fail"){
+    state.phase = "error";
+    state.note = "Connection failed: gateway address unreachable (timeout 3000ms), please check the intranet hostname.";
+  } else if(sc.id === "dirty"){
+    state.phase = "idle";
+    state.note = "API address change detected; previous verification was automatically reset. Please click Test Connection again.";
+  } else {
+    state.phase = "verified";
+    state.note = "Connection successful: credentials verified; you can enable the downstream ticket sync node in the workflow.";
+  }
+  state.lastAction = `Switched to "${sc.label}" · token #${reqToken}`;
+  render();
+}
+
+function triggerTest(){
+  const myToken = ++reqToken;
+  const sc = SCENARIOS.find(x => x.id === state.scenario) || SCENARIOS[0];
+  state.phase = "loading";
+  state.note = "Simulating credential handshake verification (race-safe token #" + myToken + ")…";
+  state.lastAction = "Start deterministic fake async test";
+  render();
+  setTimeout(() => {
+    if(myToken !== reqToken) return;
+    if(sc.outcome === "fail" || state.url.includes("unreachable")){
+      state.phase = "error";
+      state.note = "Verification failed: cannot resolve target host; modify the address and test again.";
+    } else {
+      state.phase = "verified";
+      state.note = "Connection successful: endpoint responded 200; downstream write-ticket action unlocked.";
+    }
+    state.lastAction = "Fake async callback completed · token #" + myToken;
+    render();
+  }, 550);
+}
+
+function render(){
+  document.documentElement.setAttribute("data-theme", state.theme);
+  const tb = document.getElementById("themeBtn");
+  tb.textContent = state.theme === "light" ? "Switch to dark wireframe" : "Switch to light wireframe";
+
+  const pillBar = document.getElementById("pillBar");
+  pillBar.innerHTML = `<span class="tag">Scenario pills:</span>` + SCENARIOS.map(sc =>
+    `<button type="button" class="pill" data-act="sc" data-val="${sc.id}" aria-pressed="${state.scenario === sc.id}">${esc(sc.label)}</button>`
+  ).join("");
+
+  const activeFocus = document.activeElement;
+  const focusId = activeFocus && activeFocus.id ? activeFocus.id : null;
+  const selStart = activeFocus && typeof activeFocus.selectionStart === "number" ? activeFocus.selectionStart : null;
+
+  const isLocked = state.phase !== "verified";
+  const isLoading = state.phase === "loading";
+  const statusCls = state.phase === "verified" ? "ok" : state.phase === "error" ? "err" : "";
+  const statusRole = state.phase === "error" ? 'role="alert"' : 'role="status"';
+  const nodeColor = state.phase === "verified" ? "var(--ok)" : state.phase === "error" ? "var(--err)" : "var(--ink)";
+
+  document.getElementById("app").innerHTML = `\n    <section class="panel" aria-label="Workflow node graph and spec summary">\n      <h1><span>n8n node chain sketch</span><span class="code">zero-build single page</span></h1>\n      <div class="graph-box">\n        <svg viewBox="0 0 300 184" width="100%" height="132" role="img" aria-label="Three-node workflow wireframe">\n          <defs>\n            <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">\n              <path d="M1 1 L9 5 L1 9 Z" fill="currentColor"/>\n            </marker>\n          </defs>\n          <path d="M98 46 C126 46,120 92,148 92" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#ar)"/>\n          <path d="M226 112 C226 136,154 128,154 146" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#ar)"/>\n          <rect x="10" y="22" width="88" height="46" rx="5" fill="var(--surface)" stroke="currentColor" stroke-width="1.8"/>\n          <text x="54" y="42" text-anchor="middle" font-size="11" fill="currentColor">1. Webhook</text>\n          <text x="54" y="57" text-anchor="middle" font-size="9.5" fill="var(--muted)">Receive alert events</text>\n          <rect x="150" y="66" width="138" height="46" rx="5" fill="var(--surface)" stroke="${nodeColor}" stroke-width="2.2"/>
+          <text x="219" y="86" text-anchor="middle" font-size="11" fill="${nodeColor}">2. Credential connector [editing]</text>\n          <text x="219" y="101" text-anchor="middle" font-size="9.5" fill="var(--muted)">Status: ${esc(state.phase)}</text>
+          <rect x="82" y="146" width="144" height="32" rx="5" fill="var(--surface)" stroke="currentColor" stroke-width="1.6" stroke-dasharray="${isLocked ? '4 3' : 'none'}" opacity="${isLocked ? '.5' : '1'}"/>\n          <text x="154" y="166" text-anchor="middle" font-size="10.5" fill="currentColor">3. Write ticket (${isLocked ? 'Locked until verified' : 'Unlocked and ready'})</text>\n        </svg>\n      </div>\n      <div class="rules" aria-label="Prototype red-line checks">\n        <div class="rule-row"><span>Black-and-white hand-drawn wireframe · 5px hard shadow, no brand color background</span><span class="code">THM-01</span></div>\n        <div class="rule-row"><span>Full re-render per state · incrementing token cancels stale callbacks</span><span class="code">COD-01</span></div>\n        <div class="rule-row"><span>Typing resets verification · keeps focus and caret without jumping</span><span class="code">UX-01</span></div>\n        <div class="rule-row"><span>Native buttons and alert roles · Esc closes confirmation layer</span><span class="code">A11Y-01</span></div>\n      </div>\n      <div class="foot"><span>Single-file, pure native implementation</span><span>Strictly forbidden for production UI</span></div>\n    </section>\n\n    <section class="panel" aria-label="Connector credential configuration modal prototype">\n      <h1><span>Credential configuration wireframe modal · Acme Ops connector</span><span class="code">token #${reqToken}</span></h1>\n      <p class="sub">Editing any masked business field below automatically clears the verified state; success or failure branches are fully and deterministically controlled by the top scenario pills.</p>\n      <div class="field">\n        <label for="inpUrl">Intranet gateway endpoint address</label>\n        <input id="inpUrl" data-field="url" value="${esc(state.url)}" ${isLoading ? "disabled" : ""}>\n      </div>\n      <div class="field">\n        <label for="inpKey">Masked access token (sample value)</label>\n        <input id="inpKey" data-field="key" value="${esc(state.key)}" ${isLoading ? "disabled" : ""}>
+      </div>
+      <div class="row">
+        <button type="button" data-act="test" ${isLoading ? "disabled" : ""}>${isLoading ? "Testing connection..." : "Test connection"}</button>
+        <button type="button" data-act="open-del" ${isLoading ? "disabled" : ""}>Remove connector</button>\n      </div>\n      <div class="status ${statusCls}" ${statusRole} aria-live="polite">
+        ${isLoading ? '<span class="spin" aria-hidden="true"></span>' : ""}
+        <span>${esc(state.note)}</span>
+      </div>
+      <div class="lock-box ${isLocked ? "locked" : ""}">\n        <div>\n          <h2>Downstream action: auto-sync exception tickets</h2>\n          <p class="sub">${isLocked ? "Currently disabled because: the credential connection test above must pass before sync rules can be enabled." : "Unlocked: automatically creates and assigns a ticket within 5 seconds of detecting an alert."}</p>
+        </div>
+        <button type="button" data-act="noop" ${isLocked ? "disabled" : ""}>${isLocked ? "Locked" : "Save rule"}</button>\n      </div>\n      <div class="foot"><span>Last action: ${esc(state.lastAction)}</span><span>Supports Esc to close layers and dual-theme acceptance</span></div>\n    </section>\n  `;
+
+  document.getElementById("modalRoot").innerHTML = state.confirmOpen ? `\n    <div class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="dlgTitle">\n      <div class="modal-card">\n        <h2 id="dlgTitle">Remove the 'Acme Ops' connector?</h2>\n        <p class="sub">After removal, the '3. Write ticket' node will stop triggering. Per the rules, destructive actions must provide a named confirm button and support cancelling with Esc.</p>\n        <div class="row" style="justify-content:flex-end">\n          <button type="button" data-act="close-del">Cancel and keep</button>\n          <button type="button" data-act="do-del" style="color:var(--err);border-color:var(--err)">Confirm removing connector</button>\n        </div>\n      </div>\n    </div>` : "";
+
+  if(focusId){
+    const el = document.getElementById(focusId);
+    if(el){ el.focus(); if(selStart !== null && el.setSelectionRange) el.setSelectionRange(selStart, selStart); }
+  }
+}
+
+document.addEventListener("click", e => {
+  const btn = e.target.closest("button[data-act]");
+  if(!btn) return;
+  const act = btn.dataset.act;
+  if(act === "sc") applyScenario(btn.dataset.val);
+  else if(act === "test") triggerTest();
+  else if(act === "open-del"){ state.confirmOpen = true; state.lastAction = "Open named delete confirmation layer"; render(); }
+  else if(act === "close-del"){ state.confirmOpen = false; state.lastAction = "Cancel delete action"; render(); }
+  else if(act === "do-del"){
+    reqToken++; state.confirmOpen = false; state.phase = "idle"; state.url = ""; state.key = "";
+    state.note = "Connector removed, form cleared, downstream node greyed out again."; state.lastAction = "Perform named delete confirmation"; render();
+  }
+  else if(act === "noop"){ state.lastAction = "Workflow sync rule saved (local demo)"; render(); }
+});
+
+document.addEventListener("input", e => {
+  const f = e.target.dataset && e.target.dataset.field;
+  if(!f) return;
+  reqToken++;
+  state[f] = e.target.value;
+  if(state.phase === "verified" || state.phase === "error"){
+    state.phase = "idle";
+    state.note = "Field edited; existing verification state reset. Please click 'Test connection' again.";
+  }
+  state.lastAction = "Edit field and reset verification (caret preserved)";
+  render();
+});
+
+document.getElementById("themeBtn").addEventListener("click", () => {
+  state.theme = state.theme === "light" ? "dark" : "light";
+  state.lastAction = "Switch to" + (state.theme === "light" ? "Light" : "Dark") + "Paper-ink wireframe";
+  render();
+});
+
+document.addEventListener("keydown", e => {
+  if(e.key === "Escape" && state.confirmOpen){ state.confirmOpen = false; state.lastAction = "Close layer with Esc"; render(); }
+});
+
+render();
+</script>
+</body>
+</html>

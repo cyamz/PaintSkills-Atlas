@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Remotion Render Command Assembly and Multi-Frame Zero-Padding Test Bench</title>
+<style>
+  :root{--bg:#0b101b;--panel:#121927;--card:#192336;--line:#293750;--ink:#ebf2fc;--muted:#8ea2bf;--blue:#3b82f6;--cyan:#22d3ee;--green:#10b981;--amber:#f59e0b;--rose:#f43f5e;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--ink);font:12.5px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;height:600px;overflow:hidden;display:flex;flex-direction:column;}
+  .top{display:flex;justify-content:space-between;align-items:center;padding:9px 16px;background:var(--panel);border-bottom:1px solid var(--line);}
+  .top h1{font-size:14px;font-weight:800;display:flex;align-items:center;gap:8px;}
+  .badge{font-size:10.5px;padding:2px 8px;border-radius:99px;background:rgba(59,130,246,.18);color:#93c5fd;border:1px solid rgba(59,130,246,.4);font-weight:700;}
+  .modes{display:flex;gap:6px;}
+  .mbtn{border:1px solid var(--line);background:var(--card);color:var(--muted);padding:5px 10px;border-radius:7px;font-size:11.5px;cursor:pointer;font-weight:700;}
+  .mbtn.active{background:var(--blue);color:#fff;border-color:var(--blue);}
+  .main{flex:1;display:grid;grid-template-columns:1.05fr 1.25fr;gap:12px;padding:12px 16px;min-height:0;}
+  .col{display:flex;flex-direction:column;gap:10px;min-height:0;}
+  .box{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:11px 12px;display:flex;flex-direction:column;gap:8px;}
+  .sh{display:flex;justify-content:space-between;align-items:center;}
+  .sh h2{font-size:12.5px;font-weight:700;}
+  .field{display:flex;flex-direction:column;gap:4px;font-size:11.5px;}
+  .field label{color:var(--muted);font-weight:600;}
+  .inp,select{background:#090e17;border:1px solid var(--line);color:var(--ink);padding:6px 8px;border-radius:6px;font:12px ui-monospace,Consolas,monospace;}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+  .chk-row{display:flex;align-items:center;gap:7px;font-size:11.5px;background:var(--card);border:1px solid var(--line);padding:6px 9px;border-radius:7px;cursor:pointer;}
+  .cmd{background:#070b12;border:1px solid var(--line);border-radius:8px;padding:10px 11px;font:11.5px/1.55 ui-monospace,Consolas,monospace;color:#7dd3fc;white-space:pre-wrap;overflow:auto;}
+  .files{display:flex;flex-wrap:wrap;gap:6px;}
+  .fchip{background:#0d1f2d;border:1px solid #1e4d6b;color:#bae6fd;padding:4px 9px;border-radius:6px;font:11px monospace;}
+  .merge-box{display:grid;grid-template-columns:1fr 1fr;gap:8px;font:10.8px/1.45 ui-monospace,Consolas,monospace;}
+  .mcard{background:#090d16;border:1px solid var(--line);border-radius:7px;padding:8px;white-space:pre-wrap;color:#cbd5e1;}
+  .guard{padding:7px 10px;border-radius:7px;font-size:11.5px;font-weight:600;}
+  .g-ok{background:rgba(16,185,129,.14);border:1px solid rgba(16,185,129,.4);color:#6ee7b7;}
+  .g-warn{background:rgba(244,63,94,.16);border:1px solid rgba(244,63,94,.45);color:#fda4af;}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Remotion Render Command Assembly and Multi-Frame Zero-Padding Test Bench <span class="badge">Bundled Browser Locked</span></h1>
+  <div class="modes" id="modes">
+    <button class="mbtn active" data-m="frames">Multi-Frame Sampling (--frames)</button>
+    <button class="mbtn" data-m="video">Standard MP4 Video</button>
+    <button class="mbtn" data-m="still">Single-Frame Still (still)</button>
+    <button class="mbtn" data-m="otio">OpenTimelineIO</button>
+  </div>
+</header>
+
+<main class="main">
+  <section class="col">
+    <div class="box" style="flex:1;">
+      <div class="sh"><h2>Render Parameter Configuration (composition ID required)</h2><span style="font:10.5px monospace;color:var(--cyan);">v4.0.552</span></div>
+      <div class="grid2">
+        <div class="field">
+          <label>Composition ID [composition-id]</label>
+          <select id="compId">
+            <option value="LaunchDemo">LaunchDemo (1080p·30fps)</option>
+            <option value="ProductIntro">ProductIntro (1080p·60fps)</option>
+            <option value="VerticalPromo">VerticalPromo (9:16·30fps)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>License Key Mode</label>
+          <select id="licMode">
+            <option value="none">No key configured (omit parameter)</option>
+            <option value="free">Eligible for free license (free-license)</option>
+            <option value="key">Company key (YOUR_API_KEY)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid2">
+        <div class="field">
+          <label>Multi-frame sampling frame numbers (comma-separated)</label>
+          <input class="inp" id="framesInp" value="4,30,120">
+        </div>
+        <div class="field">
+          <label>Input prop overrides (shallow-merge title)</label>
+          <input class="inp" id="titleInp" value="Hello Remotion">
+        </div>
+      </div>
+
+      <label class="chk-row"><input type="checkbox" id="isTest" checked> Test render free of charge (auto-append <code>--is-production=false</code>)</label>
+      <label class="chk-row"><input type="checkbox" id="usePropsFile"> Switch to external props file <code>--props=./props.json</code></label>
+      <label class="chk-row"><input type="checkbox" id="badBrowser"> Simulate counterexample: force overwrite <code>--browser-executable</code></label>
+
+      <div class="guard g-ok" id="guardBox">✓ Using Remotion's default bundled browser, retaining HtmlInCanvas and official fix patches.</div>
+    </div>
+  </section>
+
+  <section class="col">
+    <div class="box">
+      <div class="sh">
+        <h2 id="cmdTitle">Generated Safe Render Command</h2>
+        <span style="font:10.5px monospace;color:var(--green);">Non-interactive terminal safe</span>
+      </div>
+      <pre class="cmd" id="cmdOut"></pre>
+    </div>
+
+    <div class="box">
+      <div class="sh">
+        <h2>Actual Output File Projection (zero-pad width = digits of max frame number)</h2>
+        <span id="padTag" style="font:700 10.5px monospace;color:var(--amber);">3-digit left zero-pad</span>
+      </div>
+      <div class="files" id="fileChips"></div>
+      <div style="font-size:11px;color:var(--muted);">Tip: always list the output directory to confirm real filenames, or use <code>--image-sequence-pattern</code>  explicit fixed naming.</div>
+    </div>
+
+    <div class="box" style="flex:1;">
+      <div class="sh"><h2>Input props shallow-merge result (defaultProps ← --props)</h2></div>
+      <div class="merge-box">
+        <div class="mcard" id="defBox"></div>
+        <div class="mcard" id="resBox" style="border-color:var(--blue);color:#e0f2fe;"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+let mode = "frames";
+function update(){
+  const comp = document.getElementById("compId").value;
+  const lic = document.getElementById("licMode").value;
+  const test = document.getElementById("isTest").checked;
+  const pFile = document.getElementById("usePropsFile").checked;
+  const badBr = document.getElementById("badBrowser").checked;
+  const title = document.getElementById("titleInp").value || "Hello";
+  const rawFrames = document.getElementById("framesInp").value.split(/[,, \s]+/).map(x=>parseInt(x,10)).filter(n=>Number.isFinite(n)&&n>=0);
+  const frames = rawFrames.length ? rawFrames : [0, 30, 90];
+
+  const licFlag = lic === "free" ? " \\\n  --license-key=free-license" : lic === "key" ? " \\\n  --license-key=YOUR_API_KEY" : "";
+  const prodFlag = test ? " \\\n  --is-production=false" : "";
+  const propFlag = pFile ? " \\\n  --props=./props.json" : ` \\\n  --props='{"title":"${title}"}'`;
+  const brFlag = badBr ? " \\\n  --browser-executable=/usr/bin/chrome" : "";
+
+  let cmd = "", files = [];
+  if(mode === "frames"){
+    cmd = `npx remotion render ${comp} out/frames \\\n  --frames=${frames.join(",")} --image-format=png${propFlag}${licFlag}${prodFlag}${brFlag}`;
+    const maxF = Math.max(...frames);
+    const digits = String(maxF).length;
+    document.getElementById("padTag").textContent = `Max frame ${maxF} → ${digits}-digit left zero-pad`;
+    files = frames.map(f => `out/frames/element-${String(f).padStart(digits,"0")}.png`);
+  } else if(mode === "video"){
+    cmd = `npx remotion render ${comp} out/video.mp4${propFlag}${licFlag}${prodFlag}${brFlag}`;
+    document.getElementById("padTag").textContent = "Single video file output";
+    files = ["out/video.mp4"];
+  } else if(mode === "still"){
+    cmd = `npx remotion still ${comp} out/poster.png --frame=${frames[0]}${propFlag}${licFlag}${prodFlag}${brFlag}`;
+    document.getElementById("padTag").textContent = `Single frame #${frames[0]} still`;
+    files = ["out/poster.png"];
+  } else {
+    cmd = `# Enable only when the user needs an editable timeline for DaVinci Resolve / Premiere\n# See skills/remotion-render/opentimeline.md to keep editable media clips and pre-render unsupported layers\nnpx remotion render ${comp} out/timeline.otio${propFlag}${prodFlag}`;
+    document.getElementById("padTag").textContent = "NLE timeline project";
+    files = ["out/timeline.otio", "out/prerendered-overlays.mov"];
+  }
+
+  document.getElementById("cmdOut").textContent = cmd;
+  document.getElementById("fileChips").innerHTML = files.map(f => `<span class="fchip">${f}</span>`).join("");
+
+  const gb = document.getElementById("guardBox");
+  if(badBr){
+    gb.className = "guard g-warn";
+    gb.textContent = "✕ Red-line violation: do not overwrite --browser-executable! This breaks the HtmlInCanvas interface and bundled browser patches.";
+  } else if(!test){
+    gb.className = "guard g-ok";
+    gb.style.borderColor = "var(--amber)"; gb.style.color = "#fcd34d";
+    gb.textContent = "⚠ Production mode: without --is-production=false, this render will be billed as a production render.";
+  } else {
+    gb.className = "guard g-ok"; gb.style = "";
+    gb.textContent = "✓ All checks pass: default bundled browser + explicit composition ID + test render free of charge + no empty key.";
+  }
+
+  document.getElementById("defBox").textContent = `// defaultProps\n{\n  "title": "Default Title",\n  "theme": "dark",\n  "fps": 30\n}`;
+  document.getElementById("resBox").textContent = `// Props in effect after shallow merge\n{\n  "title": "${title}",\n  "theme": "dark",\n  "fps": 30\n}`;
+}
+
+document.querySelectorAll(".mbtn").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".mbtn").forEach(x => x.classList.remove("active"));
+  b.classList.add("active"); mode = b.dataset.m; update();
+});
+["compId","licMode","framesInp","titleInp","isTest","usePropsFile","badBrowser"].forEach(id => {
+  const el = document.getElementById(id);
+  el.oninput = update; el.onchange = update;
+});
+update();
+</script>
+</body>
+</html>

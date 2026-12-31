@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Game Foley contact frames and three-bus mixer</title>
+<style>
+  :root{--bg:#121418;--panel:#191C22;--card:#21252E;--ink:#F3F4F6;--muted:#9CA3AF;--line:#2F3542;--copper:#F59E0B;--teal:#14B8A6;--mint:#34D399;--rose:#FB7185;--sky:#38BDF8}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);height:100vh;overflow:hidden;display:flex;flex-direction:column;padding:11px 15px;gap:9px}
+  header{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding-bottom:7px}
+  .hl h1{font-size:15px;font-weight:800;letter-spacing:-.01em}
+  .hl p{font-size:11px;color:var(--muted)}
+  .act-sw{display:flex;gap:5px}
+  .abtn{border:1px solid var(--line);background:var(--panel);color:var(--muted);padding:5px 10px;border-radius:5px;font-size:11px;font-weight:700;cursor:pointer;font-family:inherit}
+  .abtn.active{background:var(--copper);color:#111;border-color:var(--copper)}
+  .grid{flex:1;min-height:0;display:grid;grid-template-columns:1.18fr 0.82fr;gap:12px}
+  .pane{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;min-height:0}
+  .phd{display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:800;color:var(--copper)}
+  .brief{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:7px 9px;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;font-size:10px}
+  .brief div span{display:block;color:var(--muted);font-size:9px}
+  .brief div b{color:var(--ink)}
+  .wave-box{background:#0B0D11;border:1px solid var(--line);border-radius:7px;padding:8px 10px;display:flex;flex-direction:column;gap:5px;flex:1;min-height:0}
+  .w-top{display:flex;justify-content:space-between;font-size:10px;font-family:Consolas,monospace}
+  .wave-box svg{width:100%;flex:1;min-height:0}
+  .takes{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+  .take{background:var(--card);border:1px solid var(--line);border-radius:5px;padding:5px 6px;font-size:10px;text-align:center;font-family:Consolas,monospace;color:var(--muted)}
+  .take.on{border-color:var(--teal);background:rgba(20,184,166,.16);color:#CCFBF1;font-weight:800}
+  .sim-btns{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+  .sbtn{border:1px solid var(--line);background:var(--card);color:var(--ink);padding:6px 4px;border-radius:5px;font-size:10px;font-weight:700;cursor:pointer;font-family:inherit}
+  .sbtn:hover{border-color:var(--copper)}
+  .sbtn.pri{background:var(--teal);color:#061716;border-color:var(--teal)}
+  .bus{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 9px;display:flex;flex-direction:column;gap:6px;font-size:10px}
+  .brow{display:grid;grid-template-columns:76px 1fr 44px;gap:8px;align-items:center}
+  .brow input{accent-color:var(--teal)}
+  .brow b{font-family:Consolas,monospace;text-align:right;color:var(--sky)}
+  .ab-row{display:flex;justify-content:space-between;align-items:center;background:#141820;border:1px solid var(--line);border-radius:5px;padding:6px 8px;font-size:10px;cursor:pointer}
+  .cap-row{display:flex;justify-content:space-between;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:7px 9px;font-size:10px}
+  .dots{display:flex;gap:4px}
+  .dot{width:12px;height:12px;border-radius:3px;background:#2E3545;border:1px solid #424B5E}
+  .dot.lit{background:var(--mint);border-color:var(--mint)}
+  .dot.max{background:var(--copper);border-color:var(--copper)}
+  .log{flex:1;min-height:0;background:#0B0D11;border:1px solid var(--line);border-radius:6px;padding:7px 9px;font-family:Consolas,monospace;font-size:9.5px;line-height:1.5;color:#CBD5E1;overflow:hidden;display:flex;flex-direction:column;gap:2px}
+  .log .ok{color:var(--mint)}.log .warn{color:var(--copper)}.log .cut{color:var(--rose)}
+</style>
+</head>
+<body>
+<header>
+  <div class="hl">
+    <h1>author-game-foley · contact-frame cross-point scheduling and browser three-bus mixer</h1>
+    <p>World-change frame briefing · trimmed tight to attack transients · cross-frame miss/duplicate prevention · three-bus and tab-switch zero-backlog verification</p>
+  </div>
+  <div class="act-sw" id="actSw">
+    <button class="abtn active" data-k="pick">Pickaxe strikes stone</button>
+    <button class="abtn" data-k="peg">Wooden peg taps cedar</button>
+    <button class="abtn" data-k="reap">Sickle harvesting</button>
+  </div>
+</header>
+
+<main class="grid">
+  <section class="pane">
+    <div class="phd"><span id="cueHead">Cue ID: mining.pick.strike_rock</span><span style="color:var(--mint)">AudioContext: awakened by gesture · library pre-decoded</span></div>
+    <div class="brief" id="briefBox"></div>
+    <div class="wave-box">
+      <div class="w-top">
+        <span style="color:var(--sky)">Key press start 0.00s → contact change frame <b id="mkTime" style="color:var(--copper)">0.42s</b></span>
+        <span style="color:var(--mint)">Leading silence trimmed flush to transient (0 ms latency)</span>
+      </div>
+      <svg id="waveSvg" viewBox="0 0 460 150"></svg>
+    </div>
+    <div class="takes" id="takeRow"></div>
+    <div class="sim-btns">
+      <button class="sbtn pri" id="bHit">▶ Normal swing contact</button>
+      <button class="sbtn" id="bDrop">⚡ Simulated frame-drop cross-point</button>
+      <button class="sbtn" id="bCancel">✕ Interrupt before contact</button>
+      <button class="sbtn" id="bTab">⏸ Tab switch suspend/resume</button>
+    </div>
+  </section>
+
+  <section class="pane">
+    <div class="phd"><span>Browser three-bus mixing and concurrency cap</span><span id="abTag" style="color:var(--sky)">Live full mix audition in progress</span></div>
+    <div class="bus">
+      <div class="brow"><span>Effects</span><input type="range" id="gFx" min="-24" max="0" value="-2"><b id="vFx">-2 dB</b></div>
+      <div class="brow"><span>Ambience river</span><input type="range" id="gAmb" min="-36" max="-6" value="-18"><b id="vAmb">-18 dB</b></div>
+      <div class="brow"><span>Music score</span><input type="range" id="gMus" min="-36" max="-4" value="-12"><b id="vMus">-12 dB</b></div>
+      <label class="ab-row"><span><strong>Music A/B comparison test</strong>(music off for detail / music on for blend)</span><input type="checkbox" id="chkMus" checked></label>
+    </div>
+    <div class="cap-row">
+      <span><strong>Concurrent voice cap</strong> (maxVoices = 4 · prevents clipping when full)</span>
+      <div class="dots" id="voiceDots"></div>
+    </div>
+    <div class="phd" style="color:var(--teal)"><span>Real-time scheduling and tab-switch boundary log</span><span style="color:var(--muted)">Instance deduplication</span></div>
+    <div class="log" id="logBox"></div>
+  </section>
+</main>
+
+<script>
+const CUES = {
+  pick: { id:"mining.pick.strike_rock", obj:"Iron ore pick head", mat:"Hard dry granite + falling rubble", dist:"3 steps away · crisp attack, short tail", mk:0.42, peaks:[6,44,32,20,11,6,3] },
+  peg: { id:"build.peg.tap_cedar", obj:"Wooden mallet and peg", mat:"Dry cedar mortise solid-wood impact", dist:"Several steps away · dry attack, very short tail", mk:0.35, peaks:[8,38,24,12,5,2,1] },
+  reap: { id:"harvest.scythe.cut_grain", obj:"Iron sickle blade", mat:"Dry wheat-stalk swish-cut and bundle drop", dist:"Close range · soft transient, medium-short tail", mk:0.48, peaks:[14,28,34,26,16,9,4] }
+};
+let cur = "pick", takeIdx = 0, voices = 2, seq = 1;
+const logs = [
+  '<div class="ok">[INIT] Gesture wakes AudioContext · one-time decode of 4 variants into the library</div>',
+  '<div class="ok">[HIT #1] prev=0.40s → cur=0.43s crossed contact frame 0.42s → rotating to Take #1</div>',
+  '<div class="warn">[MIX] 3 villagers working together + river ambience + music bed audition normally (Voices 2/4)</div>'
+];
+
+function pushLog(html) { logs.unshift(html); if (logs.length > 6) logs.pop(); document.getElementById("logBox").innerHTML = logs.join(""); }
+
+function drawWave(c) {
+  const mkX = Math.round(c.mk * 400);
+  let s = `<rect width="460" height="150" fill="#0B0D11"/>`;
+  s += `<line x1="20" y1="88" x2="440" y2="88" stroke="#263042" stroke-width="1"/>`;
+  // Button press marker
+  s += `<line x1="42" y1="22" x2="42" y2="132" stroke="#64748B" stroke-dasharray="4 3"/><text x="46" y="32" fill="#94A3B8" font-size="9">Key press start (silent)</text>`;
+  // Contact marker
+  s += `<line x1="${mkX}" y1="16" x2="${mkX}" y2="136" stroke="#F59E0B" stroke-width="2"/><rect x="${mkX-42}" y="14" width="84" height="16" rx="3" fill="#F59E0B"/><text x="${mkX}" y="25" text-anchor="middle" fill="#111" font-size="9" font-weight="800">Contact change frame ${c.mk}s</text>`;
+  // Trimmed leading silence zone
+  s += `<rect x="${mkX-26}" y="72" width="26" height="32" fill="rgba(251,113,133,.16)" stroke="#FB7185" stroke-dasharray="3 2"/><text x="${mkX-13}" y="118" text-anchor="middle" fill="#FB7185" font-size="8.5">Leading silence trimmed</text>`;
+  // Waveform starting flush at mkX
+  c.peaks.forEach((h, i) => {
+    const x = mkX + 4 + i * 18;
+    s += `<rect x="${x}" y="${88-h}" width="11" height="${h*2}" rx="2" fill="${i===1?'#14B8A6':'#34D399'}" opacity="${1 - i*0.09}"/>`;
+  });
+  s += `<text x="${mkX+134}" y="128" fill="#34D399" font-size="9">Attack transient zero-latency aligned · Take #${takeIdx+1}</text>`;
+  document.getElementById("waveSvg").innerHTML = s;
+}
+
+function render() {
+  const c = CUES[cur];
+  document.getElementById("cueHead").textContent = "Cue ID: " + c.id;
+  document.getElementById("mkTime").textContent = c.mk + "s";
+  document.getElementById("briefBox").innerHTML = `<div><span>Sound source</span><b>${c.obj}</b></div><div><span>Impact material</span><b>${c.mat}</b></div><div><span>Listening distance and tail</span><b>${c.dist}</b></div>`;
+  document.getElementById("takeRow").innerHTML = [0,1,2,3].map(i => `<div class="take ${i===takeIdx?'on':''}">Take #${i+1} ${i===takeIdx?'●':''}</div>`).join("");
+  document.getElementById("voiceDots").innerHTML = [0,1,2,3].map(i => `<div class="dot ${i<voices?(voices>=4?'max':'lit'):''}"></div>`).join("");
+  const musOn = document.getElementById("chkMus").checked;
+  document.getElementById("gMus").disabled = !musOn;
+  document.getElementById("vFx").textContent = document.getElementById("gFx").value + " dB";
+  document.getElementById("vAmb").textContent = document.getElementById("gAmb").value + " dB";
+  document.getElementById("vMus").textContent = musOn ? document.getElementById("gMus").value + " dB" : "MUTE";
+  document.getElementById("abTag").textContent = musOn ? "Live full mix (music on)" : "Dry detail listen (music off A/B)";
+  document.getElementById("logBox").innerHTML = logs.join("");
+  drawWave(c);
+}
+
+document.querySelectorAll(".abtn").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".abtn").forEach(x => x.classList.remove("active"));
+  b.classList.add("active"); cur = b.dataset.k; render();
+});
+document.getElementById("bHit").onclick = () => {
+  const c = CUES[cur]; seq++; takeIdx = (takeIdx + 1) % 4; voices = Math.min(4, voices + 1);
+  pushLog(`<div class="ok">[HIT #${seq}] crossed ${c.mk}s contact frame · new one-shot source Take #${takeIdx+1} (Voices ${voices}/4)</div>`);
+  render();
+};
+document.getElementById("bDrop").onclick = () => {
+  const c = CUES[cur]; seq++; takeIdx = (takeIdx + 1) % 4;
+  pushLog(`<div class="warn">[DROP-OK #${seq}] simulated frame drop skipped exact point (prev=${(c.mk-0.06).toFixed(2)}s→cur=${(c.mk+0.07).toFixed(2)}s) → cross-point catch-up sound Take #${takeIdx+1}</div>`);
+  render();
+};
+document.getElementById("bCancel").onclick = () => {
+  voices = Math.max(1, voices - 1);
+  pushLog(`<div class="cut">[CANCEL] Action interrupted before the contact frame → cancel the pending hit and smoothly fade out the loop tail</div>`);
+  render();
+};
+document.getElementById("bTab").onclick = () => {
+  voices = 0;
+  pushLog(`<div class="ok">[RESUME] Tab suspended and resumed → 3 stale old contacts silently dropped, 0 backlogged replays</div>`);
+  render();
+};
+["gFx","gAmb","gMus","chkMus"].forEach(id => document.getElementById(id).addEventListener("input", render));
+render();
+</script>
+</body>
+</html>

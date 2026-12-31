@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Motion Code Craft Review Bench · PR #418</title>
+<style>
+  :root{--bg:#f6f6f4;--card:#ffffff;--ink:#111113;--muted:#63636b;--line:#e4e4e7;--p0:#dc2626;--p0bg:#fef2f2;--p1:#d97706;--p1bg:#fffbeb;--p2:#2563eb;--p2bg:#eff6ff;--p3:#52525b;--p3bg:#f4f4f5;--ok:#059669;--okbg:#ecfdf5;--ease-out:cubic-bezier(0.23,1,0.32,1);--slow:1}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font:13px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Segoe UI",sans-serif;background:var(--bg);color:var(--ink);padding:10px 14px;min-height:100vh}
+  .shell{max-width:932px;margin:0 auto;display:grid;gap:10px}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 13px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+  .brand{display:flex;align-items:center;gap:10px}
+  .verdict{background:var(--p0);color:#fff;font-weight:700;font-size:11px;letter-spacing:.04em;padding:3px 8px;border-radius:6px}
+  .title{font-size:14px;font-weight:650}
+  .sub{font-size:11.5px;color:var(--muted)}
+  .controls{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .seg{display:inline-flex;background:#f0f0f2;border-radius:8px;padding:2px;gap:2px}
+  .seg button{border:0;background:transparent;color:var(--muted);font:inherit;font-size:11.5px;font-weight:500;padding:4px 9px;border-radius:6px;cursor:pointer;transition:background 140ms var(--ease-out),color 140ms var(--ease-out)}
+  .seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+  .main{display:grid;grid-template-columns:1.05fr 1fr;gap:10px;align-items:start}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;box-shadow:0 1px 2px rgba(0,0,0,.03)}
+  .ph{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+  .ph h2{font-size:12.5px;font-weight:650;letter-spacing:.01em}
+  .pill{font-size:11px;font-variant-numeric:tabular-nums;padding:2px 7px;border-radius:99px;font-weight:600}
+  .pill.bad{background:var(--p0bg);color:var(--p0)}
+  .pill.good{background:var(--okbg);color:var(--ok)}
+  .stage-grid{display:grid;gap:7px}
+  .demo-box{position:relative;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:#fcfcfb;transition:border-color 140ms var(--ease-out),background 140ms var(--ease-out)}
+  .demo-box.active{border-color:#111113;background:#fff;box-shadow:0 0 0 2px rgba(17,17,19,.08)}
+  .demo-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .demo-meta{display:flex;align-items:center;gap:7px}
+  .pin{width:20px;height:20px;border-radius:99px;border:0;font-size:11px;font-weight:700;color:#fff;cursor:pointer;display:grid;place-items:center;flex-shrink:0;transition:transform 140ms var(--ease-out)}
+  .pin:active{transform:scale(.92)}
+  .pin.P0{background:var(--p0)} .pin.P1{background:var(--p1)} .pin.P2{background:var(--p2)} .pin.P3{background:var(--p3)}
+  .demo-name{font-weight:600;font-size:12.5px}
+  .demo-spec{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:10.5px;color:var(--muted);margin-top:2px}
+  .trig{border:1px solid #d4d4d8;background:#fff;color:var(--ink);font:inherit;font-size:11.5px;font-weight:500;padding:4px 10px;border-radius:7px;cursor:pointer}
+  .trig:hover{background:#f4f4f5}
+  /* Live defect vs fixed animations */
+  .preview-slot{margin-top:6px;min-height:36px;display:flex;align-items:center;justify-content:space-between;gap:8px;position:relative}
+  .cmd-pop{flex:1;background:#18181b;color:#fafafa;border-radius:8px;padding:6px 10px;font-size:11.5px;display:flex;justify-content:space-between;align-items:center;transform-origin:center}
+  .mode-bad .cmd-pop{transition:all calc(450ms * var(--slow)) ease-in;opacity:1;transform:scale(1)}
+  .mode-bad .cmd-pop.closed{opacity:0;transform:scale(0);pointer-events:none}
+  .mode-fix .cmd-pop{transition:none;opacity:1;transform:none}
+  .mode-fix .cmd-pop.closed{opacity:0;pointer-events:none}
+  .menu-wrap{position:relative;flex:1;display:flex;justify-content:flex-end;align-items:center;gap:8px}
+  .menu-pop{background:#fff;border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:11.5px;box-shadow:0 8px 20px rgba(0,0,0,.09);display:flex;gap:10px}
+  .mode-bad .menu-pop{transform-origin:center;transition:all calc(380ms * var(--slow)) ease-in;opacity:1;transform:scale(1)}
+  .mode-bad .menu-pop.closed{opacity:0;transform:scale(0);pointer-events:none}
+  .mode-fix .menu-pop{transform-origin:right center;transition:transform calc(180ms * var(--slow)) var(--ease-out),opacity calc(150ms * var(--slow)) var(--ease-out);opacity:1;transform:scale(1)}
+  .mode-fix .menu-pop.closed{opacity:0;transform:scale(.95);pointer-events:none}
+  .del-btn{border:0;background:#18181b;color:#fff;font:inherit;font-size:11.5px;font-weight:500;padding:6px 12px;border-radius:7px;cursor:pointer}
+  .mode-bad .del-btn.kick{animation:badBounce calc(360ms * var(--slow)) linear}
+  @keyframes badBounce{0%{transform:scale(1)}40%{transform:scale(.82)}75%{transform:scale(1.08)}100%{transform:scale(1)}}
+  .mode-fix .del-btn{transition:transform calc(140ms * var(--slow)) var(--ease-out)}
+  .mode-fix .del-btn:active,.mode-fix .del-btn.kick{transform:scale(.97)}
+  .tip-pill{font-size:11px;padding:4px 8px;border-radius:6px;background:#18181b;color:#fff;transition:opacity calc(160ms * var(--slow)) var(--ease-out),transform calc(160ms * var(--slow)) var(--ease-out)}
+  .mode-bad .tip-pill.closed{opacity:0;transform:translateY(8px)}
+  .mode-fix .tip-pill.closed{opacity:0;transform:translateY(2px)}
+  /* Right inspector */
+  .curve-card{display:grid;grid-template-columns:136px 1fr;gap:12px;background:#fafaf9;border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:10px;align-items:center}
+  .curve-svg{width:136px;height:94px;background:#fff;border:1px solid var(--line);border-radius:8px;display:block}
+  .kv{display:grid;gap:4px}
+  .kv-tag{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700}
+  .badge{padding:1px 6px;border-radius:4px;font-size:10.5px;font-weight:700}
+  .badge.P0{background:var(--p0bg);color:var(--p0)} .badge.P1{background:var(--p1bg);color:var(--p1)} .badge.P2{background:var(--p2bg);color:var(--p2)} .badge.P3{background:var(--p3bg);color:var(--p3)}
+  .kv h3{font-size:13px;font-weight:650}
+  .kv p{font-size:11.5px;color:var(--muted)}
+  .diff-table{width:100%;border-collapse:collapse;font-size:11.5px}
+  .diff-table th{text-align:left;font-size:10.5px;color:var(--muted);font-weight:600;padding:5px 6px;border-bottom:1px solid var(--line)}
+  .diff-table td{padding:6px;border-bottom:1px solid #f0f0f2;vertical-align:top}
+  .diff-table tr{cursor:pointer;transition:background 120ms var(--ease-out)}
+  .diff-table tbody tr:hover{background:#fafafa}
+  .diff-table tbody tr.sel{background:#f4f4f5}
+  .code-bad{font-family:ui-monospace,Menlo,monospace;font-size:10.5px;color:#b91c1c;background:#fef2f2;padding:1px 4px;border-radius:4px;display:inline-block}
+  .code-fix{font-family:ui-monospace,Menlo,monospace;font-size:10.5px;color:#047857;background:#ecfdf5;padding:1px 4px;border-radius:4px;display:inline-block}
+  .foot{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:10.5px;color:var(--muted);padding-top:6px}
+  .foot span:last-child{white-space:nowrap;font-weight:650;color:var(--ink)}
+  .kbd{font-family:ui-monospace,Menlo,monospace;background:#27272a;color:#e4e4e7;padding:1px 5px;border-radius:4px;font-size:10px}
+  @media (prefers-reduced-motion:reduce){*{transition-duration:1ms!important;animation-duration:1ms!important}}
+</style>
+</head>
+<body class="mode-bad">
+<div class="shell">
+  <header class="top">
+    <div class="brand">
+      <span class="verdict" id="verdictBadge">BLOCK · Merge blocked</span>
+      <div>
+        <div class="title">Motion Code Craft Review Bench · Commit #418</div>
+        <div class="sub">Checked against ten hard standards and fourteen veto red lines · hits P0×2 / P1×2 / P2×1 / P3×1</div>
+      </div>
+    </div>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Defect / fix toggle">
+        <button id="mBad" class="on" type="button">Current defective code</button>
+        <button id="mFix" type="button">Fix preview per table</button>
+      </div>
+      <div class="seg" role="group" aria-label="Slow-motion rate">
+        <button id="s1" class="on" type="button">1× real speed</button>
+        <button id="s4" type="button">0.25× slow motion</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="main">
+    <section class="panel">
+      <div class="ph">
+        <h2>Live demo of component under review (click numbers to locate red lines)</h2>
+        <span class="pill bad" id="modePill">Violation state · 4 blockers</span>
+      </div>
+      <div class="stage-grid">
+        <div class="demo-box active" data-id="1">
+          <div class="demo-row">
+            <div class="demo-meta">
+              <button class="pin P0" data-sel="1" type="button">1</button>
+              <div>
+                <div class="demo-name">Keyboard shortcut command palette (120+ triggers/day)</div>
+                <div class="demo-spec" id="sp1">transition: all 450ms ease-in; scale(0) → 1</div>
+              </div>
+            </div>
+            <button class="trig" id="tCmd" type="button">Trigger ⌘K</button>
+          </div>
+          <div class="preview-slot">
+            <div class="cmd-pop" id="cmdPop">
+              <span>Quickly jump to workspace, ticket, or command…</span>
+              <span class="kbd">⌘ K</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="demo-box" data-id="2">
+          <div class="demo-row">
+            <div class="demo-meta">
+              <button class="pin P0" data-sel="2" type="button">2</button>
+              <div>
+                <div class="demo-name">Action dropdown popover (detached from trigger anchor)</div>
+                <div class="demo-spec" id="sp2">origin: center; scale(0); 380ms ease-in</div>
+              </div>
+            </div>
+            <button class="trig" id="tMenu" type="button">Open menu ▾</button>
+          </div>
+          <div class="preview-slot">
+            <div class="menu-wrap">
+              <div class="menu-pop" id="menuPop"><span>Copy link</span><span>Archive</span><span style="color:#dc2626">Delete</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="demo-box" data-id="3">
+          <div class="demo-row">
+            <div class="demo-meta">
+              <button class="pin P1" data-sel="3" type="button">3</button>
+              <div>
+                <div class="demo-name">Confirm action button (non-interruptible keyframes)</div>
+                <div class="demo-spec" id="sp3">@keyframes bounce 360ms linear (rapid clicks reset to zero)</div>
+              </div>
+            </div>
+            <button class="del-btn" id="tBtn" type="button">Rapid-click test press</button>
+          </div>
+        </div>
+
+        <div class="demo-box" data-id="4">
+          <div class="demo-row">
+            <div class="demo-meta">
+              <button class="pin P2" data-sel="4" type="button">4</button>
+              <div>
+                <div class="demo-name">Toolbar tooltip and accessibility fallback missing</div>
+                <div class="demo-spec" id="sp4">No hover:hover touch isolation · missing reduced-motion fallback</div>
+              </div>
+            </div>
+            <button class="trig" id="tTip" type="button">Toggle tooltip</button>
+          </div>
+          <div class="preview-slot" style="min-height:30px">
+            <span style="font-size:11px;color:var(--muted)">Fine-pointer isolation state:</span>
+            <span class="tip-pill" id="tipPill">Export billing details (⌘E)</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="ph">
+        <h2>Part 1 · Review comparison table and curve diagnosis</h2>
+        <span class="sub" id="ruleCode">STD-02 / STD-03 / STD-05 / STD-07</span>
+      </div>
+
+      <div class="curve-card">
+        <svg class="curve-svg" viewBox="0 0 136 94" aria-label="Easing curve comparison chart">
+          <line x1="16" y1="78" x2="120" y2="78" stroke="#e4e4e7"/>
+          <line x1="16" y1="16" x2="16" y2="78" stroke="#e4e4e7"/>
+          <line x1="16" y1="78" x2="120" y2="16" stroke="#e4e4e7" stroke-dasharray="3 3"/>
+          <path d="M16 78 C60 78, 108 60, 120 16" fill="none" stroke="#dc2626" stroke-width="2" stroke-dasharray="4 2"/>
+          <path d="M16 78 C40 16, 49 16, 120 16" fill="none" stroke="#059669" stroke-width="2.4"/>
+          <circle cx="16" cy="78" r="3" fill="#111113"/><circle cx="120" cy="16" r="3" fill="#059669"/>
+          <text x="18" y="13" font-size="8.5" fill="#059669" font-weight="600">Strong ease-out 180ms</text>
+          <text x="58" y="88" font-size="8.5" fill="#dc2626">Ease-in 450ms</text>
+        </svg>
+        <div class="kv">
+          <div class="kv-tag"><span class="badge P0" id="dSev">P0</span><span id="dRule">Veto · Priority 1 in nine-level fix order</span></div>
+          <h3 id="dTitle">High-frequency shortcut panels must never animate open/close</h3>
+          <p id="dDesc">Hits four red lines STD-02/03/05/07: hundreds of daily keyboard actions must open instantly with zero delay; stacking ease-in, scale(0), and transition: all is forbidden.</p>
+        </div>
+      </div>
+
+      <table class="diff-table">
+        <thead><tr><th>Item</th><th>Before change (current)</th><th>After change (standard)</th><th>Priority</th></tr></thead>
+        <tbody id="rows">
+          <tr class="sel" data-sel="1"><td><b>#1</b> Command palette</td><td><span class="code-bad">all 450ms ease-in</span></td><td><span class="code-fix">Remove open/close transition 0ms</span></td><td><span class="badge P0">P0</span></td></tr>
+          <tr data-sel="2"><td><b>#2</b> Dropdown popover</td><td><span class="code-bad">origin:center scale(0)</span></td><td><span class="code-fix">Trigger origin 0.95 180ms</span></td><td><span class="badge P0">P0</span></td></tr>
+          <tr data-sel="3"><td><b>#3</b> Confirm button</td><td><span class="code-bad">keyframes 360ms</span></td><td><span class="code-fix">transition 140ms .97</span></td><td><span class="badge P1">P1</span></td></tr>
+          <tr data-sel="4"><td><b>#4</b> Tooltip</td><td><span class="code-bad">No touch isolation/fallback</span></td><td><span class="code-fix">hover:hover + fallback</span></td><td><span class="badge P2">P2</span></td></tr>
+          <tr data-sel="5"><td><b>#5</b> Exit rhythm</td><td><span class="code-bad">Symmetric enter/exit 380ms</span></td><td><span class="code-fix">Asymmetric exit 130ms</span></td><td><span class="badge P1">P1</span></td></tr>
+          <tr data-sel="6"><td><b>#6</b> Slow-motion review</td><td><span class="code-bad">Eyeball 1× only</span></td><td><span class="code-fix">0.25× slow motion plus real device</span></td><td><span class="badge P3">P3</span></td></tr>
+        </tbody>
+      </table>
+      <div class="foot">
+        <span>Fix order: 1 remove redundancy → 2 compress duration → 3 switch to strong ease-out and origin → 4 make interruptible and accessible</span>
+        <span id="footStatus">Verdict: Block</span>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+const ITEMS = {
+  1:{sev:"P0",code:"STD-02 / STD-03 / STD-05 / STD-07",rank:"Veto · Priority 1 in nine-level fix order",title:"High-frequency shortcut panels must never animate open/close",desc:"Hits four red lines: hundreds of daily keyboard actions must open in 0ms; stacking ease-in, scale(0), and transition: all is a direct Block.",box:"1"},
+  2:{sev:"P0",code:"STD-03 / STD-05 / STD-04",rank:"Veto · Physical origin disconnected",title:"Dropdown popover scales up from center scale(0) out of nowhere and exceeds 300ms",desc:"Change to transform-origin aligned with the trigger button, start from scale(0.95) layered with opacity, using 180ms cubic-bezier(0.23,1,0.32,1).",box:"2"},
+  3:{sev:"P1",code:"STD-06 / STD-04",rank:"Breaks feel · Non-interruptible restart",title:"Button uses linear keyframes; rapid clicks abruptly reset to zero",desc:"Change to a mid-flight-reversible CSS transition; active state shrinks slightly to scale(0.97) in 140ms, balancing tactile feel and interruptibility.",box:"3"},
+  4:{sev:"P2",code:"STD-08",rank:"Accessibility and cross-device gating missing",title:"Hover motion not isolated from touch, and no reduced-motion fallback",desc:"Wrap in @media (hover:hover) and (pointer:fine) to prevent touch stickiness; under reduced motion remove translation and keep only a gentle opacity transition.",box:"4"},
+  5:{sev:"P1",code:"STD-06 / STD-04",rank:"Asymmetric rhythm imbalance",title:"Popover close is as slow as open, hindering continuous operation",desc:"Keep 180ms strong ease-out on enter to build spatial feel; tighten exit to 130ms to get out of the way more crisply.",box:"2"},
+  6:{sev:"P3",code:"STD-10",rank:"Pre-release craft checklist",title:"Missing 0.25× slow-motion frame-by-frame review and real-device verification records",desc:"Click \"0.25× slow motion\" above to test the scale origin and initial acceleration on the spot; must verify on a real touch device before merging.",box:"1"}
+};
+const body = document.body;
+function selectItem(id){
+  const it = ITEMS[id]; if(!it) return;
+  document.querySelectorAll(".demo-box").forEach(b=>b.classList.toggle("active", b.dataset.id===it.box));
+  document.querySelectorAll("#rows tr").forEach(r=>r.classList.toggle("sel", r.dataset.sel===String(id)));
+  document.getElementById("dSev").className="badge "+it.sev;
+  document.getElementById("dSev").textContent=it.sev;
+  document.getElementById("dRule").textContent=it.rank;
+  document.getElementById("ruleCode").textContent=it.code;
+  document.getElementById("dTitle").textContent=it.title;
+  document.getElementById("dDesc").textContent=it.desc;
+}
+document.querySelectorAll("[data-sel]").forEach(el=>el.addEventListener("click",()=>selectItem(el.dataset.sel)));
+document.getElementById("mBad").addEventListener("click",()=>{
+  body.className="mode-bad"; mBad.classList.add("on"); mFix.classList.remove("on");
+  verdictBadge.textContent="BLOCK · Merge blocked"; verdictBadge.style.background="var(--p0)";
+  modePill.textContent="Violation state · 4 blockers"; modePill.className="pill bad";
+  sp1.textContent="transition: all 450ms ease-in; scale(0) → 1";
+  sp2.textContent="origin: center; scale(0); 380ms ease-in";
+  sp3.textContent="@keyframes bounce 360ms linear (rapid clicks reset to zero)";
+  sp4.textContent="No hover:hover touch isolation · missing reduced-motion fallback";
+  footStatus.textContent="Verdict: Block";
+});
+document.getElementById("mFix").addEventListener("click",()=>{
+  body.className="mode-fix"; mFix.classList.add("on"); mBad.classList.remove("on");
+  verdictBadge.textContent="APPROVE · Review passed"; verdictBadge.style.background="var(--ok)";
+  modePill.textContent="Fixed · All standards met"; modePill.className="pill good";
+  sp1.textContent="Removed open/close transition · 0ms instant response";
+  sp2.textContent="origin: right; scale(0.95)→1; 180ms strong ease-out";
+  sp3.textContent="transition: transform 140ms strong ease-out · scale(0.97)";
+  sp4.textContent="Added hover:hover fine-pointer gating and opacity fallback";
+  footStatus.textContent="Verdict: Approve";
+});
+document.getElementById("s1").addEventListener("click",()=>{document.documentElement.style.setProperty("--slow","1");s1.classList.add("on");s4.classList.remove("on");});
+document.getElementById("s4").addEventListener("click",()=>{document.documentElement.style.setProperty("--slow","4");s4.classList.add("on");s1.classList.remove("on");});
+document.getElementById("tCmd").addEventListener("click",()=>{selectItem(1);cmdPop.classList.add("closed");requestAnimationFrame(()=>setTimeout(()=>cmdPop.classList.remove("closed"),90));});
+document.getElementById("tMenu").addEventListener("click",()=>{selectItem(2);menuPop.classList.toggle("closed");});
+document.getElementById("tBtn").addEventListener("click",()=>{selectItem(3);tBtn.classList.remove("kick");void tBtn.offsetWidth;tBtn.classList.add("kick");setTimeout(()=>tBtn.classList.remove("kick"),180);});
+document.getElementById("tTip").addEventListener("click",()=>{selectItem(4);tipPill.classList.toggle("closed");});
+</script>
+</body>
+</html>

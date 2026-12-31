@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Slidev · TypeScript type-safe event bus tech talk</title>
+<style>
+  :root {
+    --bg:#0B0F17;--canvas:#0D1117;--panel:#161B22;--line:#30363D;
+    --ink:#E6EDF3;--muted:#8B949E;--blue:#58A6FF;--mint:#3FB950;--purple:#D2A8FF;--amber:#FFA657;--red:#F85149;
+    --font:"PingFang SC","Microsoft YaHei","Segoe UI",system-ui,sans-serif;
+    --mono:ui-monospace,"Cascadia Code","Consolas",monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font-family:var(--font)}
+  .shell{width:100%;height:100%;padding:10px 14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
+  .stage{position:relative;width:100%;max-width:932px;height:524px;background:var(--canvas);border:1px solid var(--line);border-radius:13px;overflow:hidden;box-shadow:0 18px 40px rgba(0,0,0,.45)}
+  .slide{position:absolute;inset:0;padding:26px 34px 20px;display:none;flex-direction:column;justify-content:space-between}
+  .slide.active{display:flex}
+  .meta-row{display:flex;justify-content:space-between;align-items:center;font-family:var(--mono);font-size:11px;color:var(--muted)}
+  .badge{background:rgba(88,166,255,.14);color:var(--blue);border:1px solid rgba(88,166,255,.35);padding:3px 9px;border-radius:99px;font-weight:700}
+  h1{font-size:31px;line-height:1.22;font-weight:800;margin-top:6px}
+  h2{font-size:23px;line-height:1.25;font-weight:800;margin-top:4px}
+  .two-cols{display:grid;grid-template-columns:1fr 1.15fr;gap:22px;flex:1;align-items:center;margin:8px 0}
+  .code-card{background:var(--panel);border:1px solid var(--line);border-radius:11px;overflow:hidden}
+  .code-head{display:flex;justify-content:space-between;align-items:center;padding:8px 13px;background:#1C2128;border-bottom:1px solid var(--line);font-family:var(--mono);font-size:11px;color:var(--muted)}
+  .dots-mac{display:flex;gap:6px}.dots-mac i{width:9px;height:9px;border-radius:99px;display:block}
+  .code{padding:10px 0;font-family:var(--mono);font-size:12px;line-height:1.72}
+  .ln{display:flex;padding:1px 14px;white-space:pre;transition:opacity .22s ease,background .22s ease}
+  .ln .no{width:24px;color:#484F58;user-select:none;flex-shrink:0}
+  .ln.dim{opacity:.28}
+  .ln.hl{background:rgba(88,166,255,.15);border-left:3px solid var(--blue);padding-left:11px}
+  .ln.del{background:rgba(248,81,73,.14);border-left:3px solid var(--red);padding-left:11px}
+  .ln.add{background:rgba(63,185,80,.15);border-left:3px solid var(--mint);padding-left:11px}
+  .kw{color:var(--purple)}.ty{color:var(--amber)}.fn{color:var(--blue)}.st{color:var(--mint)}.cm{color:#6E7681}
+  .vclick{opacity:.26;transform:translateY(4px);transition:opacity .22s ease,transform .22s ease,border-color .22s ease}
+  .vclick.on{opacity:1;transform:none;border-color:rgba(63,185,80,.48)}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+  .grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:10px}
+  .notes-drawer{position:absolute;left:16px;right:16px;bottom:14px;background:rgba(22,27,34,.97);border:1px solid var(--blue);border-radius:10px;padding:11px 15px;display:none;z-index:9;box-shadow:0 10px 28px rgba(0,0,0,.55)}
+  .notes-drawer.open{display:block}
+  .notes-title{font-family:var(--mono);font-size:10.5px;color:var(--blue);margin-bottom:4px;display:flex;justify-content:space-between}
+  .notes-text{font-size:12.5px;line-height:1.55;color:#E6EDF3}
+  .foot{display:flex;justify-content:space-between;align-items:center;font-family:var(--mono);font-size:11px;color:var(--muted);border-top:1px solid var(--line);padding-top:8px}
+  .bar{width:100%;max-width:932px;height:44px;background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:0 12px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .grp{display:flex;align-items:center;gap:6px}
+  .btn{border:1px solid var(--line);background:var(--canvas);color:var(--ink);padding:6px 11px;border-radius:7px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap}
+  .btn:hover{border-color:var(--blue);color:var(--blue)}
+  .btn.on{background:rgba(88,166,255,.18);border-color:var(--blue);color:var(--blue)}
+  .btn.mint{background:rgba(63,185,80,.15);border-color:rgba(63,185,80,.5);color:var(--mint)}
+  .btn:disabled{opacity:.35;cursor:not-allowed}
+  .pg{border:1px solid var(--line);background:transparent;color:var(--muted);width:28px;height:26px;border-radius:6px;font-family:var(--mono);font-size:11.5px;cursor:pointer}
+  .pg.on{background:var(--blue);color:#0D1117;border-color:var(--blue);font-weight:800}
+</style>
+</head>
+<body>
+<div class="shell">
+  <main class="stage" aria-label="Slidev developer tech talk stage">
+    <section class="slide active" data-clicks="2" data-note="Opening 45 seconds: first use a real error to introduce the pain of weakly typed event buses, then show the final zero-overhead generic pattern directly on the right, so developers grasp the benefit in 5 seconds.">
+      <div class="meta-row"><span class="badge">SLIDEV · layout: two-cols</span><span>Node ≥ 22.22 · 16:9 canvas fit check passed</span></div>
+      <div class="two-cols">
+        <div>
+          <h1>Zero-downtime refactoring:<br/>Type-safe event bus</h1>
+          <p style="font-size:13.5px;color:var(--muted);line-height:1.58;margin-top:10px">Replace weakly typed string subscriptions with TypeScript conditional types and compile-time constraints, moving silent runtime message drops forward to red-line errors.</p>
+          <div style="display:grid;gap:8px;margin-top:16px">
+            <div class="card vclick on" data-c="0"><strong style="color:var(--mint);font-size:12.5px">v-click 1 · Zero runtime overhead</strong><div style="font-size:12px;color:var(--muted);margin-top:2px">Pure type mapping is fully erased after compilation, adding 0 B to bundle size.</div></div>
+            <div class="card vclick" data-c="1"><strong style="color:var(--blue);font-size:12.5px">v-click 2 · Progressive legacy code compatibility</strong><div style="font-size:12px;color:var(--muted);margin-top:2px">Narrow the event dictionary module by module, with no need for a one-shot full-repo rewrite.</div></div>
+          </div>
+        </div>
+        <div class="code-card">
+          <div class="code-head"><div class="dots-mac"><i style="background:#F85149"></i><i style="background:#FBBF24"></i><i style="background:#3FB950"></i></div><span>typed-bus.ts · live line highlighting</span></div>
+          <div class="code">
+            <div class="ln"><span class="no">1</span><span><span class="kw">type</span> <span class="ty">EventMap</span> = {</span></div>
+            <div class="ln hl"><span class="no">2</span><span>  <span class="st">'order:paid'</span>: { id: <span class="ty">string</span>; cents: <span class="ty">number</span> };</span></div>
+            <div class="ln hl"><span class="no">3</span><span>  <span class="st">'user:sync'</span>:  { uid: <span class="ty">string</span>; role: <span class="ty">Role</span> };</span></div>
+            <div class="ln"><span class="no">4</span><span>};</span></div>
+            <div class="ln"><span class="no">5</span><span><span class="kw">export function</span> <span class="fn">emit</span>&lt;<span class="ty">K</span> <span class="kw">extends keyof</span> <span class="ty">EventMap</span>&gt;(</span></div>
+            <div class="ln"><span class="no">6</span><span>  topic: <span class="ty">K</span>, payload: <span class="ty">EventMap</span>[<span class="ty">K</span>]</span></div>
+            <div class="ln"><span class="no">7</span><span>) {</span></div>
+            <div class="ln"><span class="no">8</span><span>  listeners[topic]?.<span class="fn">forEach</span>(fn =&gt; <span class="fn">fn</span>(payload));</span></div>
+            <div class="ln"><span class="no">9</span><span>}</span></div>
+            <div class="ln"><span class="no">10</span><span><span class="cm">// Compile-time interception: missing cents field immediately flags red</span></span></div>
+            <div class="ln hl"><span class="no">11</span><span><span class="fn">emit</span>(<span class="st">'order:paid'</span>, { id: <span class="st">'ord_91'</span>, cents: 4900 });</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="foot"><span>Press Space to reveal items · press N to open speaker notes</span><span>Slide 1 / 5</span></div>
+    </section>
+
+    <section class="slide" data-clicks="3" data-note="Page 2, 60 seconds: press Space to focus the three code segments in turn, first the constraint signature, then listener registration, and finally how editor autocomplete prevents typos.">
+      <div class="meta-row"><span class="badge">Line-by-line code stepping · {1-3|5-7|9-11}</span><span id="hlHint" style="color:var(--mint)">Focus: lines 1–3 · event contract declaration</span></div>
+      <h2>Progressively focus code lines: one generic signature locks down payloads across the whole chain</h2>
+      <div class="two-cols" style="grid-template-columns:1.35fr 1fr">
+        <div class="code-card">
+          <div class="code-head"><span>bus-core.ts</span><span>Step highlight mode</span></div>
+          <div class="code" id="stepCode">
+            <div class="ln hl" data-grp="0"><span class="no">1</span><span><span class="kw">export interface</span> <span class="ty">TypedBus</span>&lt;<span class="ty">M</span>&gt; {</span></div>
+            <div class="ln hl" data-grp="0"><span class="no">2</span><span>  <span class="fn">on</span>&lt;<span class="ty">K</span> <span class="kw">extends keyof</span> <span class="ty">M</span>&gt;(k: <span class="ty">K</span>, fn: (p: <span class="ty">M</span>[<span class="ty">K</span>]) =&gt; <span class="ty">void</span>): () =&gt; <span class="ty">void</span>;</span></div>
+            <div class="ln hl" data-grp="0"><span class="no">3</span><span>  <span class="fn">emit</span>&lt;<span class="ty">K</span> <span class="kw">extends keyof</span> <span class="ty">M</span>&gt;(k: <span class="ty">K</span>, payload: <span class="ty">M</span>[<span class="ty">K</span>]): <span class="ty">void</span>;</span></div>
+            <div class="ln dim" data-grp="0"><span class="no">4</span><span>}</span></div>
+            <div class="ln dim" data-grp="1"><span class="no">5</span><span><span class="kw">const</span> unsub = bus.<span class="fn">on</span>(<span class="st">'order:paid'</span>, (ev) =&gt; {</span></div>
+            <div class="ln dim" data-grp="1"><span class="no">6</span><span>  <span class="fn">recordMetric</span>(ev.id, ev.cents / 100);</span></div>
+            <div class="ln dim" data-grp="1"><span class="no">7</span><span>});</span></div>
+            <div class="ln dim" data-grp="1"><span class="no">8</span><span><span class="cm">// Automatically infers ev as { id: string; cents: number }</span></span></div>
+            <div class="ln dim" data-grp="2"><span class="no">9</span><span><span class="kw">export const</span> disposeAll = () =&gt; {</span></div>
+            <div class="ln dim" data-grp="2"><span class="no">10</span><span>  <span class="fn">unsub</span>(); <span class="cm">// Returns an unsubscribe closure, eliminating listener memory leaks</span></span></div>
+            <div class="ln dim" data-grp="2"><span class="no">11</span><span>};</span></div>
+          </div>
+        </div>
+        <div style="display:grid;gap:10px">
+          <div class="card vclick on" data-c="0"><strong style="color:var(--blue);font-size:13px">① Contract centralized in the interface layer</strong><p style="font-size:12px;color:var(--muted);margin-top:4px;line-height:1.5">Key names and payload types are bound one-to-one; misspelled event names fail the build.</p></div>
+          <div class="card vclick" data-c="1"><strong style="color:var(--amber);font-size:13px">② Zero manual annotations on the subscriber side</strong><p style="font-size:12px;color:var(--muted);margin-top:4px;line-height:1.5">Callback parameters are inferred automatically, and renamed fields are located across the repo.</p></div>
+          <div class="card vclick" data-c="2"><strong style="color:var(--mint);font-size:13px">③ Returns an unmount closure to prevent leaks</strong><p style="font-size:12px;color:var(--muted);margin-top:4px;line-height:1.5">Handles are cleaned up automatically on component unmount, preventing duplicate triggers.</p></div>
+        </div>
+      </div>
+      <div class="foot"><span>Reference manual: code-line-highlighting · max height to prevent overflow</span><span>Slide 2 / 5</span></div>
+    </section>
+
+    <section class="slide" data-clicks="2" data-note="Page 3, 50 seconds: demonstrate the Magic Move refactoring evolution; clicking through steps shows the old any-based event dispatch being replaced line by line with a strongly typed contract.">
+      <div class="meta-row"><span class="badge">Magic Move · before/after refactoring evolution</span><span id="mmStatus" style="color:var(--amber)">Current state: before refactoring (weakly typed strings)</span></div>
+      <h2>Smooth code evolution: remove 14 implicit any usages and manual type assertions</h2>
+      <div class="code-card" style="flex:1;margin:12px 0">
+        <div class="code-head"><span>checkout-bridge.ts</span><span>Step to switch Before → After</span></div>
+        <div class="code" id="mmBefore">
+          <div class="ln del"><span class="no">1</span><span><span class="kw">function</span> <span class="fn">onLegacyEvent</span>(name: <span class="ty">string</span>, data: <span class="ty">any</span>) {</span></div>
+          <div class="ln del"><span class="no">2</span><span>  <span class="kw">if</span> (name === <span class="st">'order_paid'</span>) { <span class="cm">// Misspelling fails silently</span></span></div>
+          <div class="ln del"><span class="no">3</span><span>    <span class="kw">const</span> total = (data <span class="kw">as</span> <span class="ty">any</span>).amount ?? 0;</span></div>
+          <div class="ln"><span class="no">4</span><span>    <span class="fn">syncLedger</span>(data.orderId, total);</span></div>
+          <div class="ln"><span class="no">5</span><span>  }</span></div>
+          <div class="ln"><span class="no">6</span><span>}</span></div>
+        </div>
+        <div class="code" id="mmAfter" style="display:none">
+          <div class="ln add"><span class="no">1</span><span><span class="kw">const</span> stop = bus.<span class="fn">on</span>(<span class="st">'order:paid'</span>, ({ id, cents }) =&gt; {</span></div>
+          <div class="ln add"><span class="no">2</span><span>  <span class="cm">// Compile-time checks on event names and field units prevent mixing amount/cents</span></span></div>
+          <div class="ln add"><span class="no">3</span><span>  <span class="fn">syncLedger</span>(id, cents / 100);</span></div>
+          <div class="ln add"><span class="no">4</span><span>});</span></div>
+          <div class="ln add"><span class="no">5</span><span><span class="fn">onScopeDispose</span>(stop); <span class="cm">// Automatic lifecycle cleanup</span></span></div>
+        </div>
+      </div>
+      <div class="foot"><span>Reference manual: code-magic-move · press Space to switch refactoring state</span><span>Slide 3 / 5</span></div>
+    </section>
+
+    <section class="slide" data-clicks="2" data-note="Page 4, 55 seconds: show the production flow diagram, highlighting how the middle layer performs canary validation and keeps clear whitespace without cropping on the 16:9 canvas.">
+      <div class="meta-row"><span class="badge">Mermaid architecture diagram · overflow-safe fit</span><span>Single-screen clear whitespace check</span></div>
+      <h2>Canary migration architecture: old and new subscriptions coexist, switching traffic module by module with zero risk</h2>
+      <div class="card" style="flex:1;display:flex;flex-direction:column;justify-content:center;margin:10px 0">
+        <svg viewBox="0 0 820 215" width="100%" height="215" aria-label="Event bus architecture diagram">
+          <defs><marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,1 L9,5 L0,9 Z" fill="#58A6FF"/></marker></defs>
+          <rect x="20" y="68" width="150" height="72" rx="10" fill="#1C2433" stroke="#58A6FF" stroke-width="2"/><text x="95" y="99" text-anchor="middle" fill="#E6EDF3" font-size="13" font-weight="700">Business dispatch side</text><text x="95" y="120" text-anchor="middle" fill="#8B949E" font-size="11">Typed emit()</text>
+          <line x1="170" y1="104" x2="232" y2="104" stroke="#58A6FF" stroke-width="2" marker-end="url(#arr)"/>
+          <rect x="236" y="54" width="180" height="100" rx="10" fill="#182B24" stroke="#3FB950" stroke-width="2"/><text x="326" y="88" text-anchor="middle" fill="#3FB950" font-size="13.5" font-weight="800">TypedBus core</text><text x="326" y="110" text-anchor="middle" fill="#CBD5E1" font-size="11">Generic routing + payload contracts</text><text x="326" y="130" text-anchor="middle" fill="#8B949E" font-size="10.5">0 B runtime type overhead</text>
+          <line x1="416" y1="84" x2="486" y2="56" stroke="#58A6FF" stroke-width="2" marker-end="url(#arr)"/>
+          <line x1="416" y1="124" x2="486" y2="152" stroke="#D2A8FF" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#arr)"/>
+          <rect x="490" y="20" width="290" height="68" rx="10" fill="#161B22" stroke="#3FB950" stroke-width="1.8"/><text x="635" y="49" text-anchor="middle" fill="#E6EDF3" font-size="13" font-weight="700">Strongly typed new subscription modules (84%)</text><text x="635" y="70" text-anchor="middle" fill="#3FB950" font-size="11">Complete compile-time checks · automatic cleanup closures</text>
+          <rect x="490" y="122" width="290" height="68" rx="10" fill="#161B22" stroke="#D2A8FF" stroke-width="1.8"/><text x="635" y="151" text-anchor="middle" fill="#E6EDF3" font-size="13" font-weight="700">Legacy adapter bridge (16% canary sunset)</text><text x="635" y="172" text-anchor="middle" fill="#D2A8FF" font-size="11">Old event name warnings reported · cleared week by week</text>
+        </svg>
+        <div class="vclick" data-c="1" style="margin-top:8px;padding:9px 14px;border-radius:8px;background:rgba(63,185,80,.10);border:1px solid rgba(63,185,80,.35);font-size:12.5px;color:#A7F3D0">✓ Measured architecture evolution: 42 front-end submodules switched with zero downtime in 6 weeks, zero production rollbacks.</div>
+      </div>
+      <div class="foot"><span>Reference manual: diagram-mermaid + layout-content-fit</span><span>Slide 4 / 5</span></div>
+    </section>
+
+    <section class="slide" data-clicks="1" data-note="Closing 40 seconds: wrap up with the core quantitative conclusions and remind the dev team to check click states and canvas fit page by page when delivering slides and exporting PDFs.">
+      <div class="meta-row"><span class="badge">layout: fact · delivery acceptance wrap-up</span><span>Hot-reload click states + export recheck passed</span></div>
+      <div style="text-align:center;margin-top:12px">
+        <div style="font-size:74px;font-weight:900;line-height:1;color:var(--mint);letter-spacing:-.03em">-73%</div>
+        <h2 style="margin-top:8px">Cross-module event mismatches and null-pointer errors in production</h2>
+      </div>
+      <div class="grid-3">
+        <div class="card"><div style="font-family:var(--mono);font-size:11px;color:var(--blue)">TYPE COVERAGE</div><div style="font-size:24px;font-weight:800;margin:4px 0">98.4%</div><p style="font-size:12px;color:var(--muted)">Core event contracts all covered by compile-time static checks</p></div>
+        <div class="card"><div style="font-family:var(--mono);font-size:11px;color:var(--amber)">BUNDLE DELTA</div><div style="font-size:24px;font-weight:800;margin:4px 0">0 KB</div><p style="font-size:12px;color:var(--muted)">Pure type constraints erased at compile time, no extra runtime size</p></div>
+        <div class="card"><div style="font-family:var(--mono);font-size:11px;color:var(--mint)">VISUAL GATE</div><div style="font-size:24px;font-weight:800;margin:4px 0">5 / 5 pages</div><p style="font-size:12px;color:var(--muted)">Click-state canvas recheck shows no edge overflow; exports are clear and readable</p></div>
+      </div>
+      <div class="foot"><span>Build success ≠ acceptance passed · all click states checked</span><span>Slide 5 / 5</span></div>
+    </section>
+
+    <aside class="notes-drawer" id="notesBox" aria-live="polite">
+      <div class="notes-title"><span>SPEAKER NOTES · HTML comment speaker notes</span><span>Press N to hide</span></div>
+      <p class="notes-text" id="notesText"></p>
+    </aside>
+  </main>
+
+  <nav class="bar" aria-label="Slidev control bar">
+    <div class="grp">
+      <button type="button" class="btn" id="prevBtn">← Previous</button>
+      <button type="button" class="btn mint" id="clickBtn">Step reveal (1/2)</button>
+      <button type="button" class="btn" id="nextBtn">Next →</button>
+    </div>
+    <div class="grp" id="pages"></div>
+    <div class="grp"><button type="button" class="btn" id="notesBtn">Speaker notes (N)</button></div>
+  </nav>
+</div>
+<script>
+const slides=[...document.querySelectorAll('.slide')],pagesEl=document.getElementById('pages');
+const prevBtn=document.getElementById('prevBtn'),nextBtn=document.getElementById('nextBtn'),clickBtn=document.getElementById('clickBtn');
+const notesBtn=document.getElementById('notesBtn'),notesBox=document.getElementById('notesBox'),notesText=document.getElementById('notesText');
+let cur=0,clk=0,notesOpen=false;
+const hlLabels=['Focus: lines 1–3 · event contract declaration','Focus: lines 5–8 · inferred callback','Focus: lines 9–11 · returned unmount closure'];
+slides.forEach((_,i)=>{const b=document.createElement('button');b.type='button';b.className='pg';b.textContent=i+1;b.onclick=()=>{cur=i;clk=0;render();};pagesEl.appendChild(b);});
+function render(){
+  const s=slides[cur],max=Number(s.dataset.clicks||1);
+  slides.forEach((el,i)=>el.classList.toggle('active',i===cur));
+  [...pagesEl.children].forEach((b,i)=>b.classList.toggle('on',i===cur));
+  s.querySelectorAll('.vclick').forEach(el=>el.classList.toggle('on',Number(el.dataset.c)<=clk));
+  if(cur===1){document.querySelectorAll('#stepCode .ln').forEach(ln=>{const g=Number(ln.dataset.grp);ln.classList.toggle('hl',g===clk);ln.classList.toggle('dim',g!==clk);});document.getElementById('hlHint').textContent=hlLabels[clk]||hlLabels[0];}
+  if(cur===2){const after=clk>=1;document.getElementById('mmBefore').style.display=after?'none':'block';document.getElementById('mmAfter').style.display=after?'block':'none';document.getElementById('mmStatus').textContent=after?'Current state: after refactoring (generic strong typing)':'Current state: before refactoring (weakly typed strings)';document.getElementById('mmStatus').style.color=after?'var(--mint)':'var(--amber)';}
+  notesText.textContent=s.dataset.note||'';notesBox.classList.toggle('open',notesOpen);notesBtn.classList.toggle('on',notesOpen);
+  clickBtn.textContent=clk<max-1?`Step reveal (${clk+1}/${max})`:`Page steps complete (${max}/${max})`;clickBtn.disabled=clk>=max-1;
+  prevBtn.disabled=cur===0;nextBtn.disabled=cur===slides.length-1;
+}
+function nextClick(){const max=Number(slides[cur].dataset.clicks||1);if(clk<max-1){clk++;render();}else if(cur<slides.length-1){cur++;clk=0;render();}}
+prevBtn.onclick=()=>{if(cur>0){cur--;clk=0;render();}};nextBtn.onclick=()=>{if(cur<slides.length-1){cur++;clk=0;render();}};
+clickBtn.onclick=nextClick;notesBtn.onclick=()=>{notesOpen=!notesOpen;render();};
+document.addEventListener('keydown',e=>{if(e.key==='ArrowRight'&&cur<slides.length-1){cur++;clk=0;render();}if(e.key==='ArrowLeft'&&cur>0){cur--;clk=0;render();}if(e.key===' '){e.preventDefault();nextClick();}if(e.key==='n'||e.key==='N'){notesOpen=!notesOpen;render();}});
+render();
+</script>
+</body>
+</html>

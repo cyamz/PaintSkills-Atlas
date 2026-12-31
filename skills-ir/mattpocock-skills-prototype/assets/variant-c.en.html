@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Variant C · Remove the Separate Cart Surface (Confirm Step Is the Cart)</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,sans-serif;background:#ECFDF5;color:#064E3B;padding:18px;display:grid;grid-template-columns:360px 1fr;gap:18px;min-height:100vh;align-items:start}
+@media(max-width:760px){body{grid-template-columns:1fr}}
+.phone{background:#fff;border:2px solid #065F46;border-radius:20px;overflow:hidden;display:flex;flex-direction:column;height:520px;box-shadow:0 12px 30px rgba(6,95,70,.1)}
+.top{background:#065F46;color:#ECFDF5;padding:12px 14px;display:flex;justify-content:space-between;align-items:center}
+.tabs{display:grid;grid-template-columns:1fr 1fr;border-bottom:1.5px solid #A7F3D0;background:#F0FDF4}
+.tabs button{padding:10px;border:0;background:none;font-size:12.5px;font-weight:700;color:#047857;cursor:pointer}
+.tabs button.on{background:#fff;color:#064E3B;box-shadow:inset 0 -2.5px 0 #059669}
+.body{flex:1;overflow:auto;padding:14px;display:grid;gap:10px;align-content:start}
+.row{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border:1px solid #D1FAE5;border-radius:10px}
+.row strong{font-size:13px;display:block}.row small{font-size:11px;color:#047857}
+.step-ctl{display:inline-flex;align-items:center;gap:6px}
+.step-ctl button{width:24px;height:24px;border-radius:999px;border:1px solid #059669;background:#ECFDF5;color:#065F46;font-weight:800;cursor:pointer}
+.confirm-box{padding:12px;border-radius:10px;background:#F0FDF4;border:1px dashed #059669;display:grid;gap:6px;font-size:12.5px}
+.pay{padding:11px;border:0;border-radius:10px;background:#059669;color:#fff;font-weight:800;font-size:13px;cursor:pointer}
+.state-card{background:#fff;border:1.5px solid #A7F3D0;border-radius:12px;padding:14px;display:grid;gap:10px}
+.state-card h2{font-size:14px}.note{font-size:12px;line-height:1.6;color:#065F46}
+pre{background:#022C22;color:#6EE7B7;padding:12px;border-radius:8px;font-size:11.5px;line-height:1.55;overflow:auto;font-family:ui-monospace,monospace}
+</style></head><body>
+<section class="phone">
+  <div class="top"><strong>"Three Bowls" · Variant C</strong><span style="font-size:11px;opacity:.85">No separate cart layer</span></div>
+  <div class="tabs"><button id="tMenu" onclick="sw('menu')">① Select dishes</button><button id="tConf" class="on" onclick="sw('confirm')">② Confirm directly (<span id="cnt">0</span>)</button></div>
+  <div class="body" id="body"></div>
+</section>
+<aside class="state-card">
+  <h2>Structural feature: completely remove the cart layer; adjust portions directly in the confirm step</h2>
+  <p class="note">Flattens "ordering" and "confirm checkout" into two top-bar step tabs: no overlays, drawers, or bottom-bar obstruction at all; switch to step ② to directly increase/decrease portions and place the order in one tap; suited to minimal fast-food flows with ≤ 3 items per order.</p>
+  <pre id="dump"></pre>
+</aside>
+<script>
+const MENU = [
+  { id: "beef", name: "Signature braised pork rice", price: 24, tag: "Bestseller" },
+  { id: "noodle", name: "Scallion oil noodles", price: 18, tag: "Ready in 3 minutes" },
+  { id: "soup", name: "Slow-cooked winter melon and pork rib soup", price: 14, tag: "Hot soup" },
+  { id: "tea", name: "Chilled sour plum drink", price: 8, tag: "Cuts the richness" }
+];
+
+const st={variant:"C_no_cart_inline_confirm",tab:"confirm",cart:{beef:1,soup:1},submitted:false,lastAction:"init"};
+function render(){
+  let qty=0,sum=0;for(const m of MENU){const q=st.cart[m.id]||0;qty+=q;sum+=q*m.price;}
+  document.getElementById("cnt").textContent=qty;
+  document.getElementById("tMenu").className=st.tab==="menu"?"on":"";
+  document.getElementById("tConf").className=st.tab==="confirm"?"on":"";
+  const body=document.getElementById("body");
+  if(st.tab==="menu"){
+    body.innerHTML=MENU.map(m=>{const q=st.cart[m.id]||0;return '<div class="row"><div><strong>'+m.name+'</strong><small>¥'+m.price+' · '+m.tag+'</small></div><div class="step-ctl">'+(q?'<button onclick="chg(\''+m.id+'\',-1)">−</button><span>'+q+'</span>':'')+'<button onclick="chg(\''+m.id+'\',1)">+</button></div></div>';}).join("");
+  }else{
+    const picked=MENU.filter(m=>(st.cart[m.id]||0)>0);
+    body.innerHTML=picked.map(m=>'<div class="row"><div><strong>'+m.name+'</strong><small>Subtotal ¥'+((st.cart[m.id]||0)*m.price)+'</small></div><div class="step-ctl"><button onclick="chg(\''+m.id+'\',-1)">−</button><span>'+st.cart[m.id]+'</span><button onclick="chg(\''+m.id+'\',1)">+</button></div></div>').join("")+'<div class="confirm-box"><div>Pickup store: Jing\'an Temple Express Store (skip the queue)</div><div><strong>Total due: ¥'+sum+'</strong> ('+qty+' items)</div></div><button class="pay" onclick="pay()">'+(st.submitted?"✓ Order submission simulated":"Confirm order now · ¥"+sum)+'</button>';
+  }
+  document.getElementById("dump").textContent=JSON.stringify({variant:st.variant,activeTab:st.tab,totalItems:qty,totalPrice:sum,submitted:st.submitted,cart:st.cart,lastAction:st.lastAction},null,2);
+}
+window.sw=t=>{st.tab=t;st.lastAction="switch_tab:"+t;render();};
+window.chg=(id,d)=>{const n=Math.max(0,(st.cart[id]||0)+d);if(n)st.cart[id]=n;else delete st.cart[id];st.submitted=false;st.lastAction=(d>0?"add:":"dec:")+id;render();};
+window.pay=()=>{st.submitted=true;st.lastAction="confirm_order";render();};
+render();
+</script></body></html>

@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>SparseKV · 15-Minute Top-Conference Talk (with Ablation Table and Timing Ruler)</title>
+<style>
+  :root {
+    --outer:#E6EBF2;--canvas:#FFFFFF;--navy:#1B2A4A;--teal:#0D9488;--amber:#D97706;
+    --ink:#111827;--muted:#4B5563;--tint:#F1F5F9;--line:#CBD5E1;
+    --font:"PingFang SC","Microsoft YaHei","Segoe UI",system-ui,sans-serif;
+    --mono:ui-monospace,"Cascadia Code","Consolas",monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:100%;height:100%;overflow:hidden;background:var(--outer);color:var(--ink);font-family:var(--font)}
+  .shell{width:100%;height:100%;padding:9px 14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px}
+  .stage{position:relative;width:100%;max-width:932px;height:514px;background:var(--canvas);border:1px solid #B8C4D4;border-radius:10px;overflow:hidden;box-shadow:0 12px 30px rgba(27,42,74,.14)}
+  .slide{position:absolute;inset:0;display:none;flex-direction:column}
+  .slide.active{display:flex}
+  .hdr{background:var(--navy);color:#fff;padding:12px 30px;display:flex;justify-content:space-between;align-items:center}
+  .hdr-title{font-size:18px;font-weight:800;letter-spacing:-.01em}
+  .hdr-meta{font-family:var(--mono);font-size:11px;color:#93C5FD}
+  .body{flex:1;padding:18px 30px 14px;display:flex;flex-direction:column;justify-content:space-between}
+  .takeaway{background:#FEF3C7;border-left:4px solid var(--amber);padding:9px 13px;border-radius:6px;font-size:13.5px;font-weight:700;color:#78350F}
+  .cols{display:grid;grid-template-columns:1.08fr 1fr;gap:22px;flex:1;align-items:center;margin-top:8px}
+  .box{background:var(--tint);border:1px solid var(--line);border-radius:9px;padding:14px 16px}
+  ul.pts{padding-left:18px;display:grid;gap:10px;font-size:14px;line-height:1.48;color:#1F2937}
+  table.ablation{width:100%;border-collapse:collapse;font-size:13px;margin-top:10px}
+  table.ablation thead th{border-top:2.5px solid var(--navy);border-bottom:1.5px solid var(--navy);padding:9px 10px;text-align:left;color:var(--navy);font-weight:800}
+  table.ablation td{padding:9px 10px;border-bottom:1px solid #E2E8F0;font-variant-numeric:tabular-nums}
+  table.ablation tr.ours td{background:#ECFDF5;font-weight:800;color:#065F46;border-top:1.5px solid var(--teal);border-bottom:2.5px solid var(--navy)}
+  .step-tabs{display:flex;gap:7px}
+  .stab{border:1px solid var(--line);background:#fff;color:var(--muted);padding:6px 11px;border-radius:7px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
+  .stab.on{background:var(--teal);color:#fff;border-color:var(--teal)}
+  .svg-node{transition:opacity .22s ease}.svg-node.muted{opacity:.28}
+  .cue-strip{display:flex;justify-content:space-between;align-items:center;font-size:11.5px;color:var(--muted);border-top:1px solid #E2E8F0;padding-top:7px}
+  .pacer{width:100%;max-width:932px;background:var(--navy);color:#E2E8F0;border-radius:10px;padding:8px 12px;display:flex;flex-direction:column;gap:6px}
+  .pacer-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .grp{display:flex;align-items:center;gap:5px;flex-shrink:0}
+  .btn{border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:#fff;padding:4px 9px;border-radius:6px;font-size:11.5px;font-weight:600;cursor:pointer;white-space:nowrap;flex-shrink:0}
+  .btn:hover{background:rgba(255,255,255,.18)}
+  .btn.on{background:var(--amber);border-color:var(--amber);color:#111827}
+  .btn:disabled{opacity:.35;cursor:not-allowed}
+  .cue-txt{flex:1;min-width:0;font-size:11.5px;color:#CBD5E1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .track{position:relative;height:6px;background:rgba(255,255,255,.16);border-radius:99px;overflow:hidden}
+  .track>i{display:block;height:100%;background:linear-gradient(90deg,#14B8A6,#F59E0B);transition:width .25s linear}
+  .clock{font-family:var(--mono);font-size:11.5px;color:#FDE68A;white-space:nowrap;flex-shrink:0}
+</style>
+</head>
+<body>
+<div class="shell">
+  <main class="stage" aria-label="Top-Conference Academic Talk Presentation Canvas">
+    <section class="slide active" data-budget="90" data-cue="Bridge to next slide: Why does a 128K long context make inference engines hit the memory wall?">
+      <div class="hdr"><span class="hdr-title">SOSP / NeurIPS Talk · 15-Minute Dual-Track Precision Timing</span><span class="hdr-meta">SESSION 4B · 16:9 BEAMER</span></div>
+      <div class="body">
+        <div class="cols">
+          <div>
+            <div style="font-family:var(--mono);font-size:11.5px;color:var(--teal);font-weight:700">CORE INSIGHT · Single-Slide Core Insight</div>
+            <h1 style="font-size:27px;line-height:1.22;font-weight:900;color:var(--navy);margin:8px 0 10px">SparseKV: Hierarchical Dynamic KV Compression for Ultra-Long Contexts</h1>
+            <p style="font-size:13.5px;color:var(--muted);line-height:1.55">Zhiyuan Lin, Muyang Chen, Xubai Zhou · Systems and Intelligence Lab</p>
+            <div class="takeaway" style="margin-top:14px">One-sentence conclusion: Online identification of the 12% most salient tokens with tiered residency delivers 3.4× throughput while maintaining 99.4% accuracy.</div>
+            <div style="display:flex;gap:10px;margin-top:14px;font-family:var(--mono);font-size:11.5px">
+              <span style="background:var(--tint);padding:6px 10px;border-radius:6px;border:1px solid var(--line)">128K Context</span>
+              <span style="background:var(--tint);padding:6px 10px;border-radius:6px;border:1px solid var(--line)">-61% TTFT</span>
+              <span style="background:var(--tint);padding:6px 10px;border-radius:6px;border:1px solid var(--line)">Open-source kernel verified</span>
+            </div>
+          </div>
+          <div class="box">
+            <div style="font-size:11.5px;font-weight:700;color:var(--navy);margin-bottom:8px">Method Overview Diagram (Single Request Path)</div>
+            <svg viewBox="0 0 360 248" width="100%" height="242" aria-label="SparseKV Method Overview Diagram">
+              <defs><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,1 L9,5 L0,9 Z" fill="#1B2A4A"/></marker></defs>
+              <rect x="20" y="14" width="320" height="44" rx="8" fill="#FFFFFF" stroke="#1B2A4A" stroke-width="1.8"/><text x="180" y="41" text-anchor="middle" fill="#1B2A4A" font-size="13" font-weight="800">128K Input Stream · Online Sampling of Attention Weights</text>
+              <line x1="180" y1="58" x2="180" y2="82" stroke="#1B2A4A" stroke-width="2" marker-end="url(#ar)"/>
+              <rect x="38" y="86" width="284" height="52" rx="8" fill="#CCFBF1" stroke="#0D9488" stroke-width="2"/><text x="180" y="110" text-anchor="middle" fill="#115E59" font-size="13" font-weight="800">Tiered Salience Gate</text><text x="180" y="128" text-anchor="middle" fill="#0F766E" font-size="11">Hot Tier HBM (12%) · Warm Tier INT4 (28%) · Evicted (60%)</text>
+              <line x1="115" y1="138" x2="96" y2="168" stroke="#0D9488" stroke-width="2" marker-end="url(#ar)"/>
+              <line x1="245" y1="138" x2="264" y2="168" stroke="#D97706" stroke-width="2" marker-end="url(#ar)"/>
+              <rect x="20" y="172" width="154" height="60" rx="8" fill="#1B2A4A"/><text x="97" y="198" text-anchor="middle" fill="#fff" font-size="12.5" font-weight="700">Fused Attention Kernel</text><text x="97" y="218" text-anchor="middle" fill="#93C5FD" font-size="11">3.4× Throughput Speedup</text>
+              <rect x="186" y="172" width="154" height="60" rx="8" fill="#FEF3C7" stroke="#D97706" stroke-width="1.8"/><text x="263" y="198" text-anchor="middle" fill="#92400E" font-size="12.5" font-weight="800">Long-Range Fidelity Check</text><text x="263" y="218" text-anchor="middle" fill="#B45309" font-size="11">RULER 99.4% Preserved</text>
+            </svg>
+          </div>
+        </div>
+        <div class="cue-strip"><span>Budget: 01:30 · Back-row font size ≥ 24pt equivalent</span><span>Slide 1 / 5</span></div>
+      </div>
+    </section>
+
+    <section class="slide" data-budget="150" data-cue="Bridge to next slide: How can we pick the most critical 12% of keys/values online without retraining the model?">
+      <div class="hdr"><span class="hdr-title">Motivation Gap: Memory Bandwidth Bottleneck Under Ultra-Long Contexts</span><span class="hdr-meta">01 · MOTIVATION</span></div>
+      <div class="body">
+        <div class="takeaway">Key finding: At a 128K sequence length, KV cache reads/writes consume 74% of memory bandwidth, leaving compute units nearly half idle.</div>
+        <div class="cols">
+          <div class="box">
+            <svg viewBox="0 0 380 220" width="100%" height="220" aria-label="Memory Bandwidth Usage Comparison">
+              <text x="16" y="22" fill="#1B2A4A" font-size="12.5" font-weight="800">KV cache bandwidth share at different context lengths</text>
+              <g font-size="11.5" fill="#4B5563">
+                <text x="16" y="66">4K</text><rect x="64" y="48" width="62" height="24" rx="4" fill="#94A3B8"/><text x="134" y="65" font-weight="700">21%</text>
+                <text x="16" y="114">32K</text><rect x="64" y="96" width="142" height="24" rx="4" fill="#64748B"/><text x="214" y="113" font-weight="700">48%</text>
+                <text x="16" y="162" fill="#B45309" font-weight="800">128K</text><rect x="64" y="144" width="222" height="26" rx="4" fill="#D97706"/><text x="294" y="162" fill="#B45309" font-weight="800">74% bottleneck!</text>
+              </g>
+              <line x1="242" y1="184" x2="278" y2="173" stroke="#B45309" stroke-width="2"/><text x="64" y="200" fill="#92400E" font-size="11.5" font-weight="700">← Static sliding-window eviction easily drops early key needles, accuracy plunges 14%</text>
+            </svg>
+          </div>
+          <ul class="pts">
+            <li><b>Full residency does not scale:</b>A single 128K concurrency exceeds 42 GB of cache, forcing batch size down to 1.</li>
+            <li><b>Static eviction hurts recall:</b>A fixed window discards earlier definitions and cross-segment entities, distorting QA.</li>
+            <li><b>Design goal:</b>Zero retraining, online tiered compression, tracking dynamic attention focus within milliseconds.</li>
+          </ul>
+        </div>
+        <div class="cue-strip"><span>Rule PCT-01 / PCT-04: state the conclusion first, then show the diagram; ≤ 6 points per slide</span><span>Slide 2 / 5</span></div>
+      </div>
+    </section>
+
+    <section class="slide" data-budget="210" data-cue="Bridge to next slide: How much speedup and fidelity does each of the three components contribute? See the ablation table.">
+      <div class="hdr"><span class="hdr-title">Method Breakdown: Progressive Tiered KV Scheduling for a Single Request</span><span class="hdr-meta">02 · METHOD (step-by-step highlighting supported)</span></div>
+      <div class="body">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px">
+          <div class="takeaway" style="flex:1" id="stepDesc">Step ①: Aggregate cumulative attention scores per head at the end of prefill, costing only 1.8% of total time.</div>
+          <div class="step-tabs"><button type="button" class="stab on" data-ms="0">① Salience Scoring</button><button type="button" class="stab" data-ms="1">② Tiered Eviction</button><button type="button" class="stab" data-ms="2">③ Fused Kernel Reordering</button></div>
+        </div>
+        <div class="box" style="flex:1;margin:10px 0;display:flex;align-items:center">
+          <svg viewBox="0 0 820 220" width="100%" height="220" aria-label="Step-by-step Highlighted Method Architecture Diagram">
+            <defs><marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,1 L9,5 L0,9 Z" fill="#0D9488"/></marker></defs>
+            <g class="svg-node" data-step="0"><rect x="18" y="40" width="218" height="136" rx="10" fill="#FFFFFF" stroke="#0D9488" stroke-width="2.5"/><text x="127" y="72" text-anchor="middle" fill="#0F766E" font-size="14" font-weight="800">① Online Salience Scoring</text><text x="127" y="102" text-anchor="middle" fill="#374151" font-size="12">Per-head exponential moving weights</text><text x="127" y="126" text-anchor="middle" fill="#374151" font-size="12">Protect first-segment anchors + local window</text><text x="127" y="156" text-anchor="middle" fill="#D97706" font-size="11.5" font-weight="700">Overhead: 1.8% latency</text></g>
+            <line x1="236" y1="108" x2="292" y2="108" stroke="#0D9488" stroke-width="2.5" marker-end="url(#ar2)"/>
+            <g class="svg-node muted" data-step="1"><rect x="298" y="28" width="234" height="160" rx="10" fill="#FFFFFF" stroke="#1B2A4A" stroke-width="2.5"/><text x="415" y="60" text-anchor="middle" fill="#1B2A4A" font-size="14" font-weight="800">② Dual-Tier Budget Eviction Routing</text><rect x="318" y="76" width="194" height="30" rx="6" fill="#CCFBF1"/><text x="415" y="96" text-anchor="middle" fill="#115E59" font-size="11.5" font-weight="700">Top 12% → FP16 hot pool</text><rect x="318" y="114" width="194" height="30" rx="6" fill="#FEF3C7"/><text x="415" y="134" text-anchor="middle" fill="#92400E" font-size="11.5" font-weight="700">Mid 28% → INT4 warm pool</text><text x="415" y="170" text-anchor="middle" fill="#6B7280" font-size="11">Remaining 60% low-contribution keys safely released</text></g>
+            <line x1="532" y1="108" x2="588" y2="108" stroke="#0D9488" stroke-width="2.5" marker-end="url(#ar2)"/>
+            <g class="svg-node muted" data-step="2"><rect x="594" y="40" width="208" height="136" rx="10" fill="#1B2A4A" stroke="#1B2A4A" stroke-width="2"/><text x="698" y="72" text-anchor="middle" fill="#FFFFFF" font-size="14" font-weight="800">③ Fused Attention Kernel Reordering</text><text x="698" y="102" text-anchor="middle" fill="#CBD5E1" font-size="12">Contiguous page tables eliminate fragmented reads</text><text x="698" y="126" text-anchor="middle" fill="#CBD5E1" font-size="12">Single-kernel fused decoding across hot and warm pools</text><text x="698" y="156" text-anchor="middle" fill="#34D399" font-size="12" font-weight="800">Measured 3.4× throughput gain</text></g>
+          </svg>
+        </div>
+        <div class="cue-strip"><span>Rule PCT-04: progressive highlighting traces a single real request path</span><span>Slide 3 / 5</span></div>
+      </div>
+    </section>
+
+    <section class="slide" data-budget="210" data-cue="Bridge to next slide: End-to-end throughput is validated with a real concurrent workload demo, with open-source links attached.">
+      <div class="hdr"><span class="hdr-title">Core Evaluation and Ablation (Llama-3-70B · 128K Benchmark)</span><span class="hdr-meta">03 · EVALUATION &amp; ABLATION</span></div>
+      <div class="body">
+        <div class="takeaway">Main conclusion: Full SparseKV cuts memory usage by 68% and TTFT by 61%, maintaining 99.4% long-range accuracy.</div>
+        <table class="ablation" aria-label="Method Comparison and Ablation Table">
+          <thead><tr><th>Scheme / Ablation Variant</th><th>Memory Usage</th><th>Throughput (tok/s)</th><th>TTFT</th><th>RULER Accuracy</th></tr></thead>
+          <tbody>
+            <tr><td>Full KV Baseline (Full FP16)</td><td>42.8 GB</td><td>118</td><td>4.12 s</td><td>88.6</td></tr>
+            <tr><td>Static Sliding Window (Sliding-16K)</td><td>14.1 GB</td><td>312</td><td>1.88 s</td><td>75.9 (-12.7)</td></tr>
+            <tr><td>Hot-Tier Eviction Only (no INT4 warm tier)</td><td>12.9 GB</td><td>365</td><td>1.72 s</td><td>85.4 (-3.2)</td></tr>
+            <tr><td>Dual-Tier Compression Only (no fused kernel reordering)</td><td>13.6 GB</td><td>284</td><td>2.04 s</td><td>88.1 (-0.5)</td></tr>
+            <tr class="ours"><td>Full SparseKV (Ours)</td><td>13.6 GB (-68%)</td><td>401 (3.4×)</td><td>1.61 s (-61%)</td><td>88.1 (99.4%)</td></tr>
+          </tbody>
+        </table>
+        <div class="cue-strip"><span>Per-task detail tables and tail-latency curves are in the Q&amp;A backup slides</span><span>Slide 4 / 5</span></div>
+      </div>
+    </section>
+
+    <section class="slide" data-budget="120" data-cue="Closing Q&amp;A: Thank you for listening; the Q&amp;A backup slides can be brought up on request for fine-grained error details.">
+      <div class="hdr"><span class="hdr-title">Real Workload Demo Fallback and Key Takeaways</span><span class="hdr-meta">04 · DEMO &amp; TAKEAWAYS</span></div>
+      <div class="body">
+        <div class="cols">
+          <div>
+            <h3 style="font-size:16px;color:var(--navy);margin-bottom:10px">Three Takeaways</h3>
+            <ul class="pts">
+              <li>The long-context bottleneck is bandwidth, not pure compute; online dynamic tiering is needed.</li>
+              <li>FP16 hot pool + INT4 warm pool deliver both 3.4× throughput and 99.4% fidelity.</li>
+              <li>Plug-and-play with zero retraining; all fused kernels and reproduction scripts are open-sourced.</li>
+            </ul>
+            <div style="margin-top:14px;display:flex;align-items:center;gap:12px">
+              <svg viewBox="0 0 56 56" width="52" height="52" aria-label="Paper and Open-Source QR Code Illustration"><rect width="56" height="56" rx="6" fill="#1B2A4A"/><g fill="#fff"><rect x="6" y="6" width="14" height="14"/><rect x="36" y="6" width="14" height="14"/><rect x="6" y="36" width="14" height="14"/><rect x="25" y="25" width="8" height="8"/><rect x="37" y="37" width="13" height="6"/><rect x="24" y="6" width="6" height="14"/></g></svg>
+              <div style="font-size:12px;color:var(--muted);line-height:1.5"><b style="color:var(--navy)">Code and Paper Preprint</b><br/>Same-source delivery in two formats (Beamer + editable draft)</div>
+            </div>
+          </div>
+          <div class="box" style="background:#0F172A;color:#E2E8F0;border-color:#334155">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><span style="font-family:var(--mono);font-size:11px;color:#34D399">● DEMO · 8×H100 Real Workload</span><span style="font-size:10.5px;background:#D97706;color:#111827;font-weight:800;padding:2px 8px;border-radius:99px">Offline pre-recorded screen capture fallback ready</span></div>
+            <div style="font-family:var(--mono);font-size:11.5px;line-height:1.65;background:#1E293B;padding:12px;border-radius:7px;color:#CBD5E1">$ sparsekv-bench --ctx 131072 --batch 8<br/>[Hot Pool 12%] 15,728 tokens · FP16<br/>[Warm Pool 28%] 36,700 tokens · INT4<br/><span style="color:#34D399">Throughput: 401.2 tok/s · Latency: 1.61s · PASS</span></div>
+            <p style="font-size:11.5px;color:#94A3B8;margin-top:10px">Rule PCT-02: One-click switch to a local 1080p real-workload recording if the venue loses network.</p>
+          </div>
+        </div>
+        <div class="cue-strip"><span>Ten-item pre-talk checklist cleared · Questions welcome</span><span>Slide 5 / 5</span></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="pacer" aria-label="Academic Talk Timing Ruler and Slide Navigation Controls">
+    <div class="pacer-top">
+      <div class="grp"><button type="button" class="btn" id="prevBtn">← Prev</button><button type="button" class="btn" id="nextBtn">Next →</button><div class="grp" id="nums"></div></div>
+      <div class="cue-txt" id="cueOut"></div>
+      <div class="grp"><span class="clock" id="clock">00:00 / 13:00</span><button type="button" class="btn on" id="timerBtn">Start Timer</button></div>
+    </div>
+    <div class="track"><i id="tbar" style="width:12%"></i></div>
+  </footer>
+</div>
+<script>
+const slides=[...document.querySelectorAll('.slide')],nums=document.getElementById('nums');
+const prevBtn=document.getElementById('prevBtn'),nextBtn=document.getElementById('nextBtn'),cueOut=document.getElementById('cueOut'),clock=document.getElementById('clock'),tbar=document.getElementById('tbar'),timerBtn=document.getElementById('timerBtn');
+const totalSec=slides.reduce((a,s)=>a+Number(s.dataset.budget),0);let cur=0,elapsed=0,tick=null;
+const fmt=s=>`${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;
+slides.forEach((_,i)=>{const b=document.createElement('button');b.type='button';b.className='btn';b.textContent=i+1;b.onclick=()=>go(i);nums.appendChild(b);});
+function go(n){cur=Math.max(0,Math.min(slides.length-1,n));slides.forEach((s,i)=>s.classList.toggle('active',i===cur));[...nums.children].forEach((b,i)=>b.classList.toggle('on',i===cur));cueOut.textContent=slides[cur].dataset.cue;prevBtn.disabled=cur===0;nextBtn.disabled=cur===slides.length-1;updateBar();}
+function updateBar(){const target=slides.slice(0,cur+1).reduce((a,s)=>a+Number(s.dataset.budget),0);tbar.style.width=(tick?Math.min(100,elapsed/totalSec*100):(target/totalSec*100))+'%';clock.textContent=`${fmt(elapsed)} / ${fmt(totalSec)} · Quota ${fmt(Number(slides[cur].dataset.budget))}`;}
+timerBtn.onclick=()=>{if(tick){clearInterval(tick);tick=null;timerBtn.textContent='Resume Timer';timerBtn.classList.remove('on');}else{tick=setInterval(()=>{elapsed++;updateBar();},1000);timerBtn.textContent='Pause Timer';timerBtn.classList.add('on');}};
+const stepNotes=['Step ①: Aggregate cumulative attention scores per head at the end of prefill, costing only 1.8% of total time.','Step ②: Write the Top 12% to the FP16 hot pool, quantize 28% to the INT4 warm pool, and safely release the remaining 60%.','Step ③: The fused attention kernel scans both hot and warm pools in one pass, eliminating page-table fragmentation and achieving a 3.4× throughput gain.'];
+document.querySelectorAll('.stab').forEach(b=>b.onclick=()=>{const k=Number(b.dataset.ms);document.querySelectorAll('.stab').forEach(x=>x.classList.toggle('on',x===b));document.querySelectorAll('.svg-node').forEach(g=>g.classList.toggle('muted',Number(g.dataset.step)!==k));document.getElementById('stepDesc').textContent=stepNotes[k];});
+prevBtn.onclick=()=>go(cur-1);nextBtn.onclick=()=>go(cur+1);
+document.addEventListener('keydown',e=>{if(e.key==='ArrowRight')go(cur+1);if(e.key==='ArrowLeft')go(cur-1);});
+go(0);
+</script>
+</body>
+</html>

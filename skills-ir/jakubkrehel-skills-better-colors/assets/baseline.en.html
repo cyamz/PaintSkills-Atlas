@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CloudBridge Release Console · deployment monitoring panel (uncalibrated HSL baseline)</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 20px;
+      /* Defect: muddy, grayish HSL background lacking clear surface hierarchy */
+      background: hsl(225, 22%, 93%);
+      color: hsl(225, 16%, 28%);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    .app {
+      max-width: 920px;
+      margin: 0 auto;
+      background: hsl(225, 20%, 96%);
+      border: 1px solid hsl(225, 18%, 85%);
+      border-radius: 10px;
+      padding: 20px 24px;
+    }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid hsl(225, 18%, 85%);
+      margin-bottom: 16px;
+    }
+    /* Defect: accent blue overused on non-interactive headings, confusing clickable semantics */
+    .title {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+      color: hsl(220, 88%, 54%);
+    }
+    /* Defect: secondary text borrows the border light gray, contrast only 2.52:1 (below WCAG AA 4.5:1) */
+    .subtitle {
+      margin: 2px 0 0;
+      font-size: 13px;
+      color: #9aa4b2;
+    }
+    /* Defect: three buttons on the same screen are all solid-filled in color, competing for focus */
+    .actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      border: none;
+      border-radius: 6px;
+      padding: 7px 13px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      color: #ffffff;
+    }
+    .btn-a { background: hsl(218, 92%, 56%); }
+    .btn-b { background: hsl(234, 82%, 58%); }
+    .btn-c { background: hsl(182, 68%, 45%); }
+
+    /* Defect: muddy gray ramp from changing HSL lightness alone + high-saturation blue-violet drift */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .kpi {
+      background: hsl(225, 18%, 92%);
+      border: 1px solid hsl(225, 18%, 84%);
+      border-radius: 8px;
+      padding: 12px 14px;
+    }
+    .kpi-label {
+      font-size: 12px;
+      color: #9aa4b2;
+    }
+    .kpi-val {
+      font-size: 22px;
+      font-weight: 700;
+      color: hsl(220, 84%, 52%);
+      margin-top: 2px;
+    }
+    .kpi-sub {
+      font-size: 12px;
+      color: #9aa4b2;
+      margin-top: 2px;
+    }
+
+    .panel {
+      background: #ffffff;
+      border: 1px solid hsl(225, 18%, 85%);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 14px;
+      background: hsl(225, 20%, 95%);
+      border-bottom: 1px solid hsl(225, 18%, 85%);
+    }
+    .panel-head h2 {
+      margin: 0;
+      font-size: 15px;
+      color: hsl(220, 82%, 52%);
+    }
+    .panel-head span {
+      font-size: 12px;
+      color: #9aa4b2;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th, td {
+      padding: 10px 14px;
+      border-bottom: 1px solid hsl(225, 18%, 89%);
+      text-align: left;
+    }
+    th {
+      color: #9aa4b2;
+      font-weight: 500;
+      font-size: 12px;
+    }
+    .muted {
+      color: #9aa4b2;
+      font-size: 12px;
+    }
+    /* Defect: status pill contrast collapses (white on bright yellow 1.92:1 / white on bright green 1.74:1), and "Running" is only 6 degrees from the brand blue, a color collision, with no icon and relying on color alone */
+    .pill {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .pill-ok {
+      background: #4ade80;
+      color: #ffffff;
+    }
+    .pill-warn {
+      background: #eab308;
+      color: #ffffff;
+    }
+    .pill-info {
+      background: hsl(224, 90%, 58%);
+      color: #ffffff;
+    }
+    .pill-err {
+      background: #f87171;
+      color: #ffffff;
+    }
+    .row-link {
+      color: hsl(220, 88%, 54%);
+      text-decoration: none;
+      font-weight: 500;
+    }
+    .footer-note {
+      margin-top: 12px;
+      font-size: 12px;
+      color: #9aa4b2;
+      display: flex;
+      justify-content: space-between;
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div>
+        <h1 class="title">CloudBridge Tickets · production release monitoring console</h1>
+        <p class="subtitle">East China Region 1 cluster · last synced 14:28:09 · an HSL palette picked by eye alone</p>
+      </div>
+      <div class="actions">
+        <button class="btn btn-a" type="button">Release production version</button>
+        <button class="btn btn-b" type="button">Export audit log</button>
+        <button class="btn btn-c" type="button">Canary traffic configuration</button>
+      </div>
+    </header>
+
+    <section class="kpi-grid">
+      <div class="kpi">
+        <div class="kpi-label">Releases today</div>
+        <div class="kpi-val">28</div>
+        <div class="kpi-sub">+14% vs. yesterday</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Automated gate pass rate</div>
+        <div class="kpi-val">96.4%</div>
+        <div class="kpi-sub">2 high-risk changes blocked</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Average rollback time</div>
+        <div class="kpi-val">42s</div>
+        <div class="kpi-sub">SLA target &lt; 60s</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Pending approval tickets</div>
+        <div class="kpi-val">3</div>
+        <div class="kpi-sub">All awaiting security review</div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Recent release pipeline</h2>
+        <span>Auto-refreshes every 30 seconds</span>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Service and version</th>
+            <th>Owner</th>
+            <th>Status</th>
+            <th>Duration</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>payment-gateway</strong> <span class="muted">v4.18.2</span></td>
+            <td class="muted">Yanqiu Chen · Payments Core</td>
+            <td><span class="pill pill-ok">Released successfully</span></td>
+            <td class="muted">01m 18s</td>
+            <td><a class="row-link" href="#log">View log</a></td>
+          </tr>
+          <tr>
+            <td><strong>order-ledger</strong> <span class="muted">v2.9.0-rc3</span></td>
+            <td class="muted">Jingchuan Lin · Billing and Settlement</td>
+            <td><span class="pill pill-warn">Awaiting approval</span></td>
+            <td class="muted">00m 42s</td>
+            <td><a class="row-link" href="#log">View log</a></td>
+          </tr>
+          <tr>
+            <td><strong>edge-router</strong> <span class="muted">v6.2.1</span></td>
+            <td class="muted">Mingzhe Su · Gateway Team</td>
+            <td><span class="pill pill-info">Canary release in progress</span></td>
+            <td class="muted">02m 05s</td>
+            <td><a class="row-link" href="#log">View log</a></td>
+          </tr>
+          <tr>
+            <td><strong>invoice-worker</strong> <span class="muted">v1.14.7</span></td>
+            <td class="muted">Qinghe Zhou · Tax Invoicing</td>
+            <td><span class="pill pill-err">Validation failed</span></td>
+            <td class="muted">00m 29s</td>
+            <td><a class="row-link" href="#log">View log</a></td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <div class="footer-note">
+      <span>Cluster status: primary-standby sync normal · nodes 12/12 online</span>
+      <span>Contrast unverified · colors mix hardcoded Hex and HSL</span>
+    </div>
+  </main>
+</body>
+</html>

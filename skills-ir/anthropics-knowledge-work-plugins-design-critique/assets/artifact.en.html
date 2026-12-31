@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Five-Dimension Design Critique Workbench · Xingpan Data Revenue Dashboard</title>
+<style>
+  :root{--bg:#F5F3EE;--panel:#FFFFFF;--ink:#181A1F;--muted:#5E6470;--line:#E4E0D6;--p0:#C93B2B;--p0bg:#FDECE9;--p1:#B45309;--p1bg:#FEF3C7;--p2:#1D4ED8;--p2bg:#DBEAFE;--ok:#157347;--okbg:#E6F4EC;--accent:#1F3A5F}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);font-size:13px;line-height:1.45;padding:12px}
+  .shell{max-width:936px;margin:0 auto;display:grid;gap:10px}
+  .top{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  .brand{display:flex;align-items:center;gap:10px}
+  .badge{font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;background:#ECE8DF;color:#3E3A32;letter-spacing:.02em}
+  .brand h1{font-size:15px;font-weight:700;letter-spacing:-.01em}
+  .sub{font-size:11.5px;color:var(--muted)}
+  .ctrls{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+  .btn{border:1px solid var(--line);background:#FAF9F6;color:var(--ink);padding:5px 10px;border-radius:7px;font-size:12px;font-weight:500;cursor:pointer;transition:background .15s,border-color .15s}
+  .btn:hover{background:#EFECE4;border-color:#CFC8B9}
+  .btn.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .dims{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+  .dim{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:8px 10px;cursor:pointer;text-align:left;transition:border-color .15s,transform .15s}
+  .dim:hover{border-color:#B5AE9E;transform:translateY(-1px)}
+  .dim.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+  .dim-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:5px}
+  .dim-name{font-size:11.5px;font-weight:600;color:var(--ink)}
+  .dim-val{font-size:13px;font-weight:700;font-variant-numeric:tabular-nums}
+  .bar{height:5px;background:#ECE9E1;border-radius:999px;overflow:hidden}
+  .bar i{display:block;height:100%;border-radius:999px}
+  .main{display:grid;grid-template-columns:1.38fr 1fr;gap:10px;align-items:start}
+  .stage{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;position:relative}
+  .stage-bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:11.5px;color:var(--muted)}
+  .mock{border:1px solid #DCE1E8;border-radius:9px;background:#F8FAFC;padding:11px;position:relative;overflow:hidden}
+  .m-head{display:flex;justify-content:space-between;align-items:center;padding-bottom:9px;border-bottom:1px solid #E5E9F0;margin-bottom:9px}
+  .m-title{font-size:13px;font-weight:700;color:#111827}
+  .m-ctas{display:flex;gap:5px;position:relative;padding:2px;border-radius:6px}
+  .m-btn{background:#2563EB;color:#fff;border:none;border-radius:5px;padding:4px 8px;font-size:11px;font-weight:600}
+  .m-filters{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-bottom:9px;padding:4px;border-radius:6px;background:#EFF3F8;position:relative}
+  .m-sel{background:#fff;border:1px solid #D4DCE6;border-radius:4px;padding:3px 5px;font-size:10px;color:#475569;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .m-kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:9px}
+  .m-kpi{background:#fff;border:1px solid #E2E8F0;border-radius:7px;padding:8px 9px;position:relative}
+  .m-klbl{font-size:10.5px;color:#64748B}
+  .m-knum{font-size:17px;font-weight:700;margin:2px 0;font-variant-numeric:tabular-nums;color:#0F172A}
+  .m-klow{font-size:10.5px;color:#AEB6C2;display:flex;align-items:center;gap:4px}
+  .dot{width:6px;height:6px;border-radius:50%;display:inline-block}
+  .m-grid{display:grid;grid-template-columns:1.25fr 1fr;gap:8px}
+  .m-chart{background:#fff;border-radius:16px;padding:10px;box-shadow:0 8px 18px rgba(37,99,235,.12);border:1px solid #E2E8F0;position:relative}
+  .m-chtop{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+  .m-tabs{display:inline-flex;border:1px solid #CBD5E1;border-radius:4px;overflow:visible;position:relative}
+  .m-tabs span{font-size:9.5px;padding:1px 5px;color:#475569;line-height:16px;border-right:1px solid #CBD5E1}
+  .m-tabs span:last-child{border-right:none;background:#EFF6FF;color:#1D4ED8;font-weight:600}
+  .m-tbl{background:#fff;border:1px solid #CBD5E1;border-radius:3px;padding:7px;position:relative}
+  .m-tbl h4{font-size:11px;font-weight:700;margin-bottom:5px;color:#1E293B}
+  .m-row{display:grid;grid-template-columns:1.1fr .8fr .8fr .8fr;gap:3px;font-size:10px;padding:3px 0;border-bottom:1px solid #F1F5F9;font-variant-numeric:tabular-nums}
+  .m-row.h{font-weight:600;color:#64748B}
+  .cell-hi{background:#DCFCE7;color:#166534;border-radius:3px;text-align:center;font-weight:600}
+  .cell-md{background:#FEF9C3;color:#854D0E;border-radius:3px;text-align:center}
+  .zone{transition:box-shadow .18s,background .18s}
+  .zone.hl{box-shadow:0 0 0 2px var(--p0),0 0 0 5px rgba(201,59,43,.16);position:relative;z-index:2}
+  .zone.hl-ok{box-shadow:0 0 0 2px var(--ok),0 0 0 5px rgba(21,115,71,.16);position:relative;z-index:2}
+  .pin{position:absolute;width:22px;height:22px;border-radius:50%;border:2px solid #fff;color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 2px 7px rgba(0,0,0,.25);z-index:5;transition:transform .15s}
+  .pin:hover,.pin.on{transform:scale(1.18)}
+  .pin.p0{background:var(--p0)}.pin.p1{background:var(--p1)}.pin.p2{background:var(--p2)}.pin.ok{background:var(--ok)}
+  .pins-off .pin{opacity:0;pointer-events:none}
+  .side{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:11px;display:flex;flex-direction:column;gap:8px}
+  .pills{display:flex;gap:5px;flex-wrap:wrap}
+  .pill{border:1px solid var(--line);background:#FAF9F6;color:var(--muted);padding:3px 8px;border-radius:999px;font-size:11px;font-weight:600;cursor:pointer}
+  .pill.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .list{display:flex;flex-direction:column;gap:6px;max-height:296px;overflow:auto;padding-right:2px}
+  .card{border:1px solid var(--line);border-radius:8px;padding:8px 9px;cursor:pointer;background:#FCFBF9;transition:border-color .15s,background .15s}
+  .card:hover{background:#F5F2EB}
+  .card.on{border-color:var(--accent);background:#F3F6FA}
+  .c-head{display:flex;align-items:center;gap:6px;margin-bottom:3px}
+  .sev{font-size:10px;font-weight:700;padding:1px 6px;border-radius:4px;white-space:nowrap;flex-shrink:0}
+  .sev.p0{background:var(--p0bg);color:var(--p0)}.sev.p1{background:var(--p1bg);color:var(--p1)}.sev.p2{background:var(--p2bg);color:var(--p2)}.sev.ok{background:var(--okbg);color:var(--ok)}
+  .c-title{font-size:12px;font-weight:700;color:var(--ink)}
+  .c-dim{margin-left:auto;font-size:10.5px;color:var(--muted);white-space:nowrap;flex-shrink:0}
+  .c-body{font-size:11.5px;color:#374151;margin-bottom:4px}
+  .c-fix{font-size:11px;color:#1F3A5F;background:#EAF0F7;padding:4px 7px;border-radius:5px}
+  .top3{border-top:1px solid var(--line);padding-top:8px}
+  .top3 h3{font-size:11.5px;font-weight:700;color:var(--accent);margin-bottom:5px;display:flex;justify-content:space-between}
+  .top3 ol{padding-left:16px;font-size:11px;color:#374151;display:grid;gap:3px}
+  @media (max-width:780px){.dims{grid-template-columns:repeat(2,1fr)}.main{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="top">
+    <div class="brand">
+      <span class="badge">Refinement stage · read-only review</span>
+      <div>
+        <h1>Xingpan Data · Five-dimension design critique of the enterprise revenue retention dashboard</h1>
+        <div class="sub">Target audience: B2B finance and growth ops · generated from the five-dimension framework and feedback discipline</div>
+      </div>
+    </div>
+    <div class="ctrls">
+      <button class="btn on" id="togglePins" type="button">Annotation pins: shown</button>
+      <button class="btn" id="resetView" type="button">Reset filters</button>
+    </div>
+  </header>
+
+  <section class="dims" id="dimStrip" aria-label="Five-dimension diagnostic score"></section>
+
+  <section class="main">
+    <div class="stage" id="stageBox">
+      <div class="stage-bar">
+        <span>Interaction annotations on the interface under review (click a pin to link to the reason and alternative on the right)</span>
+        <strong id="stageFocus">Current focus: #1 Three competing primary buttons in the top bar</strong>
+      </div>
+      <div class="mock" id="mockCanvas">
+        <div class="m-head">
+          <div>
+            <div class="m-title">Q4 Enterprise Recurring Revenue Overview</div>
+            <div style="font-size:10px;color:#64748B">Reporting period: 2026-10-01 to 2026-12-31</div>
+          </div>
+          <div class="m-ctas zone" data-zone="f1">
+            <button class="m-btn" type="button">Export report</button>
+            <button class="m-btn" type="button">New view</button>
+            <button class="m-btn" type="button">Upgrade plan</button>
+            <button class="pin p0 on" style="top:-9px;right:-9px" data-id="f1" type="button" title="Severe: three primary buttons visually compete">1</button>
+          </div>
+        </div>
+
+        <div class="m-filters zone" data-zone="f3">
+          <div class="m-sel">Time: Last 90 days ▾</div>
+          <div class="m-sel">Product line: All ▾</div>
+          <div class="m-sel">Customer segment: Enterprise ▾</div>
+          <div class="m-sel">Currency: CNY ▾</div>
+          <div class="m-sel">Attribution: Booking date ▾</div>
+          <button class="pin p1" style="top:-9px;left:36%" data-id="f3" type="button" title="Moderate: five flat filters with no summary">3</button>
+        </div>
+
+        <div class="m-kpis">
+          <div class="m-kpi zone" data-zone="f2">
+            <div class="m-klbl">Quarterly Net Dollar Retention (NDR)</div>
+            <div class="m-knum">118.4%</div>
+            <div class="m-klow"><span class="dot" style="background:#22C55E"></span>3.2% vs last quarter (contrast 2.1:1)</div>
+            <button class="pin p0" style="bottom:-8px;right:-8px" data-id="f2" type="button" title="Severe: insufficient contrast and color-only dots">2</button>
+          </div>
+          <div class="m-kpi">
+            <div class="m-klbl">New annual contract value</div>
+            <div class="m-knum">¥14.82M</div>
+            <div class="m-klow"><span class="dot" style="background:#EF4444"></span>4.8% vs target</div>
+          </div>
+          <div class="m-kpi">
+            <div class="m-klbl">Median collection cycle</div>
+            <div class="m-knum">26 days</div>
+            <div class="m-klow"><span class="dot" style="background:#22C55E"></span>3 days shorter</div>
+          </div>
+        </div>
+
+        <div class="m-grid">
+          <div class="m-chart zone" data-zone="f4">
+            <div class="m-chtop">
+              <strong style="font-size:11px;color:#1E293B">Monthly revenue trend (16px radius + shadow)</strong>
+              <div class="m-tabs zone" data-zone="f5"><span>Day</span><span>Week</span><span>Month</span><button class="pin p2" style="top:-10px;right:-10px" data-id="f5" type="button" title="Minor: time-granularity hit area only 20px">5</button></div>
+            </div>
+            <button class="pin p1" style="bottom:8px;left:8px" data-id="f4" type="button" title="Moderate: inconsistent radii and shadows">4</button>
+            <svg viewBox="0 0 280 92" width="100%" height="92" aria-label="Revenue line trend chart">
+              <defs><linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#2563EB" stop-opacity=".22"/><stop offset="100%" stop-color="#2563EB" stop-opacity="0"/></linearGradient></defs>
+              <g stroke="#E2E8F0" stroke-width="1"><line x1="8" y1="18" x2="272" y2="18"/><line x1="8" y1="46" x2="272" y2="46"/><line x1="8" y1="74" x2="272" y2="74"/></g>
+              <path d="M12,68 L64,58 L116,62 L168,40 L220,34 L268,20 L268,78 L12,78 Z" fill="url(#g1)"/>
+              <path d="M12,68 L64,58 L116,62 L168,40 L220,34 L268,20" fill="none" stroke="#2563EB" stroke-width="2.2"/>
+              <g fill="#2563EB"><circle cx="12" cy="68" r="3"/><circle cx="116" cy="62" r="3"/><circle cx="168" cy="40" r="3"/><circle cx="268" cy="20" r="3"/></g>
+              <g fill="#64748B" font-size="9"><text x="10" y="89">Jul</text><text x="110" y="89">Sep</text><text x="212" y="89">Nov</text><text x="252" y="89">Dec</text></g>
+            </svg>
+          </div>
+          <div class="m-tbl zone" data-zone="f6">
+            <h4>Retention cohort heatmap table (positive highlight)</h4>
+            <button class="pin ok" style="top:-9px;right:-9px" data-id="f6" type="button" title="Positive highlight: clear retention cohorts">✓</button>
+            <div class="m-row h"><span>Cohort</span><span>M+1</span><span>M+3</span><span>M+6</span></div>
+            <div class="m-row"><span>26Q1</span><span class="cell-hi">98%</span><span class="cell-hi">95%</span><span class="cell-hi">93%</span></div>
+            <div class="m-row"><span>26Q2</span><span class="cell-hi">97%</span><span class="cell-hi">94%</span><span class="cell-md">89%</span></div>
+            <div class="m-row"><span>26Q3</span><span class="cell-hi">99%</span><span class="cell-hi">96%</span><span class="cell-md">—</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <aside class="side">
+      <div class="pills" id="sevPills" role="group" aria-label="Severity filter"></div>
+      <div class="list" id="findingList"></div>
+      <div class="top3">
+        <h3><span>Top three priority changes (ordered by payoff)</span><span>Refinement-stage calibration</span></h3>
+        <ol>
+          <li><strong>Consolidate the top-bar primary buttons</strong>: keep only "Export report" as a solid primary CTA; demote the rest to ghost/secondary buttons.</li>
+          <li><strong>Raise contrast and add up/down symbols</strong>: change secondary metrics to dark gray and add +/▲ arrows, meeting AA ≥4.5:1.</li>
+          <li><strong>Unify card radii and collapse secondary filters</strong>: standardize the page to 8px radii + 1px strokes, and merge the 5 filters into condition chips.</li>
+        </ol>
+      </div>
+    </aside>
+  </section>
+</div>
+<script>
+const DIMS=[
+  {id:"impression",name:"2-second first impression",score:62,color:"#B45309"},
+  {id:"usability",name:"Task usability",score:58,color:"#B45309"},
+  {id:"hierarchy",name:"Visual hierarchy",score:52,color:"#C93B2B"},
+  {id:"consistency",name:"System consistency",score:68,color:"#1D4ED8"},
+  {id:"a11y",name:"Accessibility assessment",score:49,color:"#C93B2B"}
+];
+const ITEMS=[
+  {id:"f1",no:"1",sev:"p0",sevTxt:"Severe P0",dim:"hierarchy",dimTxt:"Visual hierarchy",title:"Three solid blue buttons in the top bar fight for attention in the first 2 seconds",body:"\"Export report\", \"New view\", and \"Upgrade plan\" use blue backgrounds of equal saturation; finance users can't tell the primary task from the marketing entry in the 2-second first impression.",fix:"Alternative: keep only \"Export report\" as a solid primary button, change \"New view\" to an outlined secondary button, and move \"Upgrade plan\" out of the report toolbar."},
+  {id:"f2",no:"2",sev:"p0",sevTxt:"Severe P0",dim:"a11y",dimTxt:"Accessibility",title:"KPI period-over-period text has only 2.1:1 contrast and conveys up/down by color alone",body:"The light gray text #AEB6C2 on white is far below the 4.5:1 standard, and there are no plus/minus signs or directional arrows, so users with color vision deficiencies struggle to tell growth from decline.",fix:"Alternative: darken the text to #475569 (contrast 7.5:1) and add explicit semantic symbols \"▲ +3.2% / ▼ -4.8%\"."},
+  {id:"f3",no:"3",sev:"p1",sevTxt:"Moderate P1",dim:"usability",dimTxt:"Usability",title:"Five flat filter boxes lack a summary of active conditions and a one-click reset",body:"Every quarterly review switch requires opening all five dropdowns one by one to confirm definitions, adding cognitive load and steps.",fix:"Alternative: expose only the high-frequency \"Time range\" and \"Customer segment\" filters, tuck the rest into \"More filters\", and show a count of active conditions."},
+  {id:"f4",no:"4",sev:"p1",sevTxt:"Moderate P1",dim:"consistency",dimTxt:"Consistency",title:"Chart cards and detail tables mix corner radii and shadow styles",body:"The left trend chart uses 16px radii with heavy blue shadows, while the right heatmap table uses 3px near-square corners with plain gray strokes, breaking the coherence of the same screen.",fix:"Alternative: unify on the system's 8px radii, 1px thin borders, and 12px grid spacing, and remove colored decorative shadows."},
+  {id:"f5",no:"5",sev:"p2",sevTxt:"Minor P2",dim:"a11y",dimTxt:"Accessibility",title:"\"Day/Week/Month\" granularity switch is only 20px tall and easy to mis-tap",body:"Tightly packed 20px buttons are very easy to hit the wrong adjacent granularity on touchscreens or tablets during review.",fix:"Alternative: raise the height to 28px or more (44px on mobile) and increase left/right padding."},
+  {id:"f6",no:"✓",sev:"ok",sevTxt:"Positive highlight",dim:"impression",dimTxt:"First impression",title:"The retention cohort heatmap table is clearly structured and worth keeping",body:"The M+1/M+3/M+6 color-scale groups on the right are clear at a glance, helping ops locate dropping cohorts within 3 seconds; keep it as a core information module.",fix:"Keep recommendation: maintain the color-scale semantic structure; only align the card radius and stroke specs."}
+];
+let activeSev="all",activeDim=null,activeId="f1",showPins=true;
+function render(){
+  document.getElementById("dimStrip").innerHTML=DIMS.map(d=>`<button class="dim ${activeDim===d.id?'on':''}" data-dim="${d.id}" type="button"><div class="dim-top"><span class="dim-name">${d.name}</span><span class="dim-val" style="color:${d.color}">${d.score}</span></div><div class="bar"><i style="width:${d.score}%;background:${d.color}"></i></div></button>`).join("");
+  const counts={all:ITEMS.length,p0:ITEMS.filter(x=>x.sev==="p0").length,p1:ITEMS.filter(x=>x.sev==="p1").length,p2:ITEMS.filter(x=>x.sev==="p2").length,ok:ITEMS.filter(x=>x.sev==="ok").length};
+  const labels={all:"All",p0:"Severe P0",p1:"Moderate P1",p2:"Minor P2",ok:"Highlight"};
+  document.getElementById("sevPills").innerHTML=Object.keys(labels).map(k=>`<button class="pill ${activeSev===k?'on':''}" data-sev="${k}" type="button">${labels[k]} ${counts[k]}</button>`).join("");
+  const filtered=ITEMS.filter(x=>(activeSev==="all"||x.sev===activeSev)&&(!activeDim||x.dim===activeDim));
+  if(filtered.length&&!filtered.some(x=>x.id===activeId)) activeId=filtered[0].id;
+  document.getElementById("findingList").innerHTML=filtered.map(x=>`<div class="card ${activeId===x.id?'on':''}" data-id="${x.id}"><div class="c-head"><span class="sev ${x.sev}">${x.sevTxt}</span><span class="c-title">#${x.no} ${x.title}</span><span class="c-dim">${x.dimTxt}</span></div><div class="c-body">${x.body}</div><div class="c-fix">${x.fix}</div></div>`).join("")||'<div class="sub">No items match the current filters. Click "Reset filters" to see all.</div>';
+  document.querySelectorAll(".pin").forEach(p=>p.classList.toggle("on",p.dataset.id===activeId));
+  document.querySelectorAll(".zone").forEach(z=>{z.classList.remove("hl","hl-ok");if(z.dataset.zone===activeId)z.classList.add(activeId==="f6"?"hl-ok":"hl");});
+  const cur=ITEMS.find(x=>x.id===activeId);
+  document.getElementById("stageFocus").textContent=cur?`Current focus: #${cur.no} ${cur.title}`:"Current focus: All";
+  document.getElementById("mockCanvas").classList.toggle("pins-off",!showPins);
+}
+document.addEventListener("click",e=>{
+  const dim=e.target.closest(".dim");if(dim){activeDim=activeDim===dim.dataset.dim?null:dim.dataset.dim;render();return;}
+  const pill=e.target.closest(".pill");if(pill){activeSev=pill.dataset.sev;render();return;}
+  const card=e.target.closest(".card");if(card){activeId=card.dataset.id;render();return;}
+  const pin=e.target.closest(".pin");if(pin){activeSev="all";activeDim=null;activeId=pin.dataset.id;render();return;}
+  if(e.target.id==="togglePins"){showPins=!showPins;e.target.textContent=`Annotation pins: ${showPins?"Show":"Hide"}`;e.target.classList.toggle("on",showPins);render();return;}
+  if(e.target.id==="resetView"){activeSev="all";activeDim=null;activeId="f1";render();}
+});
+render();
+</script>
+</body>
+</html>

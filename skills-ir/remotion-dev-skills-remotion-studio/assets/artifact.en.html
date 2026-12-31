@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Remotion Studio Launch Mode Verification and Timeline Marker Console</title>
+<style>
+  :root{--bg:#0d111a;--panel:#141a26;--card:#1b2333;--line:#2b364d;--ink:#edf3fc;--muted:#8fa2bd;--blue:#3b82f6;--teal:#14b8a6;--amber:#f59e0b;--rose:#f43f5e;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--ink);font:12.5px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;height:600px;overflow:hidden;display:flex;flex-direction:column;}
+  .top{display:flex;justify-content:space-between;align-items:center;padding:9px 16px;background:var(--panel);border-bottom:1px solid var(--line);}
+  .top h1{font-size:14px;font-weight:800;display:flex;align-items:center;gap:8px;}
+  .badge{font-size:10.5px;padding:2px 8px;border-radius:99px;background:rgba(20,184,166,.16);color:#5eead4;border:1px solid rgba(20,184,166,.4);font-weight:700;}
+  .envs{display:flex;gap:6px;}
+  .ebtn{border:1px solid var(--line);background:var(--card);color:var(--muted);padding:5px 10px;border-radius:7px;font-size:11.5px;cursor:pointer;font-weight:700;}
+  .ebtn.active{background:var(--blue);color:#fff;border-color:var(--blue);}
+  .ebtn.active.bad{background:#4c1421;border-color:var(--rose);color:#fecdd3;}
+  .main{flex:1;display:grid;grid-template-columns:1.02fr 1.28fr;gap:12px;padding:12px 16px;min-height:0;}
+  .col{display:flex;flex-direction:column;gap:10px;min-height:0;}
+  .box{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:11px 12px;display:flex;flex-direction:column;gap:8px;}
+  .sh{display:flex;justify-content:space-between;align-items:center;}
+  .sh h2{font-size:12.5px;font-weight:700;}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+  .fld{display:flex;flex-direction:column;gap:4px;font-size:11.5px;}
+  .fld label{color:var(--muted);font-weight:600;}
+  .inp,select{background:#090d15;border:1px solid var(--line);color:var(--ink);padding:5px 8px;border-radius:6px;font:12px ui-monospace,Consolas,monospace;}
+  .chk{display:flex;align-items:center;gap:7px;font-size:11.5px;background:var(--card);border:1px solid var(--line);padding:6px 9px;border-radius:7px;cursor:pointer;}
+  .cmd{background:#080c13;border:1px solid var(--line);border-radius:8px;padding:9px 11px;font:11.5px/1.5 ui-monospace,Consolas,monospace;color:#7dd3fc;white-space:pre-wrap;}
+  .alert{padding:7px 9px;border-radius:7px;font-size:11.5px;font-weight:600;}
+  .a-ok{background:rgba(20,184,166,.14);border:1px solid rgba(20,184,166,.4);color:#5eead4;}
+  .a-err{background:rgba(244,63,94,.16);border:1px solid rgba(244,63,94,.45);color:#fda4af;}
+  .verify-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;}
+  .vc{background:var(--card);border:1px solid var(--line);border-radius:7px;padding:7px 9px;font-size:11px;}
+  .vc b{display:block;color:var(--teal);}
+  .stage{background:#080c14;border:1px solid var(--line);border-radius:9px;padding:11px;display:flex;flex-direction:column;gap:8px;flex:1;}
+  .canvas{flex:1;border-radius:7px;background:radial-gradient(circle at 25% 25%,#1e2948,#0b101d 75%);border:1px solid #26344d;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:10px;position:relative;}
+  .canvas h3{font-size:19px;font-weight:800;}
+  .canvas p{font-size:11.5px;color:#94a3b8;margin-top:4px;}
+  .tl-wrap{position:relative;padding:16px 0 4px;}
+  .tl-bar{height:10px;background:#1e293b;border-radius:99px;position:relative;}
+  .tl-fill{height:100%;background:var(--blue);border-radius:99px;}
+  .m-pin{position:absolute;top:-15px;transform:translateX(-50%);background:var(--amber);color:#111;font:800 10px monospace;padding:2px 6px;border-radius:4px;cursor:pointer;border:1.5px solid #fff;}
+  .m-pin.done{background:var(--teal);color:#042f2e;}
+  .m-pin.active{box-shadow:0 0 0 3px rgba(59,130,246,.55);}
+  .m-card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 10px;display:flex;justify-content:space-between;align-items:center;gap:10px;}
+  .m-btn{border:1px solid var(--teal);background:rgba(20,184,166,.15);color:#5eead4;padding:4px 9px;border-radius:6px;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap;}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Remotion Studio Launch Verification and Timeline Marker Console <span class="badge">Preview &amp; Steer</span></h1>
+  <div class="envs" id="envBtns">
+    <button class="ebtn active" data-e="inapp">Embedded browser (--no-open)</button>
+    <button class="ebtn" data-e="auto">System browser / Grok Build</button>
+    <button class="ebtn bad" data-e="misuse">Counterexample: misusing --no-open without an embedded browser</button>
+  </div>
+</header>
+
+<main class="main">
+  <section class="col">
+    <div class="box">
+      <div class="sh"><h2>Launch command and common flag assembly</h2><span id="instTag" style="font:10.5px monospace;color:var(--teal);">Long-running new service</span></div>
+      <div class="row2">
+        <div class="fld">
+          <label>Specify port (--port)</label>
+          <input class="inp" id="portInp" value="3100" placeholder="Leave blank to auto-pick a free port">
+        </div>
+        <div class="fld">
+          <label>Log level (--log)</label>
+          <select id="logSel">
+            <option value="info">info (default)</option>
+            <option value="verbose" selected>verbose (detailed troubleshooting)</option>
+            <option value="warn">warn (warnings only)</option>
+            <option value="error">error (errors only)</option>
+          </select>
+        </div>
+      </div>
+      <label class="chk"><input type="checkbox" id="alreadyChk"> Simulated state: Studio is already running for this project (prints the URL then exits automatically)</label>
+      <label class="chk"><input type="checkbox" id="forceChk"> Extra <code>--force-new</code>(force a second Studio instance)</label>
+      <pre class="cmd" id="cmdOut"></pre>
+      <div class="alert a-ok" id="alertBox"></div>
+    </div>
+
+    <div class="box" style="flex:1;">
+      <div class="sh"><h2>Two-stage load verification checklist (mandatory check with --no-open)</h2></div>
+      <div class="verify-grid">
+        <div class="vc"><b id="v1">✓ 1. Studio UI loads</b><span id="v1d">Open the exact printed URL in the embedded browser; zero errors in the shell and console.</span></div>
+        <div class="vc"><b id="v2">✓ 2. Composition preview renders</b><span id="v2d">After selecting the LaunchDemo composition, the video canvas and timeline render normally.</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="col">
+    <div class="box" style="flex:1;min-height:0;">
+      <div class="sh">
+        <h2>Live workbench preview &amp; timeline review markers</h2>
+        <span id="urlBadge" style="font:11px monospace;color:#93c5fd;">localhost:3100</span>
+      </div>
+      <div class="stage">
+        <div class="canvas">
+          <div style="position:absolute;top:8px;left:10px;font:10.5px monospace;color:var(--teal);">● LIVE PREVIEW · LaunchDemo</div>
+          <div style="position:absolute;top:8px;right:10px;font:10.5px monospace;color:var(--muted);" id="frBadge">Frame 45 / 180</div>
+          <svg viewBox="0 0 260 66" style="width:76%;height:64px;margin-bottom:4px;">
+            <rect x="10" y="10" width="240" height="46" rx="8" fill="#131d33" stroke="#3b82f6" stroke-opacity=".5"/>
+            <rect id="barGlow" x="24" y="25" width="90" height="16" rx="4" fill="#3b82f6"/>
+            <circle id="mkDot" cx="114" cy="33" r="6" fill="#f59e0b"/>
+          </svg>
+          <h3 id="stTitle">Opening title entrance animation</h3>
+          <p id="stSub">Click the M1 / M2 / M3 timeline markers below to jump to frames and check review notes</p>
+        </div>
+
+        <div class="tl-wrap">
+          <div class="tl-bar"><div class="tl-fill" id="tlFill" style="width:25%;"></div></div>
+          <div id="pins"></div>
+        </div>
+
+        <div class="m-card" id="mCard">
+          <div>
+            <div style="font:700 11.5px monospace;color:var(--amber);" id="mHead">M1 · Frame 45 · Open</div>
+            <div style="font-size:11.5px;color:var(--ink);margin-top:2px;" id="mBody">The title slide-in easing is a bit slow; consider shortening by 8 frames and increasing type size contrast.</div>
+          </div>
+          <button class="m-btn" id="resolveBtn">Marker resolved</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+const MARKERS = [
+  {id:"M1", frame:45, pct:25, title:"Opening title entrance animation", note:"The title slide-in easing is a bit slow; consider shortening by 8 frames and increasing type size contrast.", done:false},
+  {id:"M2", frame:108, pct:60, title:"Data chart highlight transition", note:"The middle bar chart colors have been made more saturated; the visual hierarchy is clear.", done:true},
+  {id:"M3", frame:156, pct:87, title:"Ending brand lock-screen hold", note:"The ending button pause is a bit short; extend to 1.2 seconds so viewers can read it clearly.", done:false}
+];
+
+let env = "inapp", curM = 0;
+
+function updateLeft(){
+  const port = document.getElementById("portInp").value.trim();
+  const log = document.getElementById("logSel").value;
+  const already = document.getElementById("alreadyChk").checked;
+  const force = document.getElementById("forceChk").checked;
+
+  let flags = [];
+  if(env === "inapp" || env === "misuse") flags.push("--no-open");
+  if(port) flags.push(`--port=${port}`);
+  if(log !== "info") flags.push(`--log=${log}`);
+  if(force) flags.push("--force-new");
+
+  const url = `localhost:${port || 3000}`;
+  document.getElementById("urlBadge").textContent = url;
+  const behavior = already && !force
+    ? `# Existing instance detected → print ${url} then exit immediately`
+    : `# Start the long-running preview service → listen and print ${url}`;
+  document.getElementById("instTag").textContent = already && !force ? "Reuse existing instance (auto-exit)" : force ? "Force new instance" : "Long-running new service";
+  document.getElementById("cmdOut").textContent = `npx remotion studio${flags.length ? " " + flags.join(" ") : ""}\n${behavior}`;
+
+  const ab = document.getElementById("alertBox");
+  if(env === "misuse"){
+    ab.className = "alert a-err";
+    ab.textContent = "✕ Red line violated: this environment cannot open URLs in an embedded browser, so --no-open is strictly forbidden! Remove the flag to auto-launch the system browser.";
+    document.getElementById("v1").textContent = "✕ 1. Preview not visible"; document.getElementById("v1").style.color = "var(--rose)";
+    document.getElementById("v2").textContent = "✕ 2. Cannot verify the frame"; document.getElementById("v2").style.color = "var(--rose)";
+  } else if(env === "auto"){
+    ab.className = "alert a-ok";
+    ab.textContent = "✓ Compliant (Grok Build / default terminal): omit --no-open; after startup the system browser opens automatically for preview.";
+    document.getElementById("v1").textContent = "✓ 1. Browser opens automatically"; document.getElementById("v1").style.color = "var(--teal)";
+    document.getElementById("v2").textContent = "✓ 2. Composition preview renders"; document.getElementById("v2").style.color = "var(--teal)";
+  } else {
+    ab.className = "alert a-ok";
+    ab.textContent = `✓ Compliant (embedded browser mode): capture the exact address ${url} and complete the two-stage load verification in the embedded browser.`;
+    document.getElementById("v1").textContent = "✓ 1. Studio UI loads"; document.getElementById("v1").style.color = "var(--teal)";
+    document.getElementById("v2").textContent = "✓ 2. Composition preview renders"; document.getElementById("v2").style.color = "var(--teal)";
+  }
+}
+
+function renderMarkers(){
+  const m = MARKERS[curM];
+  document.getElementById("tlFill").style.width = m.pct + "%";
+  document.getElementById("frBadge").textContent = `Frame ${m.frame} / 180`;
+  document.getElementById("stTitle").textContent = m.title;
+  const w = Math.round(210 * (m.pct / 100));
+  document.getElementById("barGlow").setAttribute("width", Math.max(24, w));
+  document.getElementById("mkDot").setAttribute("cx", 24 + Math.max(24, w));
+  document.getElementById("mHead").textContent = `${m.id} · Frame ${m.frame} · ${m.done ? "Resolved" : "Open"}`;
+  document.getElementById("mHead").style.color = m.done ? "var(--teal)" : "var(--amber)";
+  document.getElementById("mBody").textContent = m.note;
+  document.getElementById("resolveBtn").textContent = m.done ? "Reopen" : "Marker resolved";
+
+  document.getElementById("pins").innerHTML = MARKERS.map((x, i) =>
+    `<button class="m-pin ${x.done?'done':''} ${i===curM?'active':''}" style="left:${x.pct}%;" data-i="${i}">${x.id}</button>`
+  ).join("");
+  document.querySelectorAll(".m-pin").forEach(p => p.onclick = () => { curM = +p.dataset.i; renderMarkers(); });
+}
+
+document.querySelectorAll(".ebtn").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".ebtn").forEach(x => x.classList.remove("active"));
+  b.classList.add("active"); env = b.dataset.e; updateLeft();
+});
+["portInp","logSel","alreadyChk","forceChk"].forEach(id => {
+  const el = document.getElementById(id);
+  el.oninput = updateLeft; el.onchange = updateLeft;
+});
+document.getElementById("resolveBtn").onclick = () => { MARKERS[curM].done = !MARKERS[curM].done; renderMarkers(); };
+
+updateLeft();
+renderMarkers();
+</script>
+</body>
+</html>

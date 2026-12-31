@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Design-to-Code Faithful Restoration and Token Inspection Workbench</title>
+<style>
+  :root{
+    --bg:#F6F7F9; --surface:#FFFFFF; --surface-2:#EFF2F6; --ink:#111827; --muted:#64748B;
+    --line:#DCE1E8; --brand:#2563EB; --brand-soft:#EFF6FF; --ok:#059669; --ok-bg:#ECFDF5;
+    --warn:#D97706; --warn-bg:#FFFBEB; --err:#DC2626; --err-bg:#FEF2F2;
+    --radius-sm:6px; --radius-md:12px; --space-3:12px; --space-4:16px; --space-5:20px;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    --mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--ink);font:12.5px/1.45 var(--sans);padding:10px 18px;min-height:100vh}
+  .app{max-width:924px;margin:0 auto;display:grid;gap:9px}
+  .topbar{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-md);padding:8px 13px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  .title-wrap{display:flex;align-items:center;gap:10px}
+  .badge{font:600 11px var(--mono);background:var(--brand-soft);color:var(--brand);padding:3px 8px;border-radius:4px}
+  .title-wrap h1{font:600 14.5px var(--sans);letter-spacing:-0.01em}
+  .seg-group{display:flex;gap:4px;background:var(--surface-2);padding:3px;border-radius:8px}
+  .seg{border:none;background:transparent;color:var(--muted);font:500 12px var(--sans);padding:5px 10px;border-radius:6px;cursor:pointer;transition:all .15s}
+  .seg.active{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(15,23,42,.08)}
+  .workspace{display:grid;grid-template-columns:1.12fr 1fr;gap:12px;align-items:stretch}
+  .stage-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-md);display:flex;flex-direction:column;overflow:hidden}
+  .stage-head{padding:9px 14px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--muted)}
+  .state-pills{display:flex;gap:5px}
+  .st-btn{border:1px solid var(--line);background:var(--surface);color:var(--muted);font:500 11.5px var(--sans);padding:3px 8px;border-radius:5px;cursor:pointer}
+  .st-btn.active{border-color:var(--brand);background:var(--brand-soft);color:var(--brand)}
+  .canvas{flex:1;background:radial-gradient(#D5DBE4 1px,transparent 1px) 0 0/14px 14px #F9FAFB;display:flex;align-items:center;justify-content:center;padding:22px 16px;position:relative}
+  .vp-tag{position:absolute;top:10px;left:12px;font:11px var(--mono);color:var(--muted);background:rgba(255,255,255,.9);border:1px solid var(--line);padding:2px 7px;border-radius:4px}
+  .pricing{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-md);padding:var(--space-5);width:100%;max-width:348px;transition:max-width .24s ease,box-shadow .18s,border-color .18s;position:relative}
+  .pricing.vp-tablet{max-width:316px}
+  .pricing.vp-mobile{max-width:264px;padding:var(--space-4)}
+  .inspectable{position:relative;cursor:pointer;border-radius:6px;outline:1.5px dashed transparent;outline-offset:3px;transition:outline-color .15s,background .15s}
+  .inspectable:hover{outline-color:rgba(37,99,235,.45)}
+  .inspectable.picked{outline:2px solid var(--brand);background:rgba(37,99,235,.04)}
+  .p-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+  .p-name{font:600 15px/1.3 var(--sans);color:var(--ink)}
+  .p-pill{font:600 11px var(--mono);background:var(--brand-soft);color:var(--brand);padding:3px 8px;border-radius:99px}
+  .p-price-row{display:flex;align-items:baseline;gap:6px;margin-bottom:8px}
+  .p-price{font:700 30px/1.1 var(--sans);letter-spacing:-0.03em}
+  .p-unit{font-size:12px;color:var(--muted)}
+  .p-desc{font-size:12.5px;color:#6B7280;margin-bottom:16px}
+  .p-list{list-style:none;display:grid;gap:7px;margin-bottom:18px;font-size:12.5px;color:#334155}
+  .p-list li{display:flex;align-items:center;gap:7px}
+  .dot{width:6px;height:6px;border-radius:50%;background:var(--brand);flex:none}
+  .p-cta{width:100%;border:none;border-radius:var(--radius-sm);background:var(--brand);color:#fff;font:600 13px/1 var(--sans);padding:11px 14px;cursor:pointer;transition:transform .12s,background .15s,box-shadow .15s}
+  .pricing.st-hover .p-cta{background:#1D4ED8;box-shadow:0 4px 10px rgba(37,99,235,.25)}
+  .pricing.st-focus .p-cta{outline:2.5px solid #1E40AF;outline-offset:2px}
+  .pricing.st-missing .p-cta{background:#94A3B8;cursor:not-allowed}
+  .missing-banner{display:none;margin-top:10px;padding:7px 9px;background:var(--warn-bg);border:1px solid #FCD34D;border-radius:6px;font-size:11.5px;color:#92400E}
+  .pricing.st-missing .missing-banner{display:block}
+  .inspector{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-md);display:flex;flex-direction:column;overflow:hidden}
+  .tabs{display:flex;border-bottom:1px solid var(--line);padding:0 10px;gap:4px}
+  .tab{border:none;background:transparent;padding:10px 10px 8px;font:600 12px var(--sans);color:var(--muted);cursor:pointer;border-bottom:2px solid transparent}
+  .tab.active{color:var(--brand);border-bottom-color:var(--brand)}
+  .panel{padding:9px 12px;flex:1;display:flex;flex-direction:column;gap:8px}
+  .picked-box{background:var(--surface-2);border-radius:8px;padding:8px 10px}
+  .picked-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+  .picked-head strong{font-size:12.5px}
+  .chip{font:600 10px var(--mono);padding:2px 6px;border-radius:4px}
+  .chip.ok{background:var(--ok-bg);color:var(--ok)}
+  .chip.round{background:var(--warn-bg);color:var(--warn)}
+  .chip.ask{background:var(--err-bg);color:var(--err)}
+  .kv{display:grid;grid-template-columns:74px 1fr;gap:3px 6px;font-size:11.5px}
+  .kv span{color:var(--muted)}
+  .kv code{font:11px var(--mono);color:var(--ink)}
+  table{width:100%;border-collapse:collapse;font-size:11.5px}
+  th{text-align:left;color:var(--muted);font-weight:600;padding:4px 4px;border-bottom:1px solid var(--line)}
+  td{padding:5px 4px;border-bottom:1px solid #EEF1F5;vertical-align:middle}
+  tr.row-hl{background:var(--brand-soft)}
+  .note-list{display:grid;gap:8px}
+  .note-card{border:1px solid var(--line);border-radius:8px;padding:9px 11px;font-size:12px}
+  .note-card b{display:block;margin-bottom:2px;font-size:12px}
+  .note-card p{color:var(--muted);font-size:11.5px}
+  .foot-strip{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-md);padding:8px 14px;display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted)}
+  .foot-strip b{color:var(--ink)}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="title-wrap">
+      <span class="badge">BUILD-DESIGN</span>
+      <h1>Design-to-code faithful restoration workbench · Pricing card</h1>
+    </div>
+    <div class="seg-group" role="group" aria-label="Artboard width switcher">
+      <button class="seg active" data-vp="desktop">Desktop 1280px</button>
+      <button class="seg" data-vp="tablet">Tablet 768px</button>
+      <button class="seg" data-vp="mobile">Mobile 375px</button>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <section class="stage-card">
+      <div class="stage-head">
+        <span>Click any element on the card to inspect its token mapping</span>
+        <div class="state-pills" role="group" aria-label="Component state">
+          <button class="st-btn active" data-st="default">Default</button>
+          <button class="st-btn" data-st="hover">Hover</button>
+          <button class="st-btn" data-st="focus">Focus</button>
+          <button class="st-btn" data-st="missing">Loading state not drawn</button>
+        </div>
+      </div>
+      <div class="canvas">
+        <span class="vp-tag" id="vpTag">1280px artboard · deviation 0px</span>
+        <div class="pricing" id="card">
+          <div class="p-top">
+            <div class="p-name inspectable picked" data-el="title">Professional Collaboration Plan</div>
+            <span class="p-pill inspectable" data-el="badge">Recommended</span>
+          </div>
+          <div class="p-price-row inspectable" data-el="price">
+            <span class="p-price">¥198</span>
+            <span class="p-unit">/ seat · monthly (injected via props)</span>
+          </div>
+          <p class="p-desc inspectable" data-el="desc">Strictly maps to existing design tokens and component instances, with zero raw colors and zero magic pixels.</p>
+          <ul class="p-list inspectable" data-el="padding">
+            <li><span class="dot"></span>Reuses the project's primary button and semantic palette</li>
+            <li><span class="dot"></span>Screenshot and item-by-item verification at three artboard widths</li>
+            <li><span class="dot"></span>Unwired billing API passed in through props</li>
+          </ul>
+          <button class="p-cta inspectable" data-el="cta" type="button">Upgrade to Team Plan now</button>
+          <div class="missing-banner">The design file does not draw a loading state: following the faithful boundary, the component's default disabled state is kept, and 'missing state' is noted in the delivery checklist.</div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="inspector">
+      <div class="tabs" role="tablist">
+        <button class="tab active" data-tab="tokens">Token mapping table</button>
+        <button class="tab" data-tab="handoff">Unwired items and conflicts</button>
+      </div>
+      <div class="panel" id="panelBody"></div>
+    </aside>
+  </div>
+
+  <footer class="foot-strip">
+    <span>Arbitrary raw values:<b>0</b> · Privately added tokens:<b>0</b> · Adjacent changes:<b>0 files</b></span>
+    <span>Visual comparison status:<b>Converged at all three widths</b></span>
+  </footer>
+</div>
+
+<script>
+const MAP = {
+  title:   { name:"Card title", figma:"15px / 600 / #111827", token:"--font-md (14px) · --ink", comp:"Native heading semantics", status:"round", label:"Rounded ≤1px", note:"The design's 15px is rounded to the nearest existing font-size token of 14px (does not exceed the 2px threshold, so no new token is needed)." },
+  badge:   { name:"Recommended badge", figma:"11px / pill / #EFF6FF", token:"--brand-soft · --brand", comp:"Inline label (pending confirmation)", status:"ask", label:"Ask about new component", note:"The project library has no pill badge component yet, so it is temporarily implemented as a lightweight inline label, with a question in the delivery table about whether to formalize it." },
+  price:   { name:"Monthly price area", figma:"30px / 700 / spacing 6px", token:"--text-display · --space-2", comp:"props.price injected", status:"ok", label:"Exact match", note:"There is no backend billing API; the price value is passed in via props and explicitly marked in the unwired list." },
+  desc:    { name:"Description copy", figma:"12.5px / #6B7280", token:"--muted (contrast conflict)", comp:"Body paragraph", status:"ask", label:"Report conflict", note:"Light gray copy has low contrast on white: first implement faithfully per the design, and report it in the domain conflict list for the accessibility team to decide." },
+  padding: { name:"Card padding and list", figma:"20px padding / 7px row gap", token:"--space-5 (20px) · --space-2", comp:"Native unordered list", status:"ok", label:"Exact match", note:"Auto-layout spacing hits the existing 20px spacing token directly, with no hardcoded arbitrary pixel classes." },
+  cta:     { name:"Primary action button", figma:"Primary color fill / radius 6px", token:"--brand · --radius-sm", comp:"Button(variant='primary')", status:"ok", label:"Code mapping hit", note:"Directly reuses the repository primary button via component mapping, keeping default hover and focus rings, without privately adding an undrawn loading state." }
+};
+
+let picked = "title", tab = "tokens", vp = "desktop", st = "default";
+const card = document.getElementById("card");
+const panel = document.getElementById("panelBody");
+const vpText = { desktop:"1280px artboard · deviation 0px", tablet:"768px artboard · deviation 0px", mobile:"375px artboard · mobile padding 16px" };
+
+function renderPanel(){
+  if(tab === "tokens"){
+    const m = MAP[picked];
+    const rows = Object.entries(MAP).map(([k,v]) => `
+      <tr class="${k===picked ? "row-hl" : ""}" data-pick="${k}" style="cursor:pointer">
+        <td><b>${v.name}</b></td>
+        <td><code>${v.token.split(" · ")[0]}</code></td>
+        <td><span class="chip ${v.status}">${v.label}</span></td>
+      </tr>`).join("");
+    panel.innerHTML = `
+      <div class="picked-box">
+        <div class="picked-head"><strong>${m.name}</strong><span class="chip ${m.status}">${m.label}</span></div>\n        <div class="kv">\n          <span>Design source value</span><code>${m.figma}</code>\n          <span>Project token</span><code>${m.token}</code>\n          <span>Component mapping</span><code>${m.comp}</code>
+        </div>
+        <p style="margin-top:6px;font-size:11.5px;color:var(--muted)">${m.note}</p>\n      </div>\n      <table><thead><tr><th>Element</th><th>Mapped token</th><th>Verification result</th></tr></thead><tbody>${rows}</tbody></table>`;
+    panel.querySelectorAll("tr[data-pick]").forEach(r => r.onclick = () => selectEl(r.dataset.pick));
+  } else {
+    panel.innerHTML = `\n      <div class="note-list">\n        <div class="note-card"><b>1. Unwired data list (injected via props)</b><p>The monthly price, seat unit, and upgrade click callback are all injected as component props, waiting to connect once the backend billing API is ready.</p></div>\n        <div class="note-card"><b>2. Missing design states (keep defaults)</b><p>The design draws only default, hover, and focus states; submit loading and API error states are not provided in the file, so the primary button keeps its default behavior.</p></div>\n        <div class="note-card"><b>3. Domain spec conflict (follow first, then report)</b><p>The description copy's light gray poses a contrast risk; following the principle of 'design decides, do not change privately', it is implemented as-is and handed to the user for confirmation.</p></div>\n        <div class="note-card"><b>4. Width-by-width comparison closure</b><p>Spacing and radii were checked at all three artboard widths, 1280px, 768px, and 375px, with zero magic values and zero contamination of adjacent files.</p></div>\n      </div>`;
+  }
+}
+
+function selectEl(k){
+  picked = k;
+  document.querySelectorAll(".inspectable").forEach(el => el.classList.toggle("picked", el.dataset.el === k));
+  renderPanel();
+}
+
+document.querySelectorAll(".inspectable").forEach(el => el.onclick = e => { e.stopPropagation(); selectEl(el.dataset.el); });
+document.querySelectorAll(".seg").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".seg").forEach(x => x.classList.remove("active"));
+  b.classList.add("active"); vp = b.dataset.vp;
+  card.className = `pricing vp-${vp} st-${st}`;
+  document.getElementById("vpTag").textContent = vpText[vp];
+});
+document.querySelectorAll(".st-btn").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".st-btn").forEach(x => x.classList.remove("active"));
+  b.classList.add("active"); st = b.dataset.st;
+  card.className = `pricing vp-${vp} st-${st}`;
+});
+document.querySelectorAll(".tab").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".tab").forEach(x => x.classList.remove("active"));
+  b.classList.add("active"); tab = b.dataset.tab; renderPanel();
+});
+renderPanel();
+</script>
+</body>
+</html>

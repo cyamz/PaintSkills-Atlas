@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Q4 Global Cloud Platform Operations and Architecture Evolution · Executive Board Briefing</title>
+<style>
+  :root {
+    --outer:#E8EEF5;--canvas:#FFFFFF;--ink:#0F172A;--muted:#475569;--soft:#F8FAFC;
+    --line:#E2E8F0;--brand:#0284C7;--brand-bg:#F0F9FF;--navy:#0F2942;--ok:#059669;--ok-bg:#ECFDF5;
+    --font:"PingFang SC","Microsoft YaHei","Segoe UI",system-ui,sans-serif;
+    --mono:ui-monospace,"Cascadia Code","Consolas",monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:100%;height:100%;overflow:hidden;background:var(--outer);color:var(--ink);font-family:var(--font)}
+  .shell{width:100%;height:100%;padding:10px 14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
+  .stage{position:relative;width:100%;max-width:932px;height:524px;background:var(--canvas);border:1px solid #CBD5E1;border-radius:10px;overflow:hidden;box-shadow:0 12px 32px rgba(15,23,42,.10)}
+  .safe-guide{position:absolute;inset:18px 24px;border:1.5px dashed #0284C7;background:rgba(2,132,199,.03);pointer-events:none;display:none;z-index:8;border-radius:4px}
+  .safe-guide::after{content:"LAYOUT_WIDE 16:9 safe zone · 0 overlaps · 0 out-of-bounds · fonts explicitly locked";position:absolute;top:-16px;right:0;font-family:var(--mono);font-size:10px;color:#0284C7;background:#F0F9FF;padding:1px 7px;border-radius:4px;border:1px solid #BAE6FD}
+  .stage.inspect .safe-guide{display:block}
+  .slide{position:absolute;inset:0;padding:22px 32px 16px;display:none;flex-direction:column;justify-content:space-between}
+  .slide.active{display:flex}
+  .top-band{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--muted);border-bottom:2px solid var(--navy);padding-bottom:6px}
+  .cat{font-weight:700;color:var(--brand);letter-spacing:.06em;text-transform:uppercase}
+  h1{font-size:22px;line-height:1.25;font-weight:800;color:var(--navy);margin-top:8px;letter-spacing:-.01em}
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:11px;margin-top:11px}
+  .kpi-card{background:var(--soft);border:1px solid var(--line);border-top:3px solid var(--navy);border-radius:8px;padding:10px 13px}
+  .kpi-card.hi{border-top-color:var(--brand);background:var(--brand-bg)}
+  .kpi-lbl{font-size:11px;color:var(--muted);font-weight:600}
+  .kpi-val{font-size:24px;font-weight:800;color:var(--ink);margin:3px 0 3px;font-variant-numeric:tabular-nums}
+  .delta{display:inline-block;font-size:10.5px;font-weight:700;color:var(--ok);background:var(--ok-bg);padding:2px 7px;border-radius:99px}
+  .grid-2{display:grid;grid-template-columns:1.15fr 1fr;gap:16px;flex:1;margin:11px 0 8px;align-items:stretch}
+  .panel{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:12px 15px;display:flex;flex-direction:column;justify-content:space-between}
+  .panel h3{font-size:13px;font-weight:700;color:var(--navy);margin-bottom:6px}
+  ul.clean{padding-left:16px;display:grid;gap:7px;font-size:12px;line-height:1.48;color:#334155}
+  table.exec{width:100%;border-collapse:collapse;font-size:12px}
+  table.exec th{text-align:left;padding:8px 10px;background:var(--navy);color:#fff;font-weight:600}
+  table.exec td{padding:8px 10px;border-bottom:1px solid var(--line);color:#334155;font-variant-numeric:tabular-nums}
+  .track{display:grid;grid-template-columns:repeat(3,1fr);gap:13px;flex:1;margin:12px 0 8px}
+  .track-card{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:14px;display:flex;flex-direction:column;justify-content:space-between}
+  .q-tag{display:inline-block;font-family:var(--mono);font-size:11px;font-weight:700;color:#fff;background:var(--navy);padding:3px 8px;border-radius:5px;margin-bottom:8px}
+  .pbar{height:7px;background:#E2E8F0;border-radius:99px;overflow:hidden;margin-top:8px}
+  .pbar>i{display:block;height:100%;background:var(--brand);border-radius:99px}
+  .foot{display:flex;justify-content:space-between;align-items:center;font-size:10.5px;color:#64748B;border-top:1px solid var(--line);padding-top:7px}
+  .bar{width:100%;max-width:932px;height:44px;background:var(--canvas);border:1px solid #CBD5E1;border-radius:10px;padding:0 12px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .grp{display:flex;align-items:center;gap:6px}
+  .btn{border:1px solid #CBD5E1;background:var(--soft);color:var(--ink);padding:6px 11px;border-radius:7px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap}
+  .btn:hover{border-color:var(--brand);color:var(--brand)}
+  .btn.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+  .btn:disabled{opacity:.35;cursor:not-allowed}
+  .pill{border:1px solid var(--line);background:transparent;color:var(--muted);padding:4px 10px;border-radius:99px;font-size:11px;font-weight:600;cursor:pointer;white-space:nowrap}
+  .pill.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+</style>
+</head>
+<body>
+<div class="shell">
+  <main class="stage" id="stage" aria-label="16:9 board briefing slide canvas">
+    <div class="safe-guide" aria-hidden="true"></div>
+
+    <section class="slide active" data-lbl="01 KPI Summary">
+      <div>
+        <div class="top-band"><span class="cat">EXECUTIVE SUMMARY · 2026 Q4 Board Meeting</span><span>Editable native layout · LAYOUT_WIDE 16:9</span></div>
+        <h1>Q4 recurring revenue passes $48.6M, gross margin expands for the 4th straight quarter to 78.4%</h1>
+        <div class="kpis">
+          <div class="kpi-card hi"><div class="kpi-lbl">Annual Recurring Revenue (ARR)</div><div class="kpi-val">$48.6M</div><span class="delta">YoY +34.2%</span></div>
+          <div class="kpi-card"><div class="kpi-lbl">Blended Gross Margin</div><div class="kpi-val">78.4%</div><span class="delta">+420 bps</span></div>
+          <div class="kpi-card"><div class="kpi-lbl">Net Dollar Retention (NDR)</div><div class="kpi-val">131%</div><span class="delta">Enterprise customers +6pp</span></div>
+          <div class="kpi-card"><div class="kpi-lbl">Core Platform Availability</div><div class="kpi-val">99.98%</div><span class="delta">Zero P0 incidents</span></div>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="panel">
+          <h3>ARR and gross margin trend over the last 5 quarters (native bar chart mapping)</h3>
+          <svg viewBox="0 0 430 148" width="100%" height="148" aria-label="Quarterly revenue bar chart">
+            <g stroke="#E2E8F0" stroke-width="1"><line x1="32" y1="22" x2="412" y2="22"/><line x1="32" y1="68" x2="412" y2="68"/><line x1="32" y1="114" x2="412" y2="114"/></g>
+            <g fill="#0F2942"><rect x="52" y="72" width="42" height="52" rx="4" opacity=".68"/><rect x="126" y="61" width="42" height="63" rx="4" opacity=".76"/><rect x="200" y="48" width="42" height="76" rx="4" opacity=".84"/><rect x="274" y="36" width="42" height="88" rx="4" opacity=".92"/><rect x="348" y="20" width="42" height="104" rx="4" fill="#0284C7"/></g>
+            <g fill="#0F172A" font-size="11" font-weight="700" text-anchor="middle"><text x="73" y="66">36.2</text><text x="147" y="55">39.1</text><text x="221" y="42">42.5</text><text x="295" y="30">45.3</text><text x="369" y="14" fill="#0284C7">48.6M</text></g>
+            <g fill="#64748B" font-size="10.5" text-anchor="middle"><text x="73" y="141">25 Q4</text><text x="147" y="141">26 Q1</text><text x="221" y="141">26 Q2</text><text x="295" y="141">26 Q3</text><text x="369" y="141">26 Q4</text></g>
+          </svg>
+        </div>
+        <div class="panel">
+          <div>
+            <h3>Three core operating takeaways this quarter</h3>
+            <ul class="clean">
+              <li>Expansion at large accounts drove 62% of net new revenue; $1M+ annual contract customers grew to 28.</li>
+              <li>Inference compute scheduling optimization cut cost per request by 23%, unlocking 420 bps of gross margin.</li>
+              <li>The new APAC cluster went live 3 weeks early, driving 47% QoQ growth in overseas new bookings.</li>
+            </ul>
+          </div>
+          <div style="font-family:var(--mono);font-size:10.5px;color:var(--ok);padding-top:7px;border-top:1px dashed var(--line)">✓ Overlap alerts: 0 · Out-of-bounds alerts: 0 · Explicit fonts: no substitutions</div>
+        </div>
+      </div>
+      <div class="foot"><span>CloudCore Global Cloud Platform · Confidential Board Material</span><span>Page 1 / 5</span></div>
+    </section>
+
+    <section class="slide" data-lbl="02 Regional Mix">
+      <div>
+        <div class="top-band"><span class="cat">REVENUE MIX · Regional Growth Breakdown</span><span>Native lists + comparison chart</span></div>
+        <h1>APAC and Europe both accelerate; overseas revenue share exceeds 44% for the first time</h1>
+      </div>
+      <div class="grid-2">
+        <div class="panel">
+          <h3>Q4 revenue contribution and YoY growth by region</h3>
+          <div style="display:grid;gap:16px;margin:10px 0">
+            <div><div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:5px"><span>North America core ($27.2M · 56% share)</span><b style="color:var(--ok)">+24% YoY</b></div><div style="height:14px;background:#E2E8F0;border-radius:6px"><div style="width:82%;height:100%;background:var(--navy);border-radius:6px"></div></div></div>
+            <div><div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:5px"><span>Europe &amp; UK ($12.6M · 26% share)</span><b style="color:var(--ok)">+41% YoY</b></div><div style="height:14px;background:#E2E8F0;border-radius:6px"><div style="width:52%;height:100%;background:var(--brand);border-radius:6px"></div></div></div>
+            <div><div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:5px"><span>Asia-Pacific emerging ($8.8M · 18% share)</span><b style="color:var(--ok)">+68% YoY</b></div><div style="height:14px;background:#E2E8F0;border-radius:6px"><div style="width:36%;height:100%;background:var(--ok);border-radius:6px"></div></div></div>
+          </div>
+          <p style="font-size:11.5px;color:var(--muted)">Note: calculated at constant currency; renewal collection cycle shortened to 31 days.</p>
+        </div>
+        <div class="panel">
+          <div>
+            <h3>Growth Drivers and Risk Hedges</h3>
+            <ul class="clean">
+              <li>European data residency compliance certification landed, cutting the sales cycle in finance and manufacturing from 98 days to 61 days.</li>
+              <li>APAC channel partners contributed 38% of new pipeline, with customer acquisition cost 29% lower than direct sales.</li>
+              <li>To address a 1.1pp rise in North American SMB churn, automated health-score alerts were enabled in Q4.</li>
+            </ul>
+          </div>
+          <div style="background:var(--brand-bg);border:1px solid #BAE6FD;border-radius:7px;padding:10px 12px;font-size:12px;color:var(--navy)"><b>Full-year guidance:</b>Overseas revenue share is expected to reach 50% in fiscal 2027, with an overall ARR target of $66M.</div>
+        </div>
+      </div>
+      <div class="foot"><span>CloudCore Global Cloud Platform · Regional Operations Analysis</span><span>Page 2 / 5</span></div>
+    </section>
+
+    <section class="slide" data-lbl="03 Active-Active Architecture">
+      <div>
+        <div class="top-band"><span class="cat">ARCHITECTURE · Next-Generation Active-Active Control Plane</span><span>Crisp layered SVG diagram</span></div>
+        <h1>The three-tier decoupled active-active architecture cuts cross-region failover time to 18 seconds, with P99 latency &lt; 18ms</h1>
+      </div>
+      <div class="panel" style="flex:1;margin:10px 0 8px;justify-content:center">
+        <svg viewBox="0 0 820 278" width="100%" height="278" aria-label="Active-active control plane system architecture diagram">
+          <defs><marker id="a1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,1 L9,5 L0,9 Z" fill="#0284C7"/></marker></defs>
+          <rect x="20" y="14" width="780" height="58" rx="8" fill="#F0F9FF" stroke="#0284C7" stroke-width="1.6"/>
+          <text x="42" y="38" fill="#0F2942" font-size="13" font-weight="800">Global anycast edge access layer (42 nodes)</text>
+          <text x="42" y="57" fill="#475569" font-size="11">TLS termination · tenant rate limiting · zero-trust auth · P99 routing overhead 3.2ms</text>
+          <rect x="646" y="27" width="136" height="30" rx="6" fill="#0284C7"/><text x="714" y="46" text-anchor="middle" fill="#fff" font-size="11.5" font-weight="700">Automatic fault removal &lt; 3s</text>
+          <line x1="170" y1="72" x2="170" y2="104" stroke="#0284C7" stroke-width="2" marker-end="url(#a1)"/>
+          <line x1="410" y1="72" x2="410" y2="104" stroke="#0284C7" stroke-width="2" marker-end="url(#a1)"/>
+          <line x1="650" y1="72" x2="650" y2="104" stroke="#0284C7" stroke-width="2" marker-end="url(#a1)"/>
+          <rect x="20" y="108" width="246" height="78" rx="8" fill="#FFFFFF" stroke="#0F2942" stroke-width="1.8"/><text x="143" y="136" text-anchor="middle" fill="#0F2942" font-size="13" font-weight="800">North America dual-active unit (US-E / US-W)</text><text x="143" y="157" text-anchor="middle" fill="#475569" font-size="11">State sharding · local read-only replicas</text><text x="143" y="174" text-anchor="middle" fill="#059669" font-size="10.5" font-weight="700">Load 64% · 11ms P99</text>
+          <rect x="287" y="108" width="246" height="78" rx="8" fill="#FFFFFF" stroke="#0F2942" stroke-width="1.8"/><text x="410" y="136" text-anchor="middle" fill="#0F2942" font-size="13" font-weight="800">Europe compliance unit (EU-Frankfurt)</text><text x="410" y="157" text-anchor="middle" fill="#475569" font-size="11">Local data residency · dedicated KMS keys</text><text x="410" y="174" text-anchor="middle" fill="#059669" font-size="10.5" font-weight="700">Load 51% · 14ms P99</text>
+          <rect x="554" y="108" width="246" height="78" rx="8" fill="#FFFFFF" stroke="#0284C7" stroke-width="2"/><text x="677" y="136" text-anchor="middle" fill="#0284C7" font-size="13" font-weight="800">New APAC unit (AP-Singapore)</text><text x="677" y="157" text-anchor="middle" fill="#475569" font-size="11">Live ahead of schedule in Q4 · remote hot standby</text><text x="677" y="174" text-anchor="middle" fill="#059669" font-size="10.5" font-weight="700">Load 42% · 16ms P99</text>
+          <line x1="410" y1="186" x2="410" y2="210" stroke="#0284C7" stroke-width="2" marker-end="url(#a1)"/>
+          <rect x="20" y="214" width="780" height="52" rx="8" fill="#0F2942"/><text x="410" y="237" text-anchor="middle" fill="#FFFFFF" font-size="13" font-weight="700">Unified control plane and real-time observable audit bus (metrics · tracing · billing consistency checks)</text><text x="410" y="255" text-anchor="middle" fill="#93C5FD" font-size="11">RPO = 0 · cross-region drill RTO 18 seconds · automated cost attribution covers 100% of tenants</text>
+        </svg>
+      </div>
+      <div class="foot"><span>CloudCore Architecture Committee · System Evolution Blueprint</span><span>Page 3 / 5</span></div>
+    </section>
+
+    <section class="slide" data-lbl="04 Strategic Roadmap">
+      <div>
+        <div class="top-band"><span class="cat">ROADMAP · Three Core Campaigns for Fiscal 2027</span><span>Three-track milestone alignment</span></div>
+        <h1>Focused on compute cost reduction, European compliance expansion, and closing the APAC active-active loop</h1>
+      </div>
+      <div class="track">
+        <div class="track-card"><div><span class="q-tag">2027 Q1 · Compute Cost Reduction</span><h3 style="font-size:15px;color:var(--navy);margin-bottom:8px">Hybrid Inference Scheduling 2.0</h3><ul class="clean"><li>Introduce elastic request batching and hot/cold weight tiering</li><li>Cost per million calls drops another 18%</li><li>Target gross margin breaks the 80% mark</li></ul></div><div><div style="display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted)"><span>R&amp;D progress · Architecture</span><b>75%</b></div><div class="pbar"><i style="width:75%"></i></div></div></div>
+        <div class="track-card"><div><span class="q-tag" style="background:var(--brand)">2027 Q2 · Compliance Certification</span><h3 style="font-size:15px;color:var(--navy);margin-bottom:8px">Financial-grade security audit cleared</h3><ul class="clean"><li>Complete ISO 27701 and financial regulator penetration retest</li><li>Launch customer-held encryption key option</li><li>Unlock procurement access to 12 top European banks</li></ul></div><div><div style="display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted)"><span>Audit progress · Security &amp; Compliance</span><b>50%</b></div><div class="pbar"><i style="width:50%"></i></div></div></div>
+        <div class="track-card"><div><span class="q-tag" style="background:var(--ok)">2027 Q3 · APAC Active-Active</span><h3 style="font-size:15px;color:var(--navy);margin-bottom:8px">Tokyo mirror node goes live</h3><ul class="clean"><li>Forms APAC dual-active mutual standby with Singapore</li><li>First-packet latency for Northeast Asia customers drops 42%</li><li>Supports annual overseas new bookings sprint to $18M</li></ul></div><div><div style="display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted)"><span>Site selection progress · Infrastructure</span><b>30%</b></div><div class="pbar"><i style="width:30%;background:var(--ok)"></i></div></div></div>
+      </div>
+      <div class="foot"><span>CloudCore Operating Plan · Accountable by Department</span><span>Page 4 / 5</span></div>
+    </section>
+
+    <section class="slide" data-lbl="05 Board Actions">
+      <div>
+        <div class="top-band"><span class="cat">BOARD ACTION · Resolutions and Budget Approval</span><span>Clear decision matrix</span></div>
+        <h1>Request the board to review and approve $6.4M in dedicated capex for fiscal 2027</h1>
+      </div>
+      <div class="grid-2">
+        <div class="panel">
+          <h3>Dedicated budget allocation and expected returns</h3>
+          <table class="exec">
+            <thead><tr><th>Investment Item</th><th>Requested Amount</th><th>Core Delivery Metric</th></tr></thead>
+            <tbody>
+              <tr><td>Tokyo dual-active data center and compute</td><td><b>$3.1M</b></td><td>APAC RTO &lt; 20s</td></tr>
+              <tr><td>Expand inference scheduling R&amp;D team</td><td><b>$1.9M</b></td><td>Gross margin ≥ 80.5%</td></tr>
+              <tr><td>European financial compliance and channels</td><td><b>$1.4M</b></td><td>Overseas ARR +52%</td></tr>
+            </tbody>
+          </table>
+          <div style="font-size:11.5px;color:var(--muted);margin-top:8px">Total $6.4M, fully covered by operating free cash flow, with no equity dilution.</div>
+        </div>
+        <div class="panel">
+          <div>
+            <h3>Three resolutions put to a vote today</h3>
+            <ul class="clean">
+              <li><b>Resolution 01:</b>Approve the $6.4M infrastructure and compliance dedicated budget package for fiscal 2027.</li>
+              <li><b>Resolution 02:</b>Authorize management to sign a 3-year colocation agreement for the Tokyo data center by February 15.</li>
+              <li><b>Resolution 03:</b>Establish a quarterly incentive pool for reaching 80% gross margin, tied to Q3 audited figures.</li>
+            </ul>
+          </div>
+          <div style="background:var(--ok-bg);border:1px solid #A7F3D0;border-radius:7px;padding:9px 12px;font-size:12px;color:#065F46;font-weight:600">✓ The audit committee has completed its preliminary review and recommends approval</div>
+        </div>
+      </div>
+      <div class="foot"><span>CloudCore Board of Directors · Resolution Closing Page</span><span>Page 5 / 5</span></div>
+    </section>
+  </main>
+
+  <nav class="bar" aria-label="Presentation control bar">
+    <div class="grp"><button type="button" class="btn" id="prevBtn">← Previous page</button><button type="button" class="btn" id="nextBtn">Next page →</button></div>
+    <div class="grp" id="pills"></div>
+    <button type="button" class="btn" id="inspectBtn">Safe zone &amp; collision self-check</button>
+  </nav>
+</div>
+<script>
+const slides=[...document.querySelectorAll('.slide')],pills=document.getElementById('pills');
+const prevBtn=document.getElementById('prevBtn'),nextBtn=document.getElementById('nextBtn'),stage=document.getElementById('stage'),inspectBtn=document.getElementById('inspectBtn');
+let cur=0;
+slides.forEach((s,i)=>{const b=document.createElement('button');b.type='button';b.className='pill'+(i===0?' on':'');b.textContent=s.dataset.lbl;b.onclick=()=>go(i);pills.appendChild(b);});
+function go(n){cur=Math.max(0,Math.min(slides.length-1,n));slides.forEach((s,i)=>s.classList.toggle('active',i===cur));[...pills.children].forEach((p,i)=>p.classList.toggle('on',i===cur));prevBtn.disabled=cur===0;nextBtn.disabled=cur===slides.length-1;}
+prevBtn.onclick=()=>go(cur-1);nextBtn.onclick=()=>go(cur+1);
+inspectBtn.onclick=()=>{const on=stage.classList.toggle('inspect');inspectBtn.classList.toggle('on',on);inspectBtn.textContent=on?'Self-check passed: 0 overlaps · 0 out-of-bounds':'Safe Zone & Collision Self-Check';};
+document.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='PageDown')go(cur+1);if(e.key==='ArrowLeft'||e.key==='PageUp')go(cur-1);});
+go(0);
+</script>
+</body>
+</html>

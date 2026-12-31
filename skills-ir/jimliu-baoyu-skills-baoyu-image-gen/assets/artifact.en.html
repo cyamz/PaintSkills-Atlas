@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>baoyu-image-gen · Multi-vendor image generation routing and prompt spec workbench</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{--bg:#F4F1EA;--panel:#FFFDF9;--ink:#181B20;--muted:#606773;--line:#DDD6C8;--accent:#C85A17;--accent2:#1D4ED8;--ok:#15803D;--warn:#B45309;--danger:#B91C1C;--mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace;--sans:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+  html,body{height:100%;background:var(--bg);color:var(--ink);font-family:var(--sans);overflow:hidden}
+  .app{width:100%;height:100vh;margin:0 auto;display:grid;grid-template-rows:40px minmax(0,1fr);background:var(--bg)}
+  header{display:flex;align-items:center;justify-content:space-between;padding:0 14px;background:#161920;color:#F8FAFC;border-bottom:2px solid var(--accent)}
+  .brand{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;letter-spacing:.3px}
+  .badge{font-size:10.5px;padding:2px 8px;border-radius:99px;background:rgba(245,158,11,.18);color:#FCD34D;border:1px solid rgba(252,211,77,.35);font-weight:600}
+  .gate-btn{font-size:10.5px;padding:3px 9px;border-radius:6px;border:1px solid #334155;background:#1E293B;color:#E2E8F0;cursor:pointer;font-family:var(--sans);display:flex;align-items:center;gap:6px}
+  .gate-btn.off{background:#450A0A;border-color:#EF4444;color:#FCA5A5}
+  .dot{width:7px;height:7px;border-radius:50%;background:#22C55E}
+  .gate-btn.off .dot{background:#EF4444}
+  main{display:grid;grid-template-columns:312px 1fr;gap:9px;padding:8px 12px;min-height:0;overflow:hidden}
+  .col{display:flex;flex-direction:column;gap:7px;min-height:0}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:7px 10px;box-shadow:0 1px 2px rgba(24,27,32,.04)}
+  .sec-hd{display:flex;justify-content:space-between;align-items:center;font-size:10.5px;font-weight:700;color:var(--muted);letter-spacing:.2px;margin-bottom:5px}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+  .grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+  .chip{font-size:10.5px;padding:3.5px 4px;border-radius:5px;border:1px solid var(--line);background:#FAF8F3;color:var(--ink);cursor:pointer;text-align:center;font-family:var(--sans);transition:.12s}
+  .chip:hover{border-color:#94A3B8}
+  .chip.on{background:#181B20;color:#FFF;border-color:#181B20;font-weight:600}
+  .chip.warn-on{background:#7C2D12;color:#FEF3C7;border-color:#C2410C;font-weight:600}
+  .row{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+  .toggle-row{display:flex;align-items:center;justify-content:space-between;font-size:11px;padding:5px 8px;background:#F8F5EE;border:1px solid var(--line);border-radius:6px}
+  .sw{padding:2px 8px;border-radius:5px;border:1px solid var(--line);background:#FFF;font-size:10.5px;cursor:pointer;font-weight:600}
+  .sw.on{background:var(--ok);color:#FFF;border-color:var(--ok)}
+  .stage-card{flex:1;display:flex;flex-direction:column;gap:5px;min-height:0}
+  .canvas-box{flex:1;min-height:0;background:#ECE7DC;border:1px dashed #B9B09E;border-radius:8px;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:26px 10px 8px}
+  .frame-wrap{position:relative;border-radius:6px;overflow:hidden;box-shadow:0 6px 18px rgba(15,23,42,.18);border:2px solid #181B20;transition:all .2s ease;background:#FFF;max-height:100%}
+  .ruler-tag{position:absolute;top:6px;left:8px;font-family:var(--mono);font-size:10px;background:rgba(24,27,32,.86);color:#F8FAFC;padding:2px 7px;border-radius:4px}
+  .route-tag{position:absolute;top:6px;right:8px;font-size:10px;background:rgba(255,253,249,.94);color:var(--ink);padding:2px 8px;border-radius:4px;border:1px solid var(--line);font-weight:600}
+  .gate-blocker{position:absolute;inset:0;background:rgba(24,27,32,.88);color:#FEF2F2;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:18px;gap:6px}
+  .gate-blocker.show{display:flex}
+  .prompt-card{height:142px;flex-shrink:0;display:flex;flex-direction:column;gap:4px}
+  .meta-strip{display:flex;gap:5px;flex-wrap:wrap}
+  .pill{font-size:10px;padding:1.5px 6px;border-radius:4px;background:#F1EDE4;border:1px solid var(--line);color:#334155;font-family:var(--mono)}
+  .pill.hi{background:#DBEAFE;border-color:#93C5FD;color:#1E3A8A}
+  .pill.alert{background:#FEE2E2;border-color:#FCA5A5;color:#991B1B}
+  .prompt-box{flex:1;background:#161920;color:#E2E8F0;border-radius:6px;padding:7px 9px;font-family:var(--mono);font-size:10.4px;line-height:1.45;overflow:auto}
+  .k{color:#FCD34D}.g{color:#86EFAC}.r{color:#FCA5A5}.c{color:#94A3B8}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">
+      <span>Multi-vendor image generation routing &amp; prompt spec workbench</span>
+      <span class="badge">Corroborating demo · no external API called</span>
+    </div>
+    <button id="gateBtn" class="gate-btn" type="button"><span class="dot"></span><span id="gateTxt">Step 0 gate: preferences on file</span></button>
+  </header>
+  <main>
+    <section class="col">
+      <div class="card">
+        <div class="sec-hd"><span>12-vendor routing pool</span><span id="dialectTag" style="color:var(--accent2)">Native pixels</span></div>
+        <div id="provGrid" class="grid3"></div>
+      </div>
+      <div class="card">
+        <div class="sec-hd"><span>Six standard aspect ratios and quality tiers</span><span id="resTag" style="font-family:var(--mono)">2048×1152</span></div>
+        <div id="ratioGrid" class="grid3" style="margin-bottom:7px"></div>
+        <div class="row">
+          <button class="chip on" data-q="2k" type="button" style="flex:1">2K final render</button>
+          <button class="chip" data-q="normal" type="button" style="flex:1">Quick preview tier</button>
+          <button class="chip on" data-m="batch" type="button" style="flex:1">Concurrent batch ×10</button>
+          <button class="chip" data-m="single" type="button" style="flex:1">Single-image sequential</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="sec-hd"><span>Visual style presets</span><span>Offline concept composition</span></div>
+        <div id="styleGrid" class="grid4" style="margin-bottom:8px"></div>
+        <div class="toggle-row">
+          <span>Short hard face-lock with reference images (2–4 originals)</span>
+          <button id="refBtn" class="sw on" type="button">Enabled</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="col">
+      <div class="card stage-card">
+        <div class="sec-hd"><span>Aspect ratio and composition placeholder preview</span><span id="policyNote">Single image auto-retries 3 times on failure · shared vendor rate limit</span></div>
+        <div class="canvas-box">
+          <span class="ruler-tag" id="rulerTag">16:9 · 2K</span>
+          <span class="route-tag" id="routeTag">Google engine · supports reference images</span>
+          <div id="frameWrap" class="frame-wrap">
+            <svg id="sceneSvg" viewBox="0 0 320 180" width="100%" height="100%" preserveAspectRatio="xMidYMid slice"></svg>
+          </div>
+          <div id="blocker" class="gate-blocker">
+            <strong style="font-size:15px;color:#FCA5A5">Step 0 blocking interception: no preferences config file detected</strong>
+            <p style="font-size:12px;max-width:420px;line-height:1.6;color:#E2E8F0">None of the three levels — project directory → system config → user home directory — found a preferences file. The default vendor, model, quality and save directory Q&amp;A must be completed and persisted before any image generation call is allowed.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="card prompt-card">
+        <div class="sec-hd"><span>Five-level routing receipt and structured prompt preview</span><span style="color:var(--ok)">Command line &gt; preferences &gt; environment variables &gt; config file</span></div>
+        <div class="meta-strip" id="metaStrip"></div>
+        <div class="prompt-box" id="promptBox"></div>
+      </div>
+    </section>
+  </main>
+</div>
+<script>
+const PROVIDERS=[
+  {id:"google",name:"Google Images",dialect:"Aspect metadata",ref:true,auth:"Direct API key",model:"gemini-img-pro",note:"Balanced Chinese and reference-image fidelity"},
+  {id:"openai",name:"OpenAI",dialect:"Native pixels",ref:true,auth:"Direct API key",model:"gpt-image-1",note:"Never mix in subscription login tokens"},
+  {id:"dashscope",name:"Tongyi Wanxiang",dialect:"Native pixels",ref:true,auth:"Direct API key",model:"wanx2.1-t2i",note:"Stable Chinese semantic rendering"},
+  {id:"jimeng",name:"Jimeng engine",dialect:"Native pixels",ref:true,auth:"Direct API key",model:"jimeng-3.0",note:"Strong Chinese-style and portrait texture"},
+  {id:"seedream",name:"Doubao Image",dialect:"Native pixels",ref:true,auth:"Direct API key",model:"seedream-3.0",note:"Clean poster layout and lighting"},
+  {id:"minimax",name:"MiniMax",dialect:"Native pixels",ref:true,auth:"Direct API key",model:"image-01",note:"Supports subject reference locking"},
+  {id:"openrouter",name:"Relay gateway",dialect:"Aspect metadata",ref:false,auth:"Gateway key",model:"router-auto",note:"Aspect dialect supports text-to-image only"},
+  {id:"replicate",name:"Replicate",dialect:"Aspect metadata",ref:true,auth:"API token",model:"flux-pro",note:"Auto-adapted to model parameters"},
+  {id:"azure",name:"Microsoft Cloud",dialect:"Native pixels",ref:true,auth:"Regional key",model:"azure-img",note:"Enterprise-compliant regional deployment"},
+  {id:"zai",name:"Zhipu Image",dialect:"Native pixels",ref:false,auth:"Direct API key",model:"cogview-4",note:"Cost-effective Chinese text-to-image"},
+  {id:"agnes",name:"Agnes",dialect:"Native pixels",ref:true,auth:"Direct API key",model:"agnes-v2",note:"Lightweight multi-aspect compatible backend"},
+  {id:"codex",name:"Codex subscription",dialect:"Explicit channel",ref:true,auth:"Separate subscription",model:"codex-cli",note:"Never auto-selected; must be specified explicitly"}
+];
+const RATIOS=[
+  {r:"16:9",w:352,h:198,px2k:"2048×1152",pxn:"1280×720"},
+  {r:"4:3",w:264,h:198,px2k:"2048×1536",pxn:"1024×768"},
+  {r:"1:1",w:198,h:198,px2k:"2048×2048",pxn:"1024×1024"},
+  {r:"3:4",w:150,h:200,px2k:"1536×2048",pxn:"768×1024"},
+  {r:"9:16",w:114,h:202,px2k:"1152×2048",pxn:"720×1280"},
+  {r:"2.35:1",w:414,h:176,px2k:"2352×1000",pxn:"1410×600"}
+];
+const STYLES=[
+  {id:"tea",name:"Eastern Tea Room",bg:"#EFE8DC",c1:"#3B4D46",c2:"#C48A47",c3:"#D9CBB8",prompt:"Minimalist Eastern tea room: raw-wood tea table, soft diffused natural light from the window, rough ceramic tea ware and low-saturation off-white plaster walls, restrained whitespace."},
+  {id:"blue",name:"Engineering Blueprint",bg:"#10243E",c1:"#60A5FA",c2:"#F59E0B",c3:"#1E3A5F",prompt:"Precise engineering technical blueprint: fine grid base, orthogonal connector lines and high-contrast blueprint blue-and-white scales, no extra decoration."},
+  {id:"film",name:"Documentary Film",bg:"#232125",c1:"#E07A5F",c2:"#F2CC8F",c3:"#3D405B",prompt:"Natural-light documentary portrait: 35mm medium framing, fine film grain, real skin texture, no overdone beauty filters."},
+  {id:"paper",name:"Handmade Papercraft",bg:"#F7EFE5",c1:"#E06D53",c2:"#4E8985",c3:"#E9C46A",prompt:"Layered handmade paper-cut 3D illustration: warm paper fiber texture, soft layered paper shadows and geometric mountain and building silhouettes."}
+];
+const st={prov:0,ratio:0,q:"2k",mode:"batch",style:0,ref:true,gateOk:true};
+const $=id=>document.getElementById(id);
+function render(){
+  $("provGrid").innerHTML=PROVIDERS.map((p,i)=>`<button class="chip ${i===st.prov?(p.id==="codex"?"warn-on":"on"):""}" data-p="${i}" type="button">${p.name}</button>`).join("");
+  $("ratioGrid").innerHTML=RATIOS.map((x,i)=>`<button class="chip ${i===st.ratio?"on":""}" data-r="${i}" type="button">${x.r}</button>`).join("");
+  $("styleGrid").innerHTML=STYLES.map((s,i)=>`<button class="chip ${i===st.style?"on":""}" data-s="${i}" type="button">${s.name}</button>`).join("");
+  const p=PROVIDERS[st.prov], r=RATIOS[st.ratio], s=STYLES[st.style];
+  $("dialectTag").textContent=p.dialect;
+  $("resTag").textContent=st.q==="2k"?r.px2k:r.pxn;
+  $("rulerTag").textContent=`${r.r} · ${st.q.toUpperCase()} · ${st.q==="2k"?r.px2k:r.pxn}`;
+  $("routeTag").textContent=`${p.name} · ${p.ref?"Supports reference images":"Text-to-image only"}`;
+  $("gateBtn").className="gate-btn"+(st.gateOk?"":" off");
+  $("gateTxt").textContent=st.gateOk?"Step 0 gate: preferences on file":"Step 0 gate: missing, blocked";
+  $("blocker").className="gate-blocker"+(st.gateOk?"":" show");
+  $("refBtn").className="sw"+(st.ref?" on":"");
+  $("refBtn").textContent=st.ref?"Enabled":"Not enabled";
+  const fw=$("frameWrap"); fw.style.width=r.w+"px"; fw.style.height=r.h+"px";
+  $("sceneSvg").innerHTML=`
+    <rect width="320" height="180" fill="${s.bg}"/>
+    <g opacity=".22" stroke="${s.c1}" stroke-width=".6">
+      <line x1="0" y1="60" x2="320" y2="60"/><line x1="0" y1="120" x2="320" y2="120"/>
+      <line x1="106" y1="0" x2="106" y2="180"/><line x1="213" y1="0" x2="213" y2="180"/>
+    </g>
+    <circle cx="242" cy="52" r="28" fill="${s.c2}" opacity=".85"/>
+    <path d="M0 148 Q80 96 168 128 T320 112 L320 180 L0 180 Z" fill="${s.c3}"/>
+    <rect x="40" y="76" width="112" height="68" rx="6" fill="${s.c1}" opacity=".9"/>
+    <rect x="52" y="90" width="56" height="8" rx="3" fill="${s.bg}" opacity=".9"/>
+    <rect x="52" y="106" width="84" height="5" rx="2" fill="${s.bg}" opacity=".55"/>
+    <rect x="52" y="116" width="68" height="5" rx="2" fill="${s.bg}" opacity=".55"/>
+    <text x="16" y="168" fill="${s.c1}" font-size="10" font-weight="700">${s.name} · concept composition framework (not a finished bitmap)</text>`;
+  const refWarn=st.ref&&!p.ref;
+  const pills=[
+    `<span class="pill hi">Vendor:${p.name} (${p.model})</span>`,
+    `<span class="pill">Auth:${p.auth}</span>`,
+    `<span class="pill">Mode:${st.mode==="batch"?"Batch concurrency ≤10":"Single-image sequential"}</span>`,
+    p.id==="codex"?`<span class="pill alert">Isolated: must be specified explicitly; never mix with API keys</span>`:`<span class="pill">${p.note}</span>`,
+    refWarn?`<span class="pill alert">Blocked: this backend does not support reference images; switch to a native vendor</span>`:""
+  ].join("");
+  $("metaStrip").innerHTML=pills;
+  const refLine=st.ref
+    ? (refWarn ? `<span class="r">[Routing error] The currently selected "${p.name}" does not support reference-image input; blocked per the rules and prompted to switch to a direct vendor that supports reference images.</span>`
+      : `<span class="g">[Identity face lock] Keep the same person's facial structure from the original reference images (3 original photos); do not rewrite lengthy appearance descriptions; no nesting of new images from the previous round; reject excessive skin smoothing and beautification.</span>`)
+    : `<span class="c">[Pure text-to-image] No character reference image attached; assemble parameters directly from the current aspect ratio and quality tier.</span>`;
+  $("promptBox").innerHTML=`<div><span class="k"># Explicit receipt before generation</span> route=${p.name} | dialect=${p.dialect} | aspect=${r.r} | tier=${st.q} | retry limit=3</div>\n<div><span class="k"># Core image instruction</span> ${s.prompt}</div>
+<div>${refLine}</div>\n<div><span class="c"># Execution discipline:${st.mode==="batch"?"Build batch tasks from the outline and stored prompt catalog, share a single-vendor throttle interval, and summarize success/failure details.":"Single-image calls run the main script sequentially, auto-retrying up to 3 times on failure."}</span></div>`;
+}
+document.addEventListener("click",e=>{
+  const t=e.target.closest("button"); if(!t)return;
+  if(t.dataset.p!==undefined) st.prov=+t.dataset.p;
+  if(t.dataset.r!==undefined) st.ratio=+t.dataset.r;
+  if(t.dataset.s!==undefined) st.style=+t.dataset.s;
+  if(t.dataset.q){ st.q=t.dataset.q; document.querySelectorAll("[data-q]").forEach(b=>b.classList.toggle("on",b.dataset.q===st.q)); }
+  if(t.dataset.m){ st.mode=t.dataset.m; document.querySelectorAll("[data-m]").forEach(b=>b.classList.toggle("on",b.dataset.m===st.mode)); }
+  if(t.id==="refBtn") st.ref=!st.ref;
+  if(t.id==="gateBtn") st.gateOk=!st.gateOk;
+  render();
+});
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WCAG 2.2 AA/AAA contrast, focus order and landmark audit workbench</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI", sans-serif; background: #f4f6f9; color: #111827; padding: 10px 12px; font-size: 12px; }
+  .grid { max-width: 936px; margin: 0 auto; display: grid; grid-template-columns: 1.02fr 0.98fr; gap: 9px; }
+  .top { grid-column: 1 / -1; background: #111827; color: #f9fafb; border-radius: 9px; padding: 8px 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .top-l { display: flex; align-items: center; gap: 9px; }
+  .tag { background: #4338ca; color: #fff; font-weight: 700; font-size: 11px; padding: 3px 8px; border-radius: 999px; }
+  .stat-pill { background: #1f2937; border: 1px solid #374151; color: #d1d5db; font-size: 11px; padding: 3px 8px; border-radius: 6px; }
+  .stat-pill b { color: #fbbf24; }
+  .panel { background: #fff; border: 1px solid #dce2ec; border-radius: 9px; padding: 10px 11px; display: flex; flex-direction: column; gap: 7px; }
+  .hd { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #eef1f6; padding-bottom: 5px; }
+  .hd h2 { font-size: 12.5px; font-weight: 700; }
+  .sub { font-size: 10.5px; color: #6b7280; }
+  /* Contrast calculator */
+  .presets { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+  .pre-btn { border: 1px solid #d1d5db; background: #f9fafb; border-radius: 6px; padding: 4px 7px; font-size: 11px; cursor: pointer; font-weight: 600; color: #374151; text-align: left; }
+  .pre-btn.on { border-color: #4338ca; background: #eef2ff; color: #312e81; }
+  .pickers { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .pick-box { border: 1px solid #e5e7eb; border-radius: 7px; padding: 6px 8px; display: flex; align-items: center; justify-content: space-between; gap: 6px; background: #fafafa; }
+  .pick-box label { font-size: 11px; color: #4b5563; font-weight: 600; }
+  .pick-ctrl { display: flex; align-items: center; gap: 5px; }
+  input[type="color"] { width: 24px; height: 22px; border: 1px solid #cbd5e1; border-radius: 4px; background: none; cursor: pointer; }
+  .hex-in { width: 66px; border: 1px solid #cbd5e1; border-radius: 4px; padding: 2px 5px; font-family: ui-monospace, Consolas, monospace; font-size: 11.5px; }
+  .preview { border-radius: 8px; padding: 12px 14px; border: 1.5px solid #e5e7eb; display: flex; flex-direction: column; gap: 5px; }
+  .prev-lg { font-size: 17px; font-weight: 800; }
+  .prev-sm { font-size: 12.5px; line-height: 1.45; }
+  .prev-ui { display: inline-flex; align-items: center; gap: 8px; margin-top: 2px; }
+  .prev-chip { padding: 3px 9px; border-radius: 5px; border: 2px solid currentColor; font-size: 11px; font-weight: 700; }
+  .ratio-row { display: flex; align-items: center; justify-content: space-between; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 8px 10px; }
+  .ratio-big { font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1; }
+  .gates { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .gate { padding: 6px 8px; border-radius: 6px; border: 1px solid #e5e7eb; display: flex; justify-content: space-between; align-items: center; font-size: 11px; font-weight: 600; }
+  .gate.pass { background: #ecfdf5; border-color: #a7f3d0; color: #065f46; }
+  .gate.fail { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
+  .badge { font-size: 10px; font-weight: 800; padding: 1px 6px; border-radius: 4px; }
+  .pass .badge { background: #059669; color: #fff; }
+  .fail .badge { background: #dc2626; color: #fff; }
+  /* Right top: Tab-order visualizer */
+  .right-stack { display: flex; flex-direction: column; gap: 9px; }
+  .mini-tools { display: flex; gap: 6px; align-items: center; }
+  .btn-xs { border: 1px solid #cbd5e1; background: #fff; color: #1f2937; border-radius: 5px; padding: 3px 8px; font-size: 11px; font-weight: 600; cursor: pointer; }
+  .btn-xs.pri { background: #4338ca; border-color: #4338ca; color: #fff; }
+  .wire { position: relative; background: #f8fafc; border: 1px solid #dbe2ec; border-radius: 8px; padding: 8px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .w-item { position: relative; background: #fff; border: 1.5px solid #cbd5e1; border-radius: 6px; padding: 5px 8px; font-size: 11px; display: flex; align-items: center; justify-content: space-between; z-index: 2; }
+  .w-item.skip { grid-column: 1 / -1; background: #eef2ff; border-color: #c7d2fe; color: #312e81; font-weight: 600; }
+  .w-item.cur { outline: 2.5px solid #4338ca; outline-offset: 2px; background: #eef2ff; }
+  .w-item.clipped { overflow: hidden; border-style: dashed; border-color: #ef4444; }
+  .w-item.dead { background: #fef2f2; border-color: #fca5a5; color: #991b1b; }
+  .num-dot { width: 19px; height: 19px; border-radius: 50%; background: #4338ca; color: #fff; font-size: 10.5px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .num-dot.bad { background: #dc2626; }
+  .num-dot.none { background: #9ca3af; }
+  .path-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
+  .tab-note { font-size: 11px; padding: 6px 8px; border-radius: 6px; background: #fffbeb; border: 1px solid #fde68a; color: #92400e; }
+  .tab-note.ok { background: #ecfdf5; border-color: #a7f3d0; color: #065f46; }
+  /* Right bottom: Landmark & Widget Matrix */
+  .lm-list { list-style: none; display: flex; flex-direction: column; gap: 4px; }
+  .lm-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 5px 7px; border-radius: 6px; border: 1px solid #e5e7eb; background: #fafafa; cursor: pointer; font-size: 11px; }
+  .lm-row:hover { border-color: #9ca3af; }
+  .lm-row.sel { border-color: #4338ca; background: #eef2ff; }
+  .lm-detail { font-size: 10.5px; color: #374151; background: #f8fafc; border-left: 3px solid #4338ca; padding: 5px 7px; border-radius: 4px; line-height: 1.4; }
+</style>
+</head>
+<body>
+<div class="grid">
+  <header class="top">
+    <div class="top-l">
+      <span class="tag">WCAG 2.2 compliance audit bench</span>
+      <strong style="font-size:13px">POUR four principles · contrast calculation + focus-order path + landmark verification</strong>
+    </div>
+    <div style="display:flex;gap:6px;align-items:center">
+      <span class="stat-pill">Automated first pass <b>38%</b> + manual verification <b>62%</b></span>
+      <span class="stat-pill">Blocker <b>2</b> · Critical <b>3</b> · Moderate <b>1</b></span>
+    </div>
+  </header>
+
+  <section class="panel">
+    <div class="hd">
+      <h2>WCAG 2.2 AA / AAA contrast meter</h2>
+      <span class="sub">SC 1.4.3 / 1.4.6 / 1.4.11 (never round up)</span>
+    </div>
+    <div class="presets" id="presets">
+      <button class="pre-btn on" data-fg="#9ca3af" data-bg="#ffffff">Error gray text (2.53:1)</button>
+      <button class="pre-btn" data-fg="#f59e0b" data-bg="#fef3c7">Weak-contrast badge (1.98:1)</button>
+      <button class="pre-btn" data-fg="#475569" data-bg="#ffffff">AA-compliant body text (7.58:1)</button>
+      <button class="pre-btn" data-fg="#0f172a" data-bg="#f8fafc">AAA strong contrast (17.1:1)</button>
+    </div>
+    <div class="pickers">
+      <div class="pick-box">
+        <label for="fgPick">Foreground color</label>
+        <div class="pick-ctrl">
+          <input type="color" id="fgPick" value="#9ca3af">
+          <input class="hex-in" id="fgHex" value="#9ca3af" aria-label="Foreground hex value">
+        </div>
+      </div>
+      <div class="pick-box">
+        <label for="bgPick">Background color</label>
+        <div class="pick-ctrl">
+          <input type="color" id="bgPick" value="#ffffff">
+          <input class="hex-in" id="bgHex" value="#ffffff" aria-label="Background hex value">
+        </div>
+      </div>
+    </div>
+    <div class="preview" id="previewBox" style="color:#9ca3af;background:#ffffff">
+      <div class="prev-lg">Order checkout · required-field validation notice (18px bold)</div>
+      <div class="prev-sm">Body 14px: please enter a valid invoice title and recipient email; status hints must pair color with an icon and text explanation.</div>
+      <div class="prev-ui">
+        <span class="prev-chip">Focus ring / border 3:1</span>
+        <span style="font-size:11px;font-weight:700">⚠ Supplementary visual cue</span>
+      </div>
+    </div>
+    <div class="ratio-row">
+      <div>
+        <div style="font-size:11px;color:#64748b">Relative luminance calculation result (precisely truncated)</div>
+        <div class="ratio-big" id="ratioVal">2.54 : 1</div>
+      </div>
+      <div style="text-align:right;font-size:11px;color:#475569" id="ratioVerdict">
+        Does not meet the AA baseline of 4.5:1 for body text and 3.0:1 for non-text
+      </div>
+    </div>
+    <div class="gates">
+      <div class="gate fail" id="gAANorm"><span>AA body text ≥ 4.5:1</span><span class="badge">Fail</span></div>
+      <div class="gate fail" id="gAALg"><span>AA large text / controls ≥ 3.0:1</span><span class="badge">Fail</span></div>
+      <div class="gate fail" id="gAAANorm"><span>AAA body text ≥ 7.0:1</span><span class="badge">Fail</span></div>
+      <div class="gate fail" id="gFocus"><span>Focus ring ≥ 3.0:1</span><span class="badge">Fail</span></div>
+    </div>
+  </section>
+
+  <div class="right-stack">
+    <section class="panel">
+      <div class="hd">
+        <h2>Keyboard Tab focus-order visualizer</h2>
+        <div class="mini-tools">
+          <button class="btn-xs" id="btnToggleFlow">Switch to fixed order</button>
+          <button class="btn-xs pri" id="btnStepTab">Single-step Tab demo</button>
+        </div>
+      </div>
+      <div class="wire" id="wire">
+        <svg class="path-svg" id="pathSvg" viewBox="0 0 420 148" preserveAspectRatio="none"></svg>
+        <div class="w-item skip" data-step="0"><span>Skip-to-main-content link (&lt;a href="#main"&gt;)</span><span class="num-dot none" id="d0">Missing</span></div>
+        <div class="w-item" data-step="1"><span>Recipient email input</span><span class="num-dot bad" id="d1">2</span></div>
+        <div class="w-item clipped" data-step="2"><span>Coupon dropdown (clipped by overflow)</span><span class="num-dot bad" id="d2">1</span></div>
+        <div class="w-item" data-step="3"><span>Invoice title input</span><span class="num-dot bad" id="d3">3</span></div>
+        <div class="w-item dead" data-step="4"><span>Confirm payment (fake div button)</span><span class="num-dot none" id="d4">×</span></div>
+      </div>
+      <div class="tab-note" id="tabNote">
+        Defect state: the coupon field has positive tabindex=1 causing focus to jump order, the parent's overflow:hidden clips the focus ring, and the fake div payment button cannot receive focus at all.
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="hd">
+        <h2>Landmark and custom control audit matrix</h2>
+        <span class="sub">Click a row to view the criterion and fix</span>
+      </div>
+      <ul class="lm-list" id="lmList">
+        <li class="lm-row sel" data-lm="0"><span>Page landmark structure (&lt;header&gt; / &lt;main&gt; / skipped heading levels h1→h4)</span><span class="badge" style="background:#dc2626;color:#fff">P1 Fail</span></li>
+        <li class="lm-row" data-lm="1"><span>Coupon combobox (missing combobox role and arrow-key control)</span><span class="badge" style="background:#dc2626;color:#fff">P0 Blocker</span></li>
+        <li class="lm-row" data-lm="2"><span>Toast live region (dynamically inserted node makes screen readers miss announcements)</span><span class="badge" style="background:#d97706;color:#fff">P1 Critical</span></li>
+        <li class="lm-row" data-lm="3"><span>Closed-state sidebar drawer (visually hidden only; Tab can still land inside)</span><span class="badge" style="background:#d97706;color:#fff">P2 Moderate</span></li>
+      </ul>
+      <div class="lm-detail" id="lmDetail">
+        Criterion WCAG 1.3.1 / 2.4.1: the page uses only nested divs and headings jump from level one to level four, breaking screen-reader landmarks and outline navigation; add semantic landmarks and continuous level-two headings.
+      </div>
+    </section>
+  </div>
+</div>
+<script>
+  function hexToRgb(h) {
+    const c = h.replace("#", "").trim();
+    const full = c.length === 3 ? c.split("").map(x => x + x).join("") : c;
+    if (!/^[0-9a-fA-F]{6}$/.test(full)) return null;
+    return [parseInt(full.slice(0,2),16), parseInt(full.slice(2,4),16), parseInt(full.slice(4,6),16)];
+  }
+  function lum([r, g, b]) {
+    const f = v => { const s = v / 255; return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4); };
+    return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+  }
+  function setGate(id, ok) {
+    const el = document.getElementById(id);
+    el.className = "gate " + (ok ? "pass" : "fail");
+    el.querySelector(".badge").textContent = ok ? "Pass" : "Fail";
+  }
+  function updateContrast(fg, bg) {
+    const r1 = hexToRgb(fg), r2 = hexToRgb(bg);
+    if (!r1 || !r2) return;
+    const l1 = lum(r1), l2 = lum(r2);
+    const raw = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+    const trunc = Math.floor(raw * 100) / 100;
+    document.getElementById("ratioVal").textContent = trunc.toFixed(2) + " : 1";
+    document.getElementById("ratioVal").style.color = raw >= 4.5 ? "#047857" : "#b91c1c";
+    const box = document.getElementById("previewBox");
+    box.style.color = fg;
+    box.style.background = bg;
+    setGate("gAANorm", raw >= 4.5);
+    setGate("gAALg", raw >= 3.0);
+    setGate("gAAANorm", raw >= 7.0);
+    setGate("gFocus", raw >= 3.0);
+    document.getElementById("ratioVerdict").textContent =
+      raw >= 7.0 ? "Meets the full AA and AAA contrast requirements for body text and components" :
+      raw >= 4.5 ? "Meets the AA baseline for body text and non-text controls; short of AAA by " + (7 - trunc).toFixed(2) :
+      "Below the AA 4.5:1 body text baseline; deepen the color scale and add non-color cues";
+  }
+  const fgPick = document.getElementById("fgPick"), bgPick = document.getElementById("bgPick");
+  const fgHex = document.getElementById("fgHex"), bgHex = document.getElementById("bgHex");
+  function syncColor(fg, bg) {
+    fgPick.value = fg; bgPick.value = bg; fgHex.value = fg; bgHex.value = bg;
+    updateContrast(fg, bg);
+  }
+  fgPick.addEventListener("input", () => syncColor(fgPick.value, bgPick.value));
+  bgPick.addEventListener("input", () => syncColor(fgPick.value, bgPick.value));
+  fgHex.addEventListener("change", () => updateContrast(fgHex.value, bgHex.value));
+  bgHex.addEventListener("change", () => updateContrast(fgHex.value, bgHex.value));
+  document.querySelectorAll(".pre-btn").forEach(b => b.addEventListener("click", () => {
+    document.querySelectorAll(".pre-btn").forEach(x => x.classList.toggle("on", x === b));
+    syncColor(b.dataset.fg, b.dataset.bg);
+  }));
+
+  let fixedFlow = false, tabPos = -1;
+  const BAD_SEQ = [2, 1, 3];
+  const GOOD_SEQ = [0, 1, 2, 3, 4];
+  function renderFlow() {
+    const svg = document.getElementById("pathSvg");
+    const items = [...document.querySelectorAll(".w-item")];
+    items.forEach(el => el.classList.remove("cur"));
+    if (!fixedFlow) {
+      svg.innerHTML = '<path d="M310 74 L105 74 L105 118" fill="none" stroke="#ef4444" stroke-width="2" stroke-dasharray="4 3"/>';
+      document.getElementById("d0").className = "num-dot none"; document.getElementById("d0").textContent = "Missing";
+      document.getElementById("d1").className = "num-dot bad"; document.getElementById("d1").textContent = "2";
+      document.getElementById("d2").className = "num-dot bad"; document.getElementById("d2").textContent = "1";
+      document.getElementById("d3").className = "num-dot bad"; document.getElementById("d3").textContent = "3";
+      document.getElementById("d4").className = "num-dot none"; document.getElementById("d4").textContent = "×";
+      items[2].classList.add("clipped"); items[4].classList.add("dead");
+      items[4].firstElementChild.textContent = "Confirm payment (fake div button)";
+      document.getElementById("tabNote").className = "tab-note";
+      document.getElementById("tabNote").textContent = "Defect state: the coupon field has positive tabindex=1 causing focus to jump order, the parent's overflow:hidden clips the focus ring, and the fake div payment button cannot receive focus at all.";
+      document.getElementById("btnToggleFlow").textContent = "Switch to fixed order";
+    } else {
+      svg.innerHTML = '<path d="M210 26 L105 74 L310 74 L105 122 L310 122" fill="none" stroke="#4338ca" stroke-width="2"/>';
+      ["1","2","3","4","5"].forEach((n, i) => {
+        const d = document.getElementById("d" + i);
+        d.className = "num-dot"; d.textContent = n;
+      });
+      items[2].classList.remove("clipped"); items[4].classList.remove("dead");
+      items[4].firstElementChild.textContent = "Confirm payment (native button)";
+      document.getElementById("tabNote").className = "tab-note ok";
+      document.getElementById("tabNote").textContent = "Fixed state: progresses in natural document flow order 1→2→3→4→5, the first row is skip-to-main-content, and the native button and 3:1 focus ring are intact and unclipped.";
+      document.getElementById("btnToggleFlow").textContent = "Switch back to broken order";
+    }
+    const seq = fixedFlow ? GOOD_SEQ : BAD_SEQ;
+    if (tabPos >= 0) items[seq[tabPos % seq.length]].classList.add("cur");
+  }
+  document.getElementById("btnToggleFlow").addEventListener("click", () => { fixedFlow = !fixedFlow; tabPos = 0; renderFlow(); });
+  document.getElementById("btnStepTab").addEventListener("click", () => { tabPos++; renderFlow(); });
+
+  const LM_NOTES = [
+    "Criterion WCAG 1.3.1 / 2.4.1: the page uses only nested divs and headings jump from level one to level four, breaking screen-reader landmarks and outline navigation; add semantic landmarks and continuous level-two headings.",
+    "Criterion WCAG 4.1.2 / ARIA combobox: the custom coupon dropdown lacks the combobox role, expanded state and arrow-key selection; use aria-activedescendant to keep input focus stable.",
+    "Criterion WCAG 4.1.3: dynamically creating a node and then inserting text is ignored by some screen readers; pre-place an empty live container on first render and only replace its inner text on update.",
+    "Criterion WCAG 2.4.3: when the drawer closes it is only moved off-screen without an inert attribute, so Tab lands on invisible buttons; add inert or fully hide it and remove it from the focus chain."
+  ];
+  document.querySelectorAll(".lm-row").forEach(r => r.addEventListener("click", () => {
+    document.querySelectorAll(".lm-row").forEach(x => x.classList.toggle("sel", x === r));
+    document.getElementById("lmDetail").textContent = LM_NOTES[Number(r.dataset.lm)];
+  }));
+  updateContrast("#9ca3af", "#ffffff");
+  tabPos = 0;
+  renderFlow();
+</script>
+</body>
+</html>

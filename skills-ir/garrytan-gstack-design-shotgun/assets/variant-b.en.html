@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Meridian Telemetry — Direction B · Dark Terminal Ops</title>
+<style>
+  :root {
+    --bg: #070b10;
+    --panel: #0c121b;
+    --panel-2: #101824;
+    --border: #1e2d3f;
+    --cyan: #22d3ee;
+    --emerald: #34d399;
+    --amber: #fbbf24;
+    --rose: #fb7185;
+    --fg: #e2ecf5;
+    --muted: #7e93ab;
+    --mono: "JetBrains Mono", "Cascadia Code", "SFMono-Regular", Consolas, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    background-image: linear-gradient(rgba(34, 211, 238, 0.03) 1px, transparent 1px),
+                      linear-gradient(90deg, rgba(34, 211, 238, 0.03) 1px, transparent 1px);
+    background-size: 24px 24px;
+    color: var(--fg);
+    font-family: var(--mono);
+    font-size: 12px;
+    line-height: 1.45;
+  }
+  .term {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  /* Command Deck Header */
+  .cmd-bar {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    padding: 9px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .cmd-line {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12.5px;
+  }
+  .prompt { color: var(--emerald); font-weight: 700; }
+  .cmd-text { color: var(--cyan); }
+  .cursor {
+    display: inline-block;
+    width: 7px;
+    height: 14px;
+    background: var(--cyan);
+    vertical-align: middle;
+  }
+  .cmd-right { display: flex; align-items: center; gap: 8px; }
+  .tag-ops {
+    border: 1px solid rgba(34, 211, 238, 0.35);
+    color: var(--cyan);
+    padding: 3px 7px;
+    font-size: 10.5px;
+    background: rgba(34, 211, 238, 0.08);
+  }
+  .cta-term {
+    border: 1px solid var(--emerald);
+    background: rgba(52, 211, 153, 0.14);
+    color: var(--emerald);
+    font-family: var(--mono);
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 8px 13px;
+    min-height: 44px;
+    cursor: pointer;
+  }
+  .cta-term:hover { background: var(--emerald); color: #05110d; }
+
+  /* Preset command buttons */
+  .preset-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .preset-btn {
+    border: 1px solid var(--border);
+    background: var(--panel);
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 6px 10px;
+    min-height: 36px;
+    cursor: pointer;
+  }
+  .preset-btn.active {
+    border-color: var(--cyan);
+    color: var(--cyan);
+    background: rgba(34, 211, 238, 0.1);
+  }
+
+  /* Dense Split HUD */
+  .hud-grid {
+    display: grid;
+    grid-template-columns: 1.35fr 1fr;
+    gap: 10px;
+  }
+  .pane {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+  }
+  .pane-head {
+    background: var(--panel-2);
+    border-bottom: 1px solid var(--border);
+    padding: 6px 10px;
+    display: flex;
+    justify-content: space-between;
+    font-size: 10.5px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .pane-body { padding: 10px; }
+
+  /* Log stream rows */
+  .log-list { display: flex; flex-direction: column; gap: 5px; }
+  .log-row {
+    display: grid;
+    grid-template-columns: 62px 86px 1fr 68px 54px;
+    gap: 8px;
+    padding: 6px 7px;
+    border: 1px solid transparent;
+    background: rgba(16, 24, 36, 0.55);
+    cursor: pointer;
+    font-size: 11px;
+    align-items: center;
+  }
+  .log-row:hover { border-color: var(--border); }
+  .log-row.active { border-color: var(--cyan); background: rgba(34, 211, 238, 0.08); }
+  .st-ok { color: var(--emerald); }
+  .st-warn { color: var(--amber); }
+  .st-err { color: var(--rose); }
+
+  /* Right HUD: Telemetry counters + Oscilloscope + Waterfall */
+  .kv-strip {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin-bottom: 9px;
+  }
+  .kv {
+    border: 1px solid var(--border);
+    background: #090e15;
+    padding: 7px 8px;
+  }
+  .kv small { display: block; font-size: 9.5px; color: var(--muted); }
+  .kv strong { font-size: 16px; color: var(--cyan); }
+  .kv strong.green { color: var(--emerald); }
+  .kv strong.amber { color: var(--amber); }
+
+  .scope { width: 100%; height: 102px; display: block; border: 1px solid var(--border); background: #060a0f; margin-bottom: 10px; }
+
+  .wf-title { font-size: 10.5px; color: var(--muted); margin-bottom: 6px; display: flex; justify-content: space-between; }
+  .wf-row { display: grid; grid-template-columns: 98px 1fr 48px; gap: 8px; align-items: center; margin-bottom: 6px; font-size: 11px; }
+  .wf-track { height: 8px; background: #142030; position: relative; }
+  .wf-bar { position: absolute; top: 0; bottom: 0; }
+
+  /* Status bar */
+  .status-foot {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    padding: 6px 10px;
+    display: flex;
+    justify-content: space-between;
+    font-size: 10.5px;
+    color: var(--muted);
+  }
+  .status-foot b { color: var(--emerald); }
+</style>
+</head>
+<body>
+<div class="term">
+  <header class="cmd-bar">
+    <div class="cmd-line">
+      <span class="prompt">ops@meridian:~$</span>
+      <span class="cmd-text" id="active-cmd">meridian watch --p95 --all-models --stream</span>
+      <span class="cursor" aria-hidden="true"></span>
+    </div>
+    <div class="cmd-right">
+      <span class="tag-ops">VARIANT B · TERMINAL OPS</span>
+      <button type="button" class="cta-term" id="btn-install">[ Integrate real-time tracing SDK ]</button>
+    </div>
+  </header>
+
+  <div class="preset-bar" role="group" aria-label="Quick command-line view">
+    <button type="button" class="preset-btn active" data-mode="all">watch --all (real-time full)</button>
+    <button type="button" class="preset-btn" data-mode="slow">trace --slow &gt;1500ms</button>
+    <button type="button" class="preset-btn" data-mode="cost">cost --top-spend</button>
+  </div>
+
+  <div class="hud-grid">
+    <section class="pane">
+      <div class="pane-head">
+        <span>STREAM // LIVE INFERENCE SPANS</span>
+        <span id="stream-count">6 EVENTS MATCHED</span>
+      </div>
+      <div class="pane-body">
+        <div class="log-list" id="log-list"></div>
+      </div>
+    </section>
+
+    <section class="pane">
+      <div class="pane-head">
+        <span>OSCILLOSCOPE // TTFT + WATERFALL</span>
+        <span style="color:var(--emerald)">● CONNECTED</span>
+      </div>
+      <div class="pane-body">
+        <div class="kv-strip">
+          <div class="kv"><small>P95 TTFT</small><strong>342ms</strong></div>
+          <div class="kv"><small>THROUGHPUT</small><strong class="green">14.8k/s</strong></div>
+          <div class="kv"><small>BLENDED / 1M</small><strong class="amber">$1.84</strong></div>
+        </div>
+        <svg class="scope" viewBox="0 0 380 102" role="img" aria-label="Terminal oscilloscope latency waveform">
+          <line x1="0" y1="34" x2="380" y2="34" stroke="#162436" stroke-dasharray="3 3"/>
+          <line x1="0" y1="68" x2="380" y2="68" stroke="#162436" stroke-dasharray="3 3"/>
+          <polyline fill="none" stroke="#22d3ee" stroke-width="1.8" points="4,72 34,66 64,70 94,54 124,24 154,48 184,60 214,58 244,44 274,64 304,61 334,55 374,62"/>
+          <polyline fill="none" stroke="#34d399" stroke-width="1.2" opacity="0.7" points="4,84 34,82 64,86 94,78 124,70 154,80 184,83 214,81 244,76 274,84 304,82 334,80 374,82"/>
+          <circle cx="124" cy="24" r="3.5" fill="#fb7185"/>
+          <text x="132" y="27" font-size="9.5" fill="#fb7185" font-family="monospace">SPIKE 940ms</text>
+        </svg>
+
+        <div class="wf-title"><span>SELECTED SPAN WATERFALL</span><span id="wf-id" style="color:var(--cyan)">tr_89a4b9</span></div>
+        <div id="wf-bars"></div>
+      </div>
+    </section>
+  </div>
+
+  <footer class="status-foot">
+    <span>CLUSTER: <b>cn-east-2</b> · CACHE HIT: <b>62%</b> · FALLBACK: <b>ARMED</b></span>
+    <span id="term-toast">READY // Click any log line to inspect the Span waterfall</span>
+  </footer>
+</div>
+
+<script>
+(function () {
+  const LOGS = [
+    { id: "tr_89a4b9", st: "ERR", cls: "st-err", route: "/v1/agent/tool-call", model: "Claude-3.7", ms: 2480, cost: 0.0312, spans: [["tool_timeout", 0, 26, "#fb7185"], ["fallback_rt", 26, 16, "#fbbf24"], ["decode_out", 42, 58, "#22d3ee"]] },
+    { id: "tr_89a4e8", st: "WRN", cls: "st-warn", route: "/v1/rag/contract", model: "DeepSeek-R1", ms: 2140, cost: 0.0086, spans: [["vector_q", 0, 12, "#34d399"], ["cot_warm", 12, 24, "#fbbf24"], ["stream_gen", 36, 64, "#22d3ee"]] },
+    { id: "tr_89a4f1", st: "OK ", cls: "st-ok", route: "/v1/agent/sql", model: "Claude-3.7", ms: 1180, cost: 0.0198, spans: [["cache_hit", 0, 8, "#34d399"], ["guardrail", 8, 12, "#22d3ee"], ["decode_out", 20, 80, "#38bdf8"]] },
+    { id: "tr_89a4c5", st: "OK ", cls: "st-ok", route: "/v1/code/review", model: "GPT-4.1", ms: 960, cost: 0.0134, spans: [["ctx_trim", 0, 10, "#34d399"], ["ttft_wait", 10, 22, "#22d3ee"], ["decode_out", 32, 68, "#38bdf8"]] },
+    { id: "tr_89a4d2", st: "OK ", cls: "st-ok", route: "/v1/chat/triage", model: "Gemini-2.5", ms: 610, cost: 0.0021, spans: [["cache_hit", 0, 6, "#34d399"], ["classify", 6, 26, "#22d3ee"], ["json_out", 32, 68, "#38bdf8"]] },
+    { id: "tr_89a4a1", st: "OK ", cls: "st-ok", route: "/v1/doc/invoice", model: "Gemini-2.5", ms: 520, cost: 0.0016, spans: [["ocr_parse", 0, 14, "#34d399"], ["schema_chk", 14, 20, "#22d3ee"], ["json_out", 34, 66, "#38bdf8"]] }
+  ];
+
+  let mode = "all";
+  let sel = LOGS[0].id;
+
+  function render() {
+    let rows = [...LOGS];
+    if (mode === "slow") rows = rows.filter((r) => r.ms > 1500);
+    if (mode === "cost") rows.sort((a, b) => b.cost - a.cost);
+    document.getElementById("stream-count").textContent = `${rows.length} EVENTS MATCHED`;
+    if (rows.length && !rows.some((r) => r.id === sel)) sel = rows[0].id;
+
+    document.getElementById("log-list").innerHTML = rows.map((r) => `
+      <div class="log-row ${r.id === sel ? "active" : ""}" data-id="${r.id}">
+        <span class="${r.cls}">[${r.st}]</span>
+        <span>${r.id}</span>
+        <span style="color:#cbd5e1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${r.route} · ${r.model}</span>
+        <span style="text-align:right;color:${r.ms > 1500 ? "var(--amber)" : "var(--cyan)"}">${r.ms}ms</span>
+        <span style="text-align:right;color:var(--muted)">$${r.cost.toFixed(3)}</span>
+      </div>
+    `).join("");
+
+    document.querySelectorAll(".log-row").forEach((el) => {
+      el.addEventListener("click", () => { sel = el.dataset.id; render(); });
+    });
+
+    const cur = rows.find((r) => r.id === sel) || rows[0];
+    if (!cur) return;
+    document.getElementById("wf-id").textContent = `${cur.id} (${cur.ms}ms)`;
+    document.getElementById("wf-bars").innerHTML = cur.spans.map((sp) => `
+      <div class="wf-row">
+        <span style="color:var(--muted)">${sp[0]}</span>
+        <div class="wf-track"><div class="wf-bar" style="left:${sp[1]}%;width:${sp[2]}%;background:${sp[3]}"></div></div>
+        <span style="text-align:right">${Math.round(cur.ms * sp[2] / 100)}ms</span>
+      </div>
+    `).join("");
+  }
+
+  const CMDS = {
+    all: "meridian watch --p95 --all-models --stream",
+    slow: "meridian trace --filter='latency>1500ms' --waterfall",
+    cost: "meridian cost --sort=desc --group=trace"
+  };
+  document.querySelectorAll(".preset-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      mode = btn.dataset.mode;
+      document.getElementById("active-cmd").textContent = CMDS[mode];
+      document.querySelectorAll(".preset-btn").forEach((b) => b.classList.toggle("active", b === btn));
+      render();
+    });
+  });
+  document.getElementById("btn-install").addEventListener("click", () => {
+    document.getElementById("term-toast").textContent = "COPIED: npx @meridian/telemetry init --env=prod";
+  });
+  render();
+})();
+</script>
+</body>
+</html>

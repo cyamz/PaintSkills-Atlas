@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Figma MCP Node Inspector, Variable Extraction, and Transcoding Workbench</title>
+<style>
+  :root{--bg:#0f1217;--panel:#161b23;--panel2:#1d232e;--line:#2a3241;--ink:#edf2f7;--muted:#8f9bb0;--blue:#0d99ff;--mint:#14ae5c;--amber:#f2994a;--red:#f24822;--font:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:var(--font);background:var(--bg);color:var(--ink);height:100vh;min-height:600px;display:flex;flex-direction:column;overflow:hidden;font-size:12px}
+  .top{height:44px;background:var(--panel);border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 14px;gap:10px;flex-shrink:0}
+  .brand{display:flex;align-items:center;gap:8px;font-weight:600;font-size:13px}
+  .dot-logo{width:18px;height:18px;display:grid;grid-template-columns:1fr 1fr;gap:1.5px}
+  .dot-logo span{border-radius:3px}
+  .badge{font-size:11px;padding:3px 8px;border-radius:999px;background:#232a36;color:#cbd5e1;border:1px solid var(--line)}
+  .badge.honest{background:rgba(242,153,74,.14);color:#fbbf24;border-color:rgba(242,153,74,.38)}
+  .preflight{display:flex;align-items:center;gap:6px}
+  .tog{cursor:pointer;border:1px solid var(--line);background:var(--panel2);color:var(--muted);padding:4px 8px;border-radius:6px;font-size:11px;transition:.15s}
+  .tog.on{background:rgba(20,174,92,.14);border-color:rgba(20,174,92,.5);color:#6ee7b7}
+  .tog.err{background:rgba(242,72,34,.15);border-color:rgba(242,72,34,.55);color:#fca5a5}
+  .main{flex:1;display:grid;grid-template-columns:214px 1fr 290px;min-height:0}
+  .col{border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+  .col:last-child{border-right:none}
+  .hd{padding:9px 12px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;background:var(--panel);font-weight:600;font-size:11px;color:#cbd5e1;letter-spacing:.2px}
+  .tree{padding:8px;overflow:auto;flex:1}
+  .url-box{margin:8px 8px 4px;padding:7px 8px;border-radius:7px;background:#11151d;border:1px solid var(--line);font-family:var(--mono);font-size:10px;color:#7dd3fc;line-height:1.45;word-break:break-all}
+  .node{display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:6px;cursor:pointer;color:#cbd5e1;margin-bottom:2px;border:1px solid transparent}
+  .node:hover{background:#1c2330}
+  .node.active{background:rgba(13,153,255,.16);border-color:rgba(13,153,255,.55);color:#fff}
+  .node .nid{margin-left:auto;font-family:var(--mono);font-size:10px;color:var(--muted)}
+  .indent1{padding-left:20px}.indent2{padding-left:34px}
+  .tag{font-size:9px;padding:1px 5px;border-radius:4px;background:#263042;color:#93c5fd;font-family:var(--mono)}
+  .center{background:radial-gradient(circle at 20% 20%,#1b2230 0%,#12161e 72%);display:flex;flex-direction:column;min-height:0}
+  .steps{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;padding:9px 12px;border-bottom:1px solid var(--line);background:var(--panel)}
+  .st{cursor:pointer;padding:6px 5px;border-radius:6px;border:1px solid var(--line);background:var(--panel2);text-align:center;font-size:10px;color:var(--muted);transition:.15s}
+  .st b{display:block;font-size:10px;color:var(--ink);margin-bottom:1px}
+  .st.done{border-color:rgba(20,174,92,.45);background:rgba(20,174,92,.1);color:#a7f3d0}
+  .st.active{border-color:var(--blue);background:rgba(13,153,255,.18);color:#fff}
+  .st.warn{border-color:rgba(242,72,34,.6);background:rgba(242,72,34,.14);color:#fecaca}
+  .stage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px 12px;gap:8px;position:relative}
+  .guard-banner{width:100%;max-width:400px;padding:6px 10px;border-radius:8px;font-size:11px;line-height:1.4;border:1px solid rgba(20,174,92,.35);background:rgba(20,174,92,.09);color:#bbf7d0;display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .guard-banner.blocked{border-color:rgba(242,72,34,.55);background:rgba(242,72,34,.14);color:#fecaca}
+  .canvas-card{width:376px;background:#ffffff;color:#0f172a;border-radius:13px;padding:13px 15px;box-shadow:0 16px 36px rgba(0,0,0,.45);position:relative;border:2px solid transparent}
+  .canvas-card.sel{border-color:var(--blue);box-shadow:0 0 0 3px rgba(13,153,255,.28),0 16px 36px rgba(0,0,0,.45)}
+  .c-row{padding:4px 7px;border-radius:7px;border:1.5px solid transparent;transition:.15s;cursor:pointer}
+  .c-row.sel{border-color:var(--blue);background:rgba(13,153,255,.08)}
+  .pill-pro{display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:999px;background:#e0f2fe;color:#0369a1;font-weight:600;font-size:11px}
+  .price{font-size:25px;font-weight:800;letter-spacing:-.8px;margin-top:2px}
+  .price span{font-size:11.5px;font-weight:500;color:#64748b}
+  .feats{list-style:none;margin:5px 0;display:grid;gap:5px;font-size:11.5px;color:#334155}
+  .feats li{display:flex;align-items:center;gap:6px}
+  .cta{width:100%;padding:8px 12px;border-radius:8px;background:#0d99ff;color:#fff;font-weight:600;border:none;font-size:12px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px}
+  .dim-chip{position:absolute;top:-11px;right:12px;background:var(--blue);color:#fff;font-family:var(--mono);font-size:10px;padding:2px 7px;border-radius:4px}
+  .foot-hint{font-size:11px;color:var(--muted);display:flex;gap:12px}
+  .tabs{display:flex;border-bottom:1px solid var(--line);background:var(--panel)}
+  .tab{flex:1;padding:9px 6px;text-align:center;cursor:pointer;font-size:11px;color:var(--muted);border-bottom:2px solid transparent;background:none;border-top:none;border-left:none;border-right:none;font-weight:600}
+  .tab.active{color:#fff;border-bottom-color:var(--blue);background:rgba(13,153,255,.08)}
+  .pane{flex:1;overflow:auto;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+  .tok{display:flex;align-items:center;justify-content:space-between;padding:7px 8px;border-radius:7px;background:var(--panel2);border:1px solid var(--line)}
+  .sw{width:14px;height:14px;border-radius:4px;border:1px solid rgba(255,255,255,.2);flex-shrink:0}
+  .code{background:#0b0e13;border:1px solid var(--line);border-radius:8px;padding:9px;font-family:var(--mono);font-size:10.5px;line-height:1.5;color:#dbeafe;white-space:pre;overflow:auto}
+  .k{color:#7dd3fc}.s{color:#86efac}.c{color:#64748b}
+  .tool-grid{display:grid;grid-template-columns:1fr;gap:5px}
+  .tool-item{padding:6px 8px;border-radius:6px;background:var(--panel2);border:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:6px}
+  .tool-item code{font-family:var(--mono);font-size:10.5px;color:#93c5fd}
+  .tool-item span{font-size:10.5px;color:var(--muted)}
+  .rule-pill{font-size:10px;padding:2px 6px;border-radius:4px;background:rgba(242,72,34,.15);color:#fca5a5;border:1px solid rgba(242,72,34,.35)}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <div class="dot-logo"><span style="background:#f24822"></span><span style="background:#ff7262"></span><span style="background:#a259ff"></span><span style="background:#1abcfe"></span></div>
+    <span>Figma MCP node inspection and six-step transcoding spec console</span>
+    <span class="badge honest">Local side-evidence illustration · remote MCP not connected</span>
+  </div>
+  <div class="preflight" id="preflight">
+    <button class="tog on" data-k="rmcp">RMCP switch</button>
+    <button class="tog on" data-k="tok">Unquoted token</button>
+    <button class="tog on" data-k="reg">Region header matches</button>
+  </div>
+</header>
+<div class="main">
+  <aside class="col">
+    <div class="hd"><span>Node hierarchy tree</span><span class="tag">LINK-01</span></div>
+    <div class="url-box">figma.com/design/k9X2pQ/Pricing?node-id=412-1804</div>
+    <div class="tree" id="tree"></div>
+    <div style="padding:8px 10px;border-top:1px solid var(--line);background:var(--panel);font-size:10.5px;color:var(--muted)">
+      <div style="display:flex;justify-content:space-between;margin-bottom:3px"><strong style="color:#e2e8f0">Asset red-line check</strong><span class="rule-pill">ASSET-01</span></div>
+      Direct connection to local vector endpoints; zero external icon packs, zero placeholder boxes.
+    </div>
+  </aside>
+  <section class="col center">
+    <div class="steps" id="steps"></div>
+    <div class="stage">
+      <div class="guard-banner" id="banner"></div>
+      <div class="canvas-card sel" id="cardRoot" data-nid="412:1804">
+        <span class="dim-chip" id="dimChip">412:1804 · 380×296</span>
+        <div class="c-row" data-nid="412:1809">
+          <span class="pill-pro"><svg width="11" height="11" viewBox="0 0 12 12"><circle cx="6" cy="6" r="5" fill="#0d99ff"/><path d="M3.6 6.2l1.6 1.6 3.2-3.4" stroke="#fff" stroke-width="1.4" fill="none" stroke-linecap="round"/></svg>Enterprise Pro · monthly plan</span>
+        </div>
+        <div class="c-row" data-nid="412:1814">
+          <div class="price">¥299 <span>/ seat / mo</span></div>
+          <div style="font-size:11px;color:#64748b;margin-top:2px">Includes unlimited design system sync, variable modes, and component mapping</div>
+        </div>
+        <div class="c-row" data-nid="412:1821">
+          <ul class="feats">
+            <li><svg width="13" height="13" viewBox="0 0 14 14"><rect width="14" height="14" rx="4" fill="#dcfce7"/><path d="M4 7.2l2 2 4-4.2" stroke="#15803d" stroke-width="1.5" fill="none" stroke-linecap="round"/></svg>Read design context and variable definition tables</li>
+            <li><svg width="13" height="13" viewBox="0 0 14 14"><rect width="14" height="14" rx="4" fill="#dcfce7"/><path d="M4 7.2l2 2 4-4.2" stroke="#15803d" stroke-width="1.5" fill="none" stroke-linecap="round"/></svg>Reuse existing repo components and semantic tokens</li>
+            <li><svg width="13" height="13" viewBox="0 0 14 14"><rect width="14" height="14" rx="4" fill="#dcfce7"/><path d="M4 7.2l2 2 4-4.2" stroke="#15803d" stroke-width="1.5" fill="none" stroke-linecap="round"/></svg>Direct local SVG asset endpoints, zero placeholders</li>
+          </ul>
+        </div>
+        <div class="c-row" data-nid="412:1833">
+          <button class="cta" type="button"><svg width="13" height="13" viewBox="0 0 14 14"><path d="M3 7h8M8 4l3 3-3 3" stroke="#fff" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Upgrade to Team plan now</button>
+        </div>
+      </div>
+      <div class="foot-hint">
+        <span>Click the layer tree or card regions to inspect node tokens</span>
+        <span>·</span>
+        <span>Toggle the switches at the top to simulate CFG-01 troubleshooting interception</span>
+      </div>
+    </div>
+  </section>
+  <aside class="col">
+    <div class="tabs" id="tabs">
+      <button class="tab active" data-tab="vars">Variable extraction</button>
+      <button class="tab" data-tab="code">Project transcoding</button>
+      <button class="tab" data-tab="tools">11 tools</button>
+    </div>
+    <div class="pane" id="pane"></div>
+  </aside>
+</div>
+<script>
+const NODES = [
+  {id:"412:1804",name:"PricingCard / Pro",type:"FRAME",indent:0,dim:"380×296",vars:[["bg/surface","#FFFFFF","--surface-card"],["border/subtle","#E2E8F0","--line-card"],["radius/lg","14px","--rad-lg"],["pad/card","18px","--sp-18"]],code:`<PricingCard\n  surface="card"\n  radius="lg"\n  padding="sp-18"\n>\n  {/* Reuse project components and tokens, not raw Tailwind */}\n  <PlanBadge iconSrc="mcp://local/check.svg" />\n  <PriceMetric amount={299} unit="seats/month" />\n  <FeatureList items={plan.features} />\n  <PrimaryButton intent="brand" block />\n</PricingCard>`},
+  {id:"412:1809",name:"Badge / Enterprise",type:"INST",indent:1,dim:"156×24",vars:[["bg/info-soft","#E0F2FE","--tint-info"],["text/info","#0369A1","--ink-info"],["icon/src","local-svg","MCP endpoint direct connection"]],code:`<PlanBadge\n  tone="info"\n  iconSrc="mcp://local/412-1809.svg"\n  label="Enterprise Pro · Monthly Plan"\n/>`},
+  {id:"412:1814",name:"PriceBlock",type:"AUTO",indent:1,dim:"344×56",vars:[["text/strong","#0F172A","--ink-primary"],["text/muted","#64748B","--ink-muted"],["type/display","28px/800","--text-2xl"]],code:`<PriceMetric\n  value="¥299"\n  suffix="/ seat / month"\n  caption="Includes unlimited design system sync and variable modes"\n/>`},
+  {id:"412:1821",name:"FeatureList",type:"AUTO",indent:1,dim:"344×82",vars:[["bg/ok-soft","#DCFCE7","--tint-success"],["icon/ok","#15803D","--ink-success"],["gap/list","6px","--sp-6"]],code:`<FeatureList\n  markerSrc="mcp://local/check-sm.svg"\n  gap="sp-6"\n  items={features}\n/>`},
+  {id:"412:1833",name:"PrimaryCTA",type:"COMP",indent:1,dim:"344×38",vars:[["bg/brand","#0D99FF","--brand-500"],["text/on-brand","#FFFFFF","--ink-invert"],["radius/md","9px","--rad-md"]],code:`<Button\n  variant="primary"\n  trailingIcon="mcp://local/arrow.svg"\n  fullWidth\n>Upgrade to Team plan now</Button>`}
+];
+const STEPS = [
+  {n:"1 Link parsing",d:"Extract the exact node ID 412:1804"},
+  {n:"2 Context",d:"Call get_design_context (check metadata first if oversized)"},
+  {n:"3 Official screenshot",d:"Call get_screenshot to establish the visual baseline"},
+  {n:"4 Local assets",d:"Once both baselines are ready, connect directly to local image and vector endpoints"},
+  {n:"5 Token transcoding",d:"Transcode into the project's existing components, tokens, and routing conventions"},
+  {n:"6 1:1 verification",d:"Check spacing, text colors, and interaction behavior against the official screenshot"}
+];
+const TOOLS = [
+  ["get_design_context","Fetch node structure and styles"],["get_screenshot","Get the official visual baseline image"],
+  ["get_metadata","Lightweight hierarchy map for large nodes"],["get_variable_defs","Read the color and spacing variable table"],
+  ["get_code_connect_map","Component reuse code mapping"],["get_figjam","Read whiteboard architecture flowcharts"],
+  ["whoami","Query account identity and plan"],["create_design_system_rules","Generate repository design system rules"]
+];
+let state = {nid:"412:1804",step:2,tab:"vars",cfg:{rmcp:true,tok:true,reg:true}};
+function render(){
+  const okCfg = state.cfg.rmcp && state.cfg.tok && state.cfg.reg;
+  document.querySelectorAll("#preflight .tog").forEach(b=>{
+    const on = state.cfg[b.dataset.k];
+    b.className = "tog " + (on ? "on" : "err");
+  });
+  document.getElementById("tree").innerHTML = NODES.map(n=>
+    `<div class="node ${n.indent?"indent1":""} ${n.id===state.nid?"active":""}" data-nid="${n.id}"><span class="tag">${n.type}</span><span>${n.name}</span><span class="nid">${n.id}</span></div>`
+  ).join("");
+  document.getElementById("steps").innerHTML = STEPS.map((s,i)=>{
+    const cls = !okCfg && i===1 ? "warn" : i<state.step ? "done" : i===state.step ? "active" : "";
+    return `<div class="st ${cls}" data-step="${i}"><b>${s.n}</b>${i<state.step?"Ready":i===state.step?"Current":"Pending"}</div>`;
+  }).join("");
+  const cur = NODES.find(n=>n.id===state.nid);
+  document.getElementById("dimChip").textContent = `${cur.id} · ${cur.dim}`;
+  document.getElementById("cardRoot").classList.toggle("sel", state.nid==="412:1804");
+  document.querySelectorAll(".c-row").forEach(r=>r.classList.toggle("sel", r.dataset.nid===state.nid));
+  const ban = document.getElementById("banner");
+  if(!okCfg){
+    ban.className = "guard-banner blocked";
+    ban.innerHTML = `<span><strong>CFG-01 auth blocked: </strong>Turn on RMCP, remove quotes around the token, and verify the region request header, then restart the client.</span><span class="rule-pill">Intercepted</span>`;
+  } else if(state.step < 2){
+    ban.className = "guard-banner blocked";
+    ban.innerHTML = `<span><strong>FLOW-01 order guard: </strong>The official screenshot baseline is not yet in place; do not download assets or start coding early.</span><span class="rule-pill">Screenshot first</span>`;
+  } else {
+    ban.className = "guard-banner";
+    ban.innerHTML = `<span><strong>Step ${state.step+1}: </strong>${STEPS[state.step].d}</span><span>FLOW-01 passed</span>`;
+  }
+  document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("active", t.dataset.tab===state.tab));
+  const pane = document.getElementById("pane");
+  if(state.tab==="vars"){
+    pane.innerHTML = `<div style="font-size:11px;color:var(--muted)">Node <code style="color:#93c5fd">${cur.name}</code> Variables aligned with project tokens (IMPL-01)</div>` +
+      cur.vars.map(([k,v,m])=>`<div class="tok"><div style="display:flex;align-items:center;gap:7px"><span class="sw" style="background:${v.startsWith("#")?v:"#0d99ff"}"></span><div><div style="font-family:var(--mono);font-size:11px">${k}</div><div style="font-size:10px;color:var(--muted)">${v}</div></div></div><span class="tag">${m}</span></div>`).join("");
+  } else if(state.tab==="code"){
+    pane.innerHTML = `<div style="font-size:11px;color:var(--muted)">Transcode into repository components (reuse existing tokens; installing private icon libraries is forbidden)</div><div class="code">${cur.code.replace(/</g,"&lt;")}</div>`;
+  } else {
+    pane.innerHTML = `<div style="font-size:11px;color:var(--muted)">Remote Figma MCP core tool quick reference (11 total, 8 high-frequency picks)</div><div class="tool-grid">` +
+      TOOLS.map(([t,d])=>`<div class="tool-item"><code>${t}</code><span>${d}</span></div>`).join("") + `</div>`;
+  }
+}
+document.addEventListener("click",e=>{
+  const t = e.target.closest("[data-nid]"); if(t){state.nid=t.dataset.nid;render();return;}
+  const s = e.target.closest("[data-step]"); if(s){state.step=+s.dataset.step;render();return;}
+  const tb = e.target.closest("[data-tab]"); if(tb){state.tab=tb.dataset.tab;render();return;}
+  const cf = e.target.closest("[data-k]"); if(cf){state.cfg[cf.dataset.k]=!state.cfg[cf.dataset.k];render();}
+});
+render();
+</script>
+</body>
+</html>

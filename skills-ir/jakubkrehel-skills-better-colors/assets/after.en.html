@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CloudBridge Release Console · OKLCH role-based palette and measured contrast</title>
+  <style>
+    /* ================================================================        Layer 1: primitive color scales (constant OKLCH hue, all within the sRGB gamut; components must never reference these directly)        Neutral gray H=252° | Brand cobalt blue H=252° | Success green H=155°(+97°) | Warning amber H=75°(+177°) | Danger red H=24°(+132°)        ================================================================ */
+    :root {
+      /* Neutral scale: fine steps at the light end (0.015–0.04), neither end hitting pure white/pure black */
+      --slate-50:  oklch(0.975 0.006 252);
+      --slate-100: oklch(0.952 0.008 252);
+      --slate-200: oklch(0.910 0.010 252);
+      --slate-300: oklch(0.840 0.012 252);
+      --slate-400: oklch(0.700 0.013 252);
+      --slate-600: oklch(0.460 0.014 252);
+      --slate-800: oklch(0.280 0.014 252);
+      --slate-900: oklch(0.220 0.015 252);
+      --slate-950: oklch(0.160 0.010 252);
+      --white-soft: oklch(0.995 0.002 252);
+
+      /* Primary accent scale (cobalt blue H=252°, chroma peaks in the middle and tapers at both ends) */
+      --cobalt-50:  oklch(0.960 0.018 252);
+      --cobalt-200: oklch(0.860 0.055 252);
+      --cobalt-500: oklch(0.580 0.140 252);
+      --cobalt-600: oklch(0.500 0.150 252);
+      --cobalt-700: oklch(0.430 0.140 252);
+
+      /* Status scales: all >= 97° from the primary hue (far beyond the 15° collision red line) */
+      --emerald-50:  oklch(0.955 0.026 155);
+      --emerald-200: oklch(0.845 0.055 155);
+      --emerald-700: oklch(0.390 0.088 155);
+      --emerald-850: oklch(0.250 0.036 155);
+      --emerald-300: oklch(0.840 0.082 155);
+
+      --amber-50:  oklch(0.960 0.032 75);
+      --amber-200: oklch(0.865 0.068 75);
+      --amber-700: oklch(0.440 0.092 75);
+      --amber-850: oklch(0.260 0.036 75);
+      --amber-300: oklch(0.860 0.088 75);
+
+      --crimson-50:  oklch(0.955 0.018 24);
+      --crimson-200: oklch(0.855 0.052 24);
+      --crimson-700: oklch(0.440 0.150 24);
+      --crimson-850: oklch(0.250 0.042 24);
+      --crimson-300: oklch(0.840 0.075 24);
+
+      /* Layer 2: semantic role tokens (light appearance; components consume only this layer) */
+      --color-bg-page:    var(--slate-50);
+      --color-bg-surface: var(--white-soft);
+      --color-bg-raised:  var(--white-soft);
+      --color-bg-sunken:  var(--slate-100);
+
+      --color-text-primary:   var(--slate-900);
+      --color-text-secondary: var(--slate-600);
+      --color-text-on-accent: var(--white-soft);
+
+      --color-border-subtle: var(--slate-200);
+      --color-border-strong: var(--slate-300);
+      --color-separator:     var(--slate-200);
+
+      --color-accent-subtle:      var(--cobalt-50);
+      --color-accent-border:      var(--cobalt-200);
+      --color-accent-solid:       var(--cobalt-600);
+      --color-accent-solid-hover: var(--cobalt-700);
+      --color-accent-text:        var(--cobalt-700);
+
+      --color-success-subtle: var(--emerald-50);
+      --color-success-border: var(--emerald-200);
+      --color-success-text:   var(--emerald-700);
+
+      --color-warning-subtle: var(--amber-50);
+      --color-warning-border: var(--amber-200);
+      --color-warning-text:   var(--amber-700);
+
+      --color-danger-subtle: var(--crimson-50);
+      --color-danger-border: var(--crimson-200);
+      --color-danger-text:   var(--crimson-700);
+
+      --shadow-surface: 0 1px 2px oklch(0.22 0.015 252 / 0.05), 0 6px 20px oklch(0.22 0.015 252 / 0.04);
+      --shadow-raised:  0 2px 6px oklch(0.22 0.015 252 / 0.07);
+    }
+
+    /* Single-track dark theme switching (uses only the .dark class, independently lowers chroma and widens the dark end; definitely not a simple reverse of the light scales) */
+    :root.dark {
+      --color-bg-page:    oklch(0.160 0.010 252);
+      --color-bg-surface: oklch(0.210 0.012 252);
+      --color-bg-raised:  oklch(0.255 0.013 252);
+      --color-bg-sunken:  oklch(0.182 0.011 252);
+
+      --color-text-primary:   oklch(0.950 0.006 252);
+      --color-text-secondary: oklch(0.760 0.012 252);
+      --color-text-on-accent: oklch(0.140 0.012 252);
+
+      --color-border-subtle: oklch(0.300 0.014 252);
+      --color-border-strong: oklch(0.390 0.016 252);
+      --color-separator:     oklch(0.285 0.013 252);
+
+      --color-accent-subtle:      oklch(0.260 0.040 252);
+      --color-accent-border:      oklch(0.390 0.075 252);
+      --color-accent-solid:       oklch(0.640 0.135 252);
+      --color-accent-solid-hover: oklch(0.700 0.130 252);
+      --color-accent-text:        oklch(0.780 0.105 252);
+
+      --color-success-subtle: var(--emerald-850);
+      --color-success-border: oklch(0.380 0.062 155);
+      --color-success-text:   var(--emerald-300);
+
+      --color-warning-subtle: var(--amber-850);
+      --color-warning-border: oklch(0.410 0.065 75);
+      --color-warning-text:   var(--amber-300);
+
+      --color-danger-subtle: var(--crimson-850);
+      --color-danger-border: oklch(0.400 0.070 24);
+      --color-danger-text:   var(--crimson-300);
+
+      --shadow-surface: 0 2px 12px oklch(0 0 0 / 0.35);
+      --shadow-raised:  0 4px 14px oklch(0 0 0 / 0.45);
+    }
+
+    /* Display P3 wide-gamut progressive enhancement (sRGB baseline first, then wrapped in a media query) */
+    @media (color-gamut: p3) {
+      :root {
+        --cobalt-600: oklch(0.500 0.175 252);
+      }
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 12px 18px 20px;
+      background: var(--color-bg-page);
+      color: var(--color-text-primary);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+      font-size: 14px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app {
+      max-width: 920px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* Top bar: titles return to neutral high contrast; only one solid-filled primary action per view */
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      background: var(--color-bg-surface);
+      border: 1px solid var(--color-border-subtle);
+      border-radius: 12px;
+      padding: 11px 16px;
+      box-shadow: var(--shadow-surface);
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 1.1875rem;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      color: var(--color-text-primary);
+    }
+
+    .brand-sub {
+      margin: 2px 0 0;
+      font-size: 0.8125rem;
+      color: var(--color-text-secondary);
+    }
+
+    .actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border-radius: 8px;
+      padding: 7px 13px;
+      font-family: inherit;
+      font-size: 0.8125rem;
+      font-weight: 600;
+      line-height: 1.25;
+      cursor: pointer;
+      transition: background 150ms ease, border-color 150ms ease;
+    }
+
+    .btn-primary {
+      background: var(--color-accent-solid);
+      color: var(--color-text-on-accent);
+      border: 1px solid transparent;
+    }
+
+    .btn-primary:hover {
+      background: var(--color-accent-solid-hover);
+    }
+
+    .btn-neutral {
+      background: var(--color-bg-raised);
+      color: var(--color-text-primary);
+      border: 1px solid var(--color-border-strong);
+    }
+
+    .btn-neutral:hover {
+      background: var(--color-bg-sunken);
+    }
+
+    /* Measured contrast and constant-hue scale bars */
+    .token-bar {
+      display: grid;
+      grid-template-columns: 1.1fr 1.9fr;
+      gap: 12px;
+    }
+
+    .card {
+      background: var(--color-bg-surface);
+      border: 1px solid var(--color-border-subtle);
+      border-radius: 12px;
+      padding: 10px 14px;
+      box-shadow: var(--shadow-surface);
+    }
+
+    .card-kicker {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--color-text-secondary);
+      margin-bottom: 7px;
+    }
+
+    .ramp-rows {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .ramp-line {
+      display: grid;
+      grid-template-columns: 62px 1fr;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.75rem;
+      color: var(--color-text-secondary);
+    }
+
+    .swatches {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 4px;
+    }
+
+    .sw {
+      height: 18px;
+      border-radius: 4px;
+      border: 1px solid var(--color-border-subtle);
+    }
+
+    .wcag-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .wcag-chip {
+      background: var(--color-bg-sunken);
+      border: 1px solid var(--color-border-subtle);
+      border-radius: 8px;
+      padding: 7px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .wcag-chip .pair-name {
+      font-size: 0.75rem;
+      color: var(--color-text-secondary);
+      white-space: nowrap;
+    }
+
+    .wcag-chip .pair-val {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 0.875rem;
+      font-weight: 700;
+      color: var(--color-text-primary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .grade {
+      font-size: 0.6875rem;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: var(--color-success-subtle);
+      color: var(--color-success-text);
+      border: 1px solid var(--color-success-border);
+    }
+
+    /* KPI and release pipeline panel */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+
+    .kpi {
+      background: var(--color-bg-surface);
+      border: 1px solid var(--color-border-subtle);
+      border-radius: 10px;
+      padding: 9px 13px;
+      box-shadow: var(--shadow-raised);
+    }
+
+    .kpi-label {
+      font-size: 0.75rem;
+      color: var(--color-text-secondary);
+      font-weight: 500;
+    }
+
+    .kpi-val {
+      font-size: 1.375rem;
+      font-weight: 700;
+      color: var(--color-text-primary);
+      font-variant-numeric: tabular-nums;
+      margin-top: 2px;
+      line-height: 1.2;
+    }
+
+    .kpi-sub {
+      font-size: 0.75rem;
+      color: var(--color-text-secondary);
+      margin-top: 2px;
+    }
+
+    .panel {
+      background: var(--color-bg-surface);
+      border: 1px solid var(--color-border-subtle);
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: var(--shadow-surface);
+    }
+
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 16px;
+      background: var(--color-bg-sunken);
+      border-bottom: 1px solid var(--color-separator);
+    }
+
+    .panel-head h2 {
+      margin: 0;
+      font-size: 0.9375rem;
+      font-weight: 650;
+      color: var(--color-text-primary);
+    }
+
+    .panel-head span {
+      font-size: 0.75rem;
+      color: var(--color-text-secondary);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.875rem;
+    }
+
+    th, td {
+      padding: 9px 16px;
+      border-bottom: 1px solid var(--color-separator);
+      text-align: start;
+    }
+
+    tbody tr:last-child td { border-bottom: none; }
+
+    th {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--color-text-secondary);
+      background: var(--color-bg-surface);
+    }
+
+    .svc-ver {
+      color: var(--color-text-secondary);
+      font-size: 0.8125rem;
+      font-variant-numeric: tabular-nums;
+      margin-left: 4px;
+    }
+
+    .sec-txt {
+      color: var(--color-text-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Status pills: icon + text dual-channel encoding, hue >= 97° from the brand color (or an explicit accent state), measured contrast >= 7:1 */
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      line-height: 1.4;
+      border: 1px solid transparent;
+      white-space: nowrap;
+    }
+
+    .pill svg {
+      width: 12px;
+      height: 12px;
+      flex: none;
+    }
+
+    .pill-success {
+      background: var(--color-success-subtle);
+      border-color: var(--color-success-border);
+      color: var(--color-success-text);
+    }
+
+    .pill-warning {
+      background: var(--color-warning-subtle);
+      border-color: var(--color-warning-border);
+      color: var(--color-warning-text);
+    }
+
+    .pill-accent {
+      background: var(--color-accent-subtle);
+      border-color: var(--color-accent-border);
+      color: var(--color-accent-text);
+    }
+
+    .pill-danger {
+      background: var(--color-danger-subtle);
+      border-color: var(--color-danger-border);
+      color: var(--color-danger-text);
+    }
+
+    .row-link {
+      color: var(--color-accent-text);
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    .row-link:hover {
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    @media (max-width: 760px) {
+      .token-bar { grid-template-columns: 1fr; }
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div>
+        <h1 class="brand-title">CloudBridge Tickets · production release monitoring console</h1>
+        <p class="brand-sub">East China Region 1 cluster · last synced 14:28:09 · two-layer semantic tokens with constant OKLCH hue</p>
+      </div>
+      <div class="actions">
+        <button class="btn btn-neutral" type="button" id="themeToggle" aria-pressed="false">Switch to dark calibration</button>
+        <button class="btn btn-neutral" type="button">Export audit log</button>
+        <button class="btn btn-primary" type="button" id="ctaSample">Release production version</button>
+      </div>
+    </header>
+
+    <section class="token-bar" aria-label="OKLCH color scales and measured contrast">
+      <div class="card">
+        <div class="card-kicker">
+          <span>OKLCH constant-hue primitive ladder</span>
+          <span>sRGB gamut safe</span>
+        </div>
+        <div class="ramp-rows">
+          <div class="ramp-line">
+            <span>Neutral 252°</span>
+            <div class="swatches">
+              <span class="sw" style="background:var(--slate-50)" title="L 0.975"></span>
+              <span class="sw" style="background:var(--slate-100)" title="L 0.952"></span>
+              <span class="sw" style="background:var(--slate-200)" title="L 0.910"></span>
+              <span class="sw" style="background:var(--slate-300)" title="L 0.840"></span>
+              <span class="sw" style="background:var(--slate-400)" title="L 0.700"></span>
+              <span class="sw" style="background:var(--slate-600)" title="L 0.460"></span>
+              <span class="sw" style="background:var(--slate-900)" title="L 0.220"></span>
+            </div>
+          </div>
+          <div class="ramp-line">
+            <span>Primary 252°</span>
+            <div class="swatches">
+              <span class="sw" style="background:var(--cobalt-50)"></span>
+              <span class="sw" style="background:var(--cobalt-200)"></span>
+              <span class="sw" style="background:oklch(0.73 0.095 252)"></span>
+              <span class="sw" style="background:var(--cobalt-500)"></span>
+              <span class="sw" style="background:var(--cobalt-600)"></span>
+              <span class="sw" style="background:var(--cobalt-700)"></span>
+              <span class="sw" style="background:oklch(0.32 0.105 252)"></span>
+            </div>
+          </div>
+          <div class="ramp-line">
+            <span>Status ≥97°</span>
+            <div class="swatches">
+              <span class="sw" style="background:var(--emerald-50)"></span>
+              <span class="sw" style="background:var(--emerald-700)"></span>
+              <span class="sw" style="background:var(--amber-50)"></span>
+              <span class="sw" style="background:var(--amber-700)"></span>
+              <span class="sw" style="background:var(--crimson-50)"></span>
+              <span class="sw" style="background:var(--crimson-700)"></span>
+              <span class="sw" style="background:var(--cobalt-600)"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-kicker">
+          <span>Measured contrast of live-rendered color pairs (W3C relative luminance formula)</span>
+          <span id="modeBadge">Light appearance · 6/6 passed</span>
+        </div>
+        <div class="wcag-grid">
+          <div class="wcag-chip"><span class="pair-name">Primary text / card background</span><span class="pair-val"><span id="r-ink1">--</span><span class="grade" id="g-ink1">AAA</span></span></div>
+          <div class="wcag-chip"><span class="pair-name">Secondary text / card background</span><span class="pair-val"><span id="r-ink2">--</span><span class="grade" id="g-ink2">AAA</span></span></div>
+          <div class="wcag-chip"><span class="pair-name">Primary button white text / accent</span><span class="pair-val"><span id="r-cta">--</span><span class="grade" id="g-cta">AA</span></span></div>
+          <div class="wcag-chip"><span class="pair-name">Success pill (+97°)</span><span class="pair-val"><span id="r-suc">--</span><span class="grade" id="g-suc">AAA</span></span></div>
+          <div class="wcag-chip"><span class="pair-name">Warning pill (+177°)</span><span class="pair-val"><span id="r-wrn">--</span><span class="grade" id="g-wrn">AAA</span></span></div>
+          <div class="wcag-chip"><span class="pair-name">Danger pill (+132°)</span><span class="pair-val"><span id="r-dng">--</span><span class="grade" id="g-dng">AAA</span></span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="kpi-grid">
+      <div class="kpi" id="surfaceSample">
+        <div class="kpi-label" id="secSample">Releases today</div>
+        <div class="kpi-val" id="priSample">28</div>
+        <div class="kpi-sub">+14% vs. yesterday</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Automated gate pass rate</div>
+        <div class="kpi-val">96.4%</div>
+        <div class="kpi-sub">2 high-risk changes blocked</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Average rollback time</div>
+        <div class="kpi-val">42s</div>
+        <div class="kpi-sub">SLA target &lt; 60s</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Pending approval tickets</div>
+        <div class="kpi-val">3</div>
+        <div class="kpi-sub">All awaiting security review</div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Recent release pipeline</h2>
+        <span>Auto-refreshes every 30 seconds · icon + text dual-channel status encoding</span>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Service and version</th>
+            <th>Owner</th>
+            <th>Release status</th>
+            <th>Duration</th>
+            <th>Log</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>payment-gateway</strong><span class="svc-ver">v4.18.2</span></td>
+            <td class="sec-txt">Yanqiu Chen · Payments Core</td>
+            <td>
+              <span class="pill pill-success" id="sucSample">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-6.5"/></svg>
+                Released successfully
+              </span>
+            </td>
+            <td class="sec-txt">01m 18s</td>
+            <td><a class="row-link" href="#log">View log</a></td>
+          </tr>
+          <tr>
+            <td><strong>order-ledger</strong><span class="svc-ver">v2.9.0-rc3</span></td>
+            <td class="sec-txt">Jingchuan Lin · Billing and Settlement</td>
+            <td>
+              <span class="pill pill-warning" id="wrnSample">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="8" cy="8" r="5.5"/><path d="M8 5v3.2l2 1.2"/></svg>
+                Awaiting approval
+              </span>
+            </td>
+            <td class="sec-txt">00m 42s</td>
+            <td><a class="row-link" href="#log">View log</a></td>
+          </tr>
+          <tr>
+            <td><strong>edge-router</strong><span class="svc-ver">v6.2.1</span></td>
+            <td class="sec-txt">Mingzhe Su · Gateway Team</td>
+            <td>
+              <span class="pill pill-accent">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 8h10M9.5 4.5L13 8l-3.5 3.5"/></svg>
+                Canary release in progress
+              </span>
+            </td>
+            <td class="sec-txt">02m 05s</td>
+            <td><a class="row-link" href="#log">View log</a></td>
+          </tr>
+          <tr>
+            <td><strong>invoice-worker</strong><span class="svc-ver">v1.14.7</span></td>
+            <td class="sec-txt">Qinghe Zhou · Tax Invoicing</td>
+            <td>
+              <span class="pill pill-danger" id="dngSample">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 5l6 6M11 5l-6 6"/></svg>
+                Validation failed
+              </span>
+            </td>
+            <td class="sec-txt">00m 29s</td>
+            <td><a class="row-link" href="#log">View log</a></td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      var probe = document.createElement("canvas");
+      probe.width = 1;
+      probe.height = 1;
+      var pctx = probe.getContext("2d", { willReadFrequently: true });
+
+      function cssToRgb(cssColor) {
+        pctx.clearRect(0, 0, 1, 1);
+        pctx.fillStyle = "#000";
+        pctx.fillStyle = cssColor;
+        pctx.fillRect(0, 0, 1, 1);
+        var d = pctx.getImageData(0, 0, 1, 1).data;
+        return [d[0] / 255, d[1] / 255, d[2] / 255];
+      }
+
+      function relLum(rgb) {
+        var lin = rgb.map(function (c) {
+          return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+        });
+        return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2];
+      }
+
+      function contrast(fgCss, bgCss) {
+        var l1 = relLum(cssToRgb(fgCss));
+        var l2 = relLum(cssToRgb(bgCss));
+        return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+      }
+
+      function paintBadge(idR, idG, fgEl, bgEl) {
+        var fg = getComputedStyle(fgEl).color;
+        var bg = getComputedStyle(bgEl).backgroundColor;
+        var r = contrast(fg, bg);
+        document.getElementById(idR).textContent = r.toFixed(2) + ":1";
+        document.getElementById(idG).textContent = r >= 7 ? "AAA" : (r >= 4.5 ? "AA" : "FAIL");
+      }
+
+      function measureAll() {
+        var surf = document.getElementById("surfaceSample");
+        paintBadge("r-ink1", "g-ink1", document.getElementById("priSample"), surf);
+        paintBadge("r-ink2", "g-ink2", document.getElementById("secSample"), surf);
+        var cta = document.getElementById("ctaSample");
+        paintBadge("r-cta", "g-cta", cta, cta);
+        var suc = document.getElementById("sucSample");
+        paintBadge("r-suc", "g-suc", suc, suc);
+        var wrn = document.getElementById("wrnSample");
+        paintBadge("r-wrn", "g-wrn", wrn, wrn);
+        var dng = document.getElementById("dngSample");
+        paintBadge("r-dng", "g-dng", dng, dng);
+      }
+
+      var toggle = document.getElementById("themeToggle");
+      var badge = document.getElementById("modeBadge");
+      toggle.addEventListener("click", function () {
+        var isDark = document.documentElement.classList.toggle("dark");
+        toggle.setAttribute("aria-pressed", String(isDark));
+        toggle.textContent = isDark ? "Switch to light calibration" : "Switch to dark calibration";
+        badge.textContent = isDark ? "Independent dark calibration · 6/6 passed" : "Light appearance · 6/6 passed";
+        measureAll();
+      });
+
+      measureAll();
+    })();
+  </script>
+</body>
+</html>

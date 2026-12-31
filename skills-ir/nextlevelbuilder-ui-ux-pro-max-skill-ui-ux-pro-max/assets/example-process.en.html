@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Run log: what the skill made the AI do more of</title>
+<style>
+body{margin:0;background:#FAF7F2;color:#450A0A;font-family:"Fira Sans","PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-serif;font-size:13.5px;line-height:1.6}
+.wrap{max-width:1100px;margin:0 auto;padding:24px 32px 56px}
+.notice{background:#F3F1EC;color:#6B6455;font-size:12px;padding:8px 14px;border:1px solid #E6DDCE;border-radius:8px;margin-bottom:20px;overflow-wrap:anywhere}
+h1{font-size:18px;font-weight:600;margin:0 0 12px}
+.note{color:#6B6455;font-size:12px;margin:0 0 16px}
+code{font-family:"Fira Code","Cascadia Code",ui-monospace,Consolas,monospace;font-size:12px;background:#f4f4f4;padding:1px 5px;border-radius:4px}
+pre{font-family:"Fira Code","Cascadia Code",ui-monospace,Consolas,monospace;font-size:12px;background:#f6f6f6;border:1px solid #e5e5e5;border-radius:8px;padding:12px 14px;overflow:auto;line-height:1.55}
+table{border-collapse:collapse;font-size:13px;margin-top:8px}
+th,td{padding:6px 10px;border-bottom:1px solid #eee;text-align:left;vertical-align:top}
+th{background:none;color:#666}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Run log: what the skill made the AI do more of</h1>
+<p class="note">This page is the case's production process and rationale, not the finished artifact itself; to see the artifact, go back to the top of the live page. The content comes from the record at the bottom of the original delivery page on the design site, with the text unchanged.</p>
+<div class="notice">Basis: ui-ux-pro-max · Request: build a scheduling dashboard for a 12-person neighborhood restaurant "Zaobian Bistro": the manager opens it on Monday morning, …</div>
+<h2>Run log: what the skill made the agent do more of</h2>
+  <p>Below is the record of actually running the four SKILL.md steps. The script is the one bundled with the skill <code>search.py</code> (BM25 local retrieval); no external API was called.</p>
+  <pre>Step 2  python search.py "restaurant staff scheduling dashboard" --design-system --density 8 -p "Zaobian Bistro scheduling"
+        → Pattern: Real-Time / Operations Landing · Style: Dark Mode (OLED) · Typography: Fira Code / Fira Sans
+        → Colors: #0F172A / #16A34A / #020617 (dark ops palette) · Density 8: spacing scale 8–32px
+
+Step 3  python search.py "restaurant staff scheduling" --domain product   → 0 results
+        python search.py "restaurant" --domain product                   → 0 results (retried once per the rule, still empty)
+        python search.py "restaurant warm" --domain color -n 2            → Restaurant/Food Service: #DC2626 / #A16207 / #FEF2F2
+        python search.py "dashboard data table dense status" --domain ux  → horizontal table scroll, submit feedback, bulk actions, no autoplay
+
+Step 4  No tech stack specified; this page is pure HTML/CSS, so the stack query was not run (no project to detect).</pre>
+  <p><b>Verifying and weighing the search results (SKILL.md's "Query Contract" requires validating the domain, top result and fit):</b></p>
+  <ul>
+    <li><code>--design-system</code> It identified the request as "Real-Time / Operations Landing" and recommended OLED dark, Fira Code monospace —<b>the pattern layer fits</b> (operations, status colors, data-dense), but<b>the dark theme does not fit</b>: the schedule is used during the day on back-kitchen tablets and the front-desk computer, and the skill's own reasoning rules place Restaurant in the warm palette. So the ground uses <code>--domain color</code> the warm white returned for Restaurant (<code>#FEF2F2</code> tuned lighter to <code>#FAF7F2</code>), with primary and accent colors kept from <code>#DC2626</code> / <code>#A16207</code>.</li>
+    <li>Typography keeps <b>Fira Sans / Fira Code</b> 's idea of "monospace for data", but this page can only approximate it with a system font stack (<code>Fira Sans</code> when not installed it falls back to PingFang / Microsoft YaHei; monospace falls back to Cascadia / Consolas); the numeric and hours columns use monospace to keep alignment.</li>
+    <li><code>--domain product</code> Both queries returned 0 results, so per SKILL.md's "If a search returns 0 results" we state it honestly: the product-type pattern had no database hit, so the page structure instead relies on <code>--design-system</code> the Operations pattern it returned (metrics → status → details) and the rules hit in the ux domain (tables may scroll horizontally, status must not rely on color alone).</li>
+    <li><b>Density 8</b> 's spacing scale (4/8/12/16/20/24/32) is used for table row heights and card padding, making the 12 people × 7 days grid readable in one screen; the "dark terminal" look implied by that density level was not adopted.</li>
+  </ul>
+  <p><b>Pre-Delivery Checklist cross-check (from the --design-system output):</b>No emoji icons (all inline SVG) · clickable elements <code>cursor: pointer</code>  · hover 150–300ms · text contrast ≥ 4.5:1 (primary #DC2626 only for buttons and text emphasis; on light red use #B91C1C dark red) · visible keyboard focus (<code>:focus-visible</code> 2px gold ring) · at 800px the table scrolls horizontally instead of breaking the layout.</p>
+  <table>
+    <tr><th>ux-guidelines hit</th><th>Applied on this page</th></tr>
+    <tr><td>Table Handling · table overflows on narrow screens → horizontal scroll or cards</td><td>The schedule table is wrapped in <code>.scroll</code> , and at ≤860px it <code>min-width: 720px</code> scrolls horizontally</td></tr>
+    <tr><td>Submit Feedback · feedback after actions</td><td>"New shift" and "Pick up shift" are real buttons; this static page has no submit logic wired, so no fake success toast</td></tr>
+    <tr><td>Bulk Actions · multi-select bulk editing</td><td>Clickable employee names in the first column are not implemented on this page, listed as a follow-up</td></tr>
+  </table>
+</div>
+</body>
+</html>

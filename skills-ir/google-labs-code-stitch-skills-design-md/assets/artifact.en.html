@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Stitch Five-Section Semantic Design Spec and Live Showroom Sync Workbench</title>
+<style>
+  :root {
+    --canvas: #fcfafa; --card: #f5f5f5; --accent: #294056; --accent-hover: #1e3143;
+    --ink: #1e2429; --muted: #6b7278; --line: #e6e3df; --ok: #1f6a4a;
+    --btn-r: 8px; --card-r: 12px; --pad-scale: 1;
+    --sans: "PingFang SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+    --serif: Georgia, "Songti SC", "STSong", serif;
+    --mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--sans); background: #eceae5; color: var(--ink); width: 100%; height: 100vh; overflow: hidden; display: flex; flex-direction: column; padding: 9px 13px; gap: 7px; }
+  header { display: flex; align-items: center; justify-content: space-between; background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 6px 11px; }
+  .hd-l { display: flex; align-items: center; gap: 8px; }
+  .chip { background: var(--accent); color: #fff; font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 5px; }
+  h1 { font-size: 14px; font-weight: 700; }
+  .sub { font-size: 10px; color: var(--muted); }
+  .hd-r { display: flex; align-items: center; gap: 7px; }
+  .check-pill { font-size: 10px; font-weight: 700; color: var(--ok); background: #e8f5ef; padding: 3px 8px; border-radius: 99px; }
+  .pit-btn { border: 1px solid var(--line); background: var(--canvas); color: var(--ink); font-size: 10.5px; font-weight: 600; padding: 4px 8px; border-radius: 6px; cursor: pointer; font-family: var(--sans); }
+  .pit-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .split { display: grid; grid-template-columns: 416px 1fr; gap: 10px; flex: 1; min-height: 0; }
+  .spec-pane { background: #fff; border: 1px solid var(--line); border-radius: 9px; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; min-height: 0; }
+  .sec-nav { display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; background: #f3f1ed; padding: 2px; border-radius: 6px; }
+  .sec-nav button { border: none; background: transparent; color: var(--muted); font-size: 10px; font-weight: 700; padding: 4px 2px; border-radius: 4px; cursor: pointer; font-family: var(--sans); }
+  .sec-nav button.active { background: #fff; color: var(--accent); box-shadow: 0 1px 2px rgba(0,0,0,.07); }
+  .spec-body { flex: 1; display: flex; flex-direction: column; gap: 5px; min-height: 0; }
+  .sec-title { font-size: 12px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; }
+  .sec-title small { font-size: 9.5px; color: var(--muted); font-weight: 600; }
+  .rule-card { background: var(--canvas); border: 1px solid var(--line); border-radius: 6px; padding: 7px 8px; font-size: 10.5px; line-height: 1.44; }
+  .swatch-grid { display: flex; flex-direction: column; gap: 4px; }
+  .sw-item { display: grid; grid-template-columns: 20px 1fr auto; gap: 7px; align-items: center; border: 1px solid var(--line); border-radius: 6px; padding: 4px 7px; background: #fff; cursor: pointer; text-align: left; font-family: var(--sans); }
+  .sw-item.active { border-color: var(--accent); background: #f3f6f9; }
+  .sw-dot { width: 20px; height: 20px; border-radius: 4px; border: 1px solid rgba(0,0,0,.12); }
+  .sw-item strong { font-size: 11px; color: var(--ink); display: block; }
+  .sw-item span { font-size: 9.5px; color: var(--muted); }
+  .sw-hex { font-family: var(--mono); font-size: 10px; font-weight: 700; color: var(--accent); }
+  .iter-bar { border-top: 1px solid var(--line); padding-top: 5px; margin-top: auto; display: flex; flex-direction: column; gap: 4px; }
+  .iter-btns { display: flex; gap: 4px; }
+  .iter-btns button { flex: 1; border: 1px solid var(--line); background: var(--canvas); color: var(--ink); font-size: 10px; font-weight: 600; padding: 4px 4px; border-radius: 5px; cursor: pointer; font-family: var(--sans); }
+  .iter-btns button.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .preview-pane { background: var(--canvas); border: 1px solid var(--line); border-radius: 9px; padding: 9px 13px; display: flex; flex-direction: column; gap: 7px; position: relative; overflow: hidden; }
+  .pv-nav { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); padding-bottom: 6px; transition: box-shadow .2s; }
+  .pv-brand { font-family: var(--serif); font-size: 13.5px; letter-spacing: .12em; color: var(--ink); }
+  .pv-links { display: flex; gap: 11px; font-size: 10.5px; color: var(--muted); }
+  .pv-hero { display: grid; grid-template-columns: 1.15fr .85fr; gap: 10px; align-items: center; padding: calc(3px * var(--pad-scale)) 0; border-radius: 8px; transition: outline .2s, background .2s; }
+  .pv-hero h2 { font-family: var(--serif); font-size: 17.5px; font-weight: 400; line-height: 1.24; color: var(--ink); margin-bottom: 4px; }
+  .pv-hero p { font-size: 11px; color: var(--muted); line-height: 1.45; margin-bottom: 7px; }
+  .pv-cta { min-height: 32px; padding: 0 13px; background: var(--accent); color: #fff; border: none; border-radius: var(--btn-r); font-size: 11px; font-weight: 600; cursor: pointer; font-family: var(--sans); transition: background .18s, border-radius .2s; }
+  .pv-cta:hover { background: var(--accent-hover); }
+  .pv-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; flex: 1; }
+  .f-card { background: var(--card); border-radius: var(--card-r); padding: 7px; display: flex; flex-direction: column; gap: 4px; border: 1px solid transparent; transition: transform .2s, box-shadow .2s, border-radius .2s; }
+  .f-card:hover, .f-card.elevated { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(41,64,86,.09); }
+  .f-card strong { font-size: 11px; color: var(--ink); }
+  .f-card span { font-size: 9.5px; color: var(--muted); font-family: var(--mono); }
+  .sync-hl { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .pv-foot { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--line); padding-top: 5px; font-size: 10px; color: var(--muted); }
+  .pit-compare { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+  .pit-bad { background: #fdf2f2; border: 1px solid #fecaca; border-radius: 6px; padding: 8px; font-size: 11px; line-height: 1.45; }
+  .pit-good { background: #edf7f2; border: 1px solid #a7f3d0; border-radius: 6px; padding: 8px; font-size: 11px; line-height: 1.45; }
+</style>
+</head>
+<body>
+  <header>
+    <div class="hd-l">
+      <span class="chip">Five-Section Semantic Spec Mirror</span>
+      <div>
+        <h1>Nordic Minimalist Furniture Showroom · Semantic Spec and Live Canvas Sync Station</h1>
+        <div class="sub">Sensory visual description + exact hex codes and pixels in parentheses + design rationale · Zero untranslated technical class names</div>
+      </div>
+    </div>
+    <div class="hd-r">
+      <span class="check-pill">Five-Category Pitfall Checks 5 / 5</span>
+      <button class="pit-btn" id="pitToggle" type="button">Pitfall Comparison: Raw Class Names vs. Semantic</button>
+    </div>
+  </header>
+
+  <main class="split">
+    <section class="spec-pane">
+      <nav class="sec-nav" id="secNav">
+        <button data-sec="0">1. Atmosphere</button>
+        <button class="active" data-sec="1">2. Triadic Palette</button>
+        <button data-sec="2">3. Typography</button>
+        <button data-sec="3">4. Component Form</button>
+        <button data-sec="4">5. Layout</button>
+      </nav>
+      <div class="spec-body" id="specBody"></div>
+      <div class="iter-bar">
+        <div style="font-size:11px;color:var(--muted);font-weight:700;">Single-Component Progressive Iteration Prompt Phrases (click to drive the right canvas live):</div>
+        <div class="iter-btns" id="iterBtns">
+          <button class="active" data-iter="default">Standard Soft State</button>
+          <button data-iter="pill">Button to Capsule Shape</button>
+          <button data-iter="mist">Lock Card Soft Mist Shadow</button>
+          <button data-iter="airy">Increase Breathing Whitespace</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="preview-pane" id="previewPane">
+      <div class="pv-nav" id="pvNav">
+        <span class="pv-brand">NORDHUS</span>
+        <div class="pv-links"><span>Wood Chairs</span><span>Dining Tables</span><span>Fabric Lighting</span><span>Book Showroom Visit</span></div>
+      </div>
+
+      <div class="pv-hero" id="pvHero">
+        <div>
+          <div style="font-size:10.5px;letter-spacing:.08em;color:var(--muted);margin-bottom:5px;">2026 Spring Solid Wood Showroom</div>
+          <h2 id="pvTitle">Handcrafted Natural White Oak Furniture in Tranquil Whitespace</h2>
+          <p>A warm creamy showroom base lifts object silhouettes, rejecting heavy decoration and harsh contrast so wood grain and proportion are the sole protagonists.</p>
+          <button class="pv-cta" id="pvCta" type="button">Book Showroom Experience · 44px Touch Target</button>
+        </div>
+        <div style="background:var(--card);border-radius:var(--card-r);padding:12px;display:grid;place-items:center;" id="pvHeroCard">
+          <svg viewBox="0 0 180 120" width="136" height="86" role="img" aria-label="Nordic White Oak Armchair Line Drawing">
+            <rect width="180" height="120" rx="8" fill="#fcfafa"/>
+            <path d="M52 96V54c0-18 14-28 38-28s38 10 38 28v42" fill="none" stroke="#294056" stroke-width="3.2" stroke-linecap="round"/>
+            <path d="M46 68h88M60 68v34M120 68v34" fill="none" stroke="#1e2429" stroke-width="2.6" stroke-linecap="round"/>
+            <rect x="54" y="55" width="72" height="13" rx="6" fill="#d9cfc1"/>
+          </svg>
+        </div>
+      </div>
+
+      <div class="pv-cards" id="pvCards">
+        <article class="f-card">
+          <svg viewBox="0 0 140 82" width="100%" height="56"><rect width="140" height="82" rx="6" fill="#fcfafa"/><ellipse cx="70" cy="48" rx="44" ry="12" fill="#e2d9cb"/><path d="M36 52l-6 20M104 52l6 20M70 56v16" stroke="#294056" stroke-width="2.6" stroke-linecap="round"/></svg>
+          <strong>Oslo White Oak Coffee Table</strong>
+          <span>¥4,280 · 12px Radius</span>
+        </article>
+        <article class="f-card">
+          <svg viewBox="0 0 140 82" width="100%" height="56"><rect width="140" height="82" rx="6" fill="#fcfafa"/><line x1="70" y1="8" x2="70" y2="30" stroke="#6b7278" stroke-width="2"/><path d="M42 54c4-18 14-26 28-26s24 8 28 26z" fill="#294056" opacity=".88"/><ellipse cx="70" cy="54" rx="28" ry="5" fill="#e7dfd3"/></svg>
+          <strong>Linen Soft-Glow Pendant Lamp</strong>
+          <span>¥1,860 · Flat Hover Shadow</span>
+        </article>
+        <article class="f-card">
+          <svg viewBox="0 0 140 82" width="100%" height="56"><rect width="140" height="82" rx="6" fill="#fcfafa"/><rect x="34" y="24" width="72" height="34" rx="5" fill="#dfd7ca"/><path d="M40 58v14M100 58v14M34 40h72" stroke="#1e2429" stroke-width="2.4"/></svg>
+          <strong>Light Gray Ash Sideboard</strong>
+          <span>¥6,950 · 1440px Grid</span>
+        </article>
+      </div>
+
+      <div class="pv-foot">
+        <span id="syncNote">Current Sync: Triadic Palette · Click a swatch on the left to highlight the corresponding canvas area</span>
+        <span style="font-family:var(--mono);color:var(--accent);font-weight:700;">#FCFAFA / #294056</span>
+      </div>
+    </section>
+  </main>
+
+<script>
+const palette = [
+  { name: "Warm Cream Canvas", hex: "#FCFAFA", role: "Sitewide base color: warm breathing room that lifts white oak and linen textures", target: "previewPane" },
+  { name: "Light Mist Gray Card Surface", hex: "#F5F5F5", role: "Product cards and illustration containers: softly separate content blocks with zero borders", target: "pvCards" },
+  { name: "Tranquil Blue-Teal Gray (Sole Accent)", hex: "#294056", role: "Primary action buttons and active states: restrained focus that never steals the show", target: "pvCta" },
+  { name: "Charcoal Ink Primary Text", hex: "#1E2429", role: "Headings and product prices: replaces pure black to avoid harsh contrast", target: "pvTitle" },
+  { name: "Warm Stone Secondary Gray Text", hex: "#6B7278", role: "Navigation and supporting copy: recede to a secondary level to keep the showroom calm", target: "pvNav" }
+];
+let curSec = 1, activeSw = 2, showPit = false;
+
+function clearHl() {
+  ["previewPane","pvNav","pvHero","pvCta","pvCards","pvTitle"].forEach(id => document.getElementById(id).classList.remove("sync-hl"));
+}
+function hl(id, msg) {
+  clearHl();
+  const el = document.getElementById(id);
+  if (el) el.classList.add("sync-hl");
+  document.getElementById("syncNote").textContent = msg;
+}
+
+function renderSpec() {
+  const el = document.getElementById("specBody");
+  if (showPit) {
+    el.innerHTML = `<div class="sec-title"><span>S4 Five-Category Pitfall Check Comparison</span><small>Eliminate Raw Class Name Leakage</small></div>\n      <div class="pit-compare">\n        <div class="pit-bad"><b style="color:#b91c1c;display:block;margin-bottom:4px;">✗ Non-Compliant Raw Class Name Style</b>Directly copying radius abbreviations and hex code tables, with no sensory atmosphere, no functional roles, and missing hover micro-shadows and whitespace rhythm, causing subsequent screen generation to drift quickly.</div>\n        <div class="pit-good"><b style="color:#166534;display:block;margin-bottom:4px;">✓ Compliant Semantic Dual-Precision Style</b>Sensory touch + exact values in parentheses + design rationale: e.g. "Tranquil Blue-Teal Gray (#294056), dedicated to the primary button to converge focus."</div>\n      </div>\n      <div class="rule-card"><b>Five categories of traps intercepted:</b>① Untranslated style class names (0); ② Missing hex color codes (0); ③ Missing element functional responsibilities (0); ④ Vague atmosphere adjectives (made concrete); ⑤ Missing hover shadows and the 44px touch baseline (now added).</div>`;
+    hl("previewPane", "Pitfall check passed: sensory descriptions and exact values in parentheses appear in pairs throughout");
+    return;
+  }
+  if (curSec === 0) {
+    el.innerHTML = `<div class="sec-title"><span>1. Visual Theme and Atmosphere Direction</span><small>Architectural Photography-Grade Calm</small></div>\n      <div class="rule-card"><b>Core atmosphere:</b>A photography-first Scandinavian minimalist showroom. Premium feel comes from large areas of warm cream whitespace and restrained material contrast, not stacked shadows or highly saturated gradients.</div>\n      <div class="rule-card"><b>Design rationale:</b>Solid wood furniture already has fine grain, so the interface must step back and act as a "museum white wall," giving each piece visual breathing room.</div>`;
+    hl("pvHero", "Current Sync: 1. Visual Atmosphere · Photography-first Scandinavian calm showroom");
+  } else if (curSec === 1) {
+    el.innerHTML = `<div class="sec-title"><span>2. Triadic Palette (Sensory Name + Hex Code + Role)</span><small>Click to Sync Highlight</small></div>\n      <div class="swatch-grid">${palette.map((p,i) => `
+        <button type="button" class="sw-item ${activeSw===i?"active":""}" data-sw="${i}">
+          <span class="sw-dot" style="background:${p.hex}"></span>
+          <div><strong>${p.name}</strong><span>${p.role}</span></div>
+          <span class="sw-hex">${p.hex}</span>
+        </button>`).join("")}</div>`;
+    el.querySelectorAll(".sw-item").forEach(b => b.onclick = () => { activeSw = Number(b.dataset.sw); renderSpec(); });
+    const p = palette[activeSw];
+    hl(p.target, `Current Sync:${p.name} (${p.hex})— ${p.role}`);
+  } else if (curSec === 2) {
+    el.innerHTML = `<div class="sec-title"><span>3. Typography Hierarchy and Type Scale Rules</span><small>Elegant Serif + Restrained Sans-Serif</small></div>\n      <div class="rule-card"><b>Display headings:</b>Classic elegant serif (light weight 400, tight line height 1.28), giving the furniture brand a catalog-like curatorial ceremony.</div>\n      <div class="rule-card"><b>Body and prices:</b>Modern neutral sans-serif body paired with tabular price figures, ensuring multi-card prices align vertically and read at a glance.</div>`;
+    hl("pvTitle", "Current Sync: 3. Typography Hierarchy · Catalog serif headings with neutral sans-serif copy");
+  } else if (curSec === 3) {
+    el.innerHTML = `<div class="sec-title"><span>4. Component Physical Touch and Shadow Hierarchy</span><small>Soft Radius + Hover Soft Mist</small></div>\n      <div class="rule-card"><b>Primary button form:</b>Soft radius (8px), tranquil blue-teal gray fill (#294056), minimum touch height 44px, darkening to deep sea blue-gray (#1E3143) on hover.</div>\n      <div class="rule-card"><b>Product cards:</b>Gentle radius (12px), fully flat against the canvas by default, revealing only an ultra-soft mist shadow and a 2px lift on hover.</div>`;
+    hl("pvCards", "Current Sync: 4. Component Physical Touch · 8px button radius and 12px flat hover cards");
+  } else {
+    el.innerHTML = `<div class="sec-title"><span>5. Layout Grid and Whitespace Principles</span><small>1440px Breathing Rhythm</small></div>\n      <div class="rule-card"><b>Container and grid:</b>Centered showroom container with max width 1440px; the hero uses asymmetric text-image columns, followed by a three-column product grid with generous padding.</div>\n      <div class="rule-card"><b>Mobile response:</b>Automatically collapses into a single-column gallery flow below 768px, with all clickable controls strictly maintaining the 44px touch baseline.</div>`;
+    hl("previewPane", "Current Sync: 5. Layout and Whitespace Principles · 1440px grid and 44px touch baseline");
+  }
+}
+
+document.querySelectorAll("#secNav button").forEach(btn => btn.onclick = () => {
+  showPit = false; document.getElementById("pitToggle").classList.remove("active");
+  curSec = Number(btn.dataset.sec);
+  document.querySelectorAll("#secNav button").forEach(b => b.classList.toggle("active", Number(b.dataset.sec) === curSec));
+  renderSpec();
+});
+document.getElementById("pitToggle").onclick = function () {
+  showPit = !showPit; this.classList.toggle("active", showPit); renderSpec();
+};
+document.querySelectorAll("#iterBtns button").forEach(btn => btn.onclick = () => {
+  document.querySelectorAll("#iterBtns button").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
+  const mode = btn.dataset.iter, r = document.documentElement.style;
+  document.querySelectorAll(".f-card").forEach(c => c.classList.toggle("elevated", mode === "mist"));
+  r.setProperty("--btn-r", mode === "pill" ? "999px" : "8px");
+  r.setProperty("--pad-scale", mode === "airy" ? "1.65" : "1");
+  document.getElementById("syncNote").textContent = mode === "pill" ? "Single-Component Iteration Applied: Button radius switched to capsule shape (999px)"
+    : mode === "mist" ? "Single-Component Iteration Applied: Three product cards locked in hover soft-mist shadow state"
+    : mode === "airy" ? "Single-Component Iteration Applied: Hero vertical breathing whitespace enlarged to 1.65x"
+    : "Restored to standard Nordic showroom baseline: 8px button radius + 12px flat cards";
+});
+renderSpec();
+</script>
+</body>
+</html>
