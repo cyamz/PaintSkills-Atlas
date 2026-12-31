@@ -3833,5 +3833,1498 @@
     "description": "Generates article cover images with 5 dimensions (type, palette, rendering, text, mood) combining 11 color palettes and 7 rendering styles. Supports cinematic (2.35:1), widescreen (16:9), and square (1:1) aspects. Use when user asks to \"generate cover image\", \"create article cover\", or \"make cover\".",
     "fetched_at": "",
     "html": "<h1>Cover Image Generator</h1>\n<h2>User Input Tools</h2>\n<p>When this skill prompts the user, follow this tool-selection rule (priority order):</p>\n<ol>\n<li><strong>Prefer built-in user-input tools</strong> exposed by the current agent runtime — e.g., <code>AskUserQuestion</code>, <code>request_user_input</code>, <code>clarify</code>, <code>ask_user</code>, or any equivalent.</li>\n<li><strong>Fallback</strong>: if no such tool exists, emit a numbered plain-text message and ask the user to reply with the chosen number/answer for each question.</li>\n<li><strong>Batching</strong>: if the tool supports multiple questions per call, combine all applicable questions into a single call; if only single-question, ask them one at a time in priority order.</li>\n</ol>\n<p>Concrete <code>AskUserQuestion</code> references below are examples — substitute the local equivalent in other runtimes.</p>\n<h2>Image Generation Tools</h2>\n<p>Resolve the image backend in this order:</p>\n<ol>\n<li><strong>User names a backend</strong> in the current message → use it.</li>\n<li><strong><code>preferred_image_backend</code></strong> in <code>EXTEND.md</code> names a backend available now → use it. <code>ask</code> means ask every run.</li>\n<li><strong>Auto-select</strong> (preference <code>auto</code>, unset, or the pinned backend is unavailable), first match wins:\n<ul>\n<li><strong>Codex <code>imagegen</code></strong> skill is in your available skills → you are in Codex and MUST use it: <code>Skill</code> with <code>skill: &quot;imagegen&quot;</code>, passing the prompt file&#39;s content plus output path and aspect ratio. It outranks non-native skills such as <code>baoyu-image-gen</code>.</li>\n<li><strong>Codex via <code>codex exec</code> (<code>codex-imagegen</code>)</strong>: no native <code>imagegen</code>, but the <code>codex</code> CLI is on <code>PATH</code> with an active <code>codex login</code> → <code>baoyu-image-gen --provider codex-cli</code> (preferred), or the bundled wrapper if baoyu-image-gen is unavailable. Load references/codex-imagegen.md (references/codex-imagegen.md) only for this branch.</li>\n<li><strong>Cursor <code>GenerateImage</code></strong> → use it (outranks non-native skills). It has no aspect-ratio parameter, so state the aspect ratio / dimensions in the <code>description</code> prompt; it saves to a tool-managed location, so copy the file to the expected output path (e.g., <code>outputs/.../NN-xxx.png</code>). Reference images go in <code>reference_image_paths</code>.</li>\n<li><strong>Other runtime-native image tool</strong> (e.g., Hermes <code>image_generate</code>) → use it the same way.</li>\n<li>Exactly one non-native backend installed (e.g., <code>baoyu-image-gen</code>) → use it.</li>\n<li>Several non-native backends → ask the user once, batched with other initial questions.</li>\n</ul></li>\n<li><strong>None available</strong> → tell the user and ask how to proceed.</li>\n</ol>\n<p><strong>⛔ Raster only</strong>: never substitute SVG, HTML/CSS, canvas, or other code-based rendering for a raster image, even for diagram-like content. If no raster backend resolves, go to step 4.</p>\n<p><strong>⛔ No bitmap text patching</strong>: never use ImageMagick, Pillow, Canvas, SVG, HTML/CSS, OCR scripts, or any other overlay to cover, rewrite, erase, stroke, or replace title/subtitle text inside an already generated cover image. Regenerate from a corrected prompt, switch to a lower-text or no-title variant, or ask the user which imperfect candidate to keep.</p>\n<p><strong>Prompt file (hard)</strong>: before invoking any backend, write each image&#39;s full, final prompt to its own file under <code>prompts/</code> (<code>NN-{type}-[slug].md</code>) and pass that file (or its content) to the backend. It is the reproducibility record and lets you switch backends without rewriting prompts.</p>\n<p>Change the pinned backend via <code>## Changing Preferences</code> below. Tool names above are examples; use the local equivalent in other runtimes.</p>\n<h2>Confirmation Policy</h2>\n<p>Default: <strong>confirm before generation</strong>.</p>\n<ul>\n<li>Explicit skill invocation, a file path, matched keywords/presets, <code>EXTEND.md</code> defaults, and any documented auto-selection are recommendation inputs only — none authorizes skipping confirmation.</li>\n<li>Do not start Step 3 or Step 4 until the user confirms the dimensions / aspect / language / backend choices.</li>\n<li>Skip confirmation only when the current request explicitly says so: <code>--quick</code>, &quot;直接生成&quot;, &quot;不用确认&quot;, &quot;跳过确认&quot;, &quot;按默认出图&quot;, or equivalent. <code>quick_mode: true</code> in <code>EXTEND.md</code> counts as a standing explicit opt-out — set it only when you want every run to skip Step 2.</li>\n<li>When skipped, state the assumed dimensions / aspect / language / backend in the next user-facing update before generating.</li>\n</ul>\n<h2>Options</h2>\n<table>\n<thead>\n<tr>\n<th>Option</th>\n<th>Description</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td><code>--type &lt;name&gt;</code></td>\n<td>hero, conceptual, typography, metaphor, scene, minimal</td>\n</tr>\n<tr>\n<td><code>--palette &lt;name&gt;</code></td>\n<td>warm, elegant, cool, dark, earth, vivid, pastel, mono, retro, duotone, macaron</td>\n</tr>\n<tr>\n<td><code>--rendering &lt;name&gt;</code></td>\n<td>flat-vector, hand-drawn, painterly, digital, pixel, chalk, screen-print</td>\n</tr>\n<tr>\n<td><code>--style &lt;name&gt;</code></td>\n<td>Preset shorthand (see Style Presets (references/style-presets.md))</td>\n</tr>\n<tr>\n<td><code>--text &lt;level&gt;</code></td>\n<td>none, title-only, title-subtitle, text-rich</td>\n</tr>\n<tr>\n<td><code>--mood &lt;level&gt;</code></td>\n<td>subtle, balanced, bold</td>\n</tr>\n<tr>\n<td><code>--font &lt;name&gt;</code></td>\n<td>clean, handwritten, serif, display</td>\n</tr>\n<tr>\n<td><code>--aspect &lt;ratio&gt;</code></td>\n<td>16:9 (default), 2.35:1, 4:3, 3:2, 1:1, 3:4</td>\n</tr>\n<tr>\n<td><code>--lang &lt;code&gt;</code></td>\n<td>Title language (en, zh, ja, etc.)</td>\n</tr>\n<tr>\n<td><code>--no-title</code></td>\n<td>Alias for <code>--text none</code></td>\n</tr>\n<tr>\n<td><code>--quick</code></td>\n<td>Skip confirmation (and first-time setup when no EXTEND.md), use auto-selection</td>\n</tr>\n<tr>\n<td><code>--ref &lt;files...&gt;</code></td>\n<td>Reference images for style/composition guidance</td>\n</tr>\n</tbody>\n</table>\n<h2>Five Dimensions</h2>\n<table>\n<thead>\n<tr>\n<th>Dimension</th>\n<th>Default</th>\n<th>Details</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td><strong>Type</strong></td>\n<td>auto</td>\n<td>types.md (references/types.md)</td>\n</tr>\n<tr>\n<td><strong>Palette</strong></td>\n<td>auto</td>\n<td>palettes/ (references/palettes/)</td>\n</tr>\n<tr>\n<td><strong>Rendering</strong></td>\n<td>auto</td>\n<td>renderings/ (references/renderings/)</td>\n</tr>\n<tr>\n<td><strong>Text</strong></td>\n<td>title-only</td>\n<td>dimensions/text.md (references/dimensions/text.md)</td>\n</tr>\n<tr>\n<td><strong>Mood</strong></td>\n<td>balanced</td>\n<td>dimensions/mood.md (references/dimensions/mood.md)</td>\n</tr>\n<tr>\n<td><strong>Font</strong></td>\n<td>clean</td>\n<td>dimensions/font.md (references/dimensions/font.md)</td>\n</tr>\n</tbody>\n</table>\n<p>Values are listed in Options. Auto-selection: references/auto-selection.md (references/auto-selection.md). Compatibility matrices: references/compatibility.md (references/compatibility.md). Icon vocabulary: references/visual-elements.md (references/visual-elements.md).</p>\n<h2>File Structure</h2>\n<p>Output directory per <code>default_output_dir</code> preference:</p>\n<ul>\n<li><code>same-dir</code>: <code>{article-dir}/</code></li>\n<li><code>imgs-subdir</code>: <code>{article-dir}/imgs/</code></li>\n<li><code>independent</code> (default): <code>cover-image/{topic-slug}/</code></li>\n</ul>\n<pre><code>&lt;output-dir&gt;/\n├── source-{slug}.{ext}    # Source files\n├── refs/                  # Reference images (if provided)\n│   ├── ref-01-{slug}.{ext}\n│   └── ref-01-{slug}.md   # Description file\n├── prompts/cover.md       # Generation prompt\n└── cover.png              # Output image</code></pre>\n<p><strong>Slug</strong>: 2-4 words, kebab-case. Conflict: append <code>-YYYYMMDD-HHMMSS</code></p>\n<h2>Workflow</h2>\n<pre><code>Cover Image Progress:\n- [ ] Step 0: Check preferences (EXTEND.md) ⛔ BLOCKING unless --quick\n- [ ] Step 1: Analyze content + save refs + determine output dir\n- [ ] Step 2: Confirm options (6 dimensions) ⚠️ unless --quick\n- [ ] Step 3: Create prompt\n- [ ] Step 4: Generate image\n- [ ] Step 5: Completion report</code></pre>\n<h3>Step 0: Load Preferences ⛔ BLOCKING</h3>\n<p>First match wins:</p>\n<table>\n<thead>\n<tr>\n<th>Priority</th>\n<th>Path</th>\n<th>Scope</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>1</td>\n<td><code>.baoyu-skills/baoyu-cover-image/EXTEND.md</code></td>\n<td>Project</td>\n</tr>\n<tr>\n<td>2</td>\n<td><code>${XDG_CONFIG_HOME:-$HOME/.config}/baoyu-skills/baoyu-cover-image/EXTEND.md</code></td>\n<td>XDG</td>\n</tr>\n<tr>\n<td>3</td>\n<td><code>$HOME/.baoyu-skills/baoyu-cover-image/EXTEND.md</code></td>\n<td>User home</td>\n</tr>\n</tbody>\n</table>\n<ul>\n<li><strong>Found</strong> → load, display summary.</li>\n<li><strong>Not found</strong> → ⛔ run first-time-setup (references/config/first-time-setup.md) and save, BEFORE any other step or question.</li>\n<li><strong>Not found + current request opts out of confirmation</strong> (<code>--quick</code> or equivalent wording per the Confirmation Policy (#confirmation-policy)) → skip setup and use built-in defaults: no watermark, dimensions auto-selected, <code>default_output_dir: independent</code>, language from content. Do not prompt, do not create EXTEND.md. For a run with no one to answer (cron, CI), also pass <code>--aspect</code> so Step 2 asks nothing.</li>\n</ul>\n<h3>Step 1: Analyze Content</h3>\n<ol>\n<li><strong>Save reference images</strong> (if provided) → references/workflow/reference-images.md (references/workflow/reference-images.md)</li>\n<li><strong>Save source content</strong> (if pasted, save to <code>source.md</code>)</li>\n<li><strong>Analyze content</strong>: topic, tone, keywords, visual metaphors</li>\n<li><strong>Deep analyze references</strong> ⚠️: extract specific, concrete elements (see reference-images.md)</li>\n<li><strong>Detect language</strong>: compare source, user input, EXTEND.md preference</li>\n<li><strong>Determine output directory</strong> per File Structure</li>\n</ol>\n<p><strong>People in reference images</strong> who should appear in the cover:</p>\n<ul>\n<li><strong>Model supports <code>--ref</code></strong> (default): copy image to <code>refs/</code>, pass via <code>--ref</code> at generation. No description file needed.</li>\n<li><strong>Model does NOT support <code>--ref</code></strong> (Jimeng, Seedream 3.0): create <code>refs/ref-NN-{slug}.md</code> with per-character description (hair, glasses, skin tone, clothing); embed as MUST/REQUIRED instructions in prompt text.</li>\n</ul>\n<h3>Step 2: Confirm Options ⚠️</h3>\n<p><strong>Hard gate</strong> per the Confirmation Policy (#confirmation-policy) (opt-out: <code>--quick</code> / <code>quick_mode: true</code> / equivalent wording in the current request).</p>\n<p><strong>MUST use <code>AskUserQuestion</code></strong> (interactive selection, not plain-text tables): up to 4 questions in one call (Type, Palette, Rendering, Font + Settings), each with the recommended option first plus reason. <code>--quick</code> / <code>quick_mode</code> still asks aspect ratio unless <code>--aspect</code> is given; all 6 dimensions + <code>--aspect</code> specified skips everything. Full flow: references/workflow/confirm-options.md (references/workflow/confirm-options.md).</p>\n<h3>Step 3: Create Prompt</h3>\n<p>Save to <code>prompts/cover.md</code> per references/workflow/prompt-template.md (references/workflow/prompt-template.md).</p>\n<ul>\n<li>Frontmatter <code>references</code>: only files saved to <code>refs/</code> (verify <code>test -f refs/ref-NN-{slug}.{ext}</code>); verbally extracted style → omit <code>references</code>, describe in body.</li>\n<li>Reference elements in the body MUST be detailed, prefixed with &quot;MUST&quot;/&quot;REQUIRED&quot;, with an integration approach.</li>\n</ul>\n<h3>Step 4: Generate Image</h3>\n<ol>\n<li><strong>Backup existing</strong> <code>cover.png</code> if regenerating</li>\n<li><strong>Select backend</strong> once per session via <code>## Image Generation Tools</code>.</li>\n<li><strong>Write the full final prompt</strong> to <code>prompts/01-cover-[slug].md</code> (hard requirement) BEFORE invoking the backend.</li>\n<li><strong>Process references</strong> from prompt frontmatter: <code>direct</code> → pass via <code>--ref</code> (ref-capable backend); <code>style</code>/<code>palette</code> → extract traits, append to prompt.</li>\n<li><strong>Generate</strong> with the prompt file, output path, aspect ratio. For <code>codex-imagegen</code>, see references/codex-imagegen.md (references/codex-imagegen.md).</li>\n<li>On failure: auto-retry once</li>\n</ol>\n<h3>Step 5: Completion Report</h3>\n<pre><code>Cover Generated!\n\nTopic: [topic]\nType: [type] | Palette: [palette] | Rendering: [rendering]\nText: [text] | Mood: [mood] | Font: [font] | Aspect: [ratio]\nTitle: [title or &quot;visual only&quot;]\nLanguage: [lang] | Watermark: [enabled/disabled]\nReferences: [N images or &quot;extracted style&quot; or &quot;none&quot;]\nLocation: [directory path]\n\nFiles:\n✓ source-{slug}.{ext}\n✓ prompts/cover.md\n✓ cover.png</code></pre>\n<h2>Image Modification</h2>\n<table>\n<thead>\n<tr>\n<th>Action</th>\n<th>Steps</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td><strong>Regenerate</strong></td>\n<td>Backup → Update prompt file FIRST → Regenerate</td>\n</tr>\n<tr>\n<td><strong>Change dimension</strong></td>\n<td>Backup → Confirm new value → Update prompt → Regenerate</td>\n</tr>\n</tbody>\n</table>\n<p>Text correction: never patch a misspelled, garbled, or weak title/subtitle in the bitmap with code. Write a new prompt file and a new output path so the flawed candidate is kept for comparison. Post-processing is limited to crop, resize, compression, or format conversion that doesn&#39;t alter text or composition.</p>\n<h2>Composition Principles</h2>\n<ul>\n<li><strong>Whitespace</strong>: 40-60% breathing room</li>\n<li><strong>Visual anchor</strong>: Main element centered or offset left</li>\n<li><strong>Characters</strong>: Simplified silhouettes; NO realistic humans</li>\n<li><strong>Title</strong>: Use exact title from user/source; never invent</li>\n</ul>\n<h2>Changing Preferences</h2>\n<p>EXTEND.md lives at the path from <strong>Step 0</strong>. Edit it directly (schema: references/config/preferences-schema.md (references/config/preferences-schema.md); watermark: references/config/watermark-guide.md (references/config/watermark-guide.md)), or delete it / ask &quot;reconfigure baoyu-cover-image preferences&quot; / &quot;重新配置&quot; to re-run first-time setup. Common edits:</p>\n<ul>\n<li><code>preferred_image_backend</code>: <code>auto</code> (default; runtime-native wins, else the only installed backend, ask if multiple non-native) | <code>codex-imagegen</code> | <code>baoyu-image-gen</code> | <code>ask</code> (confirm every run)</li>\n<li><code>watermark.enabled: true</code>, <code>preferred_type</code>, <code>preferred_palette</code>, <code>preferred_rendering</code>, <code>default_aspect</code>, <code>quick_mode: true</code>, <code>language</code> — shift auto-selection defaults and the confirmation flow.</li>\n</ul>"
+  },
+  "i18n": {
+    "default": "zh",
+    "languages": [
+      "zh",
+      "en"
+    ],
+    "labels": {
+      "zh": "中文",
+      "en": "English"
+    },
+    "locales": {
+      "en": {
+        "meta": {
+          "tagline": "baoyu-cover-image: Read the Article, Confirm Six Dimensions, Write a Reproducible Prompt, Then Produce One Bitmap Cover",
+          "summary": "Baoyu's article cover image Skill: read the article, confirm six dimensions, write a reproducible prompt, then produce one bitmap cover.",
+          "tags": [
+            "Cover Image",
+            "Chinese",
+            "Article Pictures"
+          ]
+        },
+        "verdict": {
+          "rigor": {
+            "label": "Structured Hard Standards · Zero Scripts",
+            "evidence": "The entrance document plus 34 reference documents are all processes and rules written for AI. There are no scripts or automatic checks in the Skill catalog. This page contains 103 rules, including 8 Redline, 39 must-dos, and 56 aesthetic suggestions."
+          },
+          "token_cost": {
+            "label": "Heavy · ~23k Total",
+            "note": "read-only The entrance is about 3,200 Tokens; the total amount of the entrance plus 34 reference documents is about 22,800. One of the backend instructions only needs to be loaded in a specific branch."
+          },
+          "setup": {
+            "label": "External Service · Image Backend",
+            "requires": [
+              "An image backend that can produce images: the image generation tool that comes with the runtime, or the installed image rendering Skills; if there is neither, it will only tell you and ask what to do.",
+              "When taking the Codex command line branch, you need to install and log in to the Codex command line tool.",
+              "When you do not have the drawing Skills installed and want to directly call the drawing gadget included in the plug-in, you need bun (if missing, you can use npx -y bun to replace it)"
+            ]
+          },
+          "highlight": "Picks one value for each of six dimensions and turns the article into a reproducible image prompt",
+          "caveat": "Don't use it when you need vector or code-drawn graphics: it only produces bitmaps, and code-drawn substitutes are not allowed."
+        },
+        "overview": {
+          "lead": "It breaks \"make a cover for this article\" into six selectable dimensions, confirms them with you, writes a reproducible prompt from a fixed template, then hands it to an image tool to produce one bitmap cover.",
+          "what_it_does": [
+            {
+              "title": "Read the Article, Define the Image",
+              "body": "Extract visual metaphors from themes, tone, and keywords, and recommend a value for each of the six dimensions based on content signals."
+            },
+            {
+              "title": "Confirm First, Generate After",
+              "body": "By default, one interactive question is used to ask questions about type, color matching, rendering, font and frame. Each question is recommended with reasons at the front."
+            },
+            {
+              "title": "Prompts Saved to Disk, Reproducible",
+              "body": "The final prompt of each image is written into the file first and then handed to the image backend. There is no need to rewrite when changing the backend."
+            },
+            {
+              "title": "Remembers Your Preferences",
+              "body": "The watermark, default frame, output directory, etc. are stored in the preference file and will be used every time in the future."
+            }
+          ],
+          "how_it_works": [
+            "Read preferences: first look for the preference file, if not, do the first-time setting (skip if confirmation is not required in the request)",
+            "Analyze content: save source text and reference images, refine themes, keywords and visual metaphors, determine title language and output directory",
+            "Confirmation options: One interactive question to confirm the six dimensions and frame, skip it if you say \"generate directly\"",
+            "Write prompt: Write the file prompt according to the fixed template. The reference picture elements are marked one by one and must contain",
+            "Plot: Select the image backend, prompt first place the disk and then call it. If it fails, it will automatically retry.",
+            "Complete the report: list the dimensions, titles, watermarks, reference images and output locations used item by item"
+          ],
+          "when_to_use": [
+            "Make a cover image or header image for an article or blog: You say \"make a cover\" or \"generate a cover image\" and it will",
+            "Covers need different formats: movie wide is suitable for article headlines and blog covers, standard wide is suitable for presentations and video covers, and square is suitable for social media",
+            "If you want to keep the same set of type, color, and rendering for the covers of a series of articles: save your preferences in a preferences file, or use style abbreviations"
+          ],
+          "not_for": [
+            "The cover must be drawn with vector graphics or web code: it explicitly prohibits the use of code rendering instead of bitmap graphics, not even schematic diagrams.",
+            "If you want to directly modify the typo on the generated cover: it does not add or change words on the bitmap, it can only change prompt.",
+            "I don't have a tool that can produce pictures: it won't use code to create pictures, it will only tell you and ask you what to do."
+          ],
+          "how_to_use": {
+            "inputs": [
+              {
+                "name": "Article Content or File Path",
+                "short": "Article",
+                "required": true,
+                "desc": "Paste the text, or give the article file path; the title will be the source text on the cover."
+              },
+              {
+                "name": "Reference Drawing (Optional)",
+                "short": "Reference Picture",
+                "required": false,
+                "desc": "If you give the path, it will be copied, archived and passed to the model; you can also describe it verbally if you just want the style."
+              },
+              {
+                "name": "Dimension Options (Optional)",
+                "short": "Options",
+                "required": false,
+                "desc": "Use command line parameters to directly specify the type, color matching, rendering, style abbreviation, text, mood, font, frame and language. If you have already specified it, you will not be asked again."
+              },
+              {
+                "name": "No Confirmation (Optional)",
+                "short": "Confirmation Free",
+                "required": false,
+                "desc": "Add --quick or say \"generate directly\" to skip the confirmation and first-time settings, and press automatic selection to output the drawing."
+              },
+              {
+                "name": "Preference File (Optional)",
+                "short": "Preference",
+                "required": false,
+                "desc": "The first time you use it, you will be guided to generate and save settings such as watermark, default frame, output directory, etc."
+              }
+            ],
+            "prompts": [
+              "Make a cover image for this article.",
+              "Make a cover for this article: style --style cinematic, frame 2.35:1, --quick no need to confirm.",
+              "Use the style of this picture to make a cover for a new article: refs/podcast-thumbnail.jpg",
+              "Reconfigure preferences for baoyu-cover-image"
+            ],
+            "usage_note": "By default, it will confirm the six dimensions and frame with you first; say \"generate directly\" or add --quick to skip. When skipping, it will first report the adopted assumptions."
+          },
+          "deps": "You need an image backend that can produce images: the image generation tool that comes with the runtime, or the installed image rendering Skills; when using the Codex command line branch, you must log in to Codex on your local machine. Without a backend it won't use code to piece together the picture.",
+          "quality_and_output": {
+            "deliverables": [
+              "A bitmap cover image",
+              "Reproducible prompt files (one copy per image)",
+              "Archive of source text and reference images (if any)",
+              "Fixed format completion report"
+            ],
+            "quality_levers": [
+              {
+                "factor": "Is the description of the reference picture specific enough?",
+                "impact": "Only the reference image is passed to the model, and the model often ignores it; only if the elements are written one by one must contain instructions, it is stable."
+              },
+              {
+                "factor": "Is the dimension matching compatible?",
+                "impact": "There is a compatibility table for color matching and rendering, type and text, and cross combinations are not recommended."
+              },
+              {
+                "factor": "Amount of text on screen",
+                "impact": "If the title text is wrong, it can only be reprinted; replacing it with a version with less text or no title is more stable."
+              },
+              {
+                "factor": "White space and main visual position",
+                "impact": "Leave 40% to 60% of the space blank, keep the main visual in the center or to the left, and make the title area more relaxed."
+              }
+            ]
+          }
+        },
+        "flow": {
+          "nodes": {
+            "prefs": {
+              "label": "Read Prefs File",
+              "rules_preview": [
+                "First by priority",
+                "Can't find it? Do the first setup first.",
+                "Use built-in default when no confirmation is required"
+              ]
+            },
+            "setup": {
+              "label": "First-Time Setup",
+              "rules_preview": [
+                "Ask all 8 at once",
+                "Save before continuing"
+              ]
+            },
+            "analyze": {
+              "label": "Analyze Article",
+              "rules_preview": [
+                "Save source & refs",
+                "Refining topic keyword metaphors",
+                "Analyze the reference image deeply to make it reproducible"
+              ]
+            },
+            "confirm": {
+              "label": "Confirm Six Axes",
+              "rules_preview": [
+                "Up to 4 questions",
+                "Recommended items come first with reasons",
+                "You must ask for the picture frame unless you have given it"
+              ]
+            },
+            "prompt": {
+              "label": "Write Prompt",
+              "rules_preview": [
+                "Use fixed template",
+                "Reference elements must be included one by one",
+                "Use the source text for the title without changing it"
+              ]
+            },
+            "backend": {
+              "label": "Pick Image Backend",
+              "rules_preview": [
+                "Named, then prefs",
+                "Native tools are preferred",
+                "If not, inform and ask"
+              ]
+            },
+            "gen": {
+              "label": "Call Backend",
+              "rules_preview": [
+                "Save prompt first",
+                "Automatically retry if failed",
+                "Bitmap only"
+              ]
+            },
+            "report": {
+              "label": "Final Report",
+              "rules_preview": [
+                "Fixed-format list"
+              ]
+            }
+          },
+          "edges": {
+            "e1": {
+              "label": "Prefs Found"
+            },
+            "e2": {
+              "label": "No Prefs File"
+            },
+            "e3": {
+              "label": "Settings Saved"
+            },
+            "e4": {
+              "label": "Analysis Done"
+            },
+            "e5": {
+              "label": "Confirmed"
+            },
+            "e6": {
+              "label": "Prompt Written"
+            },
+            "e7": {
+              "label": "Backend Set"
+            },
+            "e8": {
+              "label": "Image Ready"
+            },
+            "e9": {
+              "label": "Boost Prompt"
+            }
+          },
+          "scenarios": {
+            "s_full": {
+              "title": "Make a Cover for a Technical Article (Confirm First)",
+              "action_tag": "Whole Process",
+              "prompt": "Make a cover image for this article: Why do the pages generated by AI all look the same.",
+              "steps": [
+                {
+                  "action": "Read Preference File First",
+                  "detail": "Look for preference files in the order of project, user configuration, and user directory; load and display the summary when found."
+                },
+                {
+                  "action": "Analyze Article Content",
+                  "detail": "After saving the source text, refine the theme, tone, keywords and visual metaphors, determine the title language, and set the output directory according to your preferences."
+                },
+                {
+                  "action": "Ask Six Dimensions at Once",
+                  "detail": "Use the interactive selection tool to ask up to four questions at a time: type, color matching, rendering, font and other settings. Recommendations for each question are listed first with reasons."
+                },
+                {
+                  "action": "Write prompt According to Template",
+                  "detail": "Fill in the six confirmed dimensions, format and language into the fixed template and save it as a prompt file."
+                },
+                {
+                  "action": "Selected Image Backend",
+                  "detail": "This session only selects once: the one you named takes priority, followed by the one specified in the preference file, otherwise it is automatically selected according to priority."
+                },
+                {
+                  "action": "Place the Order First and Then Publish the Picture",
+                  "detail": "Write the final prompt into the numbered prompt file, and then hand it to the backend for rendering along with the output path and frame."
+                },
+                {
+                  "action": "Output Completion Report",
+                  "detail": "The report lists type, color, rendering, text, mood, font, frame, title, language, watermark, reference image and output location."
+                }
+              ],
+              "output": {
+                "badge": "Bitmap Cover",
+                "summary": "After confirming the six dimensions, a cover image will be produced, with prompt documents and completion report attached.",
+                "before_desc": "Without it, you have to think of the picture yourself, write prompt yourself, pick out the drawing tools yourself, and have to rewrite it every time you change the tool.",
+                "highlights": [
+                  "Confirm first and then publish the picture",
+                  "prompt Place first",
+                  "Bitmap only"
+                ],
+                "preview_states": [
+                  {
+                    "label": "Cover Image",
+                    "title": "A Bitmap Cover",
+                    "body": "The cover image is generated according to the confirmed type, color, and rendering. Use the source text for the title and leave 40 to 60% of the space blank."
+                  },
+                  {
+                    "label": "prompt Files",
+                    "title": "Reproducible prompt",
+                    "body": "The six dimensions, mood and font usage, composition and color matching constraints are all written in the file, and there is no need to rewrite it if you change the backend."
+                  },
+                  {
+                    "label": "Complete Report",
+                    "title": "Fixed Format Completion Report",
+                    "body": "List the dimensions, title, language, watermark, number of reference images and output directory used this time line by line."
+                  }
+                ]
+              }
+            },
+            "s_quick": {
+              "title": "Generate Directly, Only Give Style and Frame",
+              "action_tag": "Confirmation Free",
+              "prompt": "Make a cover for this article: style --style cinematic, frame 2.35:1, --quick no need to confirm.",
+              "steps": [
+                {
+                  "action": "Read Preference File",
+                  "detail": "Read the preference file first as usual; this time the request explicitly requires no confirmation, and the default values ​​in the preferences are only considered recommendations."
+                },
+                {
+                  "action": "Analyze Article Content",
+                  "detail": "Like the whole process, first read the article and refine the themes, keywords and visual metaphors."
+                },
+                {
+                  "action": "No Confirmation: Report Automatic Selection",
+                  "detail": "Those not specified in the six dimensions are automatically selected based on content signals and the reasons are reported item by item; the style abbreviation has been determined with color matching and rendering, and the frame has been given, so no more questions."
+                },
+                {
+                  "action": "Write prompt According to Template",
+                  "detail": "Write the automatic selection and specified cinematic style into prompt: two-tone color matching with screen printing rendering, frame 2.35:1."
+                },
+                {
+                  "action": "Selected Image Backend",
+                  "detail": "The order of selecting backends remains unchanged: roll call first, then preference, otherwise it will be automatically selected."
+                },
+                {
+                  "action": "Place the Order First and Then Publish the Picture",
+                  "detail": "Write the prompt file first and then call the backend; the assumed dimensions, frame, language, and backend have been explained to you before drawing."
+                },
+                {
+                  "action": "Output Completion Report",
+                  "detail": "The report format remains unchanged, listing the actual dimensions and output locations."
+                }
+              ],
+              "output": {
+                "badge": "Confirmation Free",
+                "summary": "Skip the questions, state your hypothesis first and then draw the picture",
+                "items": [
+                  {
+                    "level": "Style",
+                    "title": "Style Abbreviation Cinematic",
+                    "detail": "Expand to duotone color matching plus screen-print rendering; explicitly written --palette or --rendering can always override the corresponding item in the abbreviation."
+                  },
+                  {
+                    "level": "Frame",
+                    "title": "Frame 2.35:1",
+                    "detail": "If the command line has been given, don't ask again; if it has not been given, you don't have to ask about the frame when confirming."
+                  },
+                  {
+                    "level": "Automatic",
+                    "title": "Type, Text, Mood, Font Are Determined According to Content",
+                    "detail": "Unspecified dimensions are automatically selected based on content signals, and the reasons are reported item by item."
+                  },
+                  {
+                    "level": "Hint",
+                    "title": "Explain the Assumptions Before Drawing the Graph",
+                    "detail": "When no confirmation is required, please state the dimensions, format, language and backend used in the next reply before starting the generation."
+                  }
+                ]
+              }
+            },
+            "s_ref": {
+              "title": "Make the Cover in the Style of the Reference Picture",
+              "action_tag": "With Reference Picture",
+              "prompt": "Make a cover for my new article using the style of this picture: refs/podcast-thumbnail.jpg",
+              "steps": [
+                {
+                  "action": "Read Preference File",
+                  "detail": "Read the preference file first; this time I brought a reference image, and the default color matching and rendering in the preference gave way to the reference image."
+                },
+                {
+                  "action": "Deep Analysis of Reference Images",
+                  "detail": "Copy the reference image into the reference directory and check its existence; refine the brand elements, iconic patterns, precise color values, layout structure and font processing one by one, making each item specific enough to be reproduced."
+                },
+                {
+                  "action": "Confirm the Six Dimensions",
+                  "detail": "When there is a conflict between the reference image and the default color matching and rendering in the preferences, the reference image takes precedence; the remaining dimensions are confirmed as usual."
+                },
+                {
+                  "action": "Reference Elements Are Included in the Text",
+                  "detail": "prompt Register the reference picture file in the header; add a paragraph of mandatory description to the text, separate each element and indicate that it must be included, and then write down the integration method."
+                },
+                {
+                  "action": "Selected Image Backend",
+                  "detail": "The backend that supports reference image parameters can directly transfer the image; if it does not support it, follow the text description."
+                },
+                {
+                  "action": "Check Elements After Drawing",
+                  "detail": "After drawing the picture, check whether the reference elements appear; if they do not appear, strengthen prompt."
+                },
+                {
+                  "action": "If an Element Does Not Appear, Strengthen prompt and Reappear.",
+                  "detail": "This step is not mandatory: do it only if the reference element does not appear. Write it more specifically. If necessary, change the prompt file and output path to a new one. Keep the old picture for comparison."
+                },
+                {
+                  "action": "The Backend Inherits the Selection of This Session.",
+                  "detail": "The backend selects only once per session and will be used directly when re-exiting."
+                },
+                {
+                  "action": "Re-plot",
+                  "detail": "Regenerate with enhanced prompt and output to new path."
+                },
+                {
+                  "action": "Output Completion Report",
+                  "detail": "The reference figure column of the report indicates how many figures were used."
+                }
+              ],
+              "output": {
+                "badge": "Reference Picture Driver",
+                "summary": "Write the specific elements of the reference picture one by one into prompt, check and then re-export the picture.",
+                "before_desc": "If only the reference picture is passed out to the graphical model, the model often ignores it; if it is not clearly stated what is to be reproduced, the finished product will not look like the reference picture.",
+                "highlights": [
+                  "Reference pictures take precedence over default",
+                  "Required elements item by item",
+                  "Check after drawing"
+                ],
+                "preview_states": [
+                  {
+                    "label": "Reference Analysis",
+                    "title": "A List of Elements That Are Specific Enough to Be Reproduced",
+                    "body": "There is one each for brand elements, iconic patterns, precise color values, layout structure, and font processing. Each of them can be directly pasted into prompt."
+                  },
+                  {
+                    "label": "prompt",
+                    "title": "Required Instructions and Integration Methods",
+                    "body": "Each element is listed separately and must be included; the integration method indicates the exact position of each element in the picture."
+                  },
+                  {
+                    "label": "Check",
+                    "title": "Check After Drawing",
+                    "body": "If the reference element does not appear, it will be strengthened prompt and reappeared, and the old draft will retain the comparison."
+                  }
+                ]
+              }
+            },
+            "s_patch": {
+              "title": "Use Code to Cover Up Typos on the Cover",
+              "action_tag": "Redirect",
+              "reject_short": "Do Not Add Text to the Bitmap",
+              "prompt": "There is a typo in the title of this cover. Just use ImageMagick to cover up the word and re-write it.",
+              "reject_reason": "It does not add or modify text on the already generated bitmap: any retouching scripts, canvas or web page code overlays are not allowed. The correct way is to change prompt and publish a new one, or change it to a version with less text and no title; you can also ask you which imperfect candidate to keep.",
+              "steps": [
+                {
+                  "action": "I Received a Word Correction Request Halfway Through Reading",
+                  "detail": "As usual, you first look for the preference file, and you hand over a generated cover: there is a typo in the title, and you want to use the retouching tool to directly cover up and rewrite that word."
+                },
+                {
+                  "action": "Refuse to Fill in the Characters, Change the Word and Try Again",
+                  "detail": "Do not add or change characters on the bitmap; write a new prompt file and re-export it with a new output path, leaving the original image for comparison."
+                }
+              ],
+              "output": {
+                "badge": "Redirect",
+                "title": "Do Not Add Text on the Finished Picture"
+              }
+            }
+          }
+        },
+        "catalog": {
+          "groups": {
+            "bottom": {
+              "group_title": "Hard Bottom Line: Things You Will Never Do",
+              "short_title": "Hard Bottom Line"
+            },
+            "backend": {
+              "group_title": "How to Choose the Backend for Image Rendering",
+              "short_title": "Plot Backend"
+            },
+            "confirm": {
+              "group_title": "Confirmation Gate: When to Ask and What to Ask",
+              "short_title": "Confirmation Door"
+            },
+            "prefs": {
+              "group_title": "Preference Files and First-time Setup",
+              "short_title": "Preference File"
+            },
+            "analyze": {
+              "group_title": "Analysis Content and Reference Pictures",
+              "short_title": "Analysis and Reference Charts"
+            },
+            "dimensions": {
+              "group_title": "How to Choose Among Six Dimensions",
+              "short_title": "Dimension Selection"
+            },
+            "prompt": {
+              "group_title": "Writing prompt and Composition",
+              "short_title": "prompt"
+            },
+            "deliver": {
+              "group_title": "Drawing and Delivery",
+              "short_title": "Drawing Delivery"
+            }
+          },
+          "items": {
+            "r01": {
+              "title": "Only Bitmaps Are Produced, No Code Is Needed to Replace Them with Drawings.",
+              "summary": "Do not use vector graphics, web code or canvas rendering to replace bitmap rendering under any circumstances, even if the content looks like a schematic diagram; when no bitmap backend is available, inform the user truthfully and ask what to do.",
+              "do_dont": {
+                "do": "If there is no bitmap backend, inform the user and ask what to do.",
+                "dont": "If you don't have a drawing tool, use code to draw a cross"
+              }
+            },
+            "r02": {
+              "title": "Do Not Add or Change Characters on the Finished Picture",
+              "summary": "If the title or subtitle of the generated cover is wrong, it does not require any editing script, canvas, code overlay or text recognition script to cover, erase or replace it; it can only be changed prompt, replaced with a version with less text or no title, or asked the user which one to keep.",
+              "do_dont": {
+                "do": "Change prompt to reappear, leaving the old picture for comparison.",
+                "dont": "Use editing tools to cover up typos and rewrite them"
+              }
+            },
+            "r03": {
+              "title": "Use the Original Text for the Title, Do Not Change or Edit It.",
+              "summary": "The title can only be given by the user or extracted from the source text, and should not be rewritten or fabricated; the title should be large, eye-catching, and loyal to the source text, and the subtitle should be only a secondary element.",
+              "do_dont": {
+                "do": "Copy the title of the user or source text",
+                "dont": "Come up with a more catchy title yourself"
+              }
+            },
+            "r04": {
+              "title": "Don't Draw Realistic Real People",
+              "summary": "The characters in the picture are all simplified silhouettes, stick figures or cartoon images, and no realistic faces, bodies or photo-realistic characters appear; even if there are real people in the reference pictures, only hairstyles, clothes, postures and other features are retained and processed according to the rendering style.",
+              "do_dont": {
+                "do": "Cartoon based on rendering style and retain features",
+                "dont": "Draw the people in the reference picture into realistic photos"
+              }
+            },
+            "r05": {
+              "title": "Color Names, Color Values ​​and Character Labels Are Not Drawn in the Picture",
+              "summary": "The color name, hexadecimal color value and main color, background, embellishment and other character names in the color matching are only drawing guidelines and cannot appear as visible text on the finished picture.",
+              "do_dont": {
+                "do": "The colors are only used to adjust the picture, no color names are written on the picture.",
+                "dont": "Draw the color name or color value marked next to the color block"
+              }
+            },
+            "r06": {
+              "title": "If the Reference Image Is Not Saved as a File, It Will Not Be Written into the prompt Header.",
+              "summary": "Only when the reference picture is actually saved in the reference directory, it will be registered in the prompt header; only the style extracted verbally is not registered and written directly into the text. If the path is given, copy it into the reference directory; if the picture does not have a path in the dialog, ask the user for the path; if the path cannot be given, extract the style and color orally.",
+              "do_dont": {
+                "do": "Register only after you have saved the document, otherwise just write the main text",
+                "dont": "After verbally describing the style, fill in the reference picture at the head"
+              }
+            },
+            "r07": {
+              "title": "Sensitive or Copyrighted Figures Will Not Refuse to Be Painted, and the Painting Will Replace the Image",
+              "summary": "When the content involves sensitive figures or copyrighted images, alternative images with similar painting styles will be produced as usual and will not be rejected.",
+              "do_dont": {
+                "do": "Alternative images with similar painting styles will appear as usual.",
+                "dont": "Refuse to draw whenever you encounter sensitive or copyrighted figures"
+              }
+            },
+            "r08": {
+              "title": "Write the prompt File Before Calling the Backend",
+              "summary": "The complete final prompt of each picture must be written into its own file in the prompt directory first, and then the file or content is handed over to the backend; this is a recurrence record, and there is no need to rewrite prompt when changing the backend."
+            },
+            "r09": {
+              "title": "Do Not Write prompt or Produce Pictures Without Confirmation.",
+              "summary": "Dimensions, frame, language and backend will not enter the two steps of writing prompt and drawing until they are confirmed by the user; the file path, matched keywords or presets, default values ​​in preferences, and any automatic selection are only recommended inputs and cannot replace confirmation.",
+              "do_dont": {
+                "do": "Wait for user confirmation, or explicitly state in the request that no confirmation is required.",
+                "dont": "When you see the default value in the preferences, just draw the picture."
+              }
+            },
+            "b01": {
+              "title": "The Backend Parses in a Fixed Order",
+              "summary": "The backend named by the user in the current message has the highest priority; secondly, look at the backend specified in the preference file (writing ask means asking every time); if there is no backend, it will be automatically selected."
+            },
+            "b02": {
+              "title": "Automatic Selection: Native Drawing Tools Are Given Priority",
+              "summary": "If you have Codex's image generation Skills at runtime, you must use it; if you don't have native image Skills but there is a logged-in Codex in the command line, use the Codex command line branch; if you have Cursor's image generation tool, use it; the same goes for other runtime native image tools. Native tools outweigh non-native Skills; if there is only one non-native backend left, use it; if there are several non-native backends installed, ask the user once, which can be combined with other questions; if there is no non-native backend, inform the user and ask what to do."
+            },
+            "b03": {
+              "title": "Tools Without Frame Parameters: Write the Frame in the Description",
+              "summary": "For image generation tools that come with runtime but do not have aspect ratio parameters, the frame or size must be written in the description; its output is stored in the tool's own location and must be copied to the agreed output path, and the reference image must be placed in its reference image path parameter."
+            },
+            "b04": {
+              "title": "Codex Command Line Branches Are Transferred First Through the Drawing Skills",
+              "summary": "When there is no native image generation Skill at runtime, but there is a logged-in Codex in the command line, priority is given to baoyu-image-gen Skill codex-cli, which handles retries, caching, batching, and preferences in a unified manner; only when you fall into this branch do you need to read the backend instructions."
+            },
+            "b05": {
+              "title": "If You Don't Have the Drawing Skills Installed, Just Directly Adjust the Drawing Gadget Included in the Plug-in.",
+              "summary": "Only when the drawing Skill is not installed at runtime, the drawing tool included in the plug-in is directly called (a small script that is run with bun and calls the Codex command line for you to draw pictures); its location is found at runtime (the path specified by the environment variable, or the script found in the plug-in directory), and the relative path is not hard-coded; if not, the user is told and asked whether to install the plug-in or change the backend."
+            },
+            "b06": {
+              "title": "Timeout, Caching and Login of the Picture-publishing Gadget",
+              "summary": "The default timeout is 5 minutes for one try. If the network is slow, you can increase it. The cache is turned off by default and can be turned on for repeated drawings. It uses the user's Codex subscription login and does not read or send the API Key."
+            },
+            "b07": {
+              "title": "The Output of the Plotting Gadget Is One Line JSON",
+              "summary": "Only one line JSON will be output in case of success or failure; when encountering retryable errors such as timeout, startup failure, no picture output, missing files, invalid pictures, refusal to output pictures, etc., first ask the user whether to try again or change the backend."
+            },
+            "b08": {
+              "title": "Only One at a Time",
+              "summary": "Codex will only return one image each time it is called, and multi-image tasks must be called one by one; picture continuity is maintained by the reference image parameters; size and quality parameters will be ignored, and the pixel size is determined by the frame."
+            },
+            "b09": {
+              "title": "Automatically Retry If Picture Output Fails",
+              "summary": "When calling the backend to draw a picture fails, it will automatically try again."
+            },
+            "b10": {
+              "title": "Change the Fixed Backend in Preferences",
+              "summary": "Backend field in the preference file: auto is the default (native is preferred, otherwise the only installed backend is used. If multiple non-native are installed, ask). You can write ask to confirm each time, or write a fixed backend name."
+            },
+            "c01": {
+              "title": "Only Skip Confirmation If Requested Explicitly",
+              "summary": "Skip confirmation only recognizes the clear statement in the current request: add --quick, or write \"generate directly\", \"no need to confirm\", \"skip confirmation\", \"publish by default\", etc.; the quick mode in the preference is a long-term exemption, so you can only open it if you want to skip it every time."
+            },
+            "c02": {
+              "title": "State Assumptions First When Skipping Confirmation",
+              "summary": "After skipping the confirmation, you must first indicate the dimensions, format, language and backend used in the next update to the user, and then start drawing."
+            },
+            "c03": {
+              "title": "Use Interactive Selection When Confirming, and Ask All Questions in One Go",
+              "summary": "The interactive selection tool must be used instead of the plain text form: up to four questions (type, color, rendering, font and other settings) can be called at one time, and the recommended item for each question is ranked first with reasons; the six dimensions and the frame have been given on the command line, so it will not be asked; when the frame is not given, you still have to ask when the confirmation is not required.",
+              "do_dont": {
+                "do": "The interactive selection is completed in one go, with recommended items first.",
+                "dont": "Throw a plain text option table and let users report the numbers themselves"
+              }
+            },
+            "c04": {
+              "title": "Skip Condition Table",
+              "summary": "--quick Or the quick mode in the preferences will skip the six questions of type, color, rendering, text, emotion, and font; if the six dimensions and frame are given, it will not ask any questions; in other cases, all seven questions will be asked. In addition, when a certain dimension has been given on the command line or set by a style abbreviation, the corresponding question will also be skipped."
+            },
+            "c05": {
+              "title": "Be Sure to Ask About the Picture Format",
+              "summary": "The frame will always be asked unless explicitly given in the command line using --aspect; the frame in the preference file only appears as a recommendation and is not automatically adopted.",
+              "do_dont": {
+                "do": "Treat it as a recommendation and ask as usual",
+                "dont": "If there is a default frame in the preferences, don't ask."
+              }
+            },
+            "c06": {
+              "title": "When No Confirmation Is Required, the Automatic Selection Will Be Reported First.",
+              "summary": "When skipping six questions, first report the six automatically selected dimensions together with the reasons one by one, and then ask about the frame."
+            },
+            "c07": {
+              "title": "Rendering Questions List Compatible Items First",
+              "summary": "When asking about the rendering style, select the compatible ones from the compatibility list and list them with double check marks first; give reasons for recommended items according to color, type and content."
+            },
+            "c08": {
+              "title": "The Remaining Settings Are Combined into One Question",
+              "summary": "The output directory (asked only when there is no preference and the input is a file path), text, emotion, and frame are combined into one question. The automatically selected value is used as a recommendation. The user can accept it directly or change it in the slash-separated format in \"Others\"."
+            },
+            "c09": {
+              "title": "The Title Language Is Automatically Determined, No Need to Ask",
+              "summary": "The title language is automatically determined based on the user input language, saved preferences, and source text language. There is no need to ask when confirming."
+            },
+            "c10": {
+              "title": "Selection Order of Question Tools",
+              "summary": "Prioritize using the user input tool built into the runtime; if not, send a piece of plain text with a number for the user to reply with a number; the tool supports multiple questions at once and merges all questions into one call, and only supports single questions and asks questions one by one according to priority."
+            },
+            "c11": {
+              "title": "Multiple Choice Option Styles",
+              "summary": "For each question, put the automatically recommended item first with a reason, followed by several specific options and a description; there are at most a few options listed, and the rest are filled in by the user."
+            },
+            "f01": {
+              "title": "If the Preference File Cannot Be Found for the First Time, Please Do the First Setup First.",
+              "summary": "When there is no preference file, first complete the first setup and save it, then ask about the reference image, content or dimensions, and do not start analyzing the content; eight questions (watermark, type, color matching, rendering, frame, output directory, quick mode, save location) are all placed in one question."
+            },
+            "f02": {
+              "title": "Read Preferred Order",
+              "summary": "Search for preference files in the order of project directory, user configuration directory, and user home directory. The one found first will take effect; if found, it will be loaded and the summary will be displayed."
+            },
+            "f03": {
+              "title": "Skip Settings Without Confirmation and Use Built-in Defaults",
+              "summary": "When the request clearly states that confirmation is not required but there is no preference file, skip the first setup and use the built-in defaults: no watermark, automatic dimension selection, independent output directory, and language with content; no questions are asked and no preference file is created; unattended scheduled or pipeline tasks also need to include frame parameters, so there is no need to ask about the frame."
+            },
+            "f04": {
+              "title": "Setting Up Recommended Items for Eight Questions for the First Time",
+              "summary": "It is recommended not to add watermark by default; the type, color, and rendering are recommended to be automatically selected by default; the frame is recommended to be 16:9, and movie wide, square, and 3:4 are optional; the output directory is recommended to be an independent directory; the quick mode is recommended to be off; the saving location is recommended to be the project directory."
+            },
+            "f05": {
+              "title": "After Saving the Location and Settings",
+              "summary": "The preference file can be stored in the current project directory (valid only for this project) or the user directory (valid for all projects); after saving, confirm the sentence \"Preferences have been saved to a certain path\" before entering the analysis step."
+            },
+            "f06": {
+              "title": "Templates for Preference Files",
+              "summary": "The preference file has a version number, and the watermark (switch, content, position, opacity), preferred type, color matching, rendering, text and mood default values, default frame, output directory, fast mode, language, backend and custom color matching are written in order; the backend defaults to automatic, and does not ask for it when setting up for the first time."
+            },
+            "f07": {
+              "title": "All Fields in the Preference File",
+              "summary": "Fields include version, watermark (switch, content, position), preferred type, color matching, rendering, text density, emotion, default frame, fast mode, language, backend, custom color matching; leaving type, color matching, and rendering blank means automatic selection every time, and leaving language blank means automatic detection. Note: The default format in the template and field table of this document is 2.35:1, while the option table and first-time settings of the entry document recommend 16:9. This page is based on the entry document."
+            },
+            "f08": {
+              "title": "Frame Options and Custom Color Matching Fields",
+              "summary": "There are three formats in the preferences: movie wide (article header image), standard widescreen (demo, video cover), and square (social, avatar); a name and description are required for custom color matching, and the main color, background color, embellishment color, decoration tips, and applicable content are optional."
+            },
+            "f09": {
+              "title": "Two Preference Examples",
+              "summary": "A minimum configuration (only watermarking, color matching and rendering), a complete configuration (write down each item, and a set of custom colors), just fill it out."
+            },
+            "f10": {
+              "title": "Automatic Upgrade of Old Version Preferences",
+              "summary": "Automatically upgrade to the third version when reading the old version (second version, first version) preference file: the old \"style\" field is split into color matching and rendering, the custom style is renamed to custom color matching and the fields are reorganized, and the old untitled switch is mapped to no text."
+            },
+            "f11": {
+              "title": "The Location, Content and FAQ of Watermarks",
+              "summary": "The position defaults to the lower right, and avoids the title and main visual according to the layout; the content can be account name, domain name, brand name or Chinese name; it must be consistent, readable, and not stealing the show; if it is not visible, adjust the position or contrast; if it is too conspicuous or the title is pressed, change the position or shrink it."
+            },
+            "f12": {
+              "title": "Write the Watermark into prompt and Select the Position According to the Frame",
+              "summary": "If the watermark is turned on, add the sentence \"Contain a watermark somewhere that is readable but does not take away the subject\" in prompt; movie wide and standard widescreen are placed at the bottom right, and squares are placed at the bottom and center; when the watermark is invisible, too conspicuous, or pressed against the title, it will be processed according to the comparison table."
+            },
+            "f13": {
+              "title": "Three Ways to Change Preferences",
+              "summary": "Edit the preferences file directly; delete it; or say \"Reconfigure Preferences\" to go through the first setup. Commonly used changes: turn on watermark, change default type, color matching, rendering, frame, turn on fast mode, change language."
+            },
+            "a01": {
+              "title": "Archive First and Analyze Later",
+              "summary": "The user provides a reference image and saves it into the reference directory; the source text pasted in is saved as a source file; and then the theme, tone, keywords and visual metaphors are analyzed."
+            },
+            "a02": {
+              "title": "Determine the Title Language and Determine the Output Directory",
+              "summary": "The title language is determined based on the source text, user input and preferences; the output directory is selected according to the preference: the same directory as the article, a picture subdirectory under the article, or a separate cover directory (default)."
+            },
+            "a03": {
+              "title": "The Structure and Naming of Output Directories",
+              "summary": "There are source files, reference pictures, prompt and cover pictures in the output directory; there can be description files next to the reference pictures; the directory names are connected with two to four words of dashes, and a timestamp is added when the name is the same."
+            },
+            "a04": {
+              "title": "Someone in the Reference Picture Is Going to Appear on the Cover",
+              "summary": "When the model supports reference picture parameters, copy the picture directly into the reference directory and transfer it when exporting the picture, without the need for a description file; when it does not support it (such as Jimeng, Seedream 3.0), create a description file for each reference picture, write down the hairstyle, glasses, skin color, and clothing of the character one by one, and write it as a must-contain instruction prompt."
+            },
+            "a05": {
+              "title": "When to Create a Reference Drawing Description File?",
+              "summary": "The model supports reference image parameters (Google, OpenAI, etc.) and only copies the image without creating a description file; if it does not support it (i.e. Meng, Seedream 3.0), it only copies the image and creates a description file and embeds the description into prompt; first confirm that the image file exists after saving. There are three ways to use reference images: direct reference, extracting only style, and extracting only color scheme."
+            },
+            "a06": {
+              "title": "Extract Orally When Path Cannot Be Given",
+              "summary": "First look at the picture to extract the color, style, and composition, and save the result as an extraction record; prompt does not register the reference picture in the header, and the extracted style and color are directly appended to the prompt text."
+            },
+            "a07": {
+              "title": "In-depth Analysis of Reference Pictures: Specific Enough to Be Reproduced",
+              "summary": "Brand elements, iconic patterns, color matching (accurate color value), layout structure, fonts, rendering techniques, elements, and content themes are analyzed one by one. Each item is written into a sentence that can be directly pasted into prompt and begins with a must or requirement; general descriptions such as \"with logo\" and \"clean style\" are not qualified.",
+              "do_dont": {
+                "do": "Write \"Use vertical parallel lines for the letters in the logo\" and \"30% dark banner at the bottom\"",
+                "dont": "Write \"There are logos, patterns, and a clean style.\""
+              }
+            },
+            "a08": {
+              "title": "There Are People in the Reference Picture: Write Down the Appearance, Posture, Clothing and Transformation Rules One by One",
+              "summary": "Use direct quotes to let the model see the reference image, and write character-by-character appearance, pose, clothing, and rules for conversion to rendering style (preserving hair color and clothing)."
+            },
+            "a09": {
+              "title": "Verification Output of Reference Image Processing",
+              "summary": "When the file is saved, each reference picture is listed and it is marked that parameters can be passed; when the style is extracted, the colors and styles are listed, and it is noted that prompt will be written into the text instead of passing parameters."
+            },
+            "a10": {
+              "title": "The Reference Image Is a High Priority Input",
+              "summary": "When the reference picture conflicts with the color matching and rendering in the preference, the reference picture is given priority (another basic document prompt is written differently: when the reference style conflicts with the specified dimensions, the dimension will prevail structurally, and the reference picture only affects the decorative details - the reference picture priority refers to the default value in the preference, and the dimension to prevail refers to the specified dimension); the extraction should be specific rather than abstract; use necessary and required wording in prompt; check whether the elements are present after drawing, and strengthen them if they are not present. prompt."
+            },
+            "d01": {
+              "title": "Choose One of Six Types: Choose According to Content",
+              "summary": "Product launches and major announcements use protagonist style big pictures; technical articles, methodologies, and architecture use conceptual style; opinions, golden sentences, and title-like content use text style; philosophy, growth, and reflection use metaphorical style; stories, travel, and lifestyle use scene style; Zen, concentration, and essence use minimalist style."
+            },
+            "d02": {
+              "title": "Six Types and Their Respective Composition Points",
+              "summary": "Protagonist style: the main visual accounts for 60 to 70%, and the title is superimposed on the screen, suitable for releases and announcements; conceptual style: abstract shapes, information levels, and clean partitions; literal style: the title accounts for more than 40%, with very few auxiliary visuals; metaphorical style: concrete objects express abstract concepts; scene style: atmosphere, environment and narrative elements; minimalist style: single focus, more than 60% of the space is left blank."
+            },
+            "d03": {
+              "title": "Color Matching Is Automatically Selected Based on Content Signals",
+              "summary": "Use warm colors for personal stories, elegance for business, cold colors for technical architecture, dark colors for entertainment theaters, earth colors for natural environmental protection, high saturation for release events, pastels for fantasy children, black and white for Zen minimalism, nostalgic colors for historical retro, two-tone colors for movie posters and albums, and macaron color blocks for popular science tutorials."
+            },
+            "d04": {
+              "title": "For Two-tone Color Matching, You Also Need to Choose a Pair of Colors",
+              "summary": "When using two-tone color matching, choose one of the six pairs of colors according to the mood of the content, so that the two colors cover the entire image: orange and cyan, red and rice, blue and gold, purple and green, magenta and cyan, crimson and navy.",
+              "do_dont": {
+                "do": "Select only one pair based on content and emotion",
+                "dont": "Use all six pairs of colors"
+              }
+            },
+            "d05": {
+              "title": "Rendering Automatically Selected Based on Content Signal",
+              "summary": "Flat vectors are used for clean and modern technology, hand-drawn for casual notes and personal feelings, painterly sense for artistic watercolor dreams, digital refinement for data and corporate style, pixels for retro 8-bit games, chalk blackboards for teaching classrooms, and screen printing for poster albums."
+            },
+            "d06": {
+              "title": "Flat Vector: Constant-width Stroke, Solid Color Fill, No Depth",
+              "summary": "Closed shapes add outlines of consistent thickness, rounded line caps; only solid color blocks, no gradients, shadows and noises; create layers by overlapping front and back, and 2.5D axonometrics can be added; complex objects are simplified into basic geometric shapes, with a toy feel; text uses clean sans serifs or geometric bold fonts."
+            },
+            "d07": {
+              "title": "Hand Drawn: Organic Lines and Paper Textures with Dither",
+              "summary": "The lines are slightly crooked, the thickness changes with the hand, and the connecting lines are wavy; there are paper textures and brush strokes; there are only faint hand-drawn shadows or lines; the elements are graffiti, handwritten labels, star arrows; the text is handwritten, with an undulating baseline."
+            },
+            "d08": {
+              "title": "Painting Feel: Watercolor Smudged, No Hard Outlines",
+              "summary": "The edges are defined by color transitions, with no hard strokes; the smudges and splashes of watercolor wet painting can be seen; the color fade creates a sense of air; the elements are watercolor backgrounds, plants and organic shapes; the text is elegant handwriting and blends into the picture."
+            },
+            "d09": {
+              "title": "Digital Sophistication: Sharp Edges, Like Professional Interface Illustrations",
+              "summary": "The edges are clean and precise, with consistent thickness; the surface is smooth, allowing for soft gradients, frosted glass, and consistent directional shadows; there is card-like layering and a slight three-dimensionality; the elements are delicate icons, charts, labels, and progress bars; the text is a systematic sans serif."
+            },
+            "d10": {
+              "title": "Pixel: 8-bit Retro of Aligned Pixel Grid",
+              "summary": "There is no anti-aliasing, the bevel edges are stepped, one or two like sketch edges; dithering is used for gradients, and only 16 to 32 colors are used per scene; there are only flat pixel layers and parallax layers; elements are pixel sprites, speech bubbles, and segmented progress bars; text is a pixel bitmap body, and the title is all capitalized."
+            },
+            "d11": {
+              "title": "Chalk: Handwriting on Blackboard",
+              "summary": "The brush strokes have varying lightness and weight, with chalk particles and are slightly skewed; there are chalk dust, scratches and old blackboard surfaces; there are no shadows and perspective; the elements are chalk graffiti, formulas, stick figures, crossed circles, and wooden frames can be added; the text is handwritten chalk characters, emphasized with white or bright colors."
+            },
+            "d12": {
+              "title": "Screen Printing: Limited Color Poster Plus Printing Texture",
+              "summary": "The borders between the color blocks are sharp, there are no strokes, and the silhouettes are bold; there are half-tone dots, misaligned overprints, and paper textures; overlapping layers are used to create depth, without gradients; the elements are symbolic silhouettes and geometric frames, and the negative shapes are also pictures; the text is thick and narrow sans serifs or hand-drawn fonts, which are used as part of the composition rather than being pasted on."
+            },
+            "d13": {
+              "title": "Four Levels of Text Density and Proportion of Remaining Areas",
+              "summary": "No words: the whole screen is for the visual; title only (default): leave 15% above or below; title plus subtitle: leave 25%, the subtitle can include the series name, author, and date; rich text: leave 40%, add 2 to 4 keyword tags, each with one to two words."
+            },
+            "d14": {
+              "title": "Three Levels of Emotion: Contrast, Saturation and Weight",
+              "summary": "Restraint: Low contrast, low saturation (30–50%), two or three colors, good for thought leadership, corporate, academic, luxury brands; Balance (default): Medium; Intense: high contrast, high saturation (70–100%), four or more colors, good for launches, promotions, events, games."
+            },
+            "d15": {
+              "title": "How to Change Color Matching and Rendering of Emotions",
+              "summary": "The mood is adjusted based on the color matching: the restrained color is overall lighter, and the strong color is increased in contrast; warm colors are thicker, cold colors are sharper, dark colors are brighter, nostalgic colors are faded or jumpy, and two-tone colors are softer or harder. Rendering has also changed: flat vector changes to line width, hand-painting changes to pen pressure, painting style changes to paint concentration, digital changes to shadows, pixels to color number, chalk to powder amount, screen printing to color number and dot density."
+            },
+            "d16": {
+              "title": "Quantitative Adjustment of Emotions",
+              "summary": "On the basic color matching, the restrained setting reduces the contrast and saturation by 20-30% each, making the lines and fills lighter; the strong setting increases each by 20-30%, making the lines and fillings heavier; the balanced setting remains the same."
+            },
+            "d17": {
+              "title": "Four Types of Fonts: Choose According to Content",
+              "summary": "Personal, lifestyle, warm and friendly use handwriting; technical, professional, minimalist, and data use clean sans serif (default); editorial, academic, luxury, and literature use serifs; announcements, entertainment, promotions, and events use eye-catching display fonts."
+            },
+            "d18": {
+              "title": "Font Shape and prompt Writing Method",
+              "summary": "Clean fonts are geometric sans-serifs, with even strokes and no decorations; script fonts are handwritten or with changes in brush strokes and strokes; serif fonts are classic serifs with careful structure; display fonts are thick and decorative fonts. Each has a description that can be written directly into prompt."
+            },
+            "d19": {
+              "title": "Font Type Compatibility and Color Matching",
+              "summary": "The default is clean font, which is compatible with most renderings; there is a compatibility table for fonts and types (clean font is not suitable for scene type, and display type is not suitable for minimalist type); warm colors are warmer with serifs, and cool colors are most suitable with clean fonts. Two-tone is not recommended for handwriting."
+            },
+            "d20": {
+              "title": "Compatibility Table: How to Read the Five Matrices",
+              "summary": "There are five tables: color matching and rendering, type and rendering, type and text, type and mood, font and rendering: double ticks are strongly recommended, single ticks are compatible, and crosses are not recommended; all thirty-three cross-mark combinations are listed one by one in the three rules of this group of \"unrecommended combinations\"."
+            },
+            "d21": {
+              "title": "Unrecommended Combination of Color Matching and Rendering (14 Places)",
+              "summary": "Elegance does not go with pixels and chalk; cool tones do not go with painting; earth colors do not go with pixels and chalk; pastels do not go with pixels, chalk, and screen printing; black and white do not go with painting; nostalgic colors do not go with chalk; two-tone colors do not go with hand-painting, painting, pixels, and chalk. Warm, dark, high saturation and seven renderings are all compatible (there is no macaron set in the table)."
+            },
+            "d22": {
+              "title": "Type Not Recommended Combination (11 Places)",
+              "summary": "Type and rendering: Conceptual style is not suitable for painting, metaphorical style is not suitable for pixels, scene style is not suitable for flat vectors and chalk, and minimalist style is not suitable for pixels and chalk. Type and text: Literal style is not worthy of being wordless, and metaphorical, scene-based, and minimalist styles are not worthy of being rich in text. Genre and Mood: Minimalism doesn't deserve intensity."
+            },
+            "d23": {
+              "title": "Unrecommended Combination of Fonts and Rendering (8 Places)",
+              "summary": "Clean fonts are not suitable for hand-drawing, painting, and chalk; handwritten fonts are not suitable for pixels and screen printing; serif fonts are not suitable for hand-drawing, pixels, and chalk; display fonts are compatible with all seven renderings."
+            },
+            "d24": {
+              "title": "The Style Abbreviation Will Be Expanded into Color Matching and Rendering",
+              "summary": "Adding --style to a name is equivalent to specifying color matching and rendering at the same time; writing --palette or --rendering explicitly can always override the corresponding item in the abbreviation."
+            },
+            "d25": {
+              "title": "Text Density Is Automatically Selected Based on Content Signal",
+              "summary": "Use no words for pure visuals, photography, and abstract art; use only titles (default) for ordinary articles and blogs; use titles and subtitles for series, tutorials, and technical content with background; use text-rich announcements and infographics with many points."
+            },
+            "d26": {
+              "title": "Emotions Are Automatically Selected Based on Content Signals",
+              "summary": "Use restraint for professional, corporate, academic, and luxury brands; use balance (default) for general, education, blogs, and documents; use strong for publishing, events, promotions, games, and entertainment."
+            },
+            "d27": {
+              "title": "Default Values ​​and Command Line Options for Six Dimensions",
+              "summary": "The type, color, and rendering are automatically selected by default; the text defaults to only the title; the mood defaults to balance; the font defaults to clean; the frame defaults to 16:9, and there are also movie wide formats 2.35: 1, 4:3, 3:2, 1:1, 3:4; --no-title is an alias without text. The subsection title of this section of the source text still reads \"Five Dimensions\", but there are six rows in the table, and the confirmation steps are also six questions, so this page is based on six; the default frame in the preference file field table is 2.35:1, which is subject to the 16:9 of the entry document."
+            },
+            "p01": {
+              "title": "Write prompt File According to Fixed Template",
+              "summary": "prompt The file is divided into several sections: the header registers the type, color matching, rendering and reference pictures; the content context writes the original title, two or three sentences of summary and 5 to 8 keywords; the visual design lists six dimensions, frame and language; then text elements, emotional usage, font usage, composition (main vision, layout, decoration, color matching constraints, rendering points, type and color matching points), and finally watermarks and reference pictures are added as needed."
+            },
+            "p02": {
+              "title": "Content Driven Design",
+              "summary": "The title and abstract determine visual metaphors, keywords guide decoration and symbols; Skills govern style, and content governs meaning. Programming is paired with code windows and gears, artificial intelligence is paired with brains, neural networks, and circuits, growth business is paired with charts and rockets, security is paired with locks and keys, communication is paired with speech bubbles and speakers, and tools and methods are paired with wrenches and lists."
+            },
+            "p03": {
+              "title": "Type Composition and Title Writing prompt",
+              "summary": "The composition should be written according to the type and composition points; when the text level contains a title, use the title given by the user or extracted from the source text, do not make it up, and use confirmed language."
+            },
+            "p04": {
+              "title": "If You Turn on the Watermark, Add a Sentence",
+              "summary": "If the watermark is enabled in the preferences, just add a sentence in prompt: Include a watermark somewhere that is readable but does not steal the main body."
+            },
+            "p05": {
+              "title": "Reference Images Are Primary Visual Input",
+              "summary": "The user provided a reference image, and the cover should resemble the same visual family as it."
+            },
+            "p06": {
+              "title": "How to Write the Head Registration Reference Picture",
+              "summary": "Reference pictures are stored in the reference directory, and the header must be registered: each picture has a sequential number, a path to the relative prompt file, and usage (direct reference, extraction of style, extraction of color); if the style is only extracted verbally, the entire paragraph will be omitted; before writing, use the file existence check to check the path. Files that are registered but do not exist will fail to export the picture."
+            },
+            "p07": {
+              "title": "Just Uploading Reference Pictures Is Not Enough, the Text Must Be Written in Detail",
+              "summary": "Regardless of whether the reference image parameter is supported or not, prompt text must include a detailed mandatory statement: the generated cover must visually reference these images. Write down the necessary elements (brand elements, iconic patterns, precise color values, font processing, layout elements) and characters (appearance and stylization rules) one by one. Each element should be included in a separate line and marked as must be included. Then write an integration method to explain the exact position of each element in the picture.",
+              "do_dont": {
+                "do": "The main text must contain the elements one by one, plus the integration method",
+                "dont": "Just pass the reference image to the model and that's it."
+              }
+            },
+            "p08": {
+              "title": "Oral Extraction Style Is Written in the Same Format",
+              "summary": "There is no reference image saved in the file, the header is not registered, and the extracted specific elements are directly appended to the text in the same required format."
+            },
+            "p09": {
+              "title": "Four Principles of Composition",
+              "summary": "Leave 40–60% blank; the main visual is centered or to the left; characters use simplified silhouettes instead of realistic real people; use the source text for the title."
+            },
+            "p10": {
+              "title": "Specifications and Core Principles of the Foundation prompt",
+              "summary": "Basic prompt requires the production of a cover image or header image, and the frame size is specified by prompt; the core principles are to leave enough white space, highlight core information, and not pile up, use simplified silhouettes for characters, and use icons to express concepts."
+            },
+            "p11": {
+              "title": "Dimension Definition and Color Matching Division in the Basics prompt",
+              "summary": "In the color matching, the main color is used for the main visual elements, the background color is used for the base and surroundings, and the embellishment color is used for the highlight and secondary elements, and the decorative tips of the color matching are used; the rendering is implemented in four aspects: line, texture, depth, and element vocabulary; each dimension of type, text, and emotion has a definition in the basic prompt."
+            },
+            "p12": {
+              "title": "Layout Principles",
+              "summary": "Leave 40% to 60% of the space; the main visual is centered or slightly to the left; if there is a title, the right side is reserved for the title area; one main focus plus one or two auxiliary elements; the background is solid color or slightly gradient."
+            },
+            "p13": {
+              "title": "Express Concepts with Simple Icons",
+              "summary": "Concepts are expressed with simple recognizable icons instead of elaborate illustrations: technology with code windows, gears, circuits, clouds, locks; creativity with light bulbs, rockets, bullseyes, puzzles, keys; communication with speech bubbles, chat points, speakers, emails; growth with seedlings, trees, arrows, charts, mountains; tools with wrenches, pencils, paintbrushes, lists, clocks. The complexity of the icon follows the rendering style."
+            },
+            "p14": {
+              "title": "Icon Glossary: ​​six Themes",
+              "summary": "Check the glossary by topic: technology and development (code window, gear, circuit, binary, interface bracket, cloud, lock, network node); creativity and innovation (light bulb, rocket, bullseye, puzzle, key, magnifying glass, chart, arrow); communication and collaboration (speech bubble, chat dot, grip hands, team, mail, trumpet, network); natural growth (seedling, tree, leaf, sun, mountain, wave, seed); instrumental action (wrench, pencil, brush, scissors, clock, calendar, list); abstract concept (infinity, yin and yang, spiral, stack, bridge, door, mirror)."
+            },
+            "p15": {
+              "title": "Elements Are Combined into Metaphors and Treated in a Rendering Style",
+              "summary": "Lightbulbs plus gears are innovative projects, plants plus codes are organic technological growth, rockets plus bullseye are precise acceleration, keys and locks are security solutions, bridges plus people are team connections, and magnifying glasses plus data are analytical insights. The same element is drawn differently under different renderings: flat vectors are geometric shapes, hand-drawing is graffiti-like, painting is soft-edged brushstrokes, digital is delicate with gradients, pixels are aligned grids, and chalk is blackboard writing with dust."
+            },
+            "p16": {
+              "title": "Text Language Follows Content",
+              "summary": "Any text on the screen is in the language of the content itself, and the punctuation style also follows the language of the content."
+            },
+            "p17": {
+              "title": "When the Reference Diagram Conflicts with the Specified Dimension",
+              "summary": "When the reference picture is provided, its rendering technique, line texture, texture, composition, white space and emotion are extracted; when it conflicts with the specified dimensions, the structural selection shall be based on the dimension, and the reference picture only affects the decorative details (another reference picture description says \"the reference picture overrides the preferred color matching and rendering\", which refers to the default value in the preference; here it refers to the specified dimensions)."
+            },
+            "g01": {
+              "title": "Back Up Before Logging Out",
+              "summary": "Back up existing cover art before regenerating."
+            },
+            "g02": {
+              "title": "Reference Image for Handling Head Registration",
+              "summary": "Read prompt before publishing the picture. Reference picture registered in the header: directly referenced reference picture parameters (when supported by the backend); if extracting style or color matching, append the features to prompt."
+            },
+            "g03": {
+              "title": "Export Image with prompt File, Output Path and Frame",
+              "summary": "Call the backend with the prompt file, output path, and aspect ratio; the Codex command line branch calls that backend's instructions."
+            },
+            "g04": {
+              "title": "Complete Report Format",
+              "summary": "The report first says \"Cover has been generated\", then lists the theme, type, color rendering, text mood font, frame, title, language and watermark, number of reference images or extracted styles, output location, line by line, and finally lists the output files."
+            },
+            "g05": {
+              "title": "Redo and Change the Order of Dimensions",
+              "summary": "Redo: Backup, first change the prompt file, and then regenerate; change a certain dimension: Backup, first confirm the new value, then change prompt, and then regenerate."
+            },
+            "g06": {
+              "title": "Only Cropping, Scaling, Compressing and Converting Are Allowed in the Post-production Process",
+              "summary": "Post-production processing is limited to cropping, scaling, compression or format conversion that does not change the text and composition; typos or weak titles must be reproduced with a new prompt, and a new output path should be used to retain defective candidates for comparison."
+            }
+          }
+        },
+        "glossary": [
+          {
+            "term": "Bitmap",
+            "plain": "Pictures composed of pixels (such as PNG, JPEG) will be blurry when enlarged; in contrast to vector pictures that can be scaled losslessly using code."
+          },
+          {
+            "term": "Dimensions",
+            "plain": "There are six options that determine what the cover looks like: type, color, rendering, text, mood, and font, each taking a value (the entry document still says \"five\" at the beginning, but it has six rows listed in its own table)."
+          },
+          {
+            "term": "Type",
+            "plain": "Choose one of six composition methods for the cover: protagonist style, conceptual style, literal style, metaphorical style, scene style, and minimalist style."
+          },
+          {
+            "term": "Color Matching",
+            "plain": "A set of predetermined colors: main color, background color, embellishment color, plus decoration tips and applicable content, 11 sets built-in."
+          },
+          {
+            "term": "Rendering",
+            "plain": "Choose one of seven painting styles: flat vector, hand-drawn, painterly, digital, pixel, chalk, or screen printing."
+          },
+          {
+            "term": "Mood",
+            "plain": "The emotional intensity of the picture: three levels: restraint, balance and intensity, adjusted by contrast, saturation and visual weight."
+          },
+          {
+            "term": "Style Abbreviation",
+            "plain": "Use --style to add a name and specify shortcuts for color matching and rendering in two dimensions at once, 26 in total."
+          },
+          {
+            "term": "Frame",
+            "plain": "The aspect ratio of the cover, such as 16:9, 2.35:1, 1:1; the default is 16:9."
+          },
+          {
+            "term": "Image Backend",
+            "plain": "The tool that really turns prompt into a picture: the image generation tool that comes with the runtime, or the additional image rendering Skills."
+          },
+          {
+            "term": "Preference File",
+            "plain": "Remember the configuration file of your commonly used settings (file name EXTEND.md, placed in the.baoyu-skills folder in the project directory or user directory, or in the user configuration directory): watermark, default frame, output directory, etc., which will be generated when you use it for the first time."
+          },
+          {
+            "term": "prompt Files",
+            "plain": "The file that saves the final prompt of each picture is a recurrence record and does not need to be rewritten when changing the backend."
+          },
+          {
+            "term": "Reference Picture",
+            "plain": "The cover should have the same visual style as the picture you gave us; if there is a file, pass it to the model; if there is no file, just extract the style verbally."
+          },
+          {
+            "term": "Compatibility Table",
+            "plain": "Comparison table of compatibility between dimensions: double ticks are highly recommended, single ticks are compatible, and crosses are not recommended."
+          },
+          {
+            "term": "prompt Head",
+            "plain": "prompt The registration information at the top of the file, enclosed by three horizontal lines, contains the type, color, rendering and reference image."
+          },
+          {
+            "term": "Visual Metaphor",
+            "plain": "Use concrete pictures to express abstract concepts, such as using a row of identical windows to express \"all look the same.\""
+          }
+        ],
+        "disclosure": {
+          "omitted_interactive_demos": [
+            {
+              "item": "A branch that does not have a bitmap backend in the environment (inform the user and ask how to proceed)",
+              "where_documented": "Rulebook \"Bitmap Only\" for \"Hard Bottom Line\" and \"Auto Select\" for \"Picture Backend\""
+            },
+            {
+              "item": "Redo or change a certain dimension before publishing the picture",
+              "where_documented": "Rulebook \"Drawing and Delivery\""
+            },
+            {
+              "item": "Eight questions for setting up for the first time and three ways to modify preferences",
+              "where_documented": "Rulebook \"Preference File\""
+            },
+            {
+              "item": "Codex command line branch calling details",
+              "where_documented": "Rulebook \"Picture backend\""
+            },
+            {
+              "item": "The drawing backend is a required dependency rather than an option, so there is no switch on the canvas.",
+              "where_documented": "The manual file on the first screen requires \"external service·Image backend\" and Rulebook \"Image backend\""
+            },
+            {
+              "item": "There are no real samples of the seven renderings and six types, and they are not included in the illustrated book. They are collected one by one in Rulebook",
+              "where_documented": "Rulebook \"Dimension selection\""
+            },
+            {
+              "item": "Basic prompt file (an orphan file in the Skill directory: no document is linked to it, and the entry document does not say when to read it; this page contains 3 Redline and 7 suggestions based on it)",
+              "where_documented": "Rulebook \"Hard bottom line\" \"prompt\" \"Dimension selection\""
+            }
+          ],
+          "imported_from": {
+            "source": "design",
+            "skill_id": "jimliu-baoyu-skills-baoyu-cover-image",
+            "group": "print",
+            "note": "The source text of this page is rendered from SKILL.md of the target Skill catalog (used for display instead of line-level provenance); design's skills.sh cache (caught on 2026-12-08) is not used for the source text. flow/catalog Organize files according to the target directory."
+          }
+        },
+        "related": {
+          "jimliu/baoyu-skills": {
+            "name": "baoyu-skills upstream repo",
+            "note": "This Skill is included in Baoyu's baoyu-skills Skill collection repository, which is its upstream source repository."
+          },
+          "baoyu-image-gen": {
+            "note": "The drawing Skill belonging to baoyu-skills is one of the non-native drawing backends of this Skill; Codex command line branches are transferred through it first."
+          }
+        },
+        "presets": {
+          "tab_label": "Color and Style",
+          "intro": "There are 11 built-in sets of color matching (color values ​​are taken from the Skill's own color matching file) and 26 style abbreviations (one parameter determines color matching and rendering at the same time). Click any item to copy the corresponding trigger prompt.",
+          "filter_groups": [
+            "Color Matching",
+            "Style Abbreviation"
+          ],
+          "items": {
+            "palette-warm": {
+              "name": "Warm Color (Warm)",
+              "summary": "Friendly and approachable. Decoration: warm sunlight, rounded curves. Perfect for personal stories, lifestyle, education",
+              "group": "Color Matching",
+              "prompt_tpl": "Please use baoyu-cover-image's \"--palette warm\" to help me create a cover for this article.",
+              "tags": [
+                "--palette warm",
+                "Warm Orange",
+                "Mellow"
+              ]
+            },
+            "palette-elegant": {
+              "name": "Elegant",
+              "summary": "Refined and restrained. Decoration: delicate patterns, soft gradients. Suitable for business and luxury brands",
+              "group": "Color Matching",
+              "prompt_tpl": "Please help me create a cover for this article using baoyu-cover-image's \"--palette elegant\".",
+              "tags": [
+                "--palette elegant",
+                "Warm Cream",
+                "Business"
+              ]
+            },
+            "palette-cool": {
+              "name": "Cooling Technology (Cool)",
+              "summary": "Technical precision. Decoration: grid lines, alignment guides, dimensions. Suitable for architecture and technical documentation",
+              "group": "Color Matching",
+              "prompt_tpl": "Please use baoyu-cover-image's \"--palette cool\" to help me create a cover for this article.",
+              "tags": [
+                "--palette cool",
+                "Blue",
+                "Grid"
+              ]
+            },
+            "palette-dark": {
+              "name": "Dark Cinema",
+              "summary": "Cinematic and atmospheric. Decoration: neon highlights, fog particles, backlit silhouettes. Suitable for entertainment and games",
+              "group": "Color Matching",
+              "prompt_tpl": "Please help me make a cover for this article using baoyu-cover-image's \"--palette dark\".",
+              "tags": [
+                "--palette dark",
+                "Dark",
+                "Neon"
+              ]
+            },
+            "palette-earth": {
+              "name": "Natural Earth",
+              "summary": "Natural and down-to-earth. Decoration: natural shapes such as leaves, trees and mountains, and plant illustrations. Suitable for nature, environmental protection and travel",
+              "group": "Color Matching",
+              "prompt_tpl": "Please help me make a cover for this article using baoyu-cover-image's \"--palette earth\".",
+              "tags": [
+                "--palette earth",
+                "Green",
+                "Nature"
+              ]
+            },
+            "palette-vivid": {
+              "name": "High Saturation Vitality (Vivid)",
+              "summary": "Be bold and eye-catching. Decoration: diagonal angles, large blocks of color, dramatic lighting. Suitable for publishing and promotion",
+              "group": "Color Matching",
+              "prompt_tpl": "Please help me create a cover for this article using baoyu-cover-image's \"--palette vivid\".",
+              "tags": [
+                "--palette vivid",
+                "High Saturation",
+                "Color Block"
+              ]
+            },
+            "palette-pastel": {
+              "name": "Pastel Childishness (Pastel)",
+              "summary": "Gentle and playful. Decoration: rounded proportions, stars and flowers, picture book style elements. Suitable for fantasy and children",
+              "group": "Color Matching",
+              "prompt_tpl": "Please help me create a cover for this article using baoyu-cover-image's \"--palette pastel\".",
+              "tags": [
+                "--palette pastel",
+                "Pastels",
+                "Picture Book"
+              ]
+            },
+            "palette-mono": {
+              "name": "Black and White Minimalist (Mono)",
+              "summary": "Clean and focused. Decoration: large areas of white space, thin lines, single focus. The embellishment color is determined by the content",
+              "group": "Color Matching",
+              "prompt_tpl": "Please help me create a cover for this article using baoyu-cover-image's \"--palette mono\".",
+              "tags": [
+                "--palette mono",
+                "Black and White",
+                "Minimalist"
+              ]
+            },
+            "palette-retro": {
+              "name": "Retro Nostalgia (Retro)",
+              "summary": "Nostalgic classic. Decoration: half-tone dots, vintage badges, old paper texture, radiation. Suitable for history and review",
+              "group": "Color Matching",
+              "prompt_tpl": "Please help me create a cover for this article using baoyu-cover-image's \"--palette retro\".",
+              "tags": [
+                "--palette retro",
+                "Distressed",
+                "Badge"
+              ]
+            },
+            "palette-duotone": {
+              "name": "Two-tone Strong Contrast (Duotone)",
+              "summary": "Two-color high contrast. Decoration: Large area of ​​two-color separation, half-tone transition, monochrome silhouette. Suitable for movie posters and albums",
+              "group": "Color Matching",
+              "prompt_tpl": "Please help me create a cover for this article using baoyu-cover-image's \"--palette duotone\".",
+              "tags": [
+                "--palette duotone",
+                "Two Colors",
+                "High Contrast"
+              ]
+            },
+            "palette-macaron": {
+              "name": "Macaron Color Block (Macaron)",
+              "summary": "Blocks of pastels on a warm cream base. Decoration: rounded color blocks, warm paper texture, soft shadows. Suitable for tutorials and popular science",
+              "group": "Color Matching",
+              "prompt_tpl": "Please help me create a cover for this article using baoyu-cover-image's \"--palette macaron\".",
+              "tags": [
+                "--palette macaron",
+                "Pastel Color Blocks",
+                "Tutorial"
+              ]
+            },
+            "style-elegant": {
+              "name": "Elegant Hand-painted (Elegant)",
+              "summary": "--style Abbreviation for elegant: expanded to elegant color matching and hand-painted rendering.",
+              "group": "Style Abbreviation",
+              "prompt_tpl": "Please help me create a cover for this article using baoyu-cover-image's \"--style elegant\".",
+              "tags": [
+                "--style elegant",
+                "Elegant Palette",
+                "Hand-drawn"
+              ]
+            },
+            "style-blueprint": {
+              "name": "Blueprint Digital",
+              "summary": "--style The abbreviation of blueprint: expanded into cold color matching and digital exquisite rendering.",
+              "group": "Style Abbreviation",
+              "prompt_tpl": "Please help me create a cover for this article using baoyu-cover-image's \"--style blueprint\".",
+              "tags": [
+                "--style blueprint",
+                "Cool Palette",
+                "Digital"
+              ]
+            },
+            "style-chalkboard": {
+              "name": "Chalkboard",
+              "summary": "--style Abbreviation for chalkboard: expanded into dark color scheme and chalk rendering.",
+              "group": "Style Abbreviation",
+              "prompt_tpl": "Please help me create a cover for this article using baoyu-cover-image's \"--style chalkboard\".",
+              "tags": [
+                "--style chalkboard",
+                "Dark",
+                "Chalk Rendering"
+              ]
+            },
+            "style-dark-atmospheric": {
+              "name": "Dark Atmosphere (dark-atmospheric)",
+              "summary": "--style Abbreviation for dark-atmospheric: expanded into dark color matching and digital exquisite rendering.",
+              "group": "Style Abbreviation",
+              "prompt_tpl": "Please help me create a cover for this article using \"--style dark-atmospheric\" of baoyu-cover-image.",
+              "tags": [
+                "--style dark-atmospheric",
+                "Dark",
+                "Digital"
+              ]
+            },
+            "style-editorial-infographic": {
+              "name": "Edit Infographic (editorial-infographic)",
+              "summary": "--style editorial-infographic abbreviation: expanded into cold color matching and digital exquisite rendering.",
+              "group": "Style Abbreviation",
+              "prompt_tpl": "Please help me create a cover for this article using \"--style editorial-infographic\" of baoyu-cover-image.",
+              "tags": [
+                "--style editorial-infographic",
+                "Cool Palette",
+                "Digital"
+              ]
+            },
+            "style-fantasy-animation": {
+              "name": "Fantasy Animation (fantasy-animation)",
+              "summary": "--style Abbreviation for fantasy-animation: expanded into pastel color matching and painterly rendering.",
+              "group": "Style Abbreviation",
+              "prompt_tpl": "Please help me create a cover for this article using \"--style fantasy-animation\" of baoyu-cover-image.",
+              "tags": [
+                "--style fantasy-animation",
+                "Pastel Palette",
+                "Painterly Rendering"
+              ]
+            },
+            "style-flat-doodle": {
+              "name": "Flat Graffiti (flat-doodle)",
+              "summary": "--style Abbreviation for flat-doodle: expanded to a pastel color scheme plus a flat vector rendering.",
+              "group": "Style Abbreviation",
+              "prompt_tpl": "Please help me create a cover for this article using \"--style flat-doodle\" of baoyu-cover-image.",
+              "tags": [
+                "--style flat-doodle",
+                "Pastel Palette",
+                "Flat Vector"
+              ]
+            },
+            "style-intuition-machine": {
+              "name": "Intuitive Machine (intuition-machine)",
+              "summary": "--style Abbreviation for intuition-machine: expanded into nostalgic color matching and digital exquisite rendering.",
+              "group": "Style Abbreviation",
+              "prompt_tpl": "Please help me create a cover for this article using \"--style intuition-machine\" of baoyu-cover-image.",
+              "tags": [
+                "--style intuition-machine",
+                "Retro Palette",
+                "Digital"
+              ]
+            },
+            "style-minimal": {
+              "name": "Minimal",
+              "summary": "--style Abbreviation for minimal: expanded to black and white color scheme and flat vector rendering.",
+              "group": "Style Abbreviation",
+              "prompt_tpl": "Please help me create a cover for this article using baoyu-cover-image's \"--style minimal\".",
+              "tags": [
+                "--style minimal",
+                "Mono",
+                "Flat Vector"
+              ]
+            },
+            "style-nature": {
+              "name": "Natural Hand-painted (Nature)",
+              "summary": "--style Abbreviation for nature: expanded into natural color matching and hand-painted rendering.",
+              "group": "Style Abbreviation",
+              "prompt_tpl": "Please help me make a cover for this article using baoyu-cover-image's \"--style nature\".",
+              "tags": [
+                "--style nature",
+                "Earth Palette",
+                "Hand-drawn"
+              ]
+            },
+            "style-notion": {
+              "name": "Note Style (Notion)",
+              "summary": "--style The abbreviation of notion: expanded into black and white color scheme and exquisite digital rendering.",
+              "group": "Style Abbreviation",
+              "prompt_tpl": "Please help me create a cover for this article using the \"--style notion\" of baoyu-cover-image.",
+              "tags": [
+                "--style notion",
+                "Mono",
+                "Digital"
+              ]
+            },
+            "style-pixel-art": {
+              "name": "Pixel Art (pixel-art)",
+              "summary": "--style Abbreviation for pixel-art: expanded into highly saturated color matching and pixel rendering.",
+              "group": "Style Abbreviation",
+              "prompt_tpl": "Please help me create a cover for this article using \"--style pixel-art\" of baoyu-cover-image.",
+              "tags": [
+                "--style pixel-art",
+                "Vivid Palette",
+                "Pixel Rendering"
+              ]
+            },
+            "style-playful": {
+              "name": "Playful Hand-painted (Playful)",
+              "summary": "--style Abbreviation for playful: expanded into a pastel color scheme and hand-drawn rendering.",
+              "group": "Style Abbreviation",
+              "prompt_tpl": "Please help me create a cover for this article using baoyu-cover-image's \"--style playful\".",
+              "tags": [
+                "--style playful",
+                "Pastel Palette",
+                "Hand-drawn"
+              ]
+            },
+            "style-retro": {
+              "name": "Nostalgic Digital (Retro)",
+              "summary": "--style The abbreviation of retro: expanded into nostalgic color matching and digital exquisite rendering.",
+              "group": "Style Abbreviation",
+              "prompt_tpl": "Please help me create a cover for this article using baoyu-cover-image's \"--style retro\".",
+              "tags": [
+                "--style retro",
+                "Retro Palette",
+                "Digital"
+              ]
+            },
+            "style-sketch-notes": {
+              "name": "Hand Drawn Notes (sketch-notes)",
+              "summary": "--style Abbreviation for sketch-notes: expanded into warm color scheme and hand-drawn rendering.",
+              "group": "Style Abbreviation",
+              "prompt_tpl": "Please help me create a cover for this article using \"--style sketch-notes\" of baoyu-cover-image.",
+              "tags": [
+                "--style sketch-notes",
+                "Warm Palette",
+                "Hand-drawn"
+              ]
+            },
+            "style-vector-illustration": {
+              "name": "Vector Illustration (vector-illustration)",
+              "summary": "--style Abbreviation for vector-illustration: expanded to a nostalgic color scheme plus a flat vector rendering.",
+              "group": "Style Abbreviation",
+              "prompt_tpl": "Please help me create a cover for this article using \"--style vector-illustration\" of baoyu-cover-image.",
+              "tags": [
+                "--style vector-illustration",
+                "Retro Palette",
+                "Flat Vector"
+              ]
+            },
+            "style-vintage": {
+              "name": "Classical Hand-painted (Vintage)",
+              "summary": "--style Abbreviation for vintage: expanded into nostalgic color matching and hand-painted rendering.",
+              "group": "Style Abbreviation",
+              "prompt_tpl": "Please help me make a cover for this article using baoyu-cover-image's \"--style vintage\".",
+              "tags": [
+                "--style vintage",
+                "Retro Palette",
+                "Hand-drawn"
+              ]
+            },
+            "style-warm": {
+              "name": "Warm Hand-painted (Warm)",
+              "summary": "--style Abbreviation for warm: expanded to warm color matching and hand-painted rendering.",
+              "group": "Style Abbreviation",
+              "prompt_tpl": "Please use baoyu-cover-image's \"--style warm\" to help me create a cover for this article.",
+              "tags": [
+                "--style warm",
+                "Warm Palette",
+                "Hand-drawn"
+              ]
+            },
+            "style-warm-flat": {
+              "name": "Warm Flat (warm-flat)",
+              "summary": "--style Abbreviation for warm-flat: expanded to warm color palette and flat vector rendering.",
+              "group": "Style Abbreviation",
+              "prompt_tpl": "Please help me create a cover for this article using \"--style warm-flat\" of baoyu-cover-image.",
+              "tags": [
+                "--style warm-flat",
+                "Warm Palette",
+                "Flat Vector"
+              ]
+            },
+            "style-hand-drawn-edu": {
+              "name": "Hand-drawing Teaching (hand-drawn-edu)",
+              "summary": "--style Abbreviation for hand-drawn-edu: expanded into macaron color matching and hand-painted rendering.",
+              "group": "Style Abbreviation",
+              "prompt_tpl": "Please help me create a cover for this article using \"--style hand-drawn-edu\" of baoyu-cover-image.",
+              "tags": [
+                "--style hand-drawn-edu",
+                "Macaron Color Matching",
+                "Hand-drawn"
+              ]
+            },
+            "style-watercolor": {
+              "name": "Watercolor",
+              "summary": "--style The abbreviation of watercolor: expanded into natural color matching and painterly rendering.",
+              "group": "Style Abbreviation",
+              "prompt_tpl": "Please help me create a cover for this article using baoyu-cover-image's \"--style watercolor\".",
+              "tags": [
+                "--style watercolor",
+                "Earth Palette",
+                "Painterly Rendering"
+              ]
+            },
+            "style-poster-art": {
+              "name": "Poster Art (poster-art)",
+              "summary": "--style Abbreviation for poster-art: Expanded into a nostalgic color scheme plus screen printing rendering.",
+              "group": "Style Abbreviation",
+              "prompt_tpl": "Please help me create a cover for this article using \"--style poster-art\" of baoyu-cover-image.",
+              "tags": [
+                "--style poster-art",
+                "Retro Palette",
+                "Screen-print"
+              ]
+            },
+            "style-mondo": {
+              "name": "Mondo Poster (Mondo)",
+              "summary": "--style Abbreviation for mondo: expanded into black and white color scheme plus screen printing rendering.",
+              "group": "Style Abbreviation",
+              "prompt_tpl": "Please help me create a cover for this article using baoyu-cover-image's \"--style mondo\".",
+              "tags": [
+                "--style mondo",
+                "Mono",
+                "Screen-print"
+              ]
+            },
+            "style-art-deco": {
+              "name": "Decorative Arts (art-deco)",
+              "summary": "--style Abbreviation for art-deco: Expanded into a tasteful color palette and silkscreen rendering.",
+              "group": "Style Abbreviation",
+              "prompt_tpl": "Please help me create a cover for this article using \"--style art-deco\" of baoyu-cover-image.",
+              "tags": [
+                "--style art-deco",
+                "Elegant Palette",
+                "Screen-print"
+              ]
+            },
+            "style-propaganda": {
+              "name": "Propaganda (Propaganda)",
+              "summary": "--style Abbreviation for propaganda: expanded into highly saturated color matching and screen printing rendering.",
+              "group": "Style Abbreviation",
+              "prompt_tpl": "Please help me create a cover for this article using baoyu-cover-image's \"--style propaganda\".",
+              "tags": [
+                "--style propaganda",
+                "Vivid Palette",
+                "Screen-print"
+              ]
+            },
+            "style-cinematic": {
+              "name": "Cinematic",
+              "summary": "--style Abbreviation for cinematic: expanded into a two-tone color scheme plus a screen-printed rendering.",
+              "group": "Style Abbreviation",
+              "prompt_tpl": "Please help me create a cover for this article using baoyu-cover-image's \"--style cinematic\".",
+              "tags": [
+                "--style cinematic",
+                "Duotone Color",
+                "Screen-print"
+              ]
+            }
+          }
+        }
+      }
+    }
   }
 }

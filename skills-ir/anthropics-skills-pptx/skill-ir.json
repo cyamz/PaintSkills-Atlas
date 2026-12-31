@@ -3429,5 +3429,1401 @@
     "description": "Use this skill any time a .pptx or .potx file is involved in any way — as input, output, or both. This includes: creating slide decks, pitch decks, or presentations; reading, parsing, or extracting text from any .pptx or .potx file (even if the extracted content will be used elsewhere, like in an email or summary); editing, modifying, or updating existing presentations; combining or splitting slide files; working with templates (.potx), layouts, speaker notes, or comments. Trigger whenever the user mentions \\\"deck,\\\" \\\"slides,\\\" \\\"presentation,\\\" or references a .pptx or .potx filename, regardless of what they plan to do with the content afterward. If a .pptx or .potx file needs to be opened, created, or touched, use this skill.",
     "fetched_at": "",
     "html": "<h1>PPTX creation, editing, and analysis</h1>\n<p>A <code>.pptx</code> is a ZIP archive of XML files. Choose your approach by task:</p>\n<table>\n<thead>\n<tr>\n<th>Task</th>\n<th>Approach</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td><strong>Create</strong> a new deck</td>\n<td>Write a <code>pptxgenjs</code> script — see gotchas below — and build it as a structured deck (#structured-decks) unless the user asks for a quick throwaway</td>\n</tr>\n<tr>\n<td><strong>Edit</strong> an existing deck, or build from a template</td>\n<td>unpack → edit <code>ppt/slides/slideN.xml</code> → zip</td>\n</tr>\n<tr>\n<td><strong>Read</strong> content</td>\n<td><code>python scripts/slide_text.py deck.pptx</code> (one block per slide under `<code>markers); visual grid:</code>python scripts/thumbnail.py deck.pptx`</td>\n</tr>\n</tbody>\n</table>\n<h2>Scripts</h2>\n<p>Paths are relative to this skill&#39;s directory. Everything else is plain Python, <code>node</code>, or shell.</p>\n<table>\n<thead>\n<tr>\n<th>Script</th>\n<th>What it does</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td><code>scripts/slide_text.py deck.pptx</code></td>\n<td>Every slide&#39;s title, text, tables, chart data (scatter and bubble charts: series names only), picture alt text and speaker notes, as markdown. Reads <code>.potx</code> too</td>\n</tr>\n<tr>\n<td><code>scripts/thumbnail.py deck.pptx [prefix]</code></td>\n<td>Labeled grid of every slide, for picking template layouts. <code>.pptx</code> only. Pass <code>prefix</code> — it defaults to <code>thumbnails</code>, which overwrites the grids of any other deck done in the same directory</td>\n</tr>\n<tr>\n<td><code>scripts/add_slide.py unpacked/ slide2.xml [--after slideN.xml]</code></td>\n<td>Duplicate a slide (or a <code>slideLayoutN.xml</code>) with all the package bookkeeping. Also takes a <code>.pptx</code> directly with <code>-o out.pptx</code></td>\n</tr>\n<tr>\n<td><code>scripts/clean.py unpacked/</code></td>\n<td>Delete slides, media, and rels no longer referenced. Run <strong>after</strong> <code>&lt;p:sldIdLst&gt;</code> is final</td>\n</tr>\n<tr>\n<td><code>scripts/apply_theme.js</code></td>\n<td>Node module: <code>const { applyTheme } = require(&quot;&lt;this skill&#39;s directory&gt;/scripts/apply_theme.js&quot;)</code>. <code>await applyTheme(&quot;deck.pptx&quot;, THEME)</code> after <code>pres.writeFile()</code> writes <code>THEME</code>&#39;s colors and name (escaped for XML) into the deck&#39;s theme, for structured decks (#structured-decks). Also a CLI: <code>node scripts/apply_theme.js deck.pptx theme.json</code></td>\n</tr>\n<tr>\n<td><code>scripts/office/validate.py deck.pptx [--original src.pptx]</code></td>\n<td>Schema, relationship, content-type, chart and slide checks; each failure names its fix. Pass <code>--original</code> for any template-derived deck — it baselines the schema checks against the template, so the template&#39;s own XSD errors don&#39;t read as yours</td>\n</tr>\n<tr>\n<td><code>scripts/office/soffice.py --headless --convert-to pdf deck.pptx</code></td>\n<td>LibreOffice wrapper — bare <code>soffice</code> hangs in this sandbox</td>\n</tr>\n</tbody>\n</table>\n<h2>Creating with pptxgenjs — gotchas</h2>\n<p><code>pptxgenjs</code> is preinstalled — do not run <code>npm install</code> first; write the script and <code>require(&#39;pptxgenjs&#39;)</code> directly. Only if that require fails: <code>npm install pptxgenjs</code>. The model knows the API; these are the footguns:</p>\n<ul>\n<li><strong>Set <code>pres.layout</code> before adding slides.</strong> The default canvas is <code>LAYOUT_16x9</code> = <strong>10&quot; × 5.625&quot;</strong>, not 13.3&quot; wide. Coordinates past the edge are written, not clamped — the shape just isn&#39;t on the slide. (<code>LAYOUT_WIDE</code> is 13.3&quot; × 7.5&quot;.)</li>\n<li><strong>Hex colors: never <code>#</code>, never 8 digits.</strong> <code>color: &quot;FF0000&quot;</code>. Both <code>&quot;#FF0000&quot;</code> and alpha baked into the hex (<code>&quot;00000020&quot;</code>) <strong>corrupt the file</strong>. For translucency: <code>transparency: 0-100</code> on fills and images, <code>opacity: 0.0-1.0</code> on shadows — each is silently ignored on the other.</li>\n<li><strong>pptxgenjs mutates option objects in place</strong> (converts values to EMU on first use). Never share one <code>shadow</code>/options object across two <code>add*</code> calls — build a fresh object each time.</li>\n<li><strong>Shadow <code>offset</code> must be ≥ 0</strong> — a negative offset corrupts the file. To cast a shadow upward, use <code>angle: 270</code> with a positive offset.</li>\n<li><strong><code>letterSpacing</code> is silently ignored</strong> — the real option is <code>charSpacing</code>.</li>\n<li><strong>Lists:</strong> <code>bullet: true</code> on each item, never a literal <code>•</code> (renders double bullets). Set <code>breakLine: true</code> on every array item except the last. Space bulleted paragraphs with <code>paraSpaceAfter</code>, not <code>lineSpacing</code> (huge gaps).</li>\n<li><strong>One <code>new pptxgen()</code> per output file</strong> — never reuse an instance.</li>\n<li><strong><code>rectRadius</code> only works on <code>ROUNDED_RECTANGLE</code></strong>, not <code>RECTANGLE</code>.</li>\n<li><strong>Gradient fills aren&#39;t supported</strong> — use a gradient image as the background instead.</li>\n<li><strong>Every <code>addText</code> call without a <code>placeholder</code> needs <code>isTextBox: true</code></strong> — without it the shape lacks <code>txBox=&quot;1&quot;</code>, so screen readers announce the text as a &quot;graphic&quot; instead of a text box. No visual change.</li>\n<li><strong>Text boxes have built-in internal padding</strong> — set <code>margin: 0</code> whenever text must align with a shape, line, or icon at the same x.</li>\n<li><strong>Speaker notes go in <code>slide.addNotes(&quot;...&quot;)</code></strong> (plain text, once per slide), never in a text box on the slide.</li>\n<li><strong>Keep charts native.</strong> Use <code>addChart()</code> for everything PowerPoint can chart (pass an array of <code>{type, data, options}</code> for combos). For PowerPoint-native features the library doesn&#39;t expose (trendlines, error bars), compute the extra series yourself or post-process the generated OOXML — do not fall back to a rendered image. Only chart types PowerPoint has no native form for (Sankey, network, chord) go in as images.</li>\n<li><strong>Default charts render bare</strong> — no title, no data labels, dated palette. Set <code>showTitle</code> + <code>title</code>, <code>showValue: true</code> + <code>dataLabelPosition</code>, <code>chartColors: [...]</code> from your palette, and quiet the frame (<code>catAxisLabelColor</code>/<code>valAxisLabelColor</code>, <code>valGridLine: { color, size }</code>, <code>catGridLine: { style: &quot;none&quot; }</code>, <code>showLegend: false</code> for a single series).</li>\n<li><strong>On a stacked bar or column chart, <code>dataLabelPosition</code> must be <code>ctr</code>, <code>inEnd</code>, or <code>inBase</code>.</strong> <code>outEnd</code> <strong>corrupts the file</strong>.</li>\n<li><strong>A combo series using <code>secondaryValAxis</code>/<code>secondaryCatAxis</code> needs both <code>valAxes</code> and <code>catAxes</code> on the chart options, two entries each.</strong> Without them pptxgenjs writes axis <em>ids</em> it never declares, and PowerPoint <strong>discards that chart</strong> and reports the file as corrupt. Supplying only <code>valAxes</code> is not enough.</li>\n<li><strong>After <code>writeFile()</code>, run <code>python scripts/office/validate.py deck.pptx</code>.</strong> It reports many of the chart and slide-XML faults PowerPoint refuses or repairs, the two above among them, and names the fix for each. Fix them in your generator, not by hand-editing the packed XML.</li>\n<li><strong>Never reorder the children of <code>&lt;p:presentation&gt;</code>.</strong> pptxgenjs writes <code>&lt;p:notesMasterIdLst&gt;</code> right after <code>&lt;p:sldIdLst&gt;</code> and points both masters at one theme part. PowerPoint reads that happily — move the element and the same deck becomes unopenable.</li>\n<li><strong>Icons:</strong> render <code>react-icons</code> to SVG (<code>ReactDOMServer.renderToStaticMarkup</code>), rasterize with <code>sharp</code> at ≥256px, and insert via <code>addImage({ data: &quot;image/png;base64,&quot; + buf.toString(&quot;base64&quot;) })</code> — the <code>image/png;base64,</code> prefix is required (<code>react-icons</code>, <code>react</code>, <code>react-dom</code>, and <code>sharp</code> are preinstalled — <code>npm install react-icons react react-dom sharp</code> only if a require fails).</li>\n<li><strong><code>defineSlideMaster()</code> creates a slide <em>layout</em>, not a master</strong> — one <code>slideLayoutN.xml</code> per call, under a single master you cannot change. Call them layouts when talking to the user.</li>\n<li><strong><code>pres.company</code> and a <code>defineSlideMaster()</code> <code>title</code> are written into the XML unescaped</strong> — an <code>&amp;</code> in either (<code>&quot;Harrow &amp; Sons&quot;</code>) leaves <code>docProps/app.xml</code> or the layout unparseable, and <code>validate.py</code> fails. Write <code>&amp;amp;</code> there, and in the matching <code>masterName</code>. <code>title</code>, <code>subject</code>, <code>author</code>, section titles, <code>objectName</code>, notes and slide text are escaped for you.</li>\n</ul>\n<h3>Structured decks</h3>\n<p>A deck built on a theme, layouts, placeholders and sections can be restyled in one place and edited in PowerPoint without fighting it. Build every new deck this way unless the user asks for a quick throwaway.</p>\n<ol>\n<li><strong>Theme first:</strong> <code>const THEME = { name, headFontFace, bodyFontFace, colors: { dk1, lt1, dk2, lt2, accent1 … accent6, hlink, folHlink } }</code>, colors in hex. <code>pres.theme</code> takes the two fonts and nothing else. Name no font after that — titles get the heading font, other text the body font — except on chart text, which is hard-coded Arial: give its <code>*FontFace</code> options <code>&quot;+mn-lt&quot;</code> (theme body font; <code>&quot;+mj-lt&quot;</code> is the heading font).</li>\n<li><strong><code>const C = pres.SchemeColor</code> for every color</strong> — <code>C.text1</code>/<code>C.text2</code> are <code>dk1</code>/<code>dk2</code>, <code>C.background1</code>/<code>C.background2</code> are <code>lt1</code>/<code>lt2</code>. These take hex only, read from <code>THEME</code>: <code>valGridLine.color</code>, <code>catGridLine.color</code>, <code>shadow.color</code>, and on a one-series bar chart <code>invertedColors</code> or more than one <code>chartColors</code>. A scheme color there is written as <code>&lt;a:srgbClr val=&quot;bg2&quot;/&gt;</code> without complaint, and being hex, these will not follow a later change of theme.</li>\n<li><strong>Sections:</strong> <code>pres.addSection({ title })</code> just before that section&#39;s first slide, then <code>sectionTitle</code> on every <code>addSlide</code>. A slide without one — or, when sections are all declared up front, a table&#39;s auto-paged continuation slides — lands in a stray &quot;Default-N&quot; section.</li>\n<li><strong>One layout per slide frame</strong> (<code>defineSlideMaster()</code>): title, section divider, title only, chart + commentary, table; dark and light variants if the design alternates. Text regions are named placeholders carrying position, size, weight and <code>color</code> — chart, image and table placeholders need a <code>color</code> too, or prompt text and arrays of runs come out hard-coded <code>000000</code>. Footer text, logo and <code>slideNumber</code> go on the layout, never on a slide.</li>\n<li><strong>Fill by name:</strong> <code>addSlide({ masterName, sectionTitle })</code>, then <code>addText(&quot;…&quot;, { placeholder: &quot;title&quot; })</code> with no position, size or color — the placeholder&#39;s own options win, and anything it doesn&#39;t set (italic, <code>align</code>, <code>fontFace</code>) still applies; style one run with <code>[{ text, options }]</code>. A misspelt <code>placeholder</code> or <code>masterName</code> fails silently (a stray text box at 0,0; the blank layout). Only <code>title</code>, <code>body</code> and <code>chart</code> placeholders fill by name alone: <code>addImage({ placeholder })</code> takes the placeholder&#39;s x and y but not its size (a 1&quot; × 1&quot; picture) — pass <code>w</code>/<code>h</code> too. <code>addTable({ placeholder })</code> takes its x and y only — always pass <code>w</code>; when it auto-pages it ignores the placeholder and runs off the slide, so also pass <code>x</code>, <code>y</code> and <code>autoPageSlideStartY</code> (same as <code>y</code>, or continuation pages are laid out from the top margin), give the layout a <code>margin</code> whose bottom clears the footer, and fill the continuation slides&#39; titles through <code>slide.newAutoPagedSlides</code>.</li>\n<li><strong>A layout is the frame, not the &quot;layout&quot; Design Ideas means.</strong> Cards, icons, stat callouts and images are still composed slide by slide on top of it, in scheme colors, each with an <code>objectName</code> — every Design Idea applies, and most content slides sit on the title-only layout.</li>\n<li><strong>Write, then apply the theme:</strong> <code>await pres.writeFile({ fileName: &quot;deck.pptx&quot; })</code>, then <code>await applyTheme(&quot;deck.pptx&quot;, THEME)</code>. pptxgenjs cannot write theme colors: until this runs, scheme colors resolve to Office&#39;s stock palette. It throws, changing nothing, on a scheme color in a hex-only option — fix what it names and rebuild.</li>\n</ol>\n<h2>Editing existing decks and templates</h2>\n<p>Pick layouts first: <code>python scripts/thumbnail.py template.pptx template-thumbs</code> writes a labeled grid of every slide and prints the file(s) it created — <code>template-thumbs.jpg</code>, split into <code>template-thumbs-N.jpg</code> past 12 slides. <strong>Always pass that second argument, named after the deck.</strong> It defaults to <code>thumbnails</code>, so two decks thumbnailed in one directory silently overwrite each other&#39;s grids — the first deck&#39;s are simply gone (template analysis only — visual QA needs the full-resolution renders from Converting to Images (#converting-to-images); it only accepts <code>.pptx</code>, so copy a <code>.potx</code> to a <code>.pptx</code> name first). Use it with <code>slide_text.py</code> to map each content section onto a template slide, and vary the layouts — don&#39;t put every section on the same title-and-bullets slide.</p>\n<pre><code class=\"language-bash\">python3 -c &quot;import sys,zipfile; zipfile.ZipFile(sys.argv[1]).extractall(&#39;unpacked&#39;)&quot; deck.pptx\npython scripts/add_slide.py unpacked/ slide2.xml --after slide2.xml   # duplicate a slide (or slideLayoutN.xml); prints the new slide&#39;s path\n# reorder / delete slides = edit &lt;p:sldIdLst&gt; in ppt/presentation.xml\npython scripts/clean.py unpacked/                                     # after deletions: removes orphaned slides, media, rels\n# edit slide content in ppt/slides/slideN.xml\n(cd unpacked &amp;&amp; rm -f ../out.pptx &amp;&amp; zip -XrDy ../out.pptx .)         # zip from INSIDE the dir; rm first or deleted parts survive\npython scripts/office/validate.py out.pptx --original deck.pptx</code></pre>\n<ul>\n<li><strong>Do all structural work — add, delete, reorder — before editing any slide&#39;s content.</strong> <code>add_slide.py</code> copies a slide file verbatim, so duplicating after you edit clones the edited content; and <code>clean.py</code> deletes any slide missing from <code>&lt;p:sldIdLst&gt;</code>, including one you just wrote.</li>\n<li><strong>Never copy a slide file by hand</strong> — <code>add_slide.py</code> does every registration a new slide needs and reports what it made (<code>Created ppt/slides/slide17.xml from slide2.xml</code>). It also works directly on a file: <code>add_slide.py deck.pptx slide2.xml -o out.pptx</code> — <strong>pass <code>-o</code>, or it rewrites the input deck in place.</strong> A duplicated slide still <em>references</em> its source&#39;s chart/SmartArt/embedded-object parts rather than cloning them, so editing one slide&#39;s chart changes the other&#39;s.</li>\n<li><strong>If you use <code>python-pptx</code></strong>, three things it won&#39;t do: duplicate a slide (its only entry point is <code>add_slide(layout)</code>), preserve formatting through <code>text_frame.text = &quot;...&quot;</code> (that collapses the paragraph to a single unstyled run — assign <code>run.text</code> instead), or read the SVG/EMF most template art uses (<code>add_picture</code> raises <code>UnidentifiedImageError</code>).</li>\n<li>Legacy <code>.ppt</code> must be converted first: <code>python scripts/office/soffice.py --headless --convert-to pptx file.ppt</code>. <code>.potx</code> templates unpack and pack identically — keep the <code>.potx</code> extension on the output.</li>\n<li>To reuse a template icon or image, duplicate a slide or layout that already contains it.</li>\n</ul>\n<p>When filling in a template:</p>\n<ul>\n<li>If you script an XML transform, parse with <code>defusedxml.minidom</code> — round-tripping OOXML through <code>xml.etree.ElementTree</code> rewrites namespace prefixes and corrupts the deck.</li>\n<li><strong>Template slots ≠ source items.</strong> If the template shows 4 team members and you have 3, delete the 4th member&#39;s entire group (image + text boxes), not just its text — then check for orphaned visuals in QA.</li>\n<li>One <code>&lt;a:p&gt;</code> per list item — never concatenate items into a single paragraph. Copy the sibling <code>&lt;a:pPr&gt;</code> to preserve spacing, and put <code>b=&quot;1&quot;</code> on the <code>&lt;a:rPr&gt;</code> of titles, section headers, and inline labels (<code>Status:</code>, <code>Owner:</code>).</li>\n<li>Let bullets inherit from the layout; only add <code>&lt;a:buChar&gt;</code>, <code>&lt;a:buAutoNum&gt;</code> (numbered), or <code>&lt;a:buNone&gt;</code> to override — never a literal <code>•</code> in the text.</li>\n<li>Text with leading or trailing spaces needs <code>xml:space=&quot;preserve&quot;</code> on its <code>&lt;a:t&gt;</code>.</li>\n</ul>\n<h2>Deck content and flow</h2>\n<ul>\n<li><strong>One message per slide.</strong> A deck goes theme by theme, message by message.</li>\n<li><strong>A common structure is the pyramid:</strong> the main message up front, an executive summary that previews the sections, the sections themselves, then a conclusion, usually with next steps that act on the findings.</li>\n<li><strong>Match the structure to the size of the deck.</strong> A short deck might not need an introduction and a conclusion; a long deck might need dividers between topics.</li>\n<li><strong>Build toward what the deck is for:</strong> a decision, consensus, a celebration, resolving a disagreement, or opening a discussion.</li>\n<li><strong>Build for how it will be used.</strong> A live deck gets narration and possibly discussion; a pre-read has to carry the whole narrative itself. An executive audience in a live meeting needs few words and highly visual slides. Detailed, word-heavy slides are sometimes right for subject-matter experts or for a deck read offline. Analytical reports lean on charts and tables.</li>\n<li><strong>Size a live deck to the talk:</strong> about 1.5 to 2 minutes per slide, with time left for questions if there will be any.</li>\n</ul>\n<h2>Design Ideas</h2>\n<p><strong>Don&#39;t create boring slides.</strong> Plain bullets on a white background won&#39;t impress anyone. Consider ideas from this list for each slide.</p>\n<h3>Before Starting</h3>\n<ul>\n<li><strong>Pick a bold, content-informed color palette</strong>: The palette should feel designed for THIS topic. If swapping your colors into a completely different presentation would still &quot;work,&quot; you haven&#39;t made specific enough choices.</li>\n<li><strong>Dominance over equality</strong>: One color should dominate (60-70% visual weight), with 1-2 supporting tones and one sharp accent. Never give all colors equal weight.</li>\n<li><strong>Dark/light contrast</strong>: Dark backgrounds for title + conclusion slides, light for content (&quot;sandwich&quot; structure). Or commit to dark throughout for a premium feel.</li>\n<li><strong>Commit to a visual motif</strong>: Pick ONE distinctive element and repeat it — rounded image frames, icons in colored circles. Carry it across every slide. <strong>Do not use a color bar or accent stripe as your motif</strong> (see Avoid list).</li>\n</ul>\n<h3>Color Palettes</h3>\n<p>Choose colors that match your topic — don&#39;t default to generic blue. Use these palettes as inspiration:</p>\n<table>\n<thead>\n<tr>\n<th>Theme</th>\n<th>Primary</th>\n<th>Secondary</th>\n<th>Accent</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td><strong>Midnight Executive</strong></td>\n<td><code>1E2761</code> (navy)</td>\n<td><code>CADCFC</code> (ice blue)</td>\n<td><code>FFFFFF</code> (white)</td>\n</tr>\n<tr>\n<td><strong>Forest &amp; Moss</strong></td>\n<td><code>2C5F2D</code> (forest)</td>\n<td><code>97BC62</code> (moss)</td>\n<td><code>F5F5F5</code> (cream)</td>\n</tr>\n<tr>\n<td><strong>Coral Energy</strong></td>\n<td><code>F96167</code> (coral)</td>\n<td><code>F9E795</code> (gold)</td>\n<td><code>2F3C7E</code> (navy)</td>\n</tr>\n<tr>\n<td><strong>Warm Terracotta</strong></td>\n<td><code>B85042</code> (terracotta)</td>\n<td><code>E7E8D1</code> (sand)</td>\n<td><code>A7BEAE</code> (sage)</td>\n</tr>\n<tr>\n<td><strong>Ocean Gradient</strong></td>\n<td><code>065A82</code> (deep blue)</td>\n<td><code>1C7293</code> (teal)</td>\n<td><code>21295C</code> (midnight)</td>\n</tr>\n<tr>\n<td><strong>Charcoal Minimal</strong></td>\n<td><code>36454F</code> (charcoal)</td>\n<td><code>F2F2F2</code> (off-white)</td>\n<td><code>212121</code> (black)</td>\n</tr>\n<tr>\n<td><strong>Teal Trust</strong></td>\n<td><code>028090</code> (teal)</td>\n<td><code>00A896</code> (seafoam)</td>\n<td><code>02C39A</code> (mint)</td>\n</tr>\n<tr>\n<td><strong>Berry &amp; Cream</strong></td>\n<td><code>6D2E46</code> (berry)</td>\n<td><code>A26769</code> (dusty rose)</td>\n<td><code>ECE2D0</code> (cream)</td>\n</tr>\n<tr>\n<td><strong>Sage Calm</strong></td>\n<td><code>84B59F</code> (sage)</td>\n<td><code>69A297</code> (eucalyptus)</td>\n<td><code>50808E</code> (slate)</td>\n</tr>\n<tr>\n<td><strong>Cherry Bold</strong></td>\n<td><code>990011</code> (cherry)</td>\n<td><code>FCF6F5</code> (off-white)</td>\n<td><code>2F3C7E</code> (navy)</td>\n</tr>\n</tbody>\n</table>\n<h3>For Each Slide</h3>\n<p><strong>Every slide needs a visual element</strong> — image, chart, icon, or shape. Text-only slides are forgettable.</p>\n<p><strong>Layout options:</strong></p>\n<ul>\n<li>Two-column (text left, illustration on right)</li>\n<li>Icon + text rows (icon in colored circle, bold header, description below)</li>\n<li>2x2 or 2x3 grid (image on one side, grid of content blocks on other)</li>\n<li>Half-bleed image (full left or right side) with content overlay</li>\n</ul>\n<p><strong>Data display:</strong></p>\n<ul>\n<li>Large stat callouts (big numbers 60-72pt with small labels below)</li>\n<li>Comparison columns (before/after, pros/cons, side-by-side options)</li>\n<li>Timeline or process flow (numbered steps, arrows)</li>\n</ul>\n<p><strong>Visual polish:</strong></p>\n<ul>\n<li>Icons in small colored circles next to section headers</li>\n<li>Italic accent text for key stats or taglines</li>\n</ul>\n<h3>Typography</h3>\n<p><strong>Font names you write into the .pptx are rendered by the user&#39;s PowerPoint, not by this environment.</strong> Your visual QA renders via LibreOffice, which substitutes fonts it doesn&#39;t have — and for some fonts the substitute has different widths, so your QA preview can show text overflow (or fit) that the real deck won&#39;t have. To keep your QA trustworthy:</p>\n<ul>\n<li><strong>Safe fonts</strong> (render true-to-width in QA <em>and</em> ship with Office): <strong>Arial, Calibri, Cambria, Times New Roman, Courier New, Bookman Old Style, Century Schoolbook</strong>. Use these for body text and anything where fit matters.</li>\n<li><strong>Headers with personality at zero QA risk</strong>: pair a safe-list serif header (Cambria, Bookman Old Style, Century Schoolbook) with a safe-list sans body (Calibri or Arial). You get visual contrast without giving up reliable overflow checks.</li>\n<li><strong>If the user asks for a font outside the safe list</strong> (e.g. Georgia or Trebuchet MS): use it where the user asked, but size those containers with extra slack (~10%) and don&#39;t trust QA text-fit on those elements — the preview of that font is approximate. If the user hasn&#39;t specified, prefer safe-list fonts for body text.</li>\n<li><strong>QA-unreliable fonts</strong> (substitute has different widths — overflow checks can be wrong): Georgia, Trebuchet MS, Impact, Arial Black, Garamond, Consolas, Palatino Linotype. Calibri Light substitution varies by environment; treat as QA-unreliable. Fine for titles/accents with slack; don&#39;t trust QA text-fit on these.</li>\n<li><strong>Never default to Aptos</strong> — Office&#39;s post-2023 default has no metric-compatible substitute here <em>and</em> is missing from older Office installs, so it&#39;s unreliable on both ends.</li>\n</ul>\n<table>\n<thead>\n<tr>\n<th>Element</th>\n<th>Size</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Slide title</td>\n<td>36-44pt bold</td>\n</tr>\n<tr>\n<td>Section header</td>\n<td>20-24pt bold</td>\n</tr>\n<tr>\n<td>Body text</td>\n<td>14-16pt</td>\n</tr>\n<tr>\n<td>Captions</td>\n<td>10-12pt muted</td>\n</tr>\n</tbody>\n</table>\n<h3>Spacing</h3>\n<ul>\n<li>0.5&quot; minimum margins</li>\n<li>0.3-0.5&quot; between content blocks</li>\n<li>Leave breathing room—don&#39;t fill every inch</li>\n</ul>\n<h3>Avoid (Common Mistakes)</h3>\n<ul>\n<li><strong>Don&#39;t repeat the same layout</strong> — vary columns, cards, and callouts across slides</li>\n<li><strong>Don&#39;t end a slide title with a period</strong></li>\n<li><strong>Don&#39;t let titles drift between slides of the same type</strong> — content slides with the title at the top put it at the same position, font, size, and alignment on every slide; a different slide type (a section divider with the title mid-slide) can place it differently</li>\n<li><strong>Don&#39;t change how chart labels look from chart to chart</strong> — axis and data labels use the same color, font, and size on every chart in the deck; vary one only where a chart needs it (a second axis, a highlighted series, a label sitting on a dark bar)</li>\n<li><strong>Don&#39;t center body text</strong> — left-align paragraphs and lists; center only titles</li>\n<li><strong>Don&#39;t skimp on size contrast</strong> — titles need 36pt+ to stand out from 14-16pt body</li>\n<li><strong>Don&#39;t default to blue</strong> — pick colors that reflect the specific topic</li>\n<li><strong>Don&#39;t mix spacing randomly</strong> — choose 0.3&quot; or 0.5&quot; gaps and use consistently</li>\n<li><strong>Don&#39;t style one slide and leave the rest plain</strong> — commit fully or keep it simple throughout</li>\n<li><strong>Don&#39;t create text-only slides</strong> — add images, icons, charts, or visual elements; avoid plain title + bullets</li>\n<li><strong>Don&#39;t forget text box padding</strong> — when aligning lines or shapes with text edges, set <code>margin: 0</code> on the text box or offset the shape to account for padding</li>\n<li><strong>Don&#39;t use low-contrast elements</strong> — icons AND text need strong contrast against the background; avoid light text on light backgrounds or dark text on dark backgrounds</li>\n<li><strong>NEVER use accent lines under titles</strong> — these are a hallmark of AI-generated slides; use whitespace or background color instead</li>\n<li><strong>NEVER add decorative color bars or accent stripes</strong> — this includes: header/footer bars spanning the slide width, vertical sidebar stripes down one edge of the slide, thin accent stripes along one edge of a card or content block, and &quot;single-side borders&quot; on rectangles. These read as AI-generated filler. If you want to set a card apart, use a subtle background tint, a drop shadow, or an icon — not an edge stripe.</li>\n<li><strong>Don&#39;t default to cream/beige backgrounds</strong> — when no background is specified, use white (<code>FFFFFF</code>) or the user&#39;s brand palette; avoid warm-neutral defaults like <code>F5F5DC</code>, <code>FAF0E6</code>, <code>FAEBD7</code>, <code>FFF8E1</code></li>\n<li><strong>Don&#39;t ship text that overflows its shape</strong> — if text doesn&#39;t fit, reduce font size, split across slides, or enlarge the container; never leave content cut off or spilling past bounds. <strong>Don&#39;t shrink below the sizes in the Typography table</strong> (body text 14pt, captions 10pt) in a deck you create — once you reach that floor, cut words, enlarge the container, or split the slide instead; when editing an existing deck or template, match its sizes</li>\n</ul>\n<h2>QA (Required)</h2>\n<p>Your first render usually has a few real issues — overlaps, overflow, misalignment. Find and fix those, re-render only the slides you changed, and stop.</p>\n<h3>Content QA (required)</h3>\n<pre><code class=\"language-bash\">python scripts/slide_text.py output.pptx</code></pre>\n<p>Check for missing content, typos, wrong order.</p>\n<p><strong>When using templates, check for leftover placeholder text:</strong></p>\n<pre><code class=\"language-bash\">python scripts/slide_text.py output.pptx | grep -iE &quot;\\bx{3,}\\b|lorem|ipsum|\\bTODO|\\[insert|this.*(page|slide).*layout&quot;</code></pre>\n<p>If grep returns results, fix them before declaring success.</p>\n<h3>File QA (required)</h3>\n<pre><code class=\"language-bash\">python scripts/office/validate.py output.pptx                      # built from scratch\npython scripts/office/validate.py output.pptx --original src.pptx  # built from a template</code></pre>\n<p><strong>If the deck came from a template, always pass <code>--original</code>.</strong> A template may itself\ncontain parts the XSD rejects, so a bare run can report failures you never caused — and\na genuine regression can hide among them. <code>--original</code> baselines\nthe schema and slide checks against the template, suppressing errors it already had.\nThe structural checks — relationships, content types, charts — ignore <code>--original</code> and\nreport template-inherited problems either way, so read those on their own merits.</p>\n<p>pptxgenjs emits chart XML PowerPoint refuses to open, and every other tool\naccepts: python-pptx opens those decks, LibreOffice renders them, the XSD\npasses them. Every failure names its fix. Fix it in the generator and rebuild.</p>\n<p><strong>A pass is not proof of a valid file:</strong> <code>validate.py</code> does not catch everything PowerPoint repairs (a chart element repeated past its limit passes); when you delete an animated shape from a template slide, delete the slide&#39;s <code>&lt;p:timing&gt;</code> element too (its animations go with it), or PowerPoint offers to repair the deck.</p>\n<h3>Visual QA (required)</h3>\n<p>Convert the slides to images (see Converting to Images (#converting-to-images)) and inspect every one. After staring at the generating code you tend to see what you expect rather than what rendered, so look at the images fresh (a subagent works well for this if you have one). User-visible defects to look for:</p>\n<ul>\n<li><strong>Text overflow or text cut off at a box or slide boundary — check this first.</strong> It is the most common defect and always user-visible. (For a font the previewer renders unreliably per Typography, the preview is approximate: trust the ~10% slack you left, not its apparent fit.)</li>\n<li>Overlapping elements (text through shapes, lines through words, stacked elements)</li>\n<li>Source citations or footers colliding with content above</li>\n<li>Elements too close (&lt; 0.3&quot; gaps) or cards/sections nearly touching</li>\n<li>Uneven gaps (large empty area in one place, cramped in another)</li>\n<li>Insufficient margin from slide edges (&lt; 0.5&quot;)</li>\n<li>Columns or similar elements not aligned consistently</li>\n<li>Low-contrast text (e.g., light gray text on cream-colored background)</li>\n<li>Template decoration mispositioned after text replacement — e.g., a title underline positioned for one line, but the replaced title wrapped to two</li>\n<li>Low-contrast icons (e.g., dark icons on dark backgrounds without a contrasting circle)</li>\n<li>Text boxes too narrow causing excessive wrapping</li>\n<li>Titles at different heights, or chart labels that look different from chart to chart, across slides of the same type — compare slides with each other, not only each slide with itself</li>\n<li>A word or number broken across two lines — a word split mid-word, or a figure separated from its unit (&quot;26&quot; on one line, &quot;M&quot; on the next)</li>\n<li>Leftover placeholder content</li>\n</ul>\n<h2>Converting to Images</h2>\n<p>Convert presentations to individual slide images for visual inspection:</p>\n<pre><code class=\"language-bash\">python scripts/office/soffice.py --headless --convert-to pdf output.pptx\nrm -f slide-*.jpg\npdftoppm -jpeg -r 150 output.pdf slide\nls -1 &quot;$PWD&quot;/slide-*.jpg</code></pre>\n<p><strong>Pass the absolute paths printed above directly to the view tool.</strong> The <code>rm</code> clears stale images from prior runs. <code>pdftoppm</code> zero-pads based on page count: <code>slide-1.jpg</code> for decks under 10 pages, <code>slide-01.jpg</code> for 10-99, <code>slide-001.jpg</code> for 100+.</p>\n<p><strong>After fixes, rerun all four commands above</strong> — the PDF must be regenerated from the edited <code>.pptx</code> before <code>pdftoppm</code> can reflect your changes.</p>\n<h2>Dependencies</h2>\n<p><code>pptxgenjs</code> (npm, preinstalled — install only if <code>require(&#39;pptxgenjs&#39;)</code> fails) · <code>python-pptx</code>, <code>Pillow</code>, <code>defusedxml</code>, <code>lxml</code> (pip — slide_text, thumbnail, clean, validate) · LibreOffice (<code>soffice</code>, auto-configured for sandboxed environments via <code>scripts/office/soffice.py</code>) · <code>pdftoppm</code> (Poppler)</p>"
+  },
+  "i18n": {
+    "default": "zh",
+    "languages": [
+      "zh",
+      "en"
+    ],
+    "labels": {
+      "zh": "中文",
+      "en": "English"
+    },
+    "locales": {
+      "en": {
+        "meta": {
+          "tagline": "The pptx Skill from Anthropic's official library: build new, edit templates or read content — three paths, with three quality checks before delivery",
+          "summary": "Anthropic's official PPTX Skill: build from scratch with pptxgenjs scripts, edit by unpacking and changing XML, or read .pptx and .potx files with scripts; every file passes three quality checks after writing. Depends on pptxgenjs, python-pptx, LibreOffice and pdftoppm.",
+          "tags": [
+            "PPTX",
+            "Official"
+          ]
+        },
+        "verdict": {
+          "rigor": {
+            "label": "Includes a Render Self-check Loop · Three Quality Checks",
+            "evidence": "After writing the manuscript, you must run the built-in verification script to check five types of problems: mode, relationship, content type, chart, and page. Each failure is accompanied by a fix. You must also render the entire manuscript into a picture and visually inspect it page by page. If any problems are found, correct them in the generation script and rebuild them. Rulebook Among the 103 items, 31 Redline and 10 are automatically checked by scripts; the directory contains 56 scripts and format definition files."
+          },
+          "token_cost": {
+            "label": "Heavy · 7,000 at entry",
+            "note": "read-only The entry description is about 7,000 Tokens; together with the built-in script, format definition and license, reading it all is about 55,600 Tokens."
+          },
+          "setup": {
+            "label": "Needs browser or engine · Local scripts",
+            "requires": [
+              "Node.js and pptxgenjs generated library: the upstream environment is pre-installed, installation is required only if the reference fails",
+              "Python 3 and four libraries python-pptx, Pillow, defusedxml, and lxml: used to extract text, generate thumbnails, clean and verify scripts",
+              "LibreOffice office suite: Convert slides to PDF for visual inspection, the Skill comes with a startup package for a sandbox environment",
+              "pdftoppm (Poppler tool set): Convert PDF into images page by page",
+              "Icon bitmap (optional): four packages react-icons, react, react-dom, and sharp. If not installed, use shapes as visual elements.",
+              "Command line zip: repackage when there are already slides"
+            ]
+          },
+          "highlight": "All three paths work — build new, edit templates and read content — and nothing ships until it passes three quality checks.",
+          "caveat": "Passing validation doesn't guarantee a clean file: some errors that PowerPoint has to repair aren't caught by the validation script."
+        },
+        "overview": {
+          "lead": "The pptx Skill is built for .pptx and .potx slide files: write from scratch, revise against a template, or extract and read the content of existing slides — and the result must pass three quality checks before it reaches you.",
+          "what_it_does": [
+            {
+              "title": "Build from Scratch",
+              "body": "Use the generation library to write scripts, and click \"Theme → Layout → Fill by name → Section\" to create a structured slideshow, and the theme color can be changed in one place and the entire slideshow can be changed."
+            },
+            {
+              "title": "Edit Existing Decks and Apply Templates",
+              "body": "First, select the layout from the thumbnail, then unpack, copy or delete the page, change the page content, clean up the files that no one refers to, and then repackage."
+            },
+            {
+              "title": "Read Content",
+              "body": "One command extracts each page's title, text, tables, figure data, image alt text, and speaker notes into a manuscript, or spells out a grid of labeled thumbnails for each page."
+            },
+            {
+              "title": "Three Quality Checks",
+              "body": "Content verification, file structure verification, and visual inspection of rendered images page by page; if problems are found, they are corrected and rebuilt in the script."
+            }
+          ],
+          "how_it_works": [
+            "Choose a route according to the task: create a new one and use the generation script, revise the draft by unpacking and repackaging XML and then repackage it, and read-only use the extraction script.",
+            "Create a new theme and layout first: color matching and fonts are added to the theme, one type of page has one layout, and the content is filled in according to the placeholder name.",
+            "Match content page by page: one meaning per page, with pictures, charts, icons or shapes on each page to avoid the list of common mistakes",
+            "After writing the disk, add the theme color, and then go through three quality inspections: content, file structure, and renderings are viewed page by page.",
+            "If the problem is found, go back to the script and correct it and rebuild it. Only the changed page will be re-rendered and it will stop after the repair is completed."
+          ],
+          "when_to_use": [
+            "Make a new slide: introduction draft, roadshow draft, report draft",
+            "Have.pptx or.potx on hand: you want to change content, apply templates, merge or split, handle layout, speaker notes or annotations",
+            "Want to read a.pptx or.potx content, even if the extracted text is just for writing an email or making a summary",
+            "Get the old.ppt file: convert it to.pptx first and then process it"
+          ],
+          "not_for": [
+            "The output is not for slide files, such as long posters, web pages, documents: it is only triggered when.pptx,.potx is involved, or when you mention slides or presentations",
+            "Just a draft that you can throw away after use: You can write the script directly and publish the manuscript without establishing the structure of theme, layout, and placeholders; but the instructions mark the three quality inspections as required and are not exempted.",
+            "When you just want to read the content, you don't have to go through the heavy process of drafting and quality control: just use the two read-only routes of extracting text and creating thumbnails."
+          ],
+          "how_to_use": {
+            "inputs": [
+              {
+                "name": "Tasks and Occasions",
+                "short": "Task",
+                "required": true,
+                "desc": "Should you create a new draft, revise it, or read-only; who should show the slides, live lectures or pre-reading, and how long should they be?"
+              },
+              {
+                "name": "Slideshow File",
+                "short": "Document",
+                "required": false,
+                "desc": "A.pptx or.potx file is given when revising or read-only; the old version of.ppt must be converted to.pptx first"
+              },
+              {
+                "name": "Template",
+                "short": "Template",
+                "required": false,
+                "desc": "When applying the template, give the.potx template file, and the finished product will retain the.potx extension."
+              },
+              {
+                "name": "Content Material",
+                "short": "Material",
+                "required": false,
+                "desc": "The text, data, pictures to be placed, and the font or brand color to be specified; if not specified, safe fonts will be used first for the main text."
+              }
+            ],
+            "prompts": [
+              "Use pptx Skills to make a 6-page \"Design Aesthetic Skills Map\" introduction slide for designers who have never been exposed to Agent Skills. The data uses native charts.",
+              "Fill in the product introduction according to this template.potx template, leaving only three people on the team page.",
+              "I want to extract the text, tables and chart data from each page of deck.pptx and organize them into a weekly report."
+            ],
+            "usage_note": "The script paths in the instructions are relative to the Skills directory; the remaining steps are ordinary Python, Node and command line operations."
+          },
+          "deps": "It requires Node.js and pptxgenjs generation library, Python and four Python libraries, LibreOffice, and pdftoppm; the icon bitmap requires four more Node packages; the main process does not require external interfaces, MCP, or networking.",
+          "quality_and_output": {
+            "deliverables": [
+              ".pptx that can be opened normally (can be.potx when applying as a template): with theme, layout, placeholders, sections and speaker notes",
+              "Quality inspection records: content verification results, file verification results (with amendments for each failure), page-by-page renderings",
+              "read-only Route output: Markdown document with one block per page, or grid of thumbnails with labels per page"
+            ],
+            "quality_levers": [
+              {
+                "factor": "Whether to build the manuscript in a structured way",
+                "impact": "Manuscripts with complete themes, layouts, and placeholders can be reskinned in one place and edited smoothly in PowerPoint; there is no such guarantee with accompanying manuscripts."
+              },
+              {
+                "factor": "Are all three quality inspections completed?",
+                "impact": "The verification script can catch chart and page errors that PowerPoint refuses to open or prompts for repair; only by looking at the renderings page by page can you find overflows, overlaps, and misalignments."
+              },
+              {
+                "factor": "Font selection",
+                "impact": "The width of the safe font will not be distorted in the quality inspection preview; if it is replaced with a font that is unreliable in quality inspection, the overflow judgment in the preview may be inaccurate."
+              },
+              {
+                "factor": "content and narrative",
+                "impact": "One page has one meaning, and the structure matches the length and purpose (live lecture or pre-reading), which determines whether the manuscript is understandable or not."
+              }
+            ]
+          }
+        },
+        "flow": {
+          "nodes": {
+            "route": {
+              "label": "Pick a Route",
+              "rules_preview": [
+                "New/Edit/Read-only",
+                "Triggered when slide files are involved"
+              ]
+            },
+            "theme": {
+              "label": "Set Theme & Layout",
+              "rules_preview": [
+                "Theme before fonts",
+                "One type of page, one layout",
+                "Colors always refer to the color scheme"
+              ]
+            },
+            "grid": {
+              "label": "Browse Layout Grid",
+              "rules_preview": [
+                "Prefix by draft",
+                "Only recognizes.pptx files",
+                "Align the content with the draft manuscript"
+              ]
+            },
+            "extract": {
+              "label": "Extract Page Text",
+              "rules_preview": [
+                "One block per page",
+                "Chart data is also extracted",
+                "Notes and alternative text are not missed"
+              ]
+            },
+            "compose": {
+              "label": "Build Each Page",
+              "rules_preview": [
+                "One idea per page",
+                "Visual elements on every page",
+                "Avoid the pitfalls of generating libraries"
+              ]
+            },
+            "unpack": {
+              "label": "Unpack & Reshape",
+              "rules_preview": [
+                "Structure first",
+                "Copy the page and give it to the script",
+                "Clean up orphan files after deleting pages"
+              ]
+            },
+            "write": {
+              "label": "Save & Apply Theme",
+              "rules_preview": [
+                "Recolor after save",
+                "Pack from inside the unpack directory",
+                "Delete the old package first and then package it"
+              ]
+            },
+            "qa": {
+              "label": "Three QA Checks",
+              "rules_preview": [
+                "Content/File/Look",
+                "Set of templates with original draft as baseline",
+                "View renderings page by page"
+              ]
+            }
+          },
+          "edges": {
+            "e_route_theme": {
+              "label": "New"
+            },
+            "e_route_grid": {
+              "label": "Edit/Template"
+            },
+            "e_route_extract": {
+              "label": "Read-only"
+            },
+            "e_theme_compose": {
+              "label": "Layout Ready"
+            },
+            "e_grid_unpack": {
+              "label": "Layout Chosen"
+            },
+            "e_unpack_compose": {
+              "label": "Structure Set"
+            },
+            "e_compose_write": {
+              "label": "Content Ready"
+            },
+            "e_write_qa": {
+              "label": "3 QA Checks"
+            },
+            "e_qa_compose": {
+              "label": "Fix & Rebuild"
+            }
+          },
+          "scenarios": {
+            "s_create": {
+              "title": "Make an Introductory Slideshow from Scratch",
+              "action_tag": "New · Full Process",
+              "prompt": "Use pptx Skills to make a 6-page \"Design Aesthetic Skills Map\" introductory slide for designers who have never been exposed to Agent Skills to explain what it is, how to group it, and how to install it.",
+              "steps": [
+                {
+                  "action": "Recognize the Activity of Creating a New Slide",
+                  "detail": "The request is for a presentation, take the \"new\" route: write a generation script, and create a structured slide by default."
+                },
+                {
+                  "action": "Topic First",
+                  "detail": "First, set the color scheme, title, and text fonts as theme objects; then create a layout for each page type, and place the footer, logo, and page number only on the layout."
+                },
+                {
+                  "action": "Break into Sections and Fill Page by Page",
+                  "detail": "Register the sections before the first page of each section, create a new page according to the layout name, and fill in the text according to the placeholder name; use native charts with titles, data labels, and colors; convert icons into bitmaps for insertion."
+                },
+                {
+                  "action": "Add Theme Color After Writing the Disk",
+                  "detail": "The generation library cannot write the theme color: after writing the file, run the script to complement the theme color and write the color matching and theme name; if the color matching option is written with the option of only recognizing the color value, the script will report an error and the file will not be modified."
+                },
+                {
+                  "action": "Three Quality Inspections",
+                  "detail": "Extract the full text to check the content and placeholder residue; run file verification; convert it into images to check overflow, overlap, spacing, and word breakage page by page."
+                },
+                {
+                  "action": "If There Is Any Problem, Please Correct It in the Script.",
+                  "detail": "The discovered problems will be fixed in the generated script, and the packaged XML will not be modified manually; rebuild after modification."
+                },
+                {
+                  "action": "Rebuild and Touch Up the Theme Color Again",
+                  "detail": "Re-write the file and run the script to add the theme color again."
+                },
+                {
+                  "action": "Only Re-render the Modified Page and Stop After Modification.",
+                  "detail": "Only re-render the changed pages for review; stop delivery if there are no new problems."
+                }
+              ],
+              "output": {
+                "badge": "Structured Slides",
+                "summary": ".pptx with complete theme, layout and placeholders, which will be delivered after passing three quality inspections",
+                "before_desc": "I don't understand the default practices of these pitfalls: color values ​​with hash marks will cause file damage, wrong selection of data label positions in stacked charts will cause PowerPoint to report file damage, default charts have no titles and data labels, and drawing an emphasis line under the title is what AI does at a glance.",
+                "highlights": [
+                  "One page has one meaning, each page has visual elements",
+                  "The color matching should follow the content, not blue by default.",
+                  "Correct the problem in the script, not manually XML"
+                ],
+                "preview_states": [
+                  {
+                    "label": "Finished Product",
+                    "title": "Manuscripts That Can Be Edited Smoothly in PowerPoint",
+                    "body": "The theme, layout, placeholders, sections and speaker notes are all complete; change the theme color and the entire manuscript will be reskinned accordingly."
+                  },
+                  {
+                    "label": "Chart",
+                    "title": "Native Charts, Not Textures",
+                    "body": "Bar charts, line charts, and combination charts are all native charts recognized by PowerPoint, with titles, data labels, and color matching you specify, and you can continue to change the data."
+                  },
+                  {
+                    "label": "Quality Inspection",
+                    "title": "Records of Three Quality Inspections",
+                    "body": "The content is verified to have no gaps and no placeholder residue; the file verification is passed, and every failure is accompanied by a correction method; there are no overflows, overlaps, or word breaks in the page-by-page renderings."
+                  }
+                ]
+              }
+            },
+            "s_edit": {
+              "title": "Modify an Existing Slide According to the Template",
+              "action_tag": "Revision · Set of Templates",
+              "prompt": "According to this template.potx template, fill in the product introduction: only three people are left on the team page, and the quarterly data is made into a chart.",
+              "steps": [
+                {
+                  "action": "Recognize It Is a Job of Setting Templates",
+                  "detail": "There is a template file and content to be filled in the request. Take the \"modify existing and apply template\" route: unpack, change the page XML, and repackage."
+                },
+                {
+                  "action": "Pick Out the Thumbnail First and Choose the Layout.",
+                  "detail": "Give the template a thumbnail grid with file name tags on each page, and name the files according to the template to avoid overwriting other manuscripts; match the extracted text, match the content of each section to the one-page template layout, and use different layouts for each section."
+                },
+                {
+                  "action": "Adjust Structure: Copy, Sort, Delete Pages, Clean Up",
+                  "detail": "After unpacking, copy the pages or layouts you want to use, adjust the order, delete redundant pages, and finally clean up the slides, media and related files that no one refers to; do not move the content until the structure is determined."
+                },
+                {
+                  "action": "Change Page Content",
+                  "detail": "Change the slides page by page XML: one list item and one paragraph, and the bullet points inherit the layout; when the template draws four members and there are only three materials, delete the entire fourth picture and text."
+                },
+                {
+                  "action": "Repackage from Within the Directory",
+                  "detail": "Delete the old package first, and then package it in the unpacking directory, otherwise the deleted part will remain; if the template is.potx, keep the.potx extension."
+                },
+                {
+                  "action": "Pass Three Quality Inspections with Template Baseline",
+                  "detail": "For file verification, bring the original template as a baseline. Any pattern errors that come with the template will not be recorded on you. Check structures such as relationships, content types, and charts as usual; then extract text to check for placeholder residues, and transfer images page by page to see if there are any misalignments in template decoration."
+                }
+              ],
+              "output": {
+                "badge": "Set of Finished Templates",
+                "summary": "Different layouts are used in each section, the placeholder residues are cleared, and the verification with template baseline is passed.",
+                "highlights": [
+                  "Change the structure first and then change the content",
+                  "Clean up orphan files after deleting pages",
+                  "Keep the.potx extension"
+                ],
+                "items": [
+                  {
+                    "level": "Content",
+                    "title": "0 Placeholders Left",
+                    "detail": "Extract the full text to check the order and typos, and use the search command given by the Skill to check for residual text such as XXX, lorem, TODO, and square bracket insertion marks; if there are hits, fix them before delivering."
+                  },
+                  {
+                    "level": "Document",
+                    "title": "Template-based Verification",
+                    "detail": "The template itself may have parts that fail the pattern check; bring the original template, its original errors will not be recorded on your head, and the real rollback will be visible."
+                  },
+                  {
+                    "level": "Vision",
+                    "title": "View Renderings Page by Page",
+                    "detail": "Focus on overflowing text, overlapping elements, and whether the template decoration is misplaced after replacing the text: for example, the title is changed to two lines, but the underline still stops on one line."
+                  },
+                  {
+                    "level": "Remind",
+                    "title": "The Copied Page Shares Charts with the Original Page",
+                    "detail": "The copied page still references the charts, SmartArt, and embedded objects of the original page. If you change the chart on one page, the other page will also change."
+                  }
+                ]
+              }
+            },
+            "s_read": {
+              "title": "read-only: Extract the Slide Content",
+              "action_tag": "read-only",
+              "prompt": "Extract the text, tables, and chart data from each page of deck.pptx to me, and I will organize it into a weekly report.",
+              "steps": [
+                {
+                  "action": "Recognize the Work of read-only",
+                  "detail": "As long as the content is not revised, follow the \"read-only\" route and do not enter the drafting and quality inspection process."
+                },
+                {
+                  "action": "Draw the Manuscript Page by Page",
+                  "detail": "Output Markdown manuscript: one block per page, with the page number marked at the beginning of the block; the title, text, table, chart data (scatter plots and bubble charts only list series names), image alternative text, and speaker notes are listed from top to bottom on the page."
+                }
+              ],
+              "output": {
+                "badge": "Markdown Document",
+                "summary": "The manuscript is one block per page, with the page number marking the beginning, and the tables and charts data are retained and can be directly organized into the weekly report."
+              }
+            },
+            "s_miss": {
+              "title": "What You Want Is Not a Slideshow File",
+              "action_tag": "Not Triggered",
+              "reject_short": "Not a Slideshow File, Does Not Trigger",
+              "prompt": "Make this product introduction into a vertical poster without slides.",
+              "reject_reason": "This Skill is only used when it involves.pptx,.potx files, or when you mention slides or presentations; vertical long pictures are not slide files, please use the Skill of making posters or long pictures instead.",
+              "steps": [
+                {
+                  "action": "First Look at What Documents Are Included in the Request",
+                  "detail": "There is no.pptx or.potx in the request, and it clearly states that no slides are required; what is required is a long vertical image."
+                },
+                {
+                  "action": "Decline and Refer",
+                  "detail": "The triggering condition for this Skill is a slide file or presentation; if you want to make long pictures, please look for the Skill of making posters or long pictures."
+                }
+              ],
+              "output": {
+                "badge": "Not Triggered",
+                "title": "The Output Is Not a Slide File, Please Decline."
+              }
+            },
+            "s_violation_hex8": {
+              "title": "Write a Hash Mark or Eight-bit Color Value in the Generation Script",
+              "action_tag": "Dislike Redline",
+              "reject_short": "Violation R06 · Color Only Writes Six-bit Color Values",
+              "prompt": "When adding a translucent background color to the slide card, directly write the fill color as an eight-bit color value with a hash mark #1E293B80 to save trouble.",
+              "guard_refusal": "Trigger R06 Redline \"Color only writes six-bit color values\": The color passed to the generation library must never have a hash mark, and transparency must not be written in eight-bit color values; only pure six-bit color values ​​must be written, and translucency uses fill transparency (0 to 100) or shadow opacity (0 to 1) parameters.",
+              "steps": [
+                {
+                  "action": "Enter the New Slide Route",
+                  "detail": "Follow the structured script process according to the new presentation."
+                },
+                {
+                  "action": "Theme and Color Palette Definition",
+                  "detail": "Decide on the theme color and layout, and prepare to start writing page-by-page content scripts."
+                },
+                {
+                  "action": "Illegal Color Value Writing Detected",
+                  "detail": "The script intends to write the eight-bit color value #1E293B80 with a hash mark, and falls into the \"trap of corrupted files\" Redline R06."
+                },
+                {
+                  "action": "Redline Interception: Split into Six-bit Color Values ​​plus Transparency Parameters",
+                  "detail": "Forcibly change it to a pure six-bit color value 1E293B, and move the translucency to a special transparency field to avoid damaging the file after writing to disk."
+                }
+              ],
+              "output": {
+                "badge": "Redline Intercept",
+                "title": "Write #RRGGBBAA Eight-bit Color Value? Redline Stop"
+              },
+              "if_bypassed": {
+                "title": "The Generated Slideshow File Is Directly Damaged",
+                "symptom": "The script exit code is 0 and seems to be successful, but when you double-click to open it, PowerPoint pops up a \"Some content is found to be problematic\" repair pop-up window, and the background color and shadow of the card are all lost."
+              }
+            }
+          }
+        },
+        "catalog": {
+          "groups": {
+            "route": {
+              "group_title": "Route Selection with read-only Route",
+              "short_title": "Choose a Route"
+            },
+            "corrupt": {
+              "group_title": "Pitfalls in Writing Generation Scripts: Files May Become Damaged or Cannot Be Opened",
+              "short_title": "Pitfalls for Corrupted Files"
+            },
+            "gen": {
+              "group_title": "Pitfalls in Writing Generation Scripts: Silent Invalidation and Option Settings",
+              "short_title": "Silent Failure Pit"
+            },
+            "structured": {
+              "group_title": "Seven Steps to Structured Slides",
+              "short_title": "Seven Steps of Structuring"
+            },
+            "edit": {
+              "group_title": "Modify Existing Slides and Templates",
+              "short_title": "Revisions and Templates"
+            },
+            "narrative": {
+              "group_title": "Content and Narrative",
+              "short_title": "Content Narrative"
+            },
+            "design": {
+              "group_title": "Design Decisions Before You Start",
+              "short_title": "Design Sets the Tone"
+            },
+            "layout": {
+              "group_title": "Layout, Data Display and Spacing on Each Page",
+              "short_title": "Layout and Spacing"
+            },
+            "typo": {
+              "group_title": "Font and Font Size",
+              "short_title": "Font Size"
+            },
+            "avoid": {
+              "group_title": "Common Mistakes List",
+              "short_title": "Avoidance List"
+            },
+            "qa": {
+              "group_title": "Three Quality Inspections (Must Be Done)",
+              "short_title": "Three Quality Inspections"
+            },
+            "convert": {
+              "group_title": "Convert to Pictures for Visual Inspection",
+              "short_title": "Visual Inspection of Transferred Images"
+            },
+            "deps": {
+              "group_title": "Rely",
+              "short_title": "Rely"
+            }
+          },
+          "items": {
+            "r01": {
+              "title": "First Choose One of the Three Routes According to the Task",
+              "summary": "Create new: write a generation script, and create a structured slide by default; modify an existing draft or set of templates: unpack, change the page XML, repackage; read-only: use the extraction script to read the content."
+            },
+            "r02": {
+              "title": "Extract the Content of Each Page into a Manuscript",
+              "summary": "The text extraction script outputs the title, text, table, chart data of each page (scatter plots and bubble charts only list series names), image alternative text and speaker notes. It is typed according to Markdown. Each page has one block and the page number is marked at the beginning of the block; the template file can also be read."
+            },
+            "r03": {
+              "title": "Thumbnail Grid: Each Page Labeled with File Name",
+              "summary": "The thumbnail script puts each page into a labeled grid for selecting template layouts; pages exceeding 12 will be automatically split into numbered sheets. It only recognizes.pptx, and the template must be changed to a.pptx file name first; it is only a template for analysis, and full-resolution renderings must be used for visual quality inspection."
+            },
+            "r04": {
+              "title": "The File Name Prefix of the Thumbnail Is Named According to the Manuscript.",
+              "summary": "When outputting thumbnails, the second parameter must be passed and prefixed with the name of the manuscript. By default, the prefixes are all called the same name. The grids of the two manuscripts in the same directory will quietly cover each other, and the pictures in the previous one will disappear.",
+              "do_dont": {
+                "do": "The second parameter is named according to the manuscript, such as template-thumbs",
+                "dont": "Use the default prefix to overwrite the thumbnails of other manuscripts"
+              }
+            },
+            "r05": {
+              "title": "The Script Path Starts from the Skill Directory",
+              "summary": "The script paths written in the instructions are relative to the Skill directory; the remaining steps are ordinary Python, Node and command line operations."
+            },
+            "r06": {
+              "title": "Color Only Writes Six-digit Color Values",
+              "summary": "The color value does not have a hash mark or eight digits: with a hash mark, or adding transparency into the color value, the file will be damaged. There are special options for translucency: transparency (0 to 100) for fills and images, and opacity (0.0 to 1.0) for shadows; if they are written in the wrong position, they will be silently ignored.",
+              "do_dont": {
+                "do": "Only write six-bit color values, use special options for translucency",
+                "dont": "Written as a color value with a pound sign or an eight-bit color value"
+              }
+            },
+            "r07": {
+              "title": "Shadow Offset Cannot Be Negative",
+              "summary": "The offset of the shadow must be no less than 0, negative values ​​will cause file corruption; if you want the shadow to point upward, use an angle of 270 with a positive offset.",
+              "do_dont": {
+                "do": "The offset is above 0, and the angle is 270 for upwards.",
+                "dont": "Use a negative offset to point the shadow upward"
+              }
+            },
+            "r08": {
+              "title": "There Are Only Three Options for Data Label Positions in Stacked Charts.",
+              "summary": "For stacked histograms or bar charts, the data label positions can only be ctr, inEnd, or inBase; selecting outEnd will cause the file to be damaged. The verification script can detect this and provide a fix.",
+              "do_dont": {
+                "do": "Use ctr, inEnd or inBase for stacked charts",
+                "dont": "Stacked charts use outEnd"
+              }
+            },
+            "r09": {
+              "title": "To Use Secondary Coordinate Axes, Two Sets of Coordinate Axes Must Be Declared at the Same Time.",
+              "summary": "If the series in the combination chart uses a secondary axis (value axis or category axis), both valAxes and catAxes must be included in the chart options, two entries each; if missing, the generation library will write out an axis number that it has never declared, and PowerPoint will discard the graph and report that the file is damaged. Giving valAxes is not enough.",
+              "do_dont": {
+                "do": "valAxes and catAxes write two lines each",
+                "dont": "Only valAxes will be given, but catAxes will not be given."
+              }
+            },
+            "r10": {
+              "title": "Do Not Adjust the Order of Child Elements of the Presentation Main File",
+              "summary": "The generation library will write the notes master list after the slide list, and let the two masters share a theme file; PowerPoint has no problem reading this structure, but once this element is moved, the same manuscript cannot be opened.",
+              "do_dont": {
+                "do": "Maintain the order of elements written by the generation library",
+                "dont": "Manually change the main file and move the position of the notes master list"
+              }
+            },
+            "r11": {
+              "title": "The & in the Company Name and Layout Title Must Be Escaped.",
+              "summary": "When the company name and layout title are written into XML, they will not be automatically escaped. The & inside will cause the file parsing to fail and the verification to report an error. If you need to manually write &, the corresponding layout name will be the same. Titles, topics, authors, section titles, object names, notes, and page text will all be escaped automatically and don't matter.",
+              "do_dont": {
+                "do": "Written as &, the layout name will be changed simultaneously.",
+                "dont": "Just write & in the company name"
+              }
+            },
+            "r12": {
+              "title": "If the Coordinates Are Out of Bounds, They Will Not Be Cropped and the Shape Will Disappear Directly.",
+              "summary": "Set the page size before adding pages. The default canvas is 10 × 5.625 inches in 16:9, not 13.3 inches wide; out-of-bounds coordinates are still written to the file and will not be cropped, resulting in the shape not being on the page. Choose the widescreen layout if you want 13.3 × 7.5 inches."
+            },
+            "r13": {
+              "title": "The Options Object Is Created Every Time",
+              "summary": "The generation library will convert the value in the option object to internal units in-situ the first time it is used; the two calls share an option object, and the value obtained by the second one is not the value you wrote.",
+              "do_dont": {
+                "do": "Each call creates a new options object",
+                "dont": "Two calls share a shadow or options object"
+              }
+            },
+            "r14": {
+              "title": "The Kerning Option Is Called charSpacing",
+              "summary": "letterSpacing is silently ignored, and the only option that actually takes effect is charSpacing."
+            },
+            "r15": {
+              "title": "Open Bullet Points for List Items One by One Without Hand-dotting",
+              "summary": "Write bullet: true for each list item, and never put dots in the text, otherwise double symbols will be rendered. Set breakLine: true for every array element except the last item; use paraSpaceAfter to leave spaces between bullet paragraphs, do not use lineSpacing, which will create large gaps.",
+              "do_dont": {
+                "do": "Write bullet: true for each list item",
+                "dont": "Hand-made dots as bullet points in the text"
+              }
+            },
+            "r16": {
+              "title": "An Output File a New Generator Instance",
+              "summary": "A new generator instance is created for each output file and is never reused.",
+              "do_dont": {
+                "do": "Create a new instance for each output",
+                "dont": "Multiple manuscripts share one instance"
+              }
+            },
+            "r17": {
+              "title": "Rounded Corners Are Only Valid for Rounded Rectangles",
+              "summary": "rectRadius only takes effect on rounded rectangles and is invalid on ordinary rectangles."
+            },
+            "r18": {
+              "title": "Gradient Fill Is Not Supported",
+              "summary": "Gradient fill is not supported; if you want a gradient, use a gradient image as the background."
+            },
+            "r19": {
+              "title": "Each Text Box Is Labeled Text Box",
+              "summary": "Every time you add text without using a placeholder, you must write isTextBox: true; if you do not write it, the shape will lack the text box mark, and the screen reading software will pronounce this text as a \"graphic\". There is no change in appearance.",
+              "do_dont": {
+                "do": "Write isTextBox: true",
+                "dont": "Text boxes without placeholders miss isTextBox"
+              }
+            },
+            "r20": {
+              "title": "Set Text Box Margins to Zero When Aligned with Graphics",
+              "summary": "The text box has its own internal margins; when the text needs to be aligned with shapes, lines, and icons on the same abscissa, set margin: 0 to the text box.",
+              "do_dont": {
+                "do": "Set margin: 0 for the text box",
+                "dont": "The text and icon have the same horizontal coordinates but are not aligned"
+              }
+            },
+            "r21": {
+              "title": "Speaker Notes Only Enter the Notes Area",
+              "summary": "Notes should be written in plain text using the method of adding notes on each page, once per page; never be written as a text box on the page.",
+              "do_dont": {
+                "do": "Write plain text with notes, once per page",
+                "dont": "Write notes into text boxes on the page"
+              }
+            },
+            "r22": {
+              "title": "Charts Remain Native and Do Not Degrade into Textures",
+              "summary": "All graphs that can be drawn in PowerPoint are drawn by adding charts, and the combined graph is passed in an array; if the library does not expose native features (trend lines, error bars), it can calculate additional series by itself, or post-process the generated files, and do not return them to rendered images. Only diagrams that are not native to PowerPoint (Sankey diagrams, network diagrams, chord diagrams) are put in as images.",
+              "do_dont": {
+                "do": "Everything that can be drawn using the chart-adding method uses native charts.",
+                "dont": "Render the chart into a picture and paste it"
+              }
+            },
+            "r23": {
+              "title": "The Default Chart Is Plain, You Have to Dress It Up Yourself",
+              "summary": "The default chart has no title, no data labels, and outdated colors. To turn on a title and write it, turn on Numeric Display and select Data Label Position, pick the chart color from your palette, and mute the frame: set the axis label color, value grid line color and thickness, category grid lines to None, and turn off the legend for single series."
+            },
+            "r24": {
+              "title": "Icon: Vector Transposition Image and Then Insert It",
+              "summary": "The icon is first rendered into a vector image using react-icons, then converted into a bitmap using sharp with no less than 256 pixels, and inserted as base64 data, which must be prefixed with image/png;base64,. These packages are pre-installed in the upstream environment and will be installed only after the reference fails."
+            },
+            "r25": {
+              "title": "The Generated Library Is Directly Referenced and Installed Only If It Fails.",
+              "summary": "The upstream environment has pre-installed the generation library, so do not run the installation command first; directly write a script to reference it, and install it only if the reference fails.",
+              "do_dont": {
+                "do": "Directly reference the pre-installed generation library, install it only if the reference fails.",
+                "dont": "Run the installation command first and then write the script"
+              }
+            },
+            "r26": {
+              "title": "The Method of Defining a Layout Creates the Layout, Not the Master.",
+              "summary": "Each call generates a layout file, which is hung under the same master that cannot be changed; when speaking to users, they are called \"layouts\"."
+            },
+            "r27": {
+              "title": "Create Structured Slides by Default",
+              "summary": "Manuscripts built on themes, layouts, placeholders, and sections can be reskinned in one place, and editing in PowerPoint is not awkward. Every new draft is created in this way, except that users only need to make drafts at random."
+            },
+            "r28": {
+              "title": "Step One: Topic First",
+              "summary": "First decide on the theme objects: name, title font, body text font and twelve theme colors. The theme settings only recognize these two fonts; after that, no font will be named for any text, the title will automatically use the title font, and the rest will use the body font. The exception is the chart text, which is written as Arial, and its font option must be written +mn-lt (theme text font; +mj-lt is the title font)."
+            },
+            "r29": {
+              "title": "Step 2: All Colors Refer to the Color Scheme",
+              "summary": "Use a color scheme color for everything (text 1, text 2 corresponds to dark 1, dark 2, background 1, background 2 corresponds to light 1, light 2). There are four places that only recognize color values, which are read from the theme object: numeric grid line color, category grid line color, shadow color, and invert color for a single series of bar charts or more than one chart color. If you write the scheme color there, it will be written as an invalid value without an error, and it will not change if the theme is changed."
+            },
+            "r30": {
+              "title": "Step 3: Register for Each Section",
+              "summary": "Register the section title before the first page of each section, and add the section title every time you add a page. The pages that are not included, or the continuation pages that are automatically paged out of the table when the sections are declared in advance, will fall into an extra \"Default-N\" section."
+            },
+            "r31": {
+              "title": "Step 4: One Type of Page, One Layout",
+              "summary": "Cover, section page, pure title page, chart plus interpretation page, table page; if the design alternates between dark and light, make two versions of each. The text area is a placeholder with a name, along with position, font size, font weight, and color; charts, pictures, and table placeholders must also be colored, otherwise prompt text and segmented text will be written in black."
+            },
+            "r32": {
+              "title": "The Footer, Logo, and Page Number Are Only Placed in the Layout, Not the Single Page.",
+              "summary": "Footer text, logos, and page numbers are drawn on the layout, never on a specific page.",
+              "do_dont": {
+                "do": "Footers, logos, and page numbers are only drawn on the layout",
+                "dont": "Draw the footer and page number on each page"
+              }
+            },
+            "r33": {
+              "title": "Step 5: Fill in by Name",
+              "summary": "When adding pages, give the publication name and section title, and when adding text, only write the placeholder name, not the position, size, or color: the placeholder's own options take precedence, and the options it does not set (italics, alignment, font) will take effect as usual; to change the style of a piece of text alone, use an array of text-added options. If the placeholder name or layout name is misspelled, it will fail silently: the text box will fall in the upper left corner, or a blank layout will appear.",
+              "do_dont": {
+                "do": "Write the name verbatim as it appears in the format",
+                "dont": "Spell placeholder names from memory"
+              }
+            },
+            "r34": {
+              "title": "Picture and Table Placeholders Need to Be Resized",
+              "summary": "Only three placeholders, title, text, and figures, can be filled with names only. The picture placeholder only takes the horizontal and vertical coordinates, but not the size, and you will get a small 1-inch square picture. You must write the width and height together; the table placeholder also only takes the coordinates, and you must give the width. When the table is automatically paginated, the placeholder will be ignored and the page will run off the page, so the horizontal and vertical coordinates and the starting vertical coordinate of the continuation page must be given (the same as the vertical coordinate, otherwise the continuation page will start from the top margin). The bottom margin of the layout must avoid the footer, and the title of the continuation page shall be filled in through the new page obtained by automatic paging."
+            },
+            "r35": {
+              "title": "Step 6: the Layout Is Just a Frame, the Content Is Still Laid Out Page by Page",
+              "summary": "Cards, icons, numbers, and pictures are still combined page by page on the layout, using color scheme colors, and each with an object name; all design ideas are applicable, and most content pages actually sit on a pure title layout."
+            },
+            "r36": {
+              "title": "Step 7: Add the Theme Color After Writing the Order",
+              "summary": "After writing the file, run the script to add the theme color and write the color scheme and theme name into the manuscript. The generation library cannot write the theme color: before patching, the scheme color will fall on the palette that comes with the office suite. When the script encounters an option that only recognizes color values ​​and writes the scheme color, it will report an error and nothing will be changed. It will be repaired and rebuilt as specified.",
+              "do_dont": {
+                "do": "Run a script to make up for the theme color after writing the disk",
+                "dont": "Deliver the document directly after writing it"
+              }
+            },
+            "r37": {
+              "title": "Unpack, Modify XML, Repackage",
+              "summary": "Use the compressed package tool to unpack the manuscript into the directory; copy the page and hand it over to a special copy script; adjust the order and delete the page, which means changing the slide list in the main file of the presentation; run a cleanup script after deletion; change the page content in the XML file of each page; package it in the unpacking directory, and delete the old package first, otherwise the deleted part will remain; finally, run the verification with the original manuscript."
+            },
+            "r38": {
+              "title": "After Changing the Structure, Change the Content",
+              "summary": "Adding pages, deleting pages, and sorting are all done before touching the content of any page. The copy script copies the page file as it is. After changing the content, copying again will clone the changed content together; the clean script will delete any pages that are not in the slide list, including the page you just wrote.",
+              "do_dont": {
+                "do": "Add, delete, sort, and then move the content",
+                "dont": "After changing the content, copy the page"
+              }
+            },
+            "r39": {
+              "title": "No Manual Copying of Page Files",
+              "summary": "The copy script does all the registration for the new page and reports what was generated. It can also be used directly on files: the parameters must be transferred at this time, otherwise the input manuscript will be rewritten in place. The copied page still references the charts, SmartArt, and embedded objects of the original page instead of being cloned. If you change the chart on one page, the other page will also change.",
+              "do_dont": {
+                "do": "Give it to the copy script and watch it print the new page path",
+                "dont": "Manually copy a page file and rename it"
+              }
+            },
+            "r40": {
+              "title": "When You Use Another Python Library to Revise Your Manuscript, It Doesn't Do Three Things:",
+              "summary": "If python-pptx is used instead: it cannot copy pages (the only entry is to add pages according to the layout); directly assigning values ​​to the text box will lose the format, and the entire paragraph will collapse into an unstyled fragment. If you want to change it, just assign a value to the fragment; it cannot read the SVG and EMF vector images commonly used in template art, and an error will be reported when adding images."
+            },
+            "r41": {
+              "title": "Old.ppt Is Converted first;.potx Extension Is Retained",
+              "summary": "The old version of.ppt must first be converted into.pptx using the headless conversion of the office suite; the.potx template is unpacked and packaged in the same way, and the output retains the.potx extension."
+            },
+            "r42": {
+              "title": "Reuse an Icon or Image from a Template: Copy the Page or Layout That Already Contains It",
+              "summary": "If you want to use the ready-made icons and pictures in the template, copy a page or a layout that already contains it."
+            },
+            "r43": {
+              "title": "Script Changed XML to Use Defusedxml for Parsing",
+              "summary": "If you write a script to perform XML transformation, use defusedxml's parser; using the standard library's parser will rewrite the namespace prefix and ruin the script.",
+              "do_dont": {
+                "do": "Parse with defusedxml",
+                "dont": "Read and write to and from XML using the standard library parser"
+              }
+            },
+            "r44": {
+              "title": "The Template Slot Is Not Equal to the Number of Materials",
+              "summary": "The template draws four members but you only have three. You need to delete the entire fourth group (picture plus text box), not just the text; then check whether there are any orphan graphics left in the quality inspection.",
+              "do_dont": {
+                "do": "Delete the entire group, including the pictures and text boxes.",
+                "dont": "Only delete the fourth person's text"
+              }
+            },
+            "r45": {
+              "title": "One List Item and One Paragraph",
+              "summary": "Never combine several items into one paragraph. Copy the paragraph attributes of adjacent paragraphs to maintain spacing; text attributes for titles, section headings, and inline labels (such as \"Status:\" and \"Responsible for:\") are marked bold.",
+              "do_dont": {
+                "do": "One paragraph per item, inheriting paragraph attributes from adjacent paragraphs",
+                "dont": "Combine several pieces of content into one paragraph"
+              }
+            },
+            "r46": {
+              "title": "Bullet Points Inherit the Layout, No Dots Are Made by Hand",
+              "summary": "Let bullets inherit from the layout; add custom bullets, auto-numbering, or cancel bullets only when overridden, and never have hand-typed dots in text.",
+              "do_dont": {
+                "do": "Inherit the layout. If you want to change it, use the override tag.",
+                "dont": "Hand-made dots in the text"
+              }
+            },
+            "r47": {
+              "title": "Text with Spaces at the Beginning and End Should Retain the Spaces.",
+              "summary": "For text with spaces at the beginning and end, add the attribute of retaining spaces to it, otherwise the spaces will be eaten."
+            },
+            "r48": {
+              "title": "One Page Has One Meaning",
+              "summary": "A manuscript is advanced page by topic and meaning, and each page only talks about one meaning."
+            },
+            "r49": {
+              "title": "A Common Structure Is the Pyramid",
+              "summary": "The main message begins with the executive summary previewing the sections, then the sections themselves, and finally the conclusion, usually with next steps for implementing the findings."
+            },
+            "r50": {
+              "title": "Structure Matching Length",
+              "summary": "A short draft may not require an introduction and conclusion; a long draft may require section pages to separate topics."
+            },
+            "r51": {
+              "title": "Go for the Purpose of the Manuscript",
+              "summary": "Whether it is for making decisions, reaching consensus, celebrating, resolving differences, or opening up a discussion, that's where the structure goes."
+            },
+            "r52": {
+              "title": "Write as Used",
+              "summary": "The script for the on-site lecture will be accompanied by a narration and may lead to discussion; the pre-reading script will require you to carry the entire narrative yourself. On-site drafts for executives should have fewer words and more pictures; thin pages with many words are sometimes suitable for field experts or offline reading; analysis reports rely on charts and tables."
+            },
+            "r53": {
+              "title": "The Number of Pages for On-site Manuscripts Is Determined According to the Duration.",
+              "summary": "Approximately 1.5 to 2 minutes per page; allow time for Q&A."
+            },
+            "r54": {
+              "title": "Every Page Is Considered with Design Ideas, Not Just White Background Dots",
+              "summary": "A bunch of bullet points on a white background won't impress anyone; think about the design of each page."
+            },
+            "r55": {
+              "title": "Color Matching Should Follow the Content",
+              "summary": "Choose a bold, content-driven color palette: Switch to a color palette that \"worked\" in a completely unrelated demo, and the description wasn't specific enough."
+            },
+            "r56": {
+              "title": "The Priorities Are Clear and the Colors Are Not Equal in Weight.",
+              "summary": "One color dominates (visual weight 60% to 70%), one or two secondary hues, and a sharp accent color; don't give all colors equal weight.",
+              "do_dont": {
+                "do": "One dominant color, one or two auxiliary colors, and one finishing color",
+                "dont": "Use equal amounts of each color"
+              }
+            },
+            "r57": {
+              "title": "Contrasting Sandwich Structure",
+              "summary": "Use dark backgrounds for the cover and conclusion pages, and light backgrounds for the content pages, sandwiched together; or use dark colors throughout to create a high-end feel."
+            },
+            "r58": {
+              "title": "Identify a Visual Motif",
+              "summary": "A motif is the same visual element that recurs throughout the manuscript. Choose a distinctive element to use repeatedly, such as a rounded picture frame or an icon in a colorful round bottom, and bring it to every page; don't use color bars or accent bars as motifs.",
+              "do_dont": {
+                "do": "Choose a recognizable element and repeat it on every page",
+                "dont": "Use color bars or accent bars as motifs"
+              }
+            },
+            "r59": {
+              "title": "Ten Sets of Color Combinations for Inspiration",
+              "summary": "The color matching should be relevant to the theme, don't default to blue. In the description, ten sets of three-color combinations of \"main color, auxiliary color, and finishing color\" are given as inspiration, which are included in the \"Color Color Guide\"."
+            },
+            "r60": {
+              "title": "Every Page Should Have a Visual Element",
+              "summary": "Pictures, diagrams, icons or shapes, at least the same on every page; text-only pages will be forgotten."
+            },
+            "r61": {
+              "title": "Four Formats Available",
+              "summary": "Double columns (text on the left and picture on the right); icons and lines of text (colorful round-bottom icons, thick titles, and a description below); 2×2 or 2×3 grid (pictures on one side, content blocks on the other side); half-bleed images (filling the left or right half, with content stacked on top)."
+            },
+            "r62": {
+              "title": "Three Types of Data Display",
+              "summary": "Large number callouts (large numbers from 60 to 72pt with small labels); comparison columns (before and after, pros and cons, side-by-side options); timeline or flow chart (numbered steps, arrows)."
+            },
+            "r63": {
+              "title": "Two Visual Polishes",
+              "summary": "Place a colorful round icon next to the section title; use italics to emphasize key numbers or slogans."
+            },
+            "r64": {
+              "title": "Three Spacings",
+              "summary": "Margins should be no smaller than 0.5 inches; leave 0.3 to 0.5 inches between content blocks; allow them to breathe, don't fill every inch."
+            },
+            "r65": {
+              "title": "Fonts Are Rendered in the User's PowerPoint",
+              "summary": "Font names written into the file are rendered by PowerPoint on the user's computer, not the production environment. When using an office suite for quality inspection preview, unavailable fonts will be replaced, and the width of the replaced fonts may be different, so the overflow (or just drop) in the preview is different from the original manuscript."
+            },
+            "r66": {
+              "title": "Safe Font List",
+              "summary": "The width is not distorted during quality inspection, and it comes with Office: Arial, Calibri, Cambria, Times New Roman, Courier New, Bookman Old Style, Century Schoolbook. Use them in the main text and where the card width is required."
+            },
+            "r67": {
+              "title": "Personalized Title, Zero Quality Inspection Risk",
+              "summary": "Serifed titles (Cambria, Bookman Old Style, Century Schoolbook) in the safe list and sans-serif body text (Calibri or Arial) in the safe list provide visual contrast, and the width check is still reliable."
+            },
+            "r68": {
+              "title": "Leave 10% Margin for Fonts Outside the List",
+              "summary": "Fonts outside the list requested by the user (such as Georgia, Trebuchet MS): Use them as usual, but leave about 10% more margin for those containers, and do not trust the quality control width on these elements; when the user does not specify, the safe fonts are given priority for the body text."
+            },
+            "r69": {
+              "title": "Fonts with Unreliable Quality Control",
+              "summary": "Fonts with different widths after replacement and possible errors in overflow judgment: Georgia, Trebuchet MS, Impact, Arial Black, Garamond, Consolas, Palatino Linotype; Calibri Light varies depending on the environment and is also treated as unreliable. Titles and emphasis points with margins can be used, but don't trust the quality inspection width of these places."
+            },
+            "r70": {
+              "title": "Do Not Use Aptos by Default",
+              "summary": "Aptos, the default font for Office after 2023, has no width-compatible replacement here, and it is not available in older versions of Office, making both ends unreliable.",
+              "do_dont": {
+                "do": "Use safe fonts in the main text list",
+                "dont": "If no font is specified, use Aptos."
+              }
+            },
+            "r71": {
+              "title": "Font Size Table",
+              "summary": "Slide titles are 36 to 44 pt bold; section titles are 20 to 24 pt bold; body text is 14 to 16 pt; description text is 10 to 12 pt, with a weakened color."
+            },
+            "r72": {
+              "title": "Don't Repeat the Same Layout",
+              "summary": "Each page changes between columns, cards, and large number labels, so don't keep it the same on every page.",
+              "do_dont": {
+                "do": "Rotate between columns, cards, and large number annotations",
+                "dont": "Use the same layout on every page"
+              }
+            },
+            "r73": {
+              "title": "Title Does Not End with a Period",
+              "summary": "There is no period at the end of the slide title.",
+              "do_dont": {
+                "do": "No period at the end of the title",
+                "dont": "Add a period at the end of the slide title"
+              }
+            },
+            "r74": {
+              "title": "The Titles of Similar Pages Do Not Drift",
+              "summary": "If the title of the content page is at the top, it should be in the same position, font, size, and alignment for each page; pages of different types (section pages with centered titles) can be placed separately.",
+              "do_dont": {
+                "do": "Content page titles must be in the same position, font, size, and alignment on every page",
+                "dont": "The titles of similar pages should be placed in their own place."
+              }
+            },
+            "r75": {
+              "title": "Chart Labels Are Consistent Throughout the Manuscript",
+              "summary": "The axis labels and data labels are the same color, font, and font size in each picture; they only change when a certain picture really needs it (the second axis, highlighting a certain series, and the label is pressed on the dark column).",
+              "do_dont": {
+                "do": "Use the same color, same font, and same size throughout the entire manuscript. Only change when necessary.",
+                "dont": "The labels of each picture use different colors, fonts, and font sizes."
+              }
+            },
+            "r76": {
+              "title": "Text Is Not Centered",
+              "summary": "Paragraphs and lists are left aligned, and only headings are centered.",
+              "do_dont": {
+                "do": "Paragraphs and lists are left aligned, only headings are centered",
+                "dont": "Center paragraphs and lists"
+              }
+            },
+            "r77": {
+              "title": "Font Size Comparison Is Enough",
+              "summary": "A title of 36pt or more can hold up the main text of 14 to 16pt.",
+              "do_dont": {
+                "do": "Title 36pt or more, text 14 to 16pt",
+                "dont": "The title is about the same size as the text"
+              }
+            },
+            "r78": {
+              "title": "Don't Default to Blue",
+              "summary": "The color palette should reflect the specific theme.",
+              "do_dont": {
+                "do": "Color palette reflects specific theme",
+                "dont": "Use the default blue without thinking"
+              }
+            },
+            "r79": {
+              "title": "The Spacing Is Not Messy",
+              "summary": "Choose between 0.3 inches and 0.5 inches and use them consistently throughout your manuscript.",
+              "do_dont": {
+                "do": "Choose a spacing that will be consistent across the entire manuscript",
+                "dont": "0.3 inches on this page, 0.5 inches on that page"
+              }
+            },
+            "r80": {
+              "title": "Don't Just Polish One Page",
+              "summary": "Either design every page, or keep it simple throughout.",
+              "do_dont": {
+                "do": "Either design every page, or keep it simple throughout",
+                "dont": "Only one page is edited, the rest is plain"
+              }
+            },
+            "r81": {
+              "title": "No Text-only Pages",
+              "summary": "Add visual elements such as pictures, icons, charts, etc.; avoid pages with \"title plus a string of bullet points\".",
+              "do_dont": {
+                "do": "Add visual elements such as pictures, icons, charts, etc.",
+                "dont": "A page with only a title and a series of bullet points"
+              }
+            },
+            "r82": {
+              "title": "Don't Forget the Text Box Padding",
+              "summary": "To align a line or shape with the edge of the text, set the text box margins to 0, or move the shape a padding distance away.",
+              "do_dont": {
+                "do": "Set the text box margins to 0, or move the shape by the padding distance",
+                "dont": "Forgot the padding of the text box, the line or shape does not match the edge of the text"
+              }
+            },
+            "r83": {
+              "title": "No Low-contrast Elements",
+              "summary": "Icons and text should be in strong contrast with the background; avoid shallow text on a shallow background and dark text on a dark background.",
+              "do_dont": {
+                "do": "Icons and text are in strong contrast with the background",
+                "dont": "Light characters on light background, deep characters on dark background"
+              }
+            },
+            "r84": {
+              "title": "No Emphasis Lines Under the Title",
+              "summary": "Never add underlined emphasis to titles, which is a sign of AI generating slides; use white space or background color to distinguish titles.",
+              "do_dont": {
+                "do": "Use white space or background color to distinguish titles",
+                "dont": "Draw an emphasis line under the title"
+              }
+            },
+            "r85": {
+              "title": "No Decorative Color Strips and Accent Stripes",
+              "summary": "Absolutely decorative color strips and accent stripes, including header and footer strips across the width of the page, vertical strips on one side, thin strips on one side of cards or content blocks, and rectangular \"single borders.\" These read like AI padding. To differentiate cards, use a light background color, drop shadow, or icon.",
+              "do_dont": {
+                "do": "Use a light background color, drop shadow, or icon to differentiate cards",
+                "dont": "Header banner ribbon, side vertical bars, card single stroke"
+              }
+            },
+            "r86": {
+              "title": "No Default Cream Beige Background",
+              "summary": "When no background is specified, use white (FFFFFF) or the user's brand color; avoid warm neutral default colors such as F5F5DC, FAF0E6, FAEBD7, FFF8E1.",
+              "do_dont": {
+                "do": "If not specified, use white or the user's brand color.",
+                "dont": "The background defaults to warm neutral colors such as cream and beige."
+              }
+            },
+            "r87": {
+              "title": "Prevent Text from Overflowing the Container",
+              "summary": "If it doesn't fit, reduce the font size, split pages, or increase the container. Never leave any truncated or overflowing content. Do not reduce the font size below the table in new manuscripts (text 14pt, description 10pt): delete words, enlarge the container, or split pages when it reaches the lower limit; when modifying an existing manuscript or template, keep its original font size.",
+              "do_dont": {
+                "do": "Reduce font size, split pages, or increase container size",
+                "dont": "Leaves truncated or overflowed text"
+              }
+            },
+            "r88": {
+              "title": "There Are Bound to Be Problems with the First Draft: Find, Fix, Re-render, Stop",
+              "summary": "The first rendering usually has several real problems, such as overlap, overflow, and misalignment. Find it, fix it, rerender only the changed page, and then stop."
+            },
+            "r89": {
+              "title": "Content Quality Inspection: Extract the Full Text for Verification",
+              "summary": "Type the full text using a text extraction script to check for missing content, typos, and wrong sequences."
+            },
+            "r90": {
+              "title": "Check the Placeholder Residue When Setting the Template",
+              "summary": "Use the search command given by the Skill to search for XXX ligatures, lorem, ipsum, TODO, square bracket insertion marks, and residual text such as \"the layout of this page\"; if there is a hit, fix it first and then declare success."
+            },
+            "r91": {
+              "title": "Document Quality Inspection: Run Verification Script",
+              "summary": "Drafts created from scratch will be verified directly; drafts with a set of templates will be verified together with the original template. The verification checks five categories: patterns, relationships, content types, charts, and pages. Each failure is identified and corrected."
+            },
+            "r92": {
+              "title": "The Original Template Must Be Used as a Baseline When Setting Up a Template.",
+              "summary": "The template itself may have parts that fail the pattern check, and naked running will report a bunch of errors that are not caused by you, and the real returns may be hidden among them. After bringing the original template, the schema and page checks are reconciled according to the template to suppress the original errors in the template; structural checks such as relationships, content types, and charts are not affected by the baseline and can be interpreted independently as usual.",
+              "do_dont": {
+                "do": "Add the original template parameter to point to the original file",
+                "dont": "The template draft is verified directly without the original template."
+              }
+            },
+            "r93": {
+              "title": "Generate Charts Written by the Library, Only PowerPoint Is Picky",
+              "summary": "The generation library will write chart content that PowerPoint refuses to open and is accepted by other tools: other libraries can open it, office suites can render it, and the mode check passes. Therefore, the verification script must be run; every failure will be given a correction method, go back to the generator to repair and rebuild, and do not modify the packaged content manually.",
+              "do_dont": {
+                "do": "Change the build script and then rebuild",
+                "dont": "Manually modify packaged content to bypass error reporting"
+              }
+            },
+            "r94": {
+              "title": "Passing the Verification Is Not a Death-free Gold Medal",
+              "summary": "The verification script cannot fully check the problems that PowerPoint needs to fix, such as a certain chart element that repeatedly exceeds the upper limit. When deleting animated shapes from a template page, you must delete the animation timing elements of this page as well, otherwise PowerPoint will prompt for repair."
+            },
+            "r95": {
+              "title": "Visual Quality Inspection: Turn to the Image to View Page by Page",
+              "summary": "Convert the slides to pictures and look at each page. If you stare at the generated code for a long time, it is easy to only see what you expected, so you have to look for problems with the rendered images."
+            },
+            "r96": {
+              "title": "The First Item of Visual Inspection: Text Overflow and Truncation",
+              "summary": "If the text overflows or is cut off at the text box or page boundary, check this item first: it is the most common and must be visible to users. For fonts whose preview is unreliable, the preview is only an approximation: trust the 10% margin you left, but don't trust it when it says \"just put down\"."
+            },
+            "r97": {
+              "title": "Visual Checklist: Overlap, Collision, Spacing, Alignment",
+              "summary": "Overlapping elements (text over shapes, lines crossing words, stacked elements); source callouts or footers colliding with the content above; spacing between elements is less than 0.3 inches, cards are almost touching; gaps are uneven, with one space large and another crowded; less than 0.5 inches from the edge; multiple columns or similar elements are misaligned."
+            },
+            "r98": {
+              "title": "Visual Checklist: Contrast, Template Decoration, Segmentation, Residuals",
+              "summary": "Low-contrast text (such as light gray text on a beige background); template decoration misalignment after text replacement, such as the title is replaced by two lines, and the title underline is placed in one line; low-contrast icons, such as dark icons on a dark background without contrasting round bottoms; the text box is too narrow, resulting in too many line breaks; the title heights are different between similar pages, and the chart labels are inconsistent. Cross-page comparisons are required, and you cannot just look at a single page; words or numbers are split into two lines, one word is disconnected from the middle, and numbers and units are separated; residual placeholder content."
+            },
+            "r99": {
+              "title": "The Office Suite Must Be Called Through the Packaging Script That Comes with the Skill.",
+              "summary": "Directly calling the office suite in this sandbox environment will get stuck. You need to use the packaging script that comes with the Skill to start it."
+            },
+            "r100": {
+              "title": "Four Commands to Convert Page-by-page Pictures",
+              "summary": "Use the packaging script to convert the manuscript into PDF in a headless manner; first delete the old images from the previous round; use pdftoppm to convert JPEG at 150 dpi; and then list the absolute paths to the generated images."
+            },
+            "r101": {
+              "title": "Pass the Printed Absolute Path Directly to the Image Viewing Tool",
+              "summary": "The purpose of deleting old pictures is to clear away the remnants of the previous round. pdftoppm pads file names with zeros by page number: slide-1.jpg for pages up to 10 pages, slide-01.jpg for pages 10 to 99, and slide-001.jpg for pages over 100 pages."
+            },
+            "r102": {
+              "title": "After Making the Changes, You Need to Rerun All Four Commands.",
+              "summary": "PDF must be regenerated from the revised manuscript so that subsequent transfer commands can reflect your modifications."
+            },
+            "r103": {
+              "title": "Dependency List",
+              "summary": "Generating library pptxgenjs (Node package, pre-installed, installed only if the reference fails); four Python libraries python-pptx, Pillow, defusedxml, and lxml (used for extracting text, thumbnails, cleaning, and verification); LibreOffice office suite (the Skill comes with a packaging script for the sandbox environment); pdftoppm (Poppler tool set)."
+            }
+          }
+        },
+        "glossary": [
+          {
+            "term": "pptxgenjs",
+            "plain": "Use JavaScript to write a slideshow generation library: describe what to put on each page in the script, and it is responsible for writing out the.pptx file."
+          },
+          {
+            "term": "Structured Slides",
+            "plain": "Manuscripts built on themes, layouts, placeholders, and sections: Just change the theme to completely change the skin, and it's not awkward to edit in PowerPoint."
+          },
+          {
+            "term": "Format",
+            "plain": "The frame of the page: stipulates where the title, text, and charts should be placed, how big, how thick, and what color, and the content should be filled in."
+          },
+          {
+            "term": "Placeholder",
+            "plain": "A pre-named area in the layout, such as \"Title\"; when filling in by name, there is no need to write the position, size and color."
+          },
+          {
+            "term": "Color Scheme Colors",
+            "plain": "Reference the colors defined in the theme, such as \"text 1\" and \"background 2\", rather than hard-coded color values; it will change when you change the theme in the future."
+          },
+          {
+            "term": "Master",
+            "plain": "The slide file contains the upper layer of all layouts; this generation library will only have one master version and cannot be changed."
+          },
+          {
+            "term": "Sectioning",
+            "plain": "Group slides into sections, like chapters in a book; collapse them into sections in the navigation pane."
+          },
+          {
+            "term": "Speaker Notes",
+            "plain": "Prompt text that is only visible to the speaker is stored in the notes area of ​​each page and does not appear on the slide screen."
+          },
+          {
+            "term": "Pattern Check",
+            "plain": "Use the official format definition file to check whether the XML inside the slide is compliant item by item; if there is any non-compliance, PowerPoint may refuse to open or prompt for repair."
+          },
+          {
+            "term": "Headless Mode",
+            "plain": "A program that does not pop up a window and runs in the background; this refers to calling the office suite in the background to convert the slides into PDF."
+          },
+          {
+            "term": "pdftoppm",
+            "plain": "A small tool that converts each page of PDF into a picture. It is used to turn slides into pictures that can be checked page by page."
+          },
+          {
+            "term": "Data Label",
+            "plain": "Numerical text placed directly next to a bar or point on a chart."
+          },
+          {
+            "term": "Placeholder Residue",
+            "plain": "The sample text that comes with the template has not been replaced and remains in the finished product."
+          },
+          {
+            "term": "Secondary Axis",
+            "plain": "The second coordinate axis assigned to a certain series in the combined chart."
+          },
+          {
+            "term": "SmartArt",
+            "plain": "The graphic graphics that come with PowerPoint, such as flow charts and hierarchical diagrams, are stored in independent components in the slide file."
+          }
+        ],
+        "disclosure": {
+          "omitted_interactive_demos": [
+            {
+              "item": "The casual draft route: no theme, layout, or placeholders are created, just write the script and publish the manuscript.",
+              "where_documented": "Rulebook \"Create structured slides by default\" of \"Seven Steps to Structure\"; three quality inspections are still required, see the \"Three Quality Inspections\" group"
+            },
+            {
+              "item": "The ten sets of color combinations are just a starting point for inspiration, and there is no separate presentation for each set.",
+              "where_documented": "\"Color Color Guide\" tab lists the main colors, auxiliary colors, and finishing colors one by one."
+            },
+            {
+              "item": "The verification script also has two parameters: automatic repair and author, indicating that the document has not been expanded.",
+              "where_documented": "There are instructions for using the script itself, but this page does not explain or demonstrate it."
+            },
+            {
+              "item": "The theme color script is supplemented, and the writing method of the chart coordinate axis is also corrected, and an error is reported for illegal line types.",
+              "where_documented": "There is a comment in the file header of the script itself, which is not demonstrated on this page."
+            },
+            {
+              "item": "Text extraction script: scripts/slide_text.py",
+              "where_documented": "Rulebook Content quality inspection of the \"Extracting the content of each page into a manuscript\" and the \"Three Quality Inspections\" groups of the \"Route Selection and read-only Route\" group"
+            },
+            {
+              "item": "Thumbnail script: scripts/thumbnail.py",
+              "where_documented": "Rulebook Two thumbnail rules for the \"Route and read-only Route\" group and the \"Revisions and Templates\" group"
+            },
+            {
+              "item": "Copy page script: scripts/add_slide.py",
+              "where_documented": "Rulebook \"No manual copying of page files\" in the \"Revisions and Templates\" group"
+            },
+            {
+              "item": "Cleanup script: scripts/clean.py",
+              "where_documented": "Rulebook \"Unpack, modify XML, repackage\" and \"Change content after structure modification\" of \"Revision and Template\" group"
+            },
+            {
+              "item": "Complementary theme color script: scripts/apply_theme.js",
+              "where_documented": "Rulebook \"Step 7: Add theme color after writing\" of \"Seven Steps to Structure\""
+            },
+            {
+              "item": "Verification script: scripts/office/validate.py",
+              "where_documented": "Rulebook Three rules for document quality inspection of the \"Three Quality Inspection\" team"
+            },
+            {
+              "item": "Office suite packaging script: scripts/office/soffice.py",
+              "where_documented": "Rulebook \"Visual inspection of image transfer\" group"
+            },
+            {
+              "item": "Check the slide mode check part in the verification script: scripts/office/validators/pptx.py",
+              "where_documented": "It is just a part inside the verification script, not a rule; what it does is described in the Rulebook \"Three Quality Inspections\" group"
+            },
+            {
+              "item": "Public part of the verification script: scripts/office/validators/base.py",
+              "where_documented": "Responsible for loading format definition files, not rules; what it does is described in the Rulebook \"Three Quality Inspection\" team"
+            },
+            {
+              "item": "Export list of validators: scripts/office/validators/__init__.py",
+              "where_documented": "It's just an empty shell file that lists several validators, without rules."
+            },
+            {
+              "item": "Find the content of the chart that PowerPoint refuses to open or needs to be repaired: scripts/office/helpers/pptx_chart.py",
+              "where_documented": "Only detection, no modification; for corresponding rules, see the \"Pitfalls of Damaged Files\" group"
+            },
+            {
+              "item": "Find page defects that prevent PowerPoint from opening or fix them: scripts/office/helpers/pptx_slide.py",
+              "where_documented": "It only detects and does not modify; for the corresponding rules, see the \"Pitfalls of Damaged Files\" group and the \"Three Quality Inspection\" group"
+            },
+            {
+              "item": "Find the master that shared the theme file in a way that PowerPoint refused to open: scripts/office/helpers/pptx_theme.py",
+              "where_documented": "Only report, do not modify; for the corresponding rules, see \"Do not adjust the order of sub-elements of the presentation main file\""
+            },
+            {
+              "item": "Low-level functions common to verification and cleaning scripts: scripts/office/helpers/__init__.py",
+              "where_documented": "Responsible for unpacking, repackaging, and parsing relationship targets, not rules"
+            },
+            {
+              "item": "Pattern validator for Word documents: scripts/office/validators/docx.py",
+              "where_documented": "The part of the universal verification script that processes Word documents is not used when processing slide files. It is not a rule."
+            },
+            {
+              "item": "Word Revision Tracking Validator: scripts/office/validators/redlining.py",
+              "where_documented": "The part of the universal verification script that processes Word revisions is not used when processing slide files. It is not a rule."
+            },
+            {
+              "item": "Empty package tag file: scripts/__init__.py",
+              "where_documented": "Empty file, no rules"
+            },
+            {
+              "item": "Full text of upstream license: LICENSE.txt",
+              "where_documented": "Legal text, not rules"
+            },
+            {
+              "item": "4.xsd format definition files under directory scripts/office/schemas/ecma/fouth-edition: opc-contentTypes.xsd, opc-coreProperties.xsd, opc-digSig.xsd, opc-relationships.xsd",
+              "where_documented": "The official format definition read by the verification script when doing pattern verification. It is not a rule and readers do not need to read it."
+            },
+            {
+              "item": "27.xsd under directory scripts/office/schemas/ISO-IEC29500-4_2016 Format definition files: dml-chart.xsd, dml-chartDrawing.xsd, dml-diagram.xsd, dml-lockedCanvas.xsd, dml-main.xsd, dml-picture.xsd, dml-spreadsheetDrawing.xsd, dml-wordprocessingDrawing.xsd, pml.xsd, shared-additionalCharacteristics.xsd, shared-bibliography.xsd, shared-commonSimpleTypes.xsd, shared-customXmlDataProperties.xsd, [[1 3]].xsd, shared-documentPropertiesCustom.xsd, shared-documentPropertiesExtended.xsd, shared-documentPropertiesVariantTypes.xsd, shared-math.xsd, shared-relationshipReference.xsd, sml.xsd, vml-main.xsd, vml-officeDrawing.xsd, vml-presentationDrawing.xsd, vml-spreadsheetDrawing.xsd, vml-wordprocessingDrawing.xsd, wml.xsd, xml.xsd",
+              "where_documented": "The official format definition read by the verification script when doing pattern verification. It is not a rule and readers do not need to read it."
+            },
+            {
+              "item": "Format definition file scripts/office/schemas/mce/mc.xsd",
+              "where_documented": "The official format definition read by the verification script when doing pattern verification. It is not a rule and readers do not need to read it."
+            },
+            {
+              "item": "7.xsd format definition files under directory scripts/office/schemas/microsoft: wml-2010.xsd, wml-2012.xsd, wml-2018.xsd, wml-cex-2018.xsd, wml-cid-2016.xsd, wml-sdtdatahash-2020.xsd, wml-symex-2015.xsd",
+              "where_documented": "The official format definition read by the verification script when doing pattern verification. It is not a rule and readers do not need to read it."
+            }
+          ],
+          "imported_from": {
+            "source": "design",
+            "skill_id": "anthropics-skills-pptx",
+            "group": "motion",
+            "note": "The source text of this page is rendered from SKILL.md of the target Skill catalog (used for display instead of line-level provenance); design's skills.sh cache (caught on 2026-12-08) is not used for the source text. flow/catalog Organize files according to the target directory."
+          }
+        },
+        "related": {
+          "anthropics-skills": {
+            "name": "anthropics/skills upstream repo",
+            "note": "This Skill is pptx in Anthropic's official Skill library; this page compares the version of the upstream default branch 2026-12-04 (commit c82f95bc9d)"
+          }
+        },
+        "presets": {
+          "tab_label": "Color Guide",
+          "intro": "The ten sets of three-color combinations (main color, auxiliary color, and finishing color) given in the instructions can be used as color matching inspiration. Remember its reminder: switching to a color that \"works\" in an unrelated presentation may not be relevant enough; one color dominates, don't give equal weight to all colors.",
+          "filter_groups": [
+            "All",
+            "Theme Color Matching"
+          ],
+          "items": {
+            "midnight-executive": {
+              "name": "Midnight Executive",
+              "summary": "The main color is dark blue, the secondary color is ice blue, and the finishing color is white.",
+              "group": "Theme Color Matching",
+              "prompt_tpl": "Please use the \"Midnight Executive\" color scheme in pptx Skills (main color 1E2761, secondary color CADCFC, finishing color FFFFFF) to help me make an annual strategic report slide.",
+              "tags": [
+                "Dark Blue",
+                "Ice Blue",
+                "White"
+              ]
+            },
+            "forest-moss": {
+              "name": "Forest Moss",
+              "summary": "The main color is forest green, the secondary color is moss green, and the finishing color is cream white.",
+              "group": "Theme Color Matching",
+              "prompt_tpl": "Please use the \"Forest Moss\" color scheme in pptx Skills (main color 2C5F2D, secondary color 97BC62, finishing color F5F5F5) to help me make a sustainable development introduction slide.",
+              "tags": [
+                "Forest Green",
+                "Moss Green",
+                "Cream White"
+              ]
+            },
+            "coral-energy": {
+              "name": "Coral Vitality",
+              "summary": "The main color is coral red, the secondary color is golden yellow, and the finishing color is dark blue.",
+              "group": "Theme Color Matching",
+              "prompt_tpl": "Please use the \"Coral Vitality\" color scheme in pptx Skills (main color F96167, secondary color F9E795, finishing color 2F3C7E) to help me create a new product release slide.",
+              "tags": [
+                "Coral Red",
+                "Golden",
+                "Dark Blue"
+              ]
+            },
+            "warm-terracotta": {
+              "name": "Warm Terracotta",
+              "summary": "The main color is terracotta red, the secondary color is sand color, and the finishing color is sage green.",
+              "group": "Theme Color Matching",
+              "prompt_tpl": "Please use the \"warm terracotta\" color scheme in pptx Skills (main color B85042, secondary color E7E8D1, finishing color A7BEAE) to help me make a brand introduction slide.",
+              "tags": [
+                "Terracotta Red",
+                "Sand Color",
+                "Sage Green"
+              ]
+            },
+            "ocean-gradient": {
+              "name": "Ocean Gradient",
+              "summary": "The main color is deep sea blue, the secondary color is blue-green, and the finishing color is midnight blue.",
+              "group": "Theme Color Matching",
+              "prompt_tpl": "Please use the \"ocean gradient\" color matching (main color 065A82, auxiliary color 1C7293, finishing color 21295C) in pptx Skills to help me make a technology sharing slide.",
+              "tags": [
+                "Deep Sea Blue",
+                "Blue Green",
+                "Midnight Blue"
+              ]
+            },
+            "charcoal-minimal": {
+              "name": "Charcoal Gray Minimalist",
+              "summary": "The main color is charcoal gray, the secondary color is gray and the finishing color is black.",
+              "group": "Theme Color Matching",
+              "prompt_tpl": "Please use the \"Charcoal Gray Minimalist\" color scheme in pptx Skills (main color 36454F, secondary color F2F2F2, finishing color 212121) to help me create a minimalist style portfolio slideshow.",
+              "tags": [
+                "Charcoal Ash",
+                "Gray",
+                "Black"
+              ]
+            },
+            "teal-trust": {
+              "name": "Teal Trust",
+              "summary": "The main color is teal green, the secondary color is sea foam green, and the finishing color is mint green.",
+              "group": "Theme Color Matching",
+              "prompt_tpl": "Please use the \"teal trust\" color scheme in pptx Skills (main color 028090, secondary color 00A896, finishing color 02C39A) to help me make a financial service introduction slide.",
+              "tags": [
+                "Teal",
+                "Sea ​​foam Green",
+                "Mint Green"
+              ]
+            },
+            "berry-cream": {
+              "name": "Berry Cream",
+              "summary": "The main color is raspberry purple, the secondary color is gray rose, and the finishing color is cream white.",
+              "group": "Theme Color Matching",
+              "prompt_tpl": "Please use the \"Berry Cream\" color scheme in pptx Skills (main color 6D2E46, secondary color A26769, finishing color ECE2D0) to help me make a fashion brand introduction slide.",
+              "tags": [
+                "Raspberry Purple",
+                "Gray Rose",
+                "Cream White"
+              ]
+            },
+            "sage-calm": {
+              "name": "Sage Serenity",
+              "summary": "The main color is sage green, the secondary color is eucalyptus green, and the finishing color is slate blue.",
+              "group": "Theme Color Matching",
+              "prompt_tpl": "Please use the \"Sage Serenity\" color scheme (main color 84B59F, secondary color 69A297, finishing color 50808E) in pptx Skills to help me make a healthy lifestyle introduction slide.",
+              "tags": [
+                "Sage Green",
+                "Eucalyptus Green",
+                "Slate Blue"
+              ]
+            },
+            "cherry-bold": {
+              "name": "Cherry Bold",
+              "summary": "The main color is cherry red, the secondary color is gray and white, and the finishing color is dark blue.",
+              "group": "Theme Color Matching",
+              "prompt_tpl": "Please use the \"Cherry Bold\" color scheme in pptx Skills (main color 990011, secondary color FCF6F5, finishing color 2F3C7E) to help me make a proposal slide.",
+              "tags": [
+                "Cherry Red",
+                "Gray",
+                "Dark Blue"
+              ]
+            }
+          }
+        }
+      }
+    }
   }
 }

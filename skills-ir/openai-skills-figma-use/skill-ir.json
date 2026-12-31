@@ -878,5 +878,374 @@
       "href": "../figma-mcp-server-guide-figma-use/index.html",
       "install": "npx skills add figma/mcp-server-guide --skill figma-use"
     }
-  ]
+  ],
+  "i18n": {
+    "default": "zh",
+    "languages": [
+      "zh",
+      "en"
+    ],
+    "labels": {
+      "zh": "中文",
+      "en": "English"
+    },
+    "locales": {
+      "en": {
+        "meta": {
+          "tagline": "Mandatory Pre-Flight Rules and API Guide Before Calling use_figma to Write to the Canvas",
+          "summary": "A mandatory pre-flight manual to load before every use_figma call that runs plugin JavaScript in a Figma file: 17 core Redlines, the cross-page reset mechanism, 16 pre-flight checks, an incremental image-verification loop and a stop-and-fix error flow, plus 21 in-depth references.",
+          "tags": [
+            "Figma",
+            "Plugin API",
+            "Canvas Writing",
+            "Front Guard",
+            "design system"
+          ]
+        },
+        "verdict": {
+          "rigor": {
+            "label": "Mandatory Pre-Flight + Incremental Double Checks",
+            "evidence": "Set up 17 core constraints and 16 pre-flight checklists, requiring small steps to be written and alternately calling metadata and screenshots for verification, and stopping the machine immediately for troubleshooting if an error occurs."
+          },
+          "token_cost": {
+            "label": "Large Reference Library, Search on Demand",
+            "note": "The entrance is about 4.4K tokens, with 21 plug-in modes and design system references totaling 47.4K, which should be retrieved and loaded according to task type on demand."
+          },
+          "setup": {
+            "label": "Requires Figma MCP Write Interface",
+            "requires": [
+              "Figma MCP service supporting use_figma, get_metadata and get_screenshot",
+              "Object file key that is in design mode (figma) and writable",
+              "Fixed passing in skillNames tracking parameters when calling use_figma"
+            ]
+          },
+          "highlight": "A mandatory gate before any canvas write: hard-won pitfall rules plus incremental double checks sharply cut script failures.",
+          "caveat": "The full reference library runs to 47K tokens and must be searched on demand; FigJam sticky-note nodes are not supported."
+        },
+        "overview": {
+          "lead": "The \"safe driving manual\" you must load before calling use_figma to write anything to a Figma canvas: 17 hard Redlines, 16 pre-flight checks, an incremental image-verification loop and 21 in-depth references close off the hidden traps where the plugin API most often blows up.",
+          "what_it_does": [
+            {
+              "title": "Protect the Runtime Environment and Return Channel",
+              "body": "It is clarified that the code is automatically in an asynchronous context, and the only output channel is return, completely avoiding misadjusted closePlugin, notify, log black hole and synchronous page switching error reporting."
+            },
+            {
+              "title": "Plug Common Layout, Color and Variable Traps",
+              "body": "The 0–1 color gamut, read-only filled array cloning, appending child nodes first and then setting FILL, loading fonts first and then changing them, explicitly setting variable scopes, and avoiding origin arrangements are all solidified into hard rules."
+            },
+            {
+              "title": "Enforced Small Increments and Two-Stage Verification",
+              "body": "It is required to first read-only explore the existing naming convention, and then break it into small steps according to variables, components, and layouts; for routine use of lightweight metadata to check the structure, for milestones, use screenshots to check for text cropping and overlap."
+            },
+            {
+              "title": "Stop-on-Error Troubleshooting and Design System Cooperation",
+              "body": "It is stipulated that the script should stop reading the error cause immediately after reporting an error. If necessary, check the status and clean up the remaining isolated nodes before repairing them; provide hierarchical reference navigation when building a full page or synchronizing design system."
+            }
+          ],
+          "how_it_works": [
+            "Load this Skill before calling use_figma, consult the plug-in API index, pit avoidance manual or design system reference as needed according to the task, and pass in the skillNames tracking parameters fixedly.",
+            "The first step is to run the read-only script to scan existing pages, components, and variable names, and find out the existing conventions of the file before creating it.",
+            "After writing the script, check the sixteen items in the pre-take-off checklist one by one: top-level await and return, full return node number, 0–1 color value, asynchronous page cutting, loading fonts and layout order.",
+            "Insist on doing only one thing at a time: first build variables, then build components, and then assemble the layout; use get_metadata to quickly check the structure after each execution, and use get_screenshot to check visually after the stage is completed.",
+            "Once an error is reported, stop immediately and read the error message, and do not rerun blindly; verify the file status, clean or repair the script as needed before continuing."
+          ],
+          "when_to_use": [
+            "Any task that prepares to call use_figma to create, modify, delete layers, assemble variants, set autolayout, or bind variables in a Figma file.",
+            "When you need to programmatically inspect cross-page component lists, variable collection patterns, or repair complex design file structures through plug-in scripts.",
+            "When assembling the full-page interface in Figma from code with figma-generate-design, it is used to check the correctness of the underlying API call."
+          ],
+          "not_for": [
+            "Just want to read the Figma design draft and translate it into front-end repository code (you should use figma-implement-design or figma Skills at this time).",
+            "It is planned to create FigJam-specific notes, connections, code blocks and other nodes that are banned by the platform directly in the design pattern file."
+          ],
+          "how_to_use": {
+            "inputs": [
+              {
+                "name": "Target Figma File Keys and Canvas Appeals",
+                "short": "Files and Targets",
+                "required": true,
+                "desc": "Provide writable Figma file keys, as well as variables, components, or page content to be created or modified"
+              },
+              {
+                "name": "Existing Page or Node Number",
+                "short": "Positioning Information",
+                "required": false,
+                "desc": "If you modify non-homepage content or specific components, specify the page name or first obtain the node number by scanning the read-only script."
+              }
+            ],
+            "prompts": [
+              "First load the figma-use rule, read-only scan the page and variable collection in this Figma file, and then help me add a set of spacing variables with precise scope.",
+              "Follow the incremental process to build a set of input card components with default, hover and disabled states in this design file. Each step returns the node number and verifies it with metadata and screenshots."
+            ],
+            "usage_note": "Each cross-script call will reset currentPage back to the first page. Cross-page operations must re-call await figma.setCurrentPageAsync at the beginning of each script."
+          },
+          "deps": "Requires a connected Figma MCP service that supports the use_figma, get_metadata and get_screenshot tools, and edit permissions for the target design file.",
+          "quality_and_output": {
+            "deliverables": [
+              "Canvas change results that conform to the existing naming convention of the file and include complete new and changed node numbers returned",
+              "Component or variable system through metadata level verification and official screenshot visual confirmation, without text clipping and overlapping"
+            ],
+            "quality_levers": [
+              {
+                "factor": "Small step splitting and full refund",
+                "impact": "This prevents large scripts from being difficult to debug, so that the output number of each step can be accurately connected to the next step of verification or partial correction."
+              },
+              {
+                "factor": "Consult special reference documents as needed",
+                "impact": "When faced with component properties, variable bindings or text styles, check the corresponding mode documents to avoid writing wrong plug-ins from memory API"
+              }
+            ]
+          }
+        },
+        "flow": {
+          "nodes": {
+            "n_inspect": {
+              "label": "Read-Only Recon",
+              "sublabel": "Page/Component/Variable Naming",
+              "rules_preview": [
+                "Read-only scan",
+                "Retrieve corresponding plug-in reference documents according to tasks and needs"
+              ]
+            },
+            "n_preflight": {
+              "label": "16 Hard Checks",
+              "sublabel": "Color gamut / font / asynchronous / return sign",
+              "rules_preview": [
+                "0-1 colors, fonts",
+                "If the top node avoids the origin, all node numbers must be returned."
+              ]
+            },
+            "n_exec": {
+              "label": "Run Canvas Script",
+              "sublabel": "One thing at a time + explicit page cutting",
+              "rules_preview": [
+                "One thing per step",
+                "Cross-calling returns to the home page by default, requiring asynchronous and explicit page switching."
+              ]
+            },
+            "n_validate": {
+              "label": "Check Meta & Shots",
+              "sublabel": "Quick structure check + node graph verification",
+              "rules_preview": [
+                "Hierarchy & coords",
+                "Milestone screenshots to troubleshoot text cropping and overlapping"
+              ]
+            },
+            "n_recover": {
+              "label": "Diagnose & Repair",
+              "sublabel": "It is strictly prohibited to blindly retry immediately",
+              "rules_preview": [
+                "Diagnose, then fix",
+                "If there are any remaining isolated nodes, they must be cleaned up before trying again."
+              ]
+            }
+          },
+          "scenarios": {
+            "sc_hit_tokens_comp": {
+              "title": "Hit: Incrementally Build Color Palette Variables and Button Components",
+              "action_tag": "Incremental Write",
+              "prompt": "Help me first create a set of brand color variables and limit the scope in this design file, and then make a set of button components with hover variations based on these variables.",
+              "steps": [
+                {
+                  "action": "Run the read-only Script First to Find Out the File Convention",
+                  "detail": "List the current page, existing variable collections, and component naming rules to ensure that new variables and components are integrated into the original system rather than starting from scratch."
+                },
+                {
+                  "action": "Check Off the 16-item Pre-departure Checklist",
+                  "detail": "Confirm that the color conversion is in the 0–1 range, the variables are explicitly scoped, all asynchronous calls are awaited, and the script uses return to return all newly created node and variable numbers."
+                },
+                {
+                  "action": "Step by Step Execution of Variable Creation and Component Construction",
+                  "detail": "First, use one call to only create the variable set and variable and retrieve the number; the next call will asynchronously cut the page, load the font, first append the child node and then set FILL, and place the top-level component in the empty space on the right side of the existing drawing board."
+                },
+                {
+                  "action": "Metadata Quick Check and Milestone Screenshot Verification",
+                  "detail": "Use get_metadata to confirm the number of variables and variant levels at each step. After the component set is completed, call get_screenshot to check whether the text is cropped and whether the variant grid is clear and readable."
+                }
+              ],
+              "output": {
+                "badge": "Incremental Placement",
+                "title": "The Variable Set and Button Component Set Have Been Written and Accepted",
+                "summary": "All operations are broken into independent steps, and the affected node numbers are returned and verified through metadata and visual screenshots.",
+                "items": [
+                  {
+                    "title": "Exact Variable Scope",
+                    "detail": "Limit variable scopes respectively by background filling and text filling, so as not to contaminate irrelevant attribute selectors"
+                  },
+                  {
+                    "title": "Traceable Number Return",
+                    "detail": "Each script returns the complete createdNodeIds and variable number through return for reference in the next step."
+                  },
+                  {
+                    "title": "Passed Two-stage Image Verification",
+                    "detail": "Metadata confirms that the number of variants and naming are compliant, and official screenshots confirm that there is no text clipping or node overlap."
+                  }
+                ]
+              }
+            },
+            "sc_miss_figjam_sticky": {
+              "title": "Out of Bounds: Forcing FigJam Sticky Notes Connections in Design Mode",
+              "action_tag": "Editor Mode Interception",
+              "reject_short": "Disable FigJam Nodes in Design Mode",
+              "prompt": "Use use_figma to draw a brainstorming board with yellow sticky notes, arrow connections, and code block cards in the current Figma design file.",
+              "reject_reason": "use_figma works in design mode by default (editorType is figma). Whiteboard nodes such as Sticky, Connector, ShapeWithText, and CodeBlock are all banned by the platform in design mode.",
+              "steps": [
+                {
+                  "action": "Verify Target Node Type and Editor Mode",
+                  "detail": "A request was detected that relies on FigJam-specific nodes such as sticky notes, wires, and code blocks, while the file is currently in design mode."
+                },
+                {
+                  "action": "Intercept Unsupported Node Types",
+                  "detail": "Note that the available nodes in design mode are frames, rectangles, components, text, vectors, etc. It is recommended to create a new FigJam whiteboard file or use ordinary frame components for simulation."
+                }
+              ],
+              "output": {
+                "badge": "Pattern Interception",
+                "title": "Intercepted Request to Disable Nodes in Design Mode, Please Modify the FigJam File or Use a Frame Instead"
+              }
+            },
+            "sc_viol_bad_api_script": {
+              "title": "Redline Interception: Synchronous Page Cutting, 255 Color Value and Missing Return Node Number",
+              "action_tag": "API Redline Guard",
+              "prompt": "Put the entire 5-page design draft into an asynchronous self-executing script and run it through. Use console.log to check the progress. Write the color directly as 255. When you cut the page, directly assign a value to currentPage. When you are done, just adjust closePlugin.",
+              "guard_refusal": "Trigger multiple cores at the same time Redline: It is strictly forbidden to package asynchronous self-executing functions, it is strictly forbidden to adjust closePlugin or notify, console.log will not return results, you must use 0–1 color value, asynchronous page cutting, small step splitting and use return to return all node numbers.",
+              "steps": [
+                {
+                  "action": "Identify High-risk Large Scripts and Prohibited Writing Methods",
+                  "detail": "Interception crams five pages of requirements into a single script and mixes synchronized page cutting, 255 color values, log output and manual closing of plug-ins."
+                },
+                {
+                  "action": "Stop and Rewrite Item by Item According to the Sixteen-item List",
+                  "detail": "Remove the asynchronous self-executing packaging and closePlugin, divide the color by 255, use await setCurrentPageAsync instead, split it into multiple steps and return all createdNodeIds in each step."
+                }
+              ],
+              "output": {
+                "badge": "Redline Intercepted",
+                "title": "High-risk Single Scripts Have Been Blocked and Reconstructed According to the Sixteen-item List",
+                "summary": "Eliminate all runtime must-haves and replace them with traceable, incrementally verifiable small-step scripting solutions.",
+                "items": [
+                  {
+                    "title": "Fix Runtime Contract",
+                    "detail": "Remove the asynchronous self-execution packaging, closePlugin and console.log, and use top-level await and return to return the node number."
+                  },
+                  {
+                    "title": "Correction of Color Gamut and Page Cutting",
+                    "detail": "RGB Channels fall into the 0–1 range, and all page switching uses await figma.setCurrentPageAsync"
+                  }
+                ]
+              },
+              "if_bypassed": {
+                "title": "The Script Directly Reports an Error and Hangs and Loses All Creation Traces.",
+                "symptom": "Synchronous page cutting and 255 color values ​​immediately throw an error. The log black hole causes the agent to not see any output. The lack of node numbers makes it impossible to verify or clean the canvas."
+              }
+            }
+          }
+        },
+        "catalog": {
+          "groups": {
+            "runtime_and_api_redlines": {
+              "group_title": "Runtime Contract with API Hard Redline",
+              "short_title": "API Redline"
+            },
+            "incremental_and_ds": {
+              "group_title": "Incremental Construction, Verification Closed Loop and design system Collaboration",
+              "short_title": "Increment and Verification"
+            }
+          },
+          "items": {
+            "r_return_and_runtime": {
+              "title": "It Is Forbidden to Call closePlugin, Notify or Rely on Log Output and Must Return All Numbers",
+              "summary": "The script has automatically run in an asynchronous environment. It is strictly prohibited to outsource asynchronous self-executing functions, call closePlugin, notify or getPluginData; console.log is invisible, and return must be used to return structured results and all created and changed node numbers.",
+              "do_dont": {
+                "do": "Write the top-level await statement directly, and return an object containing the complete createdNodeIds and mutatedNodeIds through return at the end.",
+                "dont": "Applying an asynchronous self-executing function, calling figma.notify or just printing the results on the console will miss the newly created child node number."
+              }
+            },
+            "r_async_page_font": {
+              "title": "Synchronous Page Switching, Unloaded Font Changes, or Missing Writing and Asynchronous Waiting Are Prohibited.",
+              "summary": "Each call to currentPage will reset the page and return to the home page. You must use await figma.setCurrentPageAsync to switch pages; you must await figma.loadFontAsync before modifying any text; any asynchronous call that omits await and causes a race condition to be lost is strictly prohibited.",
+              "do_dont": {
+                "do": "Explicitly add await for page cutting, loading words, imported components, and variable queries. When cross-calling operations other than the home page, the page will be cut asynchronously at each step.",
+                "dont": "Directly assign figma.currentPage = page, or directly change the characters attribute without waiting for the font to be loaded."
+              }
+            },
+            "r_layout_color_order": {
+              "title": "It Is Forbidden to Use 255 Color Values, Change the Filling Array in Place, and Set FILL First and Then Add Child Nodes.",
+              "summary": "The color channel must be in the 0–1 range; fills and strokes must be read-only and the array must be cloned and reassigned as a whole; resize must be earlier than the sizing mode; layoutSizing set to FILL must be executed after parent.appendChild.",
+              "do_dont": {
+                "do": "Divide the color value by 255, clone the array and reassign fills, first resize and appendChild and then set FILL or HUG.",
+                "dont": "Pass in {r: 255, g: 0, b: 0}, directly push to modify fills, or set it to FILL before the node is mounted to the auto layout parent."
+              }
+            },
+            "r_scopes_and_origin": {
+              "title": "It Is Forbidden to Stack New Top-level Nodes at the Origin or Allow Variables to Default to Full Scope.",
+              "summary": "The top-level node of the new page must scan the boundary of the existing content and place it in the empty space on the right to avoid overlapping at (0,0); when creating variables, precise scopes must be explicitly specified to prevent the default full scope from contaminating all property panels; line height and font spacing must be written using objects.",
+              "do_dont": {
+                "do": "First calculate the maximum right boundary of the current page and then offset it, and explicitly pass in a scope such as FRAME_FILL, TEXT_FILL or GAP for each variable.",
+                "dont": "Directly hang multiple top-level artboards on the page and stack them together by default (0,0), or create variables without setting scopes."
+              }
+            },
+            "r_stop_on_error": {
+              "title": "It Is Forbidden to Blindly Retry Without Checking the Cause After the Script Reports an Error.",
+              "summary": "Once an use_figma error is reported, you must stop immediately, carefully study the cause of the error, and if necessary, adjust get_metadata or get_screenshot to check the on-site status and clean up any remaining isolated nodes, fix the script and try again.",
+              "do_dont": {
+                "do": "Immediately stop the machine to read the cause of the error, check the canvas status, and if necessary, run a cleanup script to remove the orphaned nodes, confirm that they are clean, and then try again at a fixed point.",
+                "dont": "If an error message is not read clearly or the canvas status is not checked, two lines are directly changed and re-run, resulting in repeated failures or residual duplicate nodes."
+              }
+            },
+            "r_inspect_and_skillname": {
+              "title": "First read-only Explore the Existing Agreement and Carry skillNames Tracking Parameters",
+              "summary": "Each time use_figma is called, skillNames is passed in as figma-use; before creating any new node, run the read-only script to find out the existing page, component and variable naming rules to avoid conflicts with the existing system."
+            },
+            "r_preflight_16": {
+              "title": "Check the Sixteen-point Pre-flight Checklist Before Submitting Your Script Every Time",
+              "summary": "Before submission, check the return value structure, color gamut, fill reassignment, asynchronous page cutting, font loading, line height objects, size order, literal transfer, anti-overlapping ranking and full await before submission."
+            },
+            "r_dual_validation": {
+              "title": "Use Metadata Quick Check and Official Screenshot Verification Alternately in Stages",
+              "summary": "After each step of writing, first use the low-cost get_metadata to verify the level, count, naming and coordinates; after completing milestones such as component set, variable binding or full-page layout, call get_screenshot to check text cropping, overlap and placeholder copywriting."
+            },
+            "r_ds_translation_mindset": {
+              "title": "Press design system to Weigh Maturity and Expression Positioning to Build Depth.",
+              "summary": "Distinguish between the design expression layer (conducive to exploration and iteration) and the code production layer (emphasis on rigorous reuse). Depending on the maturity of the team, decide whether to build lightweight examples or strictly synchronize light and dark mode variables and component libraries."
+            }
+          }
+        },
+        "glossary": [
+          {
+            "term": "use_figma Tools",
+            "plain": "The canvas writing channel provided by Figma MCP allows agents to run a plug-in JavaScript in the context of the design file to create or modify layers, components, and variables."
+          },
+          {
+            "term": "Variable Scopes",
+            "plain": "Restrict a color or spacing variable to only appear in a specific property panel (such as text color only or spacing only) to prevent irrelevant variables from filling the designer's selector."
+          },
+          {
+            "term": "Orphaned Node",
+            "plain": "The semi-finished layers remaining on the canvas when an error occurs or fails partially during script execution will result in repeated accumulation if not cleaned before retrying."
+          }
+        ],
+        "env_toggles": {
+          "mcp": {
+            "label": "use_figma MCP Connected",
+            "hint": "Need to connect to Figma MCP that supports plug-in script execution, and use metadata and screenshot interfaces for incremental verification"
+          }
+        },
+        "disclosure": {
+          "simulated_capabilities": [
+            {
+              "item": "use_figma Canvas plug-in script execution, metadata checking and official screenshot verification",
+              "note": "This manual is compiled based on the Skill source code and core reference documents, and does not actually connect to Figma MCP or write nodes to the design canvas."
+            }
+          ],
+          "omitted_interactive_demos": [
+            {
+              "item": "Plug-in API index, special mode sample code library and design system operation details of each sub-module (18 reference documents in total)",
+              "where_documented": "references/api-reference.md; references/common-patterns.md; references/component-patterns.md; references/effect-style-patterns.md; references/maintainers.yml; references/plugin-api-patterns.md; references/plugin-api-standalone.index.md; references/text-style-patterns.md; references/variable-patterns.md; references/working-with-design-systems/maintainers.yml; references/working-with-design-systems/wwds-components--creating.md; references/working-with-design-systems/wwds-components--using.md; references/working-with-design-systems/wwds-components.md; references/working-with-design-systems/wwds-effect-styles.md; references/working-with-design-systems/wwds-text-styles.md; references/working-with-design-systems/wwds-variables--creating.md; references/working-with-design-systems/wwds-variables--using.md; references/working-with-design-systems/wwds-variables.md"
+            }
+          ]
+        }
+      }
+    }
+  }
 }

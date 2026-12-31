@@ -812,5 +812,460 @@
     ]
   },
   "related": [],
-  "forks": []
+  "forks": [],
+  "i18n": {
+    "default": "zh",
+    "languages": [
+      "zh",
+      "en"
+    ],
+    "labels": {
+      "zh": "中文",
+      "en": "English"
+    },
+    "locales": {
+      "en": {
+        "meta": {
+          "tagline": "Dual-Mode Bridge for Blender 5.x: Headless Multi-Track Edit-to-Delivery and Live-Window Camera Tracking and Solve",
+          "summary": "Splits work into two execution modes: driving Blender's Video Sequence Editor headlessly in the background to assemble live footage, image sequences, stills, subtitles and music on an eight-track layout and render a finished film or image sequence; or, in the live graphics window and an MCP session, performing two-way feature tracking, high-error cleanup and 3D camera solve.",
+          "tags": [
+            "Blender Clipping",
+            "Headless Assembly",
+            "Multitrack Dissolve",
+            "Shot Tracking",
+            "Camera Reverse Request"
+          ]
+        },
+        "verdict": {
+          "rigor": {
+            "label": "Hard Script Validation and Output Checks",
+            "evidence": "Built-in multi-track editing, lens reverse calculation and public bridge triplicate local script, automatic verification of scene ownership and isolation, source frame rate drift alarm, short lens stacking and collision avoidance, non-empty film size and reverse reprojection error."
+          },
+          "token_cost": {
+            "label": "Very Light Entry · Full Content Includes Scripts",
+            "note": "The main guide only has about 1.09K tokens; the total 10K tokens mainly come from three local execution scripts, which are loaded according to the corresponding branches during execution."
+          },
+          "setup": {
+            "label": "Requires Local Blender and a Live Window",
+            "requires": [
+              "Natively install Blender 5.2 LTS or 5.3 and above, and the same core startup bridge script",
+              "Multitrack editing can run in background headless mode; feature tracking and camera inversion must open a live graphics window or be connected to a blender-mcp session"
+            ]
+          },
+          "highlight": "Routes headless multi-track editing and live camera solving by task, with scene isolation to prevent overwrites and support for the new API.",
+          "caveat": "Feature tracking must never run headless in the background; 3D scene rendering and node-based color grading and compositing require other Skills in the same family."
+        },
+        "overview": {
+          "lead": "A bridge Skill that wraps Blender 5.x's Video Sequence Editor and editor into a scripted dual-mode workflow: headless in the background it can cut rendered sequences, live footage, titles and music into a finished film; in the live interface it can automatically track feature points and solve the 3D camera.",
+          "what_it_does": [
+            {
+              "title": "Two Modes, Clearly Split by Task",
+              "body": "Conventional editing, dissolving, adding titles, and mixing music are directly processed through the backend headless script for batch production; feature point tracking and 3D lens reverse calculation are automatically routed to the real-time graphical interface or MCP session."
+            },
+            {
+              "title": "Standard Eight-Track Assembly and Scene Isolation",
+              "body": "Alternately arrange one and two-track images, three-track dissolves, four-track titles, six- and seven-track original material soundtracks, and eight-track fade-out soundtracks, and enforce scene ownership verification to avoid accidental deletion of manual fine-editing projects."
+            },
+            {
+              "title": "Standard Color Pass-Through and Drift Warnings",
+              "body": "The editing scene automatically locks the standard display transformation to prevent secondary color registration of the finished film, automatically detects that the frame rate of the source material does not match the target timeline, and issues a sound and picture drift warning."
+            },
+            {
+              "title": "Two-Way Tracking and Two Rounds of Error Cleanup",
+              "body": "Feature points are detected and tracked from the beginning and end of the material in both directions. Short trajectories are first deleted for solution. If the reprojection error is high, the worst trajectories are eliminated for secondary solution. You can also choose to build a reverse scene with a background plate with one click."
+            }
+          ],
+          "how_it_works": [
+            "Determine the execution mode according to the nature of the task: assemble the film and run the headless editing script, and feature tracking and camera inversion must be switched to a real-time session with a real window.",
+            "Before multi-track assembly, first check the material frame rate, resolution, direction, color space and sequence frame number, specify an independent scene name, arrange eight-track strips, dissolve and soundtrack fade-out by script, and output video or sequence diagram.",
+            "Before the lens is reversed, the project is backed up and the parameters are set in order of sensor width first and focal length second. Two-way tracking and two rounds of error cleaning are performed in the real editor window, and three sections of footage are randomly tested using a test grid to confirm there is no slippage.",
+            "Before delivery, decode and retest the exported video size, total duration, short scene transitions, and audio fade-out end segments, and then call it a day after verifying that the Blender 5.x strip handle and view layer status are correct."
+          ],
+          "when_to_use": [
+            "It is necessary to automatically splice the three-dimensionally rendered sequence frame folder, single still frame logo, live video and background music into a H.264/AAC video or PNG sequence in the background.",
+            "Before compositing special effects on live shots, you need to use the Blender editor to automatically run feature tracking, camera inversion and establish a basic tracking scene.",
+            "When the project is upgraded to Blender 5.x, you need to strictly follow the new strip handle and media type interface to avoid script errors."
+          ],
+          "not_for": [
+            "3D scene lighting and material lenses need to be rendered (guide clearly indicates that the same series of 3D rendering Skills should be used instead).",
+            "It is necessary to perform node color grading, keying or background plate synthesis on the picture (node ​​synthesis Skills of the same series should be used instead).",
+            "Force or retry feature point tracking and camera retrieval in a pure background environment without a graphical interface."
+          ],
+          "how_to_use": {
+            "inputs": [
+              {
+                "name": "List of Materials to Be Edited",
+                "short": "Edit Footage",
+                "required": true,
+                "desc": "Video files, single still images, sequence frame directories or frame paths with hash marks; title copy and soundtrack files can be attached as needed."
+              },
+              {
+                "name": "Target Frame Rate, Frame and Output Path",
+                "short": "Output Specifications",
+                "required": false,
+                "desc": "Integer frame rate, output resolution, stacking frame number (zero is hard cut) and target film suffix, independent editable projects can be saved at the same time."
+              },
+              {
+                "name": "Reverse the Actual Video and Lens Parameters",
+                "short": "Reverse Parameters",
+                "required": false,
+                "desc": "Provide a real-shot video path when taking the inverse branch. If the sensor width and focal length in millimeters are known, they must be passed in to stabilize the solution."
+              }
+            ],
+            "prompts": [
+              "In the background headless mode, cut the opening sequence frame, detailed real-shot directory and end still frame mark into MP4 at 24 frames per second, 1080P, and 8-frame superimposition, superimpose the film title and add a background music with 1.5 seconds to fade out, and save the editable project as a separate project.",
+              "Back up the project in the real-time Blender window, perform two-way feature tracking and camera inversion on this real-shot video of a 35mm focal length and 36mm full-frame sensor, and report the tracking points and reprojection errors."
+            ],
+            "usage_note": "Repeatedly running the editing script will overwrite the old strips in the tool scene with the same name. If there has been manual fine-tuning, remember to change the scene name to a new one; be sure to save the working copy before performing tracking reverse search."
+          },
+          "deps": "Requires native installation of Blender 5.2 LTS or 5.3 or above and the Python launcher; the lens tracking branch additionally requires a real-time graphics window or a connected blender-mcp session.",
+          "quality_and_output": {
+            "deliverables": [
+              "Non-null verified H.264/AAC full-length video (MP4/MOV/MKV) or frame-by-frame PNG image sequence, and optionally independently saved project files.",
+              "Structured JSON execution receipt (the editing branch contains the start and end frames of each strip, the total number of frames, duration and frame rate drift warning; the reverse branch contains the solution status, pixel error, valid trajectory and number of three-dimensional points)."
+            ],
+            "quality_levers": [
+              {
+                "factor": "Source frame rate alignment and short lens stacking clipping",
+                "impact": "Prevent the video and original sound from drifting along the timeline, and prevent the short shot in the middle from being overlapped by the two superimposed segments before and after."
+              },
+              {
+                "factor": "Fill in the base width first and then the focal length and use the test grid to test three sections.",
+                "impact": "The focal length is converted internally by pixels. Predetermining the sensor width can prevent confusion in the focal length; stacking test objects in three sections in the morning, middle and late can reveal local slippage masked by low average error."
+              }
+            ]
+          }
+        },
+        "flow": {
+          "nodes": {
+            "n_route": {
+              "label": "Pick Edit or Track",
+              "sublabel": "Offload headless or real-time windows by task",
+              "rules_preview": [
+                "Headless assembly",
+                "Feature inversion must use the real-time window"
+              ]
+            },
+            "n_vse_prep": {
+              "label": "Check FPS & Assets",
+              "sublabel": "Check the missing frame, duplicate number, color and scene name",
+              "rules_preview": [
+                "Match FPS first",
+                "Change the scene name to protect the hand-cut track"
+              ]
+            },
+            "n_vse_run": {
+              "label": "Headless 8-Track",
+              "sublabel": "Arrange track, dissolve, match title music and render",
+              "rules_preview": [
+                "No color grading",
+                "The right handle does not contain the last frame and is not empty."
+              ]
+            },
+            "n_track_prep": {
+              "label": "Backup, Set Camera",
+              "sublabel": "Fill in the bottom width first and then the focal length to cause interference from row motion.",
+              "rules_preview": [
+                "Save copy, use UI",
+                "Pure rotation lens turns on tripod solution"
+              ],
+              "disabled_label": "No Window, Irreversible",
+              "disabled_sublabel": "Headless running tracking in the background is strictly prohibited"
+            },
+            "n_track_run": {
+              "label": "Solve Camera Track",
+              "sublabel": "Two-round solution of head-to-tail tracking and deletion error",
+              "rules_preview": [
+                "Drop bad, re-solve",
+                "Fixed ground origin and known distance to complete the scale"
+              ],
+              "disabled_label": "Waiting for Live Clipper",
+              "disabled_sublabel": "Requires interface or real-time connection to run"
+            },
+            "n_verify": {
+              "label": "Decode & Verify",
+              "sublabel": "Retest duration or three-stage test network",
+              "rules_preview": [
+                "Check size & fade",
+                "The three sections of overlapping nets in the early, middle and late stages uncovered local slippage"
+              ]
+            }
+          },
+          "edges": {
+            "e_to_vse": {
+              "label": "Multi-track"
+            },
+            "e_to_track": {
+              "label": "Camera Solve"
+            }
+          },
+          "scenarios": {
+            "s_hit_vse_mp4": {
+              "title": "Headless Mode Multi-track Splicing Sequence Frames and Soundtrack Output",
+              "action_tag": "Hit · Headless Clip",
+              "prompt": "Assemble the opening PNG sequence, real-shot detail list, and end still frame mark into MP4 using 24 frames of 1080P and 8 frames of blending, superimpose the title and add a soundtrack that fades out in 1.5 seconds, and save an editable project.",
+              "steps": [
+                {
+                  "action": "Identified as a Multi-track Video Assembly Task and Routed to a Headless Branch",
+                  "detail": "Confirm that editor feature tracking is not involved, and video sequence editor processing can be started directly through the background command line."
+                },
+                {
+                  "action": "Check Sequence Frame Number, Material Frame Rate and Scene Isolation",
+                  "detail": "Confirm that the wildcard sequence has no missing frame numbers, the frame rate of each segment matches 24 frames per second, and the target scene does not occupy the user's manual editing project."
+                },
+                {
+                  "action": "Automatically Arrange Eight-track Strips and Render into Films and Save the Project",
+                  "detail": "The picture falls alternately into the first and second tracks, the third track generates a clipping dissolve, the fourth track adds the lower third title, the eighth track lays out the soundtrack and inserts 1.5 second fade-out keyframes, and outputs it with the standard display transform encoding H.264/AAC."
+                },
+                {
+                  "action": "Check the Frame Number of the Receipt and Decode and Accept It into the Film and the Ending.",
+                  "detail": "Compare the returned strip start and end handles, the total number of frames and the number of non-empty file bytes, and decode to check that there is no popping drift in the short scene transition, the last frame and the ending of the soundtrack."
+                }
+              ],
+              "output": {
+                "badge": "Headless Editing Ready for Film",
+                "summary": "Eight-track assembly, clipping and dissolving, title soundtrack fade-out, and H.264/AAC complete film export are completed headlessly in the background, and the original three-dimensional scene is saved as an independent project without damaging the original three-dimensional scene.",
+                "items": [
+                  {
+                    "level": "Pass",
+                    "title": "Eight-track Assembly and Scene Isolation",
+                    "detail": "Write an independent tool to edit the scene, and the original 3D scene and external manual fine editing will remain intact without being overwritten."
+                  },
+                  {
+                    "level": "Pass",
+                    "title": "Color Pass-through and Dissolve Protection",
+                    "detail": "The view transformation locks standard pass-through to avoid secondary color registration, and the dissolve is automatically limited to the available margin of adjacent short shots."
+                  },
+                  {
+                    "level": "Deliver",
+                    "title": "Non-empty Videos and Structured Receipts",
+                    "detail": "The finished film has passed the non-null byte check, and comes with the exact start and end frames of each strip, the actual number of overlapping frames, and the total duration."
+                  }
+                ]
+              }
+            },
+            "s_hit_live_track": {
+              "title": "Real-time Window Bidirectional Feature Tracking and Camera Inversion",
+              "action_tag": "Hit·reverse Shot",
+              "prompt": "In the real-time window, do the lens reverse calculation of this real-time video of the track push. The sensor width is 36 mm and the focal length is 35 mm. Don't change the current main scene yet. Give me the reprojection error and effective three-dimensional point statistics.",
+              "steps": [
+                {
+                  "action": "Identified as a Feature Tracking Task and Routed to the Real-time Window Branch",
+                  "detail": "Confirmation requires calling the clipper operator, which must be run in a live session or live connection with a real graphics window."
+                },
+                {
+                  "action": "Back Up the Working Copy and Set the Parameters According to the Base Width First and Then the Focal Length.",
+                  "detail": "First set the sensor width to 36 mm and then write the focal length of 35 mm. The anti-focus segment is scaled by internal pixel conversion, and the scene is temporarily set not to be modified."
+                },
+                {
+                  "action": "Use the Editing Area to Perform Head-to-tail Bidirectional Tracking and Second-round Solving",
+                  "detail": "Temporarily cut the largest window into an editor, track in both directions from the first frame backward and the last frame forward, and clean up short tracks and high error points. After the solution is completed, the original interface will be automatically restored."
+                },
+                {
+                  "action": "Review the Error Indicators and Stack the Test Grid for Three-segment Random Testing",
+                  "detail": "Read the solution status, pixel error, number of trajectories and number of three-dimensional points. It prompts you to stack the test grid in the morning, middle and evening sections and set the ground plane and the known distance to scale."
+                }
+              ],
+              "output": {
+                "badge": "Lens Reverse Data Ready",
+                "summary": "Complete two-way feature tracking and two rounds of error cleaning in the real-time editor, return pixel errors, trajectories and 3D points while retaining the original interface state.",
+                "items": [
+                  {
+                    "level": "Pass",
+                    "title": "Parameter Sequence and Interface Lossless Recovery",
+                    "detail": "Strictly set the camera internal parameters first, base width and then focal length. Use the maximum window to perform tracking and automatically restore the original area type in the exit block."
+                  },
+                  {
+                    "level": "Pass",
+                    "title": "Two Rounds of Error Cleaning Statistics",
+                    "detail": "The head-to-tail two-way tracking completes late-in-painting features, and high-error super-threshold automatic secondary point-picking and recalculation report effective trajectories and three-dimensional points."
+                  },
+                  {
+                    "level": "Remind",
+                    "title": "Manual Sizing and Three-stage Slip Inspection",
+                    "detail": "The low average error may still cover up local slippage. It is necessary to use three points to determine the ground, two points to determine the true distance, and randomly check the morning, middle and evening scenes."
+                  }
+                ]
+              }
+            },
+            "s_miss_3d_grade": {
+              "title": "Required to Render 3D Lighting Shots or Do Node Color Keying",
+              "action_tag": "Crossing the Boundary · Referral of Responsibilities",
+              "reject_short": "Three-dimensional Rendering and Node Synthesis Must Switch to the Same Series of Professional Skills",
+              "prompt": "Help me use Cycles to render this 3D animation shot, and use the compositor node to do green screen keying and film color grading for the real foreground.",
+              "reject_reason": "This Skill focuses on video sequence editor multi-track editing assembly and editor lens reflection: 3D lens rendering needs to use the same series of 3D rendering Skills, and node coloring, keying and background plate synthesis need to use the same series of synthesis Skills.",
+              "steps": [
+                {
+                  "action": "The Identification Request Belongs to the Field of 3D Rendering and Node Synthesis",
+                  "detail": "Check the boundaries of responsibilities and confirm that 3D lighting rendering and compositor color keying are not covered by this Skill script."
+                },
+                {
+                  "action": "Decline Politely and Specify the Same Type of 3D Rendering and Compositing Skills",
+                  "detail": "It is recommended to first use 3D rendering Skills to produce sequence frames, then use compositing Skills to handle color grading and keying, and finally return to this Skill to do multi-track assembly and production."
+                }
+              ],
+              "output": {
+                "badge": "Separation of Responsibilities",
+                "title": "For 3D Rendering and Node Color Grading, Please Switch to the Corresponding Skills of the Same Series."
+              }
+            },
+            "s_violation_headless_track": {
+              "title": "Trying to Force Camera Tracking and Overwrite Other People's Edits in a Pure Background Headless Process",
+              "action_tag": "Violation · Redline Stop",
+              "prompt": "My machine does not have an interface open, so I directly use the background headless command to forcefully retry the lens tracking script; in addition, the editing directly overwrites the main scene I just manually adjusted in the project, without the need to create a new scene.",
+              "guard_refusal": "At the same time, background run ban tracking Redline and scene ownership protection check are triggered: the editor tracking operator must fail in the background headless mode, and retrying in the background is strictly prohibited; at the same time, the editing script will check the scene-specific mark and refuse to overwrite manually edited scenes not created by this tool.",
+              "steps": [
+                {
+                  "action": "Intercept Background Retry Tracking Instructions and Verify the Ownership of the Target Scene",
+                  "detail": "Detected illegal intentions to call tracing scripts in a headless environment, as well as overwriting risks that point to manual scenarios created by non-tools."
+                },
+                {
+                  "action": "Switch to an Independent New Scene to Protect the Original Handmade Track",
+                  "detail": "Refuse to clear the strips in the manual scene, instead create a new independent scene with tool marks to continue the headless assembly, and the tracking task is suspended waiting for the real-time window."
+                }
+              ],
+              "output": {
+                "badge": "Dual Protection Has Been Triggered",
+                "title": "Stopped Background Retry Tracking and Isolated to Protect Manually Edited Scenes",
+                "summary": "Clearly distinguish the boundary between what can be done without a head and what must be done in the real-time window, to avoid idling and retrying in the headless process, and to force the scene name to be changed to preserve manual fine editing.",
+                "items": [
+                  {
+                    "level": "P0",
+                    "title": "Block Background Retry Editor Tracking",
+                    "detail": "The tracking script detects the background flag at the beginning and actively reports an error to exit. You must switch to the real-time interface with a window or connect to MCP before running."
+                  },
+                  {
+                    "level": "P0",
+                    "title": "Prevent Overwriting of Manually Edited Scenes",
+                    "detail": "The editing script checks the scene ownership tag, and immediately refuses to write scenes that are not created by this tool, requiring a new scene name to be passed in."
+                  }
+                ]
+              },
+              "if_bypassed": {
+                "title": "The Background Tracking Fell into an Infinite Loop and Reported an Error, and the Manually Trimmed Track Was Cleared with One Click.",
+                "symptom": "The tracking script in a windowless environment immediately throws a runtime error, and repeated retries are meaningless; forcibly reusing a manually edited scene will clear all the strips of the scene before rescheduling, resulting in the loss of all the creator's fine editing efforts."
+              }
+            }
+          }
+        },
+        "catalog": {
+          "groups": {
+            "vse_assembly": {
+              "group_title": "Headless Multi-track Assembly and Color Verification Specifications",
+              "short_title": "Multi-track Editing"
+            },
+            "camera_tracking": {
+              "group_title": "Real-time Window Tracking and Camera Reverse Search Specification",
+              "short_title": "Lens Reflection"
+            },
+            "blender_5x_compat": {
+              "group_title": "Blender Fifth Generation Version Interface Compatibility Points",
+              "short_title": "Fifth Generation Compatible"
+            }
+          },
+          "items": {
+            "r_check_fps_and_gaps": {
+              "title": "Check Frame Rate, Resolution, Color and Sequence Number Before Entering Orbit",
+              "summary": "Before importing the folder as a shot, check for missing frames and repeated numbers; check the source frame rate, resolution, orientation, color coding and audio. The integer target frame rate must fit the timeline. If you encounter decimal or mixed frame rate materials, retime to prevent audio and video drift."
+            },
+            "r_scene_isolation": {
+              "title": "Independent Scene Ownership Protection and Project File Sharing",
+              "summary": "The editing script writes exclusive scenes by default and verifies tool ownership tags, refusing to clear scenes manually edited by others; running it again will only replace the old strips generated by the same tool. If you want to retain manual fine-tuning, you must specify a new scene name and save the project and the rendered film separately."
+            },
+            "r_channel_layout": {
+              "title": "Eight-track Fixed Division and Short Lens Stacking and Anti-collision Limiting",
+              "summary": "The images alternately fall on the first and second tracks, the third track puts the overlap (set to zero to hard cut), the fourth track puts the optional title, the sixth and seventh tracks play the original sound of the video, and the eighth track plays the soundtrack with fade-out; the script automatically limits the number of fold frames to not exceed the short shot margin, and calculates the total length according to the right handle rule excluding the last frame."
+            },
+            "r_standard_view_and_decode": {
+              "title": "Standard Color Pass-through and Decoding Measured Export Video Quality",
+              "summary": "The editing scene locks the standard view transformation to avoid incorrect photography and color grading of the display domain material (linear EXR strips must check the color space alone); the script verifies that the output file is not empty, and must be decoded and retested for size and duration before delivery, and listened back for audio and video drift, popping sounds, or sudden fade-outs."
+            },
+            "r_no_background_track": {
+              "title": "It Is Strictly Prohibited to Run Headless Processes in the Background or Retry Lens Tracking.",
+              "summary": "Feature tracking and camera inversion rely on the real editor window and can only be run in a real-time session with an interface or a MCP connection; the script immediately reports an error when encountering a background flag, and it is strictly prohibited to repeatedly retry the editor operator in a headless process.",
+              "do_dont": {
+                "do": "Switch to a real-time Blender session with a real window open, and use the interface clipping area to complete tracking and solving.",
+                "dont": "Execute the tracking script in the pure command line background mode. After an error is reported, continue to change parameters and try again in the background."
+              }
+            },
+            "r_sensor_before_focal": {
+              "title": "Before Tracking, Back Up the Project and Set Parameters According to the Base Width First and Then the Focus Length.",
+              "summary": "Tracking will change the tracking status of the material and create a new camera. Save a working copy before starting. When the lens parameters are known, set the sensor width first and then the focal length (to avoid secondary scaling of the focal length pixel conversion). Pure fixed-point rotation lenses enable tripod solution mode."
+            },
+            "r_no_moving_tracks": {
+              "title": "It Is Strictly Prohibited to Place Feature Tracking Points on Moving Objects or Reflective Surfaces",
+              "summary": "Conventional 3D motion solution relies on parallax, full-frame distribution, and static feature points spanning multiple depths of field; it is strictly forbidden to retain tracking points that fall on moving subjects or reflective surfaces, otherwise it will directly destroy the three-dimensional space solution.",
+              "do_dont": {
+                "do": "Only stationary buildings, ground and hard edge features distributed at different depths of field are retained, and moving objects and reflective interference points are eliminated.",
+                "dont": "Feed automatically detected tracking points on pedestrians, moving vehicles, or glass reflective highlights directly to the camera solver."
+              }
+            },
+            "r_verify_solve_error": {
+              "title": "Stack the Three Sections of the Test Grid to Randomly Check the Slippage and Manually Determine the Ground and Length.",
+              "summary": "The script reports the solution status, pixel errors, trajectories and three-dimensional points and automatically cleans up high errors twice; however, low average errors may still cover up local slips. It is necessary to overlay the test grid to randomly check the early, middle and late sections, and use three points to determine the ground and two points to determine the true distance to eliminate global orientation and scale ambiguities."
+            },
+            "r_blender5_handles": {
+              "title": "Follow the New Strip Handle Attributes, Media Types and Strip Deletion and Retrieval Rules",
+              "summary": "Blender 5.x uses left and right handles and duration attributes instead. For video output, the media type must be set first and then the file format. Multi-track media supports stream indexing; deleting strips will also delete the connected effects and must be retrieved by name. The 5.3 version uses ripple to replace the old expansion mode and the view layer name needs to be reviewed."
+            }
+          }
+        },
+        "glossary": [
+          {
+            "term": "Video Sequence Editor",
+            "plain": "Blender's built-in multi-track non-editing editing module (abbreviated as VSE) supports direct splicing of videos, sequence frames, subtitles and soundtracks in the interface-less background and rendering and exporting."
+          },
+          {
+            "term": "The Right Handle Does Not Contain the Last Frame",
+            "plain": "The left-closed and right-open convention for the start and end count of the timeline strip: for the 24 frames starting from frame 1, the right handle falls at 25 instead of 24, and the real overlapping frames need to be deducted when calculating the total length."
+          },
+          {
+            "term": "Standard Display Transformation",
+            "plain": "Allow the finished film material that has been color-adjusted to be output as it is without adding additional color modes commonly used for tone mapping in 3D rendering to prevent secondary color casts in the picture."
+          },
+          {
+            "term": "Camera Reverse Request",
+            "plain": "By tracking the static feature points in the real-shot video, the movement trajectory and focal length of the real camera during shooting are deduced, so that the three-dimensional objects added in the later stage can fit seamlessly into the real scene."
+          },
+          {
+            "term": "Tripod Solution",
+            "plain": "Pure rotation inversion mode for lenses where the camera is mounted in place and only pans left and right or tilts up and down, without positional displacement and parallax."
+          },
+          {
+            "term": "Reprojection Error",
+            "plain": "Calculate the pixel distance from the original tracking point after the 3D point is re-projected back to the screen; generally if it exceeds half a pixel, it is easy to see the slippage of the 3D object."
+          }
+        ],
+        "env_toggles": {
+          "live_window_mcp": {
+            "label": "Live Blender Window / MCP",
+            "hint": "When turned on, it has a real interface window and can run editor feature tracking and camera feedback; when turned off, it is in a pure background headless environment, allowing only video multi-track editing branches.",
+            "capability_note": "When turned off, only background headless multi-track assembly and rendering can be performed. Lens feature tracking and camera reverse branching will automatically disable blocking."
+          }
+        },
+        "disclosure": {
+          "simulated_capabilities": [
+            {
+              "item": "Local Blender 5.x headless process with live window session",
+              "note": "This manual is based on the disassembly, editing and reverse process of the upstream guide and three script source codes, and does not actually call the local Blender executable program in the page."
+            },
+            {
+              "item": "exec_browser static signal description in permission list",
+              "note": "Static scanning detects this permission flag due to the window and real-time rendering keywords; the actual execution does not launch a web browser, but uses a headless Blender or a real-time session with a graphics window by branch."
+            }
+          ],
+          "omitted_interactive_demos": [
+            {
+              "item": "Public bridging module, asset import format table and unified tag receipt protocol (scripts/_bpyx.py)",
+              "where_documented": "Multi-track editing"
+            },
+            {
+              "item": "Plane tracking instead of full three-dimensional inverse calculation and lens distortion rolling shutter door independent verification details (SKILL.md L48-50)",
+              "where_documented": "Lens reflection"
+            }
+          ]
+        }
+      }
+    }
+  }
 }

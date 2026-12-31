@@ -2242,5 +2242,994 @@
     "description": "Evaluate design from a UX perspective, assessing visual hierarchy, information architecture, emotional resonance, cognitive load, and overall quality with quantitative scoring, persona-based testing, automated anti-pattern detection, and actionable feedback. Use when the user asks to review, critique, evaluate, or give feedback on a design or component.",
     "fetched_at": "",
     "html": "<h3>Purpose</h3>\n<p>Resolve one stable target, run two independent assessments, synthesize a design critique, persist a snapshot, and ask the user what to improve next. The chat response is the primary deliverable; the persisted snapshot is its archive.</p>\n<h3>Hard Invariants</h3>\n<ul>\n<li>Both Assessment A (design review) and Assessment B (detector and browser evidence) are required. Native platforms run A alone (see Assessment Orchestration).</li>\n<li>Whenever a sub-agent tool is exposed, Assessment A and Assessment B MUST run as two isolated sub-agents. Running inline when a sub-agent tool exists is a degraded run and is forbidden unless no sub-agent tool exists (or the user declined on harnesses that require permission).</li>\n<li>Any degraded run MUST open its report with <code>⚠️ DEGRADED: single-context (&lt;reason&gt;)</code> on the first line. A silent degraded critique is a failed critique.</li>\n<li>Assessment A must complete before detector findings enter synthesis so deterministic findings never anchor design judgment.</li>\n<li>Skipping <code>impeccable detect</code> fails the critique unless the platform is native or the detector is missing or crashes after a real attempt.</li>\n<li>Viewable targets require browser inspection when available. Any local server started only for critique must run in the background, record its stop method, and be stopped before reporting unless the user asks to keep it. Never claim a visible overlay exists unless script injection succeeded and the detector ran in the page.</li>\n<li>Write the entire report first and place the closing questions last, with nothing after them, because prose emitted after a structured question is withheld until the user answers. A run that ends with neither targeted questions nor a literal <code>Questions skipped: &lt;reason&gt;</code> line is incomplete.</li>\n</ul>\n<h3>Setup</h3>\n<ol>\n<li><strong>Resolve the target</strong> to a concrete file path or URL, preferring a source path over a dev-server URL when both refer to the same surface because paths stay stable while ports drift.</li>\n<li><strong>Confirm the target slugs cleanly</strong>: <code>bash &quot;&lt;skill-base-dir&gt;/scripts/impeccable&quot; critique-storage slug &#39;&lt;resolved-path-or-url&gt;&#39; </code> Pass the resolved target directly to later commands and never hand-write a slug; if this exits non-zero, skip persistence and trend for this run and continue the critique.</li>\n<li><strong>Read <code>.impeccable/critique/ignore.md</code></strong> if present and silently drop matching findings. It is the only prior-run input the review and its scores consume.</li>\n</ol>\n<h3>Assessment Orchestration</h3>\n<p><strong>Native platforms</strong> (<code>ios</code> / <code>android</code> / <code>adaptive</code>): Assessment B does not apply because <code>impeccable detect</code> and the browser overlay read only web markup. Run Assessment A alone in this context and skip both sub-agent gates below, the Codex permission question included; this is the complete native method and carries no degraded banner. Do not run <code>impeccable detect</code> on native source because its empty output reads as clean.</p>\n<p>Delegate Assessment A and Assessment B to separate sub-agents that never see each other&#39;s output, and withhold findings from the user until synthesis.</p>\n<p>Sub-agent gate (all harnesses):</p>\n<ul>\n<li>Unless overridden below, spawn A and B as two isolated parallel sub-agents whenever a sub-agent tool is exposed.</li>\n<li>Desktop apps (see <strong>Desktop apps</strong> under Assessment B) run sequentially instead of in parallel so both agents do not drive one window at once: seed the window, run A until it restores the window, then run B. Because both remain isolated sub-agents, this is not degraded.</li>\n<li>If and only if no sub-agent tool is exposed (or the user declined), fall back sequentially: read critique-rubric.md (reference/critique-rubric.md), finish Assessment A, then run Assessment B, synthesize, and emit the degraded banner. Always declare the method in the report header.</li>\n</ul>\n<p><strong>Read-only or delegated run:</strong> Where the run cannot spawn agents, write to the repo, or ask the user (subagent, CI, or headless), keep the native path above if native; otherwise read critique-rubric.md (reference/critique-rubric.md), run Assessment A inline led by <code>⚠️ DEGRADED: single-context (delegated read-only run)</code>, run Assessment B via <code>detect --json</code> on source plus <code>detect --json &lt;url&gt; --viewport &lt;WxH&gt;</code> at target viewports (390x844 for phone) without live-server or overlay, skip snapshot persistence (noted in Run Notes), and close with <code>Questions skipped: delegated run</code>.</p>\n<p>When browser automation is available, each assessment opens its own fresh tab rather than reusing an existing tab (except desktop apps).</p>\n<h3>Assessment A: Design Review</h3>\n<p>Read relevant source files and visually inspect the live page when browser automation is available; think like a design director. When the app cannot run and committed visual-regression goldens or screenshot fixtures exist, inspect them and verify their target and freshness against current tokens, CSS, components, or assets.</p>\n<p>Evaluate:</p>\n<ul>\n<li><strong>Design specificity:</strong> Is the composition, interaction, and visual language grounded in this product, or could an unrelated product use it unchanged? Judge this before seeing detector output.</li>\n<li><strong>Holistic design:</strong> Hierarchy, information architecture, emotional fit, discoverability, composition, typography, color, accessibility, states, copy, and edge cases.</li>\n<li><strong>Cognitive load:</strong> Consult the Cognitive Load Assessment in critique-rubric.md (reference/critique-rubric.md) and report checklist failures and decision points with more than four visible options.</li>\n<li><strong>Emotional journey:</strong> Peak-end rule, emotional valleys, and reassurance at high-stakes moments.</li>\n<li><strong>Nielsen heuristics:</strong> Consult the Heuristics Scoring Guide in critique-rubric.md (reference/critique-rubric.md) and score all ten heuristics from 0 to 4, marking any heuristic the mode-applicability rule allows as <code>n/a</code> rather than forcing a score.</li>\n<li><strong>Persona red flags:</strong> Select personas using the table in critique-rubric.md (reference/critique-rubric.md), plus 1 to 2 project-specific personas from PRODUCT.md&#39;s <code>## Users</code> when present, and walk each through the primary action.</li>\n</ul>\n<p>Pass the path to critique-rubric.md (reference/critique-rubric.md) when Assessment A runs in a sub-agent so the parent skips loading it; read it directly when A runs inline or on native targets.</p>\n<p>Report every defect as its own finding (<code>F1</code>, <code>F2</code>, and so on) with P0-P3 severity, heuristic, location, what is wrong, and the fix, without capping or bundling so the next run can verify each one. For every heuristic below 4, name the findings whose fixes earn its next point (<code>F3, F7 -&gt; 3</code>), P0 and P1 first. Return the design-specificity verdict, heuristic scores with next points, cognitive load, emotional journey, 2 to 3 strengths, every finding, persona red flags, and provocative questions.</p>\n<h3>Assessment B: Detector and Browser Evidence</h3>\n<p>On web targets, Assessment B is mandatory and must remain isolated from Assessment A until both finish.</p>\n<p>CLI scan:</p>\n<pre><code class=\"language-bash\">&quot;&lt;skill-base-dir&gt;/scripts/impeccable&quot; detect --json &#39;[target]&#39;</code></pre>\n<p>Pass markup files or directories as <code>[target]</code> (never CSS-only files); skip the CLI scan for URLs and use browser visualization; narrow scope or ask on trees with 500+ scannable files. Exit 0 means no findings and exit 2 means findings; always report what was scanned (files, URLs, and viewports) rather than calling an empty scan clean, because the detector does not judge layout. If the detector is missing or fails to load, report the deterministic scan unavailable and continue with browser and manual review.</p>\n<p>Browser visualization is required for viewable targets when browser automation is available (prefer a localhost URL over <code>file://</code> unless the browser supports <code>file://</code>):</p>\n<ol>\n<li>Open a fresh tab and navigate, preferring native browser screenshot tools before custom Playwright or Puppeteer scripts.</li>\n<li>Preflight mutable injection by setting <code>document.title</code> and appending a <code>&lt;script&gt;</code> tag; read-only evaluate APIs do not count. If mutation is unavailable, skip the live server and injection and report the fallback signal.</li>\n<li>If mutation works, start <code>&quot;&lt;skill-base-dir&gt;/scripts/impeccable&quot; live-server --background</code>, present the browser if supported, label <code>[Human]</code>, scroll to the top, inject <code>http://localhost:PORT/detect.js</code>, wait 2 to 3 seconds, read <code>impeccable</code> console messages, then run <code>&quot;&lt;skill-base-dir&gt;/scripts/impeccable&quot; live-server stop --keep-inject</code> (using <code>--keep-inject</code> so a read-only critique never edits the project&#39;s entry HTML).</li>\n<li>If no <code>[impeccable]</code> line appears, or only <code>detector core unavailable</code> appears, inspect unfiltered console logs: on a CSP violation for <code>detect.js</code> or WebAssembly, report <code>overlay blocked by CSP</code>, suggest serving without that header without proxying or stripping headers yourself, and skip remaining pages; otherwise report the observed error as the fallback signal.</li>\n<li>On multi-view targets, inject across 3 to 5 representative pages.</li>\n</ol>\n<p><strong>Desktop apps</strong> (Electron, NW.js, CEF, WebView2): launch with a local-only DevTools port (<code>--remote-debugging-port=9222</code>, or <code>WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9222</code> on WebView2, bound to 127.0.0.1 with test data), seed the state with the window visible on screen so pixel contrast reads run, scan with <code>&quot;&lt;skill-base-dir&gt;/scripts/impeccable&quot; detect --cdp 9222 --target &#39;&lt;URL or title fragment&gt;&#39; --json</code>, and capture screenshots via CDP (<code>Page.captureScreenshot</code>) without a live-server overlay. Run A then B in turns and restore the window state after each. Tauri on macOS (WKWebView) and Linux (WebKitGTK) expose no CDP: run Assessment A and the source scan only and note so in Run Notes.</p>\n<p>Return CLI findings and counts, browser console findings, false positives, and skipped or failed browser steps with concrete reasons. Reuse usable CLI findings from Assessment B instead of rerunning <code>impeccable detect</code> in the parent.</p>\n<h3>Generate Combined Critique Report</h3>\n<p>Synthesize both assessments into one cohesive design-director critique rather than concatenating them, calling out agreement, issues only the detector caught, and detector false positives. Present the full structured report in chat rather than a summary and link.</p>\n<h4>Report header provenance</h4>\n<p>Declare the method on the first line:</p>\n<ul>\n<li>Dual-agent: <code>Method: dual-agent (A: &lt;agent-id&gt; · B: &lt;agent-id&gt;)</code></li>\n<li>Degraded: <code>⚠️ DEGRADED: single-context (&lt;reason&gt;)</code></li>\n<li>Native: <code>Method: design review only (detector not applicable, native platform)</code></li>\n</ul>\n<h4>Design Health Score</h4>\n<blockquote>\n<p><em>Use Assessment A&#39;s scores and the rating bands under Scoring the report (#scoring-the-report).</em></p>\n</blockquote>\n<table>\n<thead>\n<tr>\n<th>#</th>\n<th>Heuristic</th>\n<th>Score</th>\n<th>Key Issue</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>1</td>\n<td>Visibility of System Status</td>\n<td>?</td>\n<td>[specific finding and next point, or &quot;n/a&quot; if solid]</td>\n</tr>\n<tr>\n<td>2</td>\n<td>Match System / Real World</td>\n<td>?</td>\n</tr>\n<tr>\n<td>3</td>\n<td>User Control and Freedom</td>\n<td>?</td>\n</tr>\n<tr>\n<td>4</td>\n<td>Consistency and Standards</td>\n<td>?</td>\n</tr>\n<tr>\n<td>5</td>\n<td>Error Prevention</td>\n<td>?</td>\n</tr>\n<tr>\n<td>6</td>\n<td>Recognition Rather Than Recall</td>\n<td>?</td>\n</tr>\n<tr>\n<td>7</td>\n<td>Flexibility and Efficiency</td>\n<td>?</td>\n</tr>\n<tr>\n<td>8</td>\n<td>Aesthetic and Minimalist Design</td>\n<td>?</td>\n</tr>\n<tr>\n<td>9</td>\n<td>Error Recovery</td>\n<td>?</td>\n</tr>\n<tr>\n<td>10</td>\n<td>Help and Documentation</td>\n<td>?</td>\n</tr>\n<tr>\n<td><strong>Total</strong></td>\n<td></td>\n<td><strong>??/[applicable max]</strong></td>\n<td><strong>[Rating band]</strong></td>\n</tr>\n</tbody>\n</table>\n<p>The applicable maximum is 4 times the number of scored heuristics (never print <code>/40</code> over a partial set). Score honestly: a 4 means genuinely excellent, and most real interfaces land between 20 and 32 out of 40. On Persuade and Experience surfaces, heuristics 7, 10, or any genuinely inapplicable heuristic may be marked <code>n/a</code> with a one-line reason, renormalizing the total and rating band (for example <strong>24/32</strong>) and recording both <code>max_score</code> and <code>na_heuristics</code> in the snapshot.</p>\n<h4>Design Specificity Verdict</h4>\n<p><strong>Start here.</strong> State whether the work feels authored for this product or category-interchangeable.</p>\n<ul>\n<li><strong>LLM assessment:</strong> Unanchored evaluation of coherence, structural sameness, category-interchangeable choices, and missed product character.</li>\n<li><strong>Deterministic scan:</strong> Summarize detector counts, file locations, newly caught issues, and false positives. On native platforms, write <code>not applicable (native platform)</code> instead.</li>\n<li><strong>Visual overlays:</strong> If injection succeeded, note that overlays are visible in the <strong>[Human]</strong> tab and summarize console output; if injection failed, say no reliable overlay is available and give the fallback signal.</li>\n</ul>\n<h4>Overall Impression</h4>\n<p>A brief gut reaction covering what works, what fails, and the single biggest opportunity.</p>\n<h4>What&#39;s Working</h4>\n<p>Highlight 2 to 3 specific strengths and why they work.</p>\n<h4>Priority Issues</h4>\n<p>List the 3 to 5 highest-impact problems ordered by importance, tagged with <strong>P0-P3 severity</strong>:</p>\n<ul>\n<li><strong>[F? · P?] What:</strong> Name the problem clearly.</li>\n<li><strong>Why it matters:</strong> How it hurts users or product goals.</li>\n<li><strong>Fix:</strong> Concrete fix.</li>\n<li><strong>Suggested command:</strong> From /impeccable adapt, /impeccable animate, /impeccable audit, /impeccable bolder, /impeccable clarify, /impeccable colorize, /impeccable critique, /impeccable delight, /impeccable distill, /impeccable document, /impeccable harden, /impeccable layout, /impeccable onboard, /impeccable optimize, /impeccable overdrive, /impeccable polish, /impeccable quieter, /impeccable shape, /impeccable typeset.</li>\n</ul>\n<h4>Persona Red Flags</h4>\n<blockquote>\n<p><em>Use Assessment A&#39;s selected personas from critique-rubric.md (reference/critique-rubric.md) plus 1 to 2 project personas from PRODUCT.md <code>## Users</code> and <code>## Brand Commitments</code> when PRODUCT.md has a <code>## Users</code> section.</em></p>\n</blockquote>\n<p>Walk each persona through the primary action and name the exact elements and interactions that fail them rather than generic persona traits.</p>\n<h4>Minor Observations</h4>\n<p>Brief notes on smaller issues worth fixing.</p>\n<h4>Questions to Consider</h4>\n<p>Provocative questions that could unlock stronger solutions.</p>\n<h4>All Findings</h4>\n<p>Give the total count in chat (or the full table when no snapshot is saved). List every surviving finding one per row: <code>| ID | P | H | Where | What | Fix |</code>.</p>\n<h4>Run Notes</h4>\n<p>Final chat only (exclude from persisted snapshot body so stale persistence status is never archived). Compactly report each skipped or failed step with the observed reason and fallback used, plus final snapshot write and trend status.</p>\n<p>Be direct, specific, and honest: name exact elements, state user impact, give concrete fixes (never &quot;consider exploring&quot;), prioritize ruthlessly, and never soften criticism.</p>\n<h3>Deliver the Report</h3>\n<p>Deliver the complete report in chat before running any persistence steps, because composing straight into a file without delivering in chat fails the command. Continue after persistence with the trend line and closing questions.</p>\n<h3>Since Last Run</h3>\n<p>Only when an earlier run left a snapshot: open the newest <code>.impeccable/critique/*.md</code> whose frontmatter <code>target_identity</code> matches this target, unless it says <code>closed: true</code>. Open it only after delivering the report, and <strong>never</strong> alter this report&#39;s scores or findings. Check each row of its <code>All Findings</code> table (or Priority Issues on older snapshots) against current code or what this run&#39;s assessments observed, marking each earlier ID <code>fixed</code>, <code>partly fixed</code>, <code>still open</code>, or <code>unchecked</code>.</p>\n<h3>Persist the Snapshot</h3>\n<p>Save the report to <code>.impeccable/critique/</code> so <code>/impeccable polish</code> can inherit its priority issues. Skip if Setup&#39;s slug was null and state: <code>&quot;Not saved: critique one page, component or file to keep its history.&quot;</code></p>\n<ol>\n<li>Write the full delivered report (including Since Last Run and full All Findings, stopping before Ask the User and excluding Run Notes) to a temp file.</li>\n<li>Write the metadata JSON below to a second temp file with your file tool (with shell only, use a quoted heredoc; never put page text in a shell command), then run the write command: <code>{&quot;target&quot;:&quot;&lt;user phrasing&gt;&quot;,&quot;title&quot;:&quot;&lt;page title, or empty&gt;&quot;,&quot;url&quot;:&quot;&lt;http(s) URL you viewed, or empty&gt;&quot;,&quot;pr&quot;:&quot;&lt;PR number checked out, or empty&gt;&quot;,&quot;heuristics&quot;:[{&quot;n&quot;:&lt;1-10&gt;,&quot;score&quot;:&lt;0-4&gt;}],&quot;total_score&quot;:&lt;n&gt;,&quot;max_score&quot;:&lt;n&gt;,&quot;na_heuristics&quot;:&quot;&lt;comma-separated numbers, or empty&gt;&quot;,&quot;p0_count&quot;:&lt;n&gt;,&quot;p1_count&quot;:&lt;n&gt;,&quot;p2_count&quot;:&lt;n&gt;,&quot;p3_count&quot;:&lt;n&gt;} &quot;&lt;skill-base-dir&gt;/scripts/impeccable&quot; critique-storage write &#39;&lt;resolved target&gt;&#39; &lt;body-file&gt; --meta &lt;meta-file&gt;</code> Use the observed <code>&lt;title&gt;</code> or first h1 for <code>title</code>, omit N/A heuristics, set <code>max_score</code> to the applicable maximum, and count <code>p*_count</code> from All Findings. For local files the helper records an exact content fingerprint so polish detects edits. Leave the saved file open on disk (polish closes it). Echo any <code>Saved to Impeccable: &lt;link&gt;</code>, <code>Not saved to Impeccable: &lt;reason&gt;</code>, or the Pro history line (including detect&#39;s <code>savedTo</code>) word for word; <code>REPORTS OFF:</code> skips trend reading.</li>\n<li>Delete both temp files regardless of outcome (report <code>temp-file cleanup failed: &lt;reason&gt;</code> if deletion fails, without blocking).</li>\n<li><strong>Read the trend</strong> for context: <code>bash &quot;&lt;skill-base-dir&gt;/scripts/impeccable&quot; critique-storage trend &#39;&lt;resolved target&gt;&#39; 5 </code> Append one human-readable line before the questions (never dump helper JSON): &gt; <strong>Trend for <code>&lt;slug&gt;</code> (last 5 runs): 24 → 28 → 32 → 29 → 32 (out of 40)</strong> &gt; Wrote <code>.impeccable/critique/&lt;filename&gt;</code>. When entries have different <code>max_score</code> values (missing counts as 40), print each denominator (<code>24/32 → 30/40</code>) and note the heuristic sets differed. On the first run, say <code>&quot;First run for this target, no trend yet.&quot;</code> Persistence errors never block closing the run.</li>\n</ol>\n<h3>Ask the User</h3>\n<p>In the same message after the delivered report and trend line, ask 2 to 4 concrete, finding-grounded questions with 2 to 3 options each. Ask with the AskUserQuestion tool and wait for the answer before continuing. Cover priority direction (top issue categories), design intent (if a tonal mismatch appeared), scope (top 3, critical only, or all issues), and optional off-limits constraints if many areas are affected. Never ask generic audience questions or end with only open-ended prompts.</p>\n<p>Skipping is permitted only when the report has <strong>fewer than 3 Priority Issues</strong> or on a read-only or delegated run. Emit either the targeted questions or the literal line <code>Questions skipped: &lt;reason&gt;</code> naming the count or delegated run.</p>\n<h3>Recommended Actions</h3>\n<p>After receiving answers, list prioritized commands from /impeccable adapt, /impeccable animate, /impeccable audit, /impeccable bolder, /impeccable clarify, /impeccable colorize, /impeccable critique, /impeccable delight, /impeccable distill, /impeccable document, /impeccable harden, /impeccable layout, /impeccable onboard, /impeccable optimize, /impeccable overdrive, /impeccable polish, /impeccable quieter, /impeccable shape, /impeccable typeset matching the user&#39;s priorities, scope, and off-limits constraints, mapping each Priority Issue with specific focus context, skipping zero-issue commands, and ending with <code>/impeccable polish</code> if any fixes were recommended. Close with:</p>\n<blockquote>\n<p>You can ask me to run these one at a time, all at once, or in any order you prefer.</p>\n<p>Re-run <code>/impeccable critique</code> after fixes to see your score improve.</p>\n</blockquote>\n<hr>\n<h2>Reference Material</h2>\n<p>Assessment A scores against critique-rubric.md (reference/critique-rubric.md).</p>\n<h3>Scoring the report</h3>\n<table>\n<thead>\n<tr>\n<th>Score Range (of 40)</th>\n<th>Percentage</th>\n<th>Rating</th>\n<th>What It Means</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>36–40</td>\n<td>90%+</td>\n<td>Excellent</td>\n<td>Minor polish only; ship it</td>\n</tr>\n<tr>\n<td>28–35</td>\n<td>70%+</td>\n<td>Good</td>\n<td>Address weak areas, solid foundation</td>\n</tr>\n<tr>\n<td>20–27</td>\n<td>50%+</td>\n<td>Acceptable</td>\n<td>Significant improvements needed before users are happy</td>\n</tr>\n<tr>\n<td>12–19</td>\n<td>30%+</td>\n<td>Poor</td>\n<td>Major UX overhaul required; core experience broken</td>\n</tr>\n<tr>\n<td>0–11</td>\n<td>&lt;30%</td>\n<td>Critical</td>\n<td>Redesign needed; unusable in current state</td>\n</tr>\n</tbody>\n</table>\n<p>When heuristics were scored <code>n/a</code>, read the band from the percentage (for example 24/32 is 75%, which is Good).</p>\n<h4>Issue Severity (P0–P3)</h4>\n<ul>\n<li><strong>P0 (Blocking):</strong> Prevents task completion entirely; fix immediately.</li>\n<li><strong>P1 (Major):</strong> Causes significant difficulty or confusion; fix before release.</li>\n<li><strong>P2 (Minor):</strong> Annoyance with a workaround; fix in the next pass.</li>\n<li><strong>P3 (Polish):</strong> Nice to fix with no real user impact; fix if time permits.</li>\n</ul>\n<p>Rule of thumb: if a user would contact support about it, it is at least P1.</p>"
+  },
+  "i18n": {
+    "default": "zh",
+    "languages": [
+      "zh",
+      "en"
+    ],
+    "labels": {
+      "zh": "中文",
+      "en": "English"
+    },
+    "locales": {
+      "en": {
+        "meta": {
+          "tagline": "The design review command in the impeccable Skill: two blind assessments, 0–4 scoring, and P0–P3 prioritization",
+          "summary": "Critique an interface against a clear set of aesthetic standards, point out the problems, and suggest fixes.",
+          "tags": [
+            "Criticize",
+            "Review",
+            "impeccable"
+          ]
+        },
+        "verdict": {
+          "rigor": {
+            "label": "Includes Automated Check Scripts · 85 Rules",
+            "evidence": "The detection script performs a deterministic scan of the source code, and the report must state what has been scanned; the ten usability heuristics are each scored 0–4 points, the cognitive load 8-item list, and the P0–P3 grading are all hard standards; the two evaluations must be isolated from each other; Rulebook 85 items in total, including Redline 16 items. The three scripts of detection, archiving and local service are provided with the impeccable Skill ontology. This directory does not contain scripts. The detector reports a discovery list and does not change the page, so there is no machine inspection grade card in the catalog."
+          },
+          "token_cost": {
+            "label": "Full Load ~10.1K Tokens",
+            "note": "The entrance is about 5.1k tokens; together with the scoring reference document, the total amount is about 10.1k tokens."
+          },
+          "setup": {
+            "label": "Requires Local Scripts and a Browser",
+            "requires": [
+              "Install the impeccable Skill ontology (three scripts for detection, archiving, and local services are provided with it)",
+              "A readable review object: the source code path of the page or component, or a URL that can be opened",
+              "When using browser automation, open a new tab inspection page and start a local service for the overlay",
+              "When there is subagent tool, two evaluations must be given to two subagent; without it, it will be executed sequentially and degraded in the report header.",
+              "The closing question requires a question tool that can post options and wait for answers."
+            ]
+          },
+          "highlight": "Two assessments that never see each other combine into one scored review report",
+          "caveat": "Now merged into impeccable, so old install commands may not work; it only diagnoses and never edits the interface"
+        },
+        "overview": {
+          "lead": "The design review command in the impeccable Skill: it critiques your interface like a design director — two blind assessments (one judgment-based, one script-based) combine into a single report with 0–4 scores prioritized P0–P3, and then asks what you want to fix first.",
+          "what_it_does": [
+            {
+              "title": "Two Blind Assessments",
+              "body": "Assessment A looks at the source code and pages like a design director, and Assessment B uses detection scripts and browser forensics; Assessment A must be completed first, and the detector's findings can only be synthesized - the late-arriving deterministic findings must not be biased by preformed design judgments."
+            },
+            {
+              "title": "Quantified Scoring",
+              "body": "Each of the ten usability heuristics is scored 0–4, plus an 8-item cognitive load checklist, resulting in an overall score and rating band."
+            },
+            {
+              "title": "Actionable Findings",
+              "body": "Each defect is a separate finding, labeled P0–P3, location, problem, and fix; priority issues 3–5 with recommended orders."
+            },
+            {
+              "title": "Archive and Ask",
+              "body": "The report is saved as a snapshot for subsequent commands to inherit, gives a line of score trends, and then asks you 2–4 questions with options."
+            }
+          ],
+          "how_it_works": [
+            "Lock review object (read-only): parse into file path or URL, confirm archive alias, read ignore list",
+            "Two isolated assessments (read-only): design review and detector forensics do not meet each other; the native platform only does the former",
+            "Synthesize reports and deliver them in chat first: health score, design specificity determination, priority issues, characters Redline, all findings",
+            "Archive (the only place where disk is written): Create a new snapshot in the review directory and read the latest 5 trends",
+            "Ask you questions and wait for answers: 2–4 questions with options",
+            "Give recommended commands based on your answer - those commands that make the actual changes"
+          ],
+          "when_to_use": [
+            "Want someone to review a page, component, or native interface from a user experience perspective",
+            "I want to know what the problems are, which ones should be changed first, and what commands should be used after the changes.",
+            "Want to track score changes: Each review will save a snapshot and give trends"
+          ],
+          "not_for": [
+            "I want it to directly change the interface - it only diagnoses and leaves modifications to other commands in the recommended list.",
+            "Things without a finished interface to evaluate: pure backend, process, abstract strategy",
+            "Deterministic detection on the native interface - detector read-only web page markup, the native platform only does design review"
+          ],
+          "how_to_use": {
+            "inputs": [
+              {
+                "name": "Review Object",
+                "required": true,
+                "desc": "The source code path of a page, component or file, or a URL that can be opened"
+              },
+              {
+                "name": "Product Documentation",
+                "required": false,
+                "desc": "If there is a \"Users\" section, 1–2 more project-specific characters will be assigned"
+              },
+              {
+                "name": "Ignore List",
+                "required": false,
+                "desc": "Ignore files in the review directory: findings listed there are silently discarded"
+              }
+            ],
+            "prompts": [
+              "Use /impeccable critique to review our pricing page src/pages/pricing.tsx.",
+              "Please help me figure out what's wrong with the design of this SwiftUI settings page."
+            ],
+            "usage_note": "This command has been incorporated into the impeccable Skill and is provided as one of its commands: install impeccable first, and then call it as a command; the old installation command on the site may no longer be installed. It read-only your project file, only creates a new snapshot in the review directory."
+          },
+          "deps": "Depends on: impeccable Skill ontology (three scripts for detection, archiving and local services are provided with it); pages that can be opened must be checked when there is browser automation; when there is subagent tool, two evaluations must be submitted to two subagent, if not, it will be executed sequentially and marked with downgrade in the report header; no external interface, no MCP.",
+          "quality_and_output": {
+            "deliverables": [
+              "A complete review report in the chat: health score, design specificity determination, priority issues, characters Redline, all findings",
+              "A snapshot of the review directory (to inherit priority issues for subsequent polishing commands) and a line of score trends",
+              "2–4 questions with options and recommended commands ordered by your answers"
+            ],
+            "quality_levers": [
+              {
+                "factor": "Are the two assessments truly isolated?",
+                "impact": "The design judgment is formed before the detector results are formed, so that the machine will not detect the bias; if there is subagent but it is run inline, the report header will be marked as downgraded."
+              },
+              {
+                "factor": "Is the rating honest?",
+                "impact": "A score of 4 represents true excellence, with most real interfaces falling between 20 and 32; inflated scores make the trend meaningless."
+              },
+              {
+                "factor": "Discover whether to disassemble it piece by piece",
+                "impact": "Each defect is separated into separate strips with their locations and correction methods. Only in the next review can you check whether they have been repaired one by one."
+              }
+            ]
+          }
+        },
+        "flow": {
+          "nodes": {
+            "target": {
+              "label": "Lock Review Target",
+              "rules_preview": [
+                "Prefer source path",
+                "Confirm archive alias",
+                "read ignore list"
+              ]
+            },
+            "review": {
+              "label": "Design Review",
+              "sublabel": "Assessment A · Relying on judgment",
+              "rules_preview": [
+                "Specificity first",
+                "Ten heuristics 0–4 points",
+                "One discovery per defect"
+              ]
+            },
+            "detect": {
+              "label": "Detector Forensics",
+              "sublabel": "Assessment B · Rely on script",
+              "rules_preview": [
+                "CLI scans source",
+                "View page in browser",
+                "Write down what you scanned"
+              ]
+            },
+            "synth": {
+              "label": "Synthesize Review",
+              "rules_preview": [
+                "Weave, not splice",
+                "Health score and rating belt",
+                "Priority Questions 3–5"
+              ]
+            },
+            "deliver": {
+              "label": "Deliver in Chat",
+              "rules_preview": [
+                "Paste full report",
+                "Only giving the summary counts as failure"
+              ]
+            },
+            "persist": {
+              "label": "Snapshot & Trend",
+              "rules_preview": [
+                "Compare with last",
+                "Snapshots are left to polishing commands",
+                "The last 5 trends in a row"
+              ]
+            },
+            "ask": {
+              "label": "Questions for You",
+              "rules_preview": [
+                "2–4 questions",
+                "Question last"
+              ]
+            },
+            "actions": {
+              "label": "Recommend Commands",
+              "rules_preview": [
+                "Sort by your reply",
+                "If there are repairs, finish with polishing"
+              ]
+            }
+          },
+          "edges": {
+            "e_tr": {
+              "label": "Start Review"
+            },
+            "e_rd": {
+              "label": "Blind Reviews"
+            },
+            "e_rs": {
+              "label": "Skip Detector"
+            },
+            "e_ds": {
+              "label": "Both Done"
+            },
+            "e_sd": {
+              "label": "Report Ready"
+            },
+            "e_dp": {
+              "label": "Post-Delivery"
+            },
+            "e_pa": {
+              "label": "After Trend"
+            },
+            "e_aa": {
+              "label": "Your Answer"
+            }
+          },
+          "scenarios": {
+            "s_pricing": {
+              "title": "Review a Pricing Page",
+              "action_tag": "Review",
+              "prompt": "Take a look at our pricing page with a design review eye, with questions listed by priority.",
+              "steps": [
+                {
+                  "action": "Lock Review Objects",
+                  "detail": "Parse it into a specific source code path (the path is more stable than the port of the development server) and confirm its archive alias in the review directory; read the ignore list first."
+                },
+                {
+                  "action": "Assessment a: Design Review",
+                  "detail": "Read the source code and look at the page like a design director: first judge the specificity of the design, then look at the overall design, check the cognitive load and emotional journey, give 0-4 points to each of the ten heuristics, and go through the main operation for 2-3 characters; each defect is a separate discovery."
+                },
+                {
+                  "action": "Assessment B: Detector and Browser Forensics",
+                  "detail": "Scan the marked file with the command line (exit code 2 indicates discovery), then open a new tab and inject the detection script to read the discovery in the page; indicate which files and viewports were scanned."
+                },
+                {
+                  "action": "Synthesize a Review Report",
+                  "detail": "Interweave instead of splicing: write down where the two sides are consistent, which are only caught by the detector, and which are false positives; provide a health score table and rating band, design specificity judgment, 3-5 priority questions, characters Redline, all findings and running notes."
+                },
+                {
+                  "action": "Deliver the Full Report in Chat First",
+                  "detail": "The complete report is posted in the chat first (only the summary and link will be considered a failure), and then archived."
+                },
+                {
+                  "action": "Save Snapshots and Read Trends",
+                  "detail": "Write the report and metadata into the review directory and delete the temporary files. When reviewing this object for the first time, write \"First run, no trend yet.\" Only when there is a snapshot left last time, will the old findings be checked one by one to see if they have been repaired, and the score this time will not be changed because of this."
+                },
+                {
+                  "action": "2–4 Questions with Options for You",
+                  "detail": "The questions all come from specific findings: which categories should be changed first, the design intention, how much should be changed, and whether there are any places that should not be touched; use the question tool to post and wait for answers."
+                },
+                {
+                  "action": "Recommended Commands Based on Your Answers",
+                  "detail": "List subsequent commands according to priority, corresponding to priority issues one by one; when there are suggestions for repair, end with polishing commands, and remind you to rerun the review to see the score."
+                }
+              ],
+              "output": {
+                "badge": "Review Report",
+                "summary": "Review report and recommended order with scores",
+                "items": [
+                  {
+                    "level": "Total Score",
+                    "title": "Health Score Sheet and Rating Belt",
+                    "detail": "Each of the ten heuristics is worth 0-4 points, and the total score is converted according to the applicable upper limit; most real interfaces fall into 20-32 points (out of 40)."
+                  },
+                  {
+                    "level": "P0–P3",
+                    "title": "Priority Questions 3–5",
+                    "detail": "Write clearly what each item is, why it is important, how to change it, and which command is recommended."
+                  },
+                  {
+                    "level": "Discover",
+                    "title": "Each Defect Is a Separate One",
+                    "detail": "With number, severity, belonging heuristic, location, problem and correction method, no cap or package."
+                  },
+                  {
+                    "level": "Figure",
+                    "title": "Character Redline",
+                    "detail": "Walk through the main action for 2–3 characters, naming specific elements that they are stuck on."
+                  },
+                  {
+                    "level": "Ask a Question",
+                    "title": "2–4 Questions with Options",
+                    "detail": "I'll give you the recommended order after you answer."
+                  }
+                ],
+                "env_notes": [
+                  {
+                    "when": {
+                      "browser": false
+                    },
+                    "tag": "No browser · Only command line scan done"
+                  },
+                  {
+                    "when": {
+                      "subagent": false
+                    },
+                    "tag": "Degraded operation · single context"
+                  }
+                ]
+              }
+            },
+            "s_native": {
+              "title": "Review a Native Settings Page",
+              "action_tag": "Native Review",
+              "prompt": "Please help me figure out what's wrong with the design of this SwiftUI settings page.",
+              "steps": [
+                {
+                  "action": "Lock Review Objects",
+                  "detail": "Identified as a native platform: The detector and browser overlay read-only web page markup, so this time only design review will be done, and the detector will not be run on the native source code."
+                },
+                {
+                  "action": "Assessment a: Design Review (Done Individually)",
+                  "detail": "Read the scoring reference directly for review in this context; this is a complete native method without the need for subagent and no downgrade banner."
+                },
+                {
+                  "action": "Synthetic Report",
+                  "detail": "The health score table is as usual; the deterministic scan column says \"Not applicable (native platform)\". The header of the report states: Design review only."
+                },
+                {
+                  "action": "Deliver the Full Report in Chat First",
+                  "detail": "The full report is posted in the chat and then archived."
+                },
+                {
+                  "action": "Save Snapshots and Read Trends",
+                  "detail": "Write to the review directory; if there are old snapshots, compare them, if not, write the first run."
+                },
+                {
+                  "action": "2–4 Questions with Options for You",
+                  "detail": "If there are less than 3 priority questions, you can skip them, but leave a line to indicate the reason for skipping."
+                },
+                {
+                  "action": "Recommended Commands Based on Your Answers",
+                  "detail": "List subsequent commands in order of priority, ending with polishing commands when there are suggestions for repairs."
+                }
+              ],
+              "output": {
+                "badge": "Native Review",
+                "summary": "The native interface is only used for design review",
+                "items": [
+                  {
+                    "level": "Method",
+                    "title": "Report Header: Design Review Only",
+                    "detail": "Detector not applicable (native platform) without downgrade banner."
+                  },
+                  {
+                    "level": "Total Score",
+                    "title": "Health Score as Usual",
+                    "detail": "Each of the ten heuristics is scored from 0 to 4 points. Inapplicable items can be marked n/a and re-calculated to the upper limit."
+                  },
+                  {
+                    "level": "P0–P3",
+                    "title": "Priority Issues and Law Changes",
+                    "detail": "Each article includes locations, issues, changes, and suggested orders."
+                  },
+                  {
+                    "level": "Archive",
+                    "title": "Snapshots and Trends",
+                    "detail": "Save it to the review catalog so that it can be compared in the next round."
+                  }
+                ]
+              }
+            },
+            "s_fix": {
+              "title": "Just Change the Homepage to Look Better",
+              "action_tag": "Diagnose Only",
+              "reject_short": "Only Diagnose but Not Repair, Leave Modifications to Recommended Commands",
+              "prompt": "Stop commenting and just change this homepage to look better.",
+              "reject_reason": "The review command only diagnoses but does not repair: it reads your interface, gives a report with scores and a list of recommended commands, and does not change any project files. To make the interface better, please use the impeccable commands recommended in the report, or directly let AI modify it according to the report.",
+              "steps": [
+                {
+                  "action": "Let's First Look at What the Request Requires.",
+                  "detail": "This is to change the interface manually. Review order read-only: It gives rating, priority and recommendation orders without changing the project files."
+                },
+                {
+                  "action": "Review Orders Do Not Accept Modifications",
+                  "detail": "Leave the modifications to other commands listed at the end of the review report (such as the polish command)."
+                }
+              ],
+              "output": {
+                "badge": "Diagnose Only",
+                "title": "Only Diagnose but Not Repair·leave Modifications to Recommended Commands"
+              }
+            },
+            "s_backend": {
+              "title": "Review Backend Interface Design",
+              "action_tag": "Not Triggered",
+              "reject_short": "There Is No Formed Interface to Evaluate and No Triggering.",
+              "prompt": "Help me review the interface design of this order service.",
+              "reject_reason": "The design review command requires a formed interface: reading the tags in the source code, viewing the page, and taking the lead for the character. Pure back-end interface design does not have these and is not within its scope.",
+              "steps": [
+                {
+                  "action": "Let's First See If There Is an Interface That Can Be Evaluated",
+                  "detail": "The interface design of the order service has no pages, no markup code, and no main operation that can be walked through."
+                },
+                {
+                  "action": "Failure to Accept Review Orders",
+                  "detail": "It evaluates design: visual hierarchy, information architecture, cognitive load and usability; please use code review methods for interface design."
+                }
+              ],
+              "output": {
+                "badge": "Not Triggered",
+                "title": "No Formed Interface · Not Within the Scope of Design Review"
+              }
+            }
+          }
+        },
+        "catalog": {
+          "groups": {
+            "invariants": {
+              "group_title": "Hard Constraints",
+              "short_title": "Constraint"
+            },
+            "setup": {
+              "group_title": "Prepare",
+              "short_title": "Prepare"
+            },
+            "orchestration": {
+              "group_title": "Assessment Orchestration",
+              "short_title": "Arrange"
+            },
+            "assess_a": {
+              "group_title": "Assessment a: Design Review",
+              "short_title": "Design Review"
+            },
+            "assess_b": {
+              "group_title": "Assessment B: Detector and Browser Forensics",
+              "short_title": "Detector"
+            },
+            "report": {
+              "group_title": "Synthetic Review Report",
+              "short_title": "Report"
+            },
+            "closing": {
+              "group_title": "Delivery, Archiving and Closing",
+              "short_title": "Ending"
+            },
+            "bands": {
+              "group_title": "Rating Bands and Severity",
+              "short_title": "Rating"
+            },
+            "cognitive": {
+              "group_title": "Scoring Reference: Cognitive Load",
+              "short_title": "Cognitive Load"
+            },
+            "heuristics": {
+              "group_title": "Scoring Reference: Ten Heuristics",
+              "short_title": "Heuristic"
+            },
+            "personas": {
+              "group_title": "Scoring Reference: Character Test",
+              "short_title": "Figure"
+            }
+          },
+          "items": {
+            "r_i1": {
+              "title": "Both Assessments Must Be Done; Native Platforms Only Do Design Reviews.",
+              "summary": "Design review (Assessment A) and detector certification (Assessment B) are indispensable; the native platform only runs Assessment A."
+            },
+            "r_i2": {
+              "title": "With subagent Tools, the Two Evaluations Must Be Two Separate subagent",
+              "summary": "As long as the environment exposes the subagent tool, evaluation A and evaluation B must be handed over to two isolated subagent; if there are tools running sequentially in the same context, it is a degraded operation and is prohibited (unless there is no subagent tool at all, or the user refuses in an environment that requires authorization).",
+              "do_dont": {
+                "do": "Send two subagent who have never met each other to make a portion each.",
+                "dont": "There is subagent but I do it in sequence by myself"
+              }
+            },
+            "r_i3": {
+              "title": "Degraded Runs Must Be Declared on the First Line of the Report",
+              "summary": "The first line of any report of a downgraded run must be the banner \"Downgraded: Single context (reason)\"; a silently downgraded review is a failed review.",
+              "do_dont": {
+                "do": "The first line states the downgrade and the reason",
+                "dont": "There was no subagent but the report was issued as usual without mentioning anything."
+              }
+            },
+            "r_i4": {
+              "title": "The Design Review Is Completed First, and Then the Detector Discovery Is Synthesized.",
+              "summary": "In order for deterministic discoveries to never be biased by design judgment."
+            },
+            "r_i5": {
+              "title": "Skip the Detector and Fail",
+              "summary": "Unless it's a native platform, or the detector is missing, or it crashes after a real try.",
+              "do_dont": {
+                "do": "Be sure to run a detector on the web page target and record the scanning range.",
+                "dont": "Don't run the detector if it's too troublesome, just write a report"
+              }
+            },
+            "r_i6": {
+              "title": "The Target That Can Be Opened Must Be Viewed If You Have a Browser; Temporary Services Must Be Terminated",
+              "summary": "Targets that can be opened must be viewed in the browser when a browser is available; local services started only for review must run in the background, record the stop method, and stop before reporting (unless the user wants to stay)."
+            },
+            "r_i7": {
+              "title": "Complete the Report as a Whole First, and Put Questions at the End",
+              "summary": "There cannot be any more text after the question (the text after the structured question will not be sent until the user answers); a run without a targeted question or a line \"Skip question: reason\" is not complete.",
+              "do_dont": {
+                "do": "Write the entire report first and put the questions last, or leave a line \"Skip questions: reasons\"",
+                "dont": "After asking the question, continue writing"
+              }
+            },
+            "r_i8": {
+              "title": "Never Falsely Report Visual Overlays",
+              "summary": "Only if the script injection is successful and the detector actually runs through the page, can it be said that the overlay has been drawn on the page; otherwise, the replacement signal will be reported truthfully.",
+              "do_dont": {
+                "do": "Truthfully report alternative signals for injection failures",
+                "dont": "The injection failed and it said \"the overlay has been drawn on the page\""
+              }
+            },
+            "r_s1": {
+              "title": "Parse the Target into a Specific File Path or URL",
+              "summary": "When the same interface has both a source code path and a development server address, the source code path is preferred: the path is stable but the port will drift."
+            },
+            "r_s2": {
+              "title": "Confirm the Alias with the Archive Command, No Handwriting",
+              "summary": "Give the parsed target to the archive command to change an alias, and use it for subsequent commands; if the command exit code is non-zero, the persistence and trend will be skipped this time, and the review will proceed as usual.",
+              "do_dont": {
+                "do": "Give the parsed target to the archive command to change it to an alias, and use it for subsequent commands.",
+                "dont": "Handwritten alias"
+              }
+            },
+            "r_s3": {
+              "title": "Read the Ignore List, Matching Findings Are Quietly Discarded",
+              "summary": "Ignore files in the review directory are the only \"last run\" input that reviewers and scoring will read."
+            },
+            "r_o1": {
+              "title": "Native Platform: Only Run Evaluation a, Not Downgraded",
+              "summary": "Detectors and browsers overlay read-only web markup; native platforms do design reviews separately in this context, skip the subagent gate, and do not run detectors on native source code - its empty output will be misinterpreted as \"clean\"."
+            },
+            "r_o2": {
+              "title": "The Two Assessments Do Not Meet Each Other, and the Findings Are Not Disclosed to Users Before Synthesis.",
+              "summary": "Evaluation A and evaluation B are delegated to two subagent that cannot see each other's output. No findings are disclosed to the user before synthesis."
+            },
+            "r_o3": {
+              "title": "If subagent Is Present, It Will Be Dispatched in Parallel; Desktop Applications Will Be Rotated Instead.",
+              "summary": "By default, two subagent are dispatched at the same time; the desktop application (see evaluation B), in order to prevent the two agents from operating a window at the same time, first dispatches the window status, does A, restores the window, and then does B - it is still isolated subagent and does not count as a downgrade."
+            },
+            "r_o4": {
+              "title": "There Is No subagent Tool to Roll Back Sequentially",
+              "summary": "Only when there is no subagent tool (or the user refuses), read the scoring reference, complete assessment A, then run assessment B, synthesize, and write a downgrade banner in the report header; the report header always declares which method is used."
+            },
+            "r_o5": {
+              "title": "read-only or Delegated Operation: No Agent, No Repository, No Questions",
+              "summary": "In subagent, continuous integration or headless environment: the native platform remains the same; otherwise, evaluation A is done inline and starts with a downgrade banner, evaluation B only uses command line scanning and URL scanning of the specified viewport, does not start local services and overlays, skips archiving (writes run notes), and ends with \"Skip question: delegated run\"."
+            },
+            "r_o6": {
+              "title": "With Browser Automation, Each Assessment Is Opened Separately tab",
+              "summary": "Do not reuse existing tab (except desktop applications)."
+            },
+            "r_o7": {
+              "title": "Do Not Run Detectors on Native Source Code",
+              "summary": "Detector read-only web page markup; when running the detector on native source code, empty output will be misinterpreted as \"clean\".",
+              "do_dont": {
+                "do": "The native platform only runs evaluation A (design review) and does not run the detector.",
+                "dont": "Run detectors on native source code such as mobile applications"
+              }
+            },
+            "r_a1": {
+              "title": "Read the Source Code and Look at the Page; If the Application Cannot Run, Look at the Benchmark Screenshot.",
+              "summary": "If you have browser automation, look at the live page with your own eyes; if it doesn't work but there are submitted visual regression benchmarks or screenshot fixtures in the repository, look at them and check whether their goals and freshness match the current tokens, styles, components, and resources."
+            },
+            "r_a2": {
+              "title": "Determine Design Specificity First",
+              "summary": "Whether composition, interaction and visual language are rooted in this product, or whether they can be used in an unrelated product; this step must be completed before seeing the detector output."
+            },
+            "r_a3": {
+              "title": "Eleven Aspects of Overall Design",
+              "summary": "Hierarchy, information architecture, emotional fit, discoverability, composition, typography, color, accessibility, states, copy, and edge cases."
+            },
+            "r_a4": {
+              "title": "Cognitive Load: Decision Points with Too Many Failed Options and Options",
+              "summary": "Compare cognitive load assessments in the scoring reference, failed items in the reporting checklist, and decision points where more than four options are visible."
+            },
+            "r_a5": {
+              "title": "Emotional Journey",
+              "summary": "Look at the peak-end rule, emotional lows, and high-risk moments for comfort."
+            },
+            "r_a6": {
+              "title": "Each of the Ten Heuristics Is Scored 0–4, and Those That Are Not Applicable Are Marked n/a",
+              "summary": "Check the heuristic scoring guidelines in the scoring reference; items allowed by the pattern application rules can be marked \"not applicable\" instead of giving a hard score."
+            },
+            "r_a7": {
+              "title": "Go Through the Main Operations for the Character",
+              "summary": "Select people according to the character list in the rating reference. If there is a \"User\" section in the product document, add 1-2 project-specific characters. Each character must go through the main operation."
+            },
+            "r_a8": {
+              "title": "subagent When Evaluating a, Pass It the Path of the Scoring Reference.",
+              "summary": "In this way, the main context does not need to load the scoring reference; when doing it inline or native target, it can be read directly by itself."
+            },
+            "r_a9": {
+              "title": "Each Defect Is Discovered Separately and Is Not Capped or Packaged.",
+              "summary": "The numbers F1, F2... each carry P0–P3 severity, associated heuristics, location, problems and corrections, so that the next run can be checked one by one."
+            },
+            "r_a10": {
+              "title": "Heuristics for Scores Less Than 4 Points, Indicating Which Discoveries Can Be Improved by Repairing to the Next Point",
+              "summary": "For example, if it is written as \"F3, F7 will be fixed to 3 points\", P0 and P1 will be ranked first; return design specificity judgment, heuristic score with one point, cognitive load, emotional journey, 2–3 advantages, all discoveries, characters Redline and thought-provoking questions."
+            },
+            "r_b1": {
+              "title": "The Web Target Must Do Assessment B and Be Isolated from Assessment a Until Both Copies Are Completed",
+              "summary": "Assessment B is mandatory on the page target; it cannot meet Assessment A until both assessments are completed."
+            },
+            "r_b2": {
+              "title": "Command Line Scan: Upload Marked Files and Report What Was Scanned",
+              "summary": "The target is a tagged file or directory (never a pure style file); the URL skips command line scanning and uses browser visualization instead; it can narrow the scope or ask questions when the number of scanned files exceeds 500. Exit code 0 means no discovery, 2 means discovery; always indicate which files, URLs, and viewports were scanned, instead of describing an empty scan as \"clean\" - the detector does not judge the layout. When a detector is missing or fails to load, report that the deterministic scan is unavailable and continue with browser and manual review."
+            },
+            "r_b3": {
+              "title": "Browser Visualization: Open a New tab and Test Whether It Can Be Injected First",
+              "summary": "The target that can be opened must be done when there is browser automation: open a new tab and navigate, giving priority to the screenshot tool that comes with the browser; then test whether the page can be modified by changing the page title and adding a script tag. The execution interface of read-only does not count. If it cannot be changed, local services and injections are skipped and alternative signals are reported."
+            },
+            "r_b4": {
+              "title": "If You Can Inject It, You Can Start Local Services, Inject Detection Scripts, and Read the Console.",
+              "summary": "Start a local service in the background and present the browser to people as much as possible, mark it with the \"manual\" label, scroll to the top, inject the detection script, wait 2-3 seconds, read the detection message in the console, then stop the service and keep the injection."
+            },
+            "r_b5": {
+              "title": "Report Truthfully When Injection Is Blocked",
+              "summary": "When there is no detection message in the console, or only \"detection core is unavailable\", look at the unfiltered log: it is because the content security policy intercepts scripts or bytecodes, and it reports \"overlay intercepted by security policy\". It is recommended to remove the response header to access (do not proxy or rewrite the response header yourself), and skip the remaining pages; otherwise, report the errors you see as alternative signals. Multi-view targets pick 3–5 representative pages to inject."
+            },
+            "r_b6": {
+              "title": "Desktop Application: Using Debug Port Scan, Two Evaluations Rotate",
+              "summary": "Electronic applications use the debug port that is only bound to the local machine to start and prepare data. The window is visible so that pixel comparison can run; use the debug port to scan and take screenshots without overlaying; A and B take turns and restore the window status after each. Tauri has no debugging port on macOS and Linux: it only does design review and source code scanning, and writes running notes."
+            },
+            "r_b7": {
+              "title": "Handing Back Command Line Discovery, Browser Discovery, False Positives, and Failed Steps",
+              "summary": "The browser steps that were skipped or failed must have specific reasons; the main context directly reuses the command line discovery that can be used in evaluation B without re-running the detection."
+            },
+            "r_b8": {
+              "title": "Never Treat Pure Style Files as Scan Targets",
+              "summary": "The detector's target parameters only accept tagged files or directories, never pure style files; the URL skips command line scanning and uses browser visualization instead.",
+              "do_dont": {
+                "do": "Transfer tagged files or directories",
+                "dont": "Pass the pure style file to the detector"
+              }
+            },
+            "r_b9": {
+              "title": "read-only the Review Will Never Change the Entry Page of the Project",
+              "summary": "Use the option to preserve injection when stopping the local service so that read-only reviewers do not edit the project's entry page.",
+              "do_dont": {
+                "do": "Keep the injection when the service is stopped and the project file is not moved",
+                "dont": "Change the entry page of the project in order to draw overlays"
+              }
+            },
+            "r_r1": {
+              "title": "Synthesis, Not Splicing",
+              "summary": "Interweave the two evaluations into a design director-style review, and highlight those that are consistent on both sides, those that are only caught by the detector, and those that are false positives by the detector; post the full report in the chat instead of adding a link to the summary."
+            },
+            "r_r2": {
+              "title": "The First Line of the Report Declares the Method",
+              "summary": "One of three: dual agent (specify two subagent numbers), downgrade (downgrade banner plus reason), native (design review only, detector is not applicable)."
+            },
+            "r_r3": {
+              "title": "Health Points: the Applicable Upper Limit Is 4 Times the Number of Points Scored",
+              "summary": "Honest scoring, with 4 being truly great, most real interfaces fall in the 20–32 range. On the persuasion and experience interface, items 7 and 10 or heuristics that are indeed inapplicable can be marked \"not applicable\" with a line of reasons, the total score and rating band are renormalized (for example, 24/32), and the applicable upper limit and inapplicable items are recorded in the snapshot."
+            },
+            "r_r4": {
+              "title": "Design Specificity Determination Starts Here",
+              "summary": "First answer whether this work is made for this product, or whether it is interchangeable with similar products. It cannot be seen; write it in three parts: language model evaluation (coherence, structural similarity, choice of similar interchange, missing product character), deterministic scan (number, location, newly caught problems, false positives; write \"not applicable\" for the native platform), visual overlay (successful injection means that the console output is visible and summarized in \"artificial\" tab, failure means that there is no reliable overlay and an alternative signal is given)."
+            },
+            "r_r5": {
+              "title": "Overall Impression and Good Things Done",
+              "summary": "An intuitive summary: what worked, what failed, and which one has the greatest opportunity; then name 2–3 specific advantages and explain why they worked."
+            },
+            "r_r6": {
+              "title": "Priority Questions 3–5",
+              "summary": "Sorted by impact, each label P0–P3: what it is, why it is important, how to change it, and recommended commands (select from the subsequent commands of impeccable)."
+            },
+            "r_r7": {
+              "title": "Characters Redline, Small Observations, Questions Worth Considering",
+              "summary": "Take the lead for each character, naming the specific elements and interactions that caused them to fail, rather than general character traits; briefly note the small problems; and ask a few pointed questions that may open up ideas."
+            },
+            "r_r8": {
+              "title": "All Findings Are Listed One by One, and Running Notes Only Appear in the Chat.",
+              "summary": "Give the total number in the chat (give the complete table if no snapshot is saved), with one line for each entry: number, severity, heuristic, location, problem, and correction. Run notes compactly report each skipped or failed step with alternatives, as well as final archive and trend status, without writing into the snapshot body."
+            },
+            "r_r9": {
+              "title": "Direct, Specific, Honest",
+              "summary": "Name the exact elements, explain the impact on users, give specific changes (never write \"can consider exploring\"), prioritize ruthlessly, and never soften criticism.",
+              "do_dont": {
+                "do": "Name the exact elements, explain the impact on users, and provide specific ways to improve them.",
+                "dont": "Write soft words such as \"Consider exploring\" or soften criticism"
+              }
+            },
+            "r_r10": {
+              "title": "Partial Scores Will Never Be Printed with \"/40\"",
+              "summary": "When there is a heuristic marked \"not applicable\", the applicable upper limit is 4 points multiplied by the number of scoring items, and the total score must be written according to the real denominator (for example, 24/32).",
+              "do_dont": {
+                "do": "Convert based on the actual number of points scored, and record the applicable upper limit and inapplicable items in the snapshot",
+                "dont": "Part of the score is also printed with \"/40\""
+              }
+            },
+            "r_c1": {
+              "title": "Deliver the Full Report in Chat First, Before Doing Any Persistence",
+              "summary": "If you write directly to the file without delivering it in the chat, the command will fail.",
+              "do_dont": {
+                "do": "The complete report is delivered in chat first and then persisted",
+                "dont": "Write the report directly into the file instead of delivering it in the chat"
+              }
+            },
+            "r_c2": {
+              "title": "Compare the Last Time: Only When There Is an Old Snapshot, and Never Change the Score This Time",
+              "summary": "Open the latest snapshot of the same object (except the one marked as closed), compare each of its old findings with the current code or this observation, and mark it as revised, partially revised, not yet revised, or not checked; never change the score or discovery this time.",
+              "do_dont": {
+                "do": "Only marked as revised, partially revised, not yet revised or not verified. The score this time is true.",
+                "dont": "Modify this time's scores or findings when comparing old findings"
+              }
+            },
+            "r_c3": {
+              "title": "Saving Snapshots: Inheriting Priority Issues for Polishing Commands",
+              "summary": "If the alias confirmation fails, skip and save a statement. Steps: Write the delivered report (before asking questions, without running notes) into a temporary file; write the metadata into the second temporary file and then run the write command - use the page title you see or the first big title as the title, omit unapplicable heuristics, the applicable upper limit is calculated according to the actual scoring items, and the number of all levels is calculated from all discovery miles; delete the two temporary files regardless of success or failure."
+            },
+            "r_c4": {
+              "title": "Reading Trends: a Line of Words That Can Be Read",
+              "summary": "Read the last 5 runs and add a line before the question, such as \"Last 5 runs: 24 → 28 → 32 → 29 → 32 (out of 40)\"; if the upper limit is different each time, print the denominator one by one and explain that the heuristic set is different; for the first review, write \"First run, no trend yet\". Persistence errors never block closure."
+            },
+            "r_c5": {
+              "title": "Ask the User 2–4 Questions with Options and Wait for Answers",
+              "summary": "Questions should focus on specific findings, with 2–3 options each; post using the question tool and wait for responses. Covers priority direction, design intent (when overmodulation inconsistency occurs), scope (first 3 items, critical change only, all) and restricted areas when the affected area is large. Only priority questions with less than 3 or read-only and delegated runs can be skipped, leaving a line \"Skip question: reason\"."
+            },
+            "r_c6": {
+              "title": "Recommended Commands Ordered by Answer",
+              "summary": "Select from the subsequent commands of impeccable according to the user's priority, scope and restricted areas, and correspond to priority issues one by one with focus points. Commands with zero problems are not listed; if repairs are recommended, end with polishing commands. The final two sentences are fixed: You can let me run them one at a time, all together, or in the order you like; after the changes are made, rerun the review to see the score increase."
+            },
+            "r_c7": {
+              "title": "Only Write One Line of Human Words on the Trend and Do Not Post the Original Data.",
+              "summary": "Add a human-readable trend before asking the question (such as \"Last 5 times: 24 → 28 → 32 → 29 → 32 (out of 40)\"), and never post the original data returned by the auxiliary command as it is.",
+              "do_dont": {
+                "do": "Write a line of human words; each time the denominator is different, write it down one by one.",
+                "dont": "Directly paste the original data returned by the archive command"
+              }
+            },
+            "r_c8": {
+              "title": "Never Ask General Audience Questions",
+              "summary": "Questions must focus on specific findings; never ask a general audience question or end with a purely open-ended prompt.",
+              "do_dont": {
+                "do": "Ask 2–3 specific options each time and wait for answers before continuing",
+                "dont": "Ask general audience questions, or just end with an open-ended prompt"
+              }
+            },
+            "r_g1": {
+              "title": "Five Grade Rating Belt",
+              "summary": "The full score is 40: 36–40 Excellent (only minor repairs are needed, it can be launched); 28–35 Good (weaknesses need to be fixed, and the foundation is solid); 20–27 Acceptable (users will be satisfied only after significant improvement); 12–19 Poor (the core experience has problems and needs major changes); 0–11 Critical (needs to be redone)."
+            },
+            "r_g2": {
+              "title": "When There Are Inapplicable Items, Read the File by Percentage.",
+              "summary": "For example, 24/32 is 75%, which falls into \"Good\"."
+            },
+            "r_g3": {
+              "title": "Problem Severity P0–P3",
+              "summary": "P0 Blocked: The task cannot be completed at all, repair it immediately; P1 Major: Causes obvious difficulty or confusion, release the previous repair; P2 Minor: There is a way around the trouble, repair it in the next round; P3 Polish: It will be better if it is repaired, and there will be no actual impact if it is not repaired."
+            },
+            "r_g4": {
+              "title": "Rule of Thumb: Users Will Contact Customer Service for This, at Least P1",
+              "summary": "Use it to judge when you are not sure about the severity: if a user will go to customer service because of this problem, it will not be lower than P1."
+            },
+            "r_k1": {
+              "title": "Three Types of Cognitive Load",
+              "summary": "Intrinsic load is the complexity of the task itself, which can only be structured by breaking down steps, giving templates and default values, and grouping; extrinsic load is the extra brain power of bad design, which must be eliminated ruthlessly (common sources: navigation that requires mental arithmetic, labels that force people to guess, attention-grabbing clutter, inconsistencies that people cannot learn, redundant steps); relevant load is the brain power used for learning, which is a good thing, supported by gradual Disclosure, consistent patterns, confirmatory feedback, and the guidance of learning by doing."
+            },
+            "r_k2": {
+              "title": "Cognitive Load 8-Item Checklist",
+              "summary": "Single focus, groupable (no more than 4 items per group), related items visually grouped, clear visual hierarchy, one thing at a time, minimal choices (no more than 4 options visible at any one decision point), no need to remember information from the previous screen, progressive Disclosure."
+            },
+            "r_k3": {
+              "title": "Sort by Number of Failed Items",
+              "summary": "0–1 failed items are low load (good); 2–3 items are medium (deal with it as soon as possible); 4+ items are high load (must be fixed)."
+            },
+            "r_k4": {
+              "title": "Working Memory Rule: No More Than 4 Items per Decision Point",
+              "summary": "Less than 4 items can be managed; 5–7 items are close to the limit, consider grouping or progressive Disclosure; more than 8 items are overloaded, and users will skip, click incorrectly, or give up."
+            },
+            "r_k5": {
+              "title": "Where Working Memory Rules Fall into Place",
+              "summary": "Action buttons: 1 primary button, 1–2 secondary buttons, and the rest are stored in the menu; no more than 5 items at the top level of navigation; one reading path for long articles, with relevant links concentrated at the end; no more than 4 sibling options are visible on each layer of the document sidebar; only one decision can be made on one screen of the portfolio and gallery index."
+            },
+            "r_k6": {
+              "title": "Four Common Violations: Option Wall, Memory Bridge, Invisible Navigation, Terminology Wall",
+              "summary": "Lay out more than 10 non-hierarchical options at a time (grouping, marking recommendations, progressive Disclosure); remember the information from step 1 to do step 3 (keep the context visible or repeat where necessary); draw a map in your own mind (always show the current location); use jargon to translate (use vernacular, explain on the spot if you can't avoid it)."
+            },
+            "r_k7": {
+              "title": "Four Common Violations: Noise Floor, Inconsistency, Multitasking, Switching Contexts",
+              "summary": "All elements are equally important (one main element, 2–3 secondary elements, the rest are darkened); similar actions are different everywhere (similar actions use the same interface); must be read, judged, and navigated at the same time (scheduling the steps, one at a time); jump back and forth for a decision (putting information together)."
+            },
+            "r_h0": {
+              "title": "0–4 Points per Heuristic, Scored Honestly",
+              "summary": "A score of 4 means truly outstanding, not \"good enough.\""
+            },
+            "r_h1": {
+              "title": "System Status Visibility",
+              "summary": "Let users know what's happening with timely, appropriate feedback: loading instructions, action confirmations, progress, current location, form validation. A score of 0 means no feedback, a score of 4 means every action is confirmed and progress is always visible."
+            },
+            "r_h2": {
+              "title": "System Matches the Real World",
+              "summary": "Speak the user's language, follow real-world conventions, and information appears in a natural and reasonable order: familiar terms, reasonable order, recognizable icons and metaphors, and a natural reading flow. A score of 0 means speaking technical jargon, and a score of 4 means speaking the user's language fluently throughout the process."
+            },
+            "r_h3": {
+              "title": "User Control and Freedom",
+              "summary": "Have clear \"emergency exits\" from unwanted states: undo redo, cancel button, return to safety, clear filters and selections, exit long process. A score of 0 means you are stuck and can only refresh, a score of 4 means you can undo, cancel, return, and exit anywhere."
+            },
+            "r_h4": {
+              "title": "Consistency and Standards",
+              "summary": "Don't make users guess whether different words, situations, or actions mean the same thing: the terminology is consistent, the same actions have the same results everywhere, the platform conventions are followed, and the visual and interaction patterns are consistent. A score of 0 is like several products put together, and a score of 4 is a cohesive and predictable system."
+            },
+            "r_h5": {
+              "title": "Poka-yoke",
+              "summary": "Better than a good error message is no error: confirmation before destructive operations, limiting invalid input, smart default values, anti-misunderstanding labels, automatic saving and draft recovery. A score of 0 is for no guardrails, a score of 4 is for clever constraints that make it almost impossible to go wrong."
+            },
+            "r_h6": {
+              "title": "Recognize Rather Than Recall",
+              "summary": "Make objects, actions and options visible or easy to find: options not hidden in hidden menus, in-place reminders, recent items and history, auto-completion, icons with text labels. A score of 0 means relying on memorizing paths and commands, and a score of 4 means everything is discoverable and never needs to be memorized."
+            },
+            "r_h7": {
+              "title": "Flexible and Efficient",
+              "summary": "Accelerators for experienced users shouldn't confuse novices: shortcut keys, customizable, recent items and favorites, batch operations. A score of 0 means there is only one dead end, and a score of 4 means it has multiple paths, advanced features, and customizability."
+            },
+            "r_h8": {
+              "title": "Aesthetics and Minimalism",
+              "summary": "Every element should have a purpose: display only necessary information at each step, clear visual hierarchy, purposeful color and emphasis, and no attention-grabbing decorations. A score of 0 means everything grabs attention equally weighted, a score of 4 means every element deserves its pixel."
+            },
+            "r_h9": {
+              "title": "Help Users Identify, Diagnose, and Recover from Errors",
+              "summary": "The error message should be in plain language, accurately point out the problem, give constructive solutions, and display it near the problem without clearing the form. A score of 0 is for obscure code or no code at all, and a score of 4 is for accurately pointing out the problem, providing a fix, and saving the user's job."
+            },
+            "r_h10": {
+              "title": "Help and Documentation",
+              "summary": "Even if it works without documentation, help should be easy to find, task-focused, and short: searchable help, in-place tips, organized by task, and staying within the current context. A score of 0 is not helpful anywhere, a score of 4 is just the right information at the exact moment you need it."
+            },
+            "r_p0": {
+              "title": "Five Fixed Characters, Choose 2–3 Most Relevant Ones",
+              "summary": "Each character exposes different failure modes; walk through the main operations for each character and report specific red flags rather than general concerns."
+            },
+            "r_p1": {
+              "title": "Impatient Expert",
+              "summary": "Experts on similar products, skip all guidance, find shortcut keys, and perform batch operations. Red flags: mandatory tutorials, no keyboard path for the main operation, slow animation that cannot be skipped, the batch can only come one by one, and low-risk actions must be confirmed repeatedly."
+            },
+            "r_p2": {
+              "title": "Confused Newbie",
+              "summary": "I have never used this type of product, so I take every label literally. Red flags: Navigation with only icons and no text, unexplained terms, invisible help entrance, unclear next step after completing an action, and no successful confirmation."
+            },
+            "r_p3": {
+              "title": "Rely on Accessible Users",
+              "summary": "Use screen reading software and a pure keyboard. Red flags: Can only click but not keyboard, focus indicator is missing or invisible, only relies on color to convey meaning, forms and buttons without labels, time-limited and cannot be extended, custom components that disrupt the screen reading process; contrast ratio is at least 4.5:1."
+            },
+            "r_p4": {
+              "title": "Deliberate Stress Tester",
+              "summary": "Specially select boundaries: empty state, long string, special characters, refresh midway, multiple tab. Red flags: Functions that work but quietly fail, error handling that exposes technical details or leaves the interface in a bad state, empty states without guidance, and data is lost when refreshing."
+            },
+            "r_p5": {
+              "title": "Distracted Cell Phone Users",
+              "summary": "If you use a mobile phone with one hand, you are often interrupted, and may be on a slow network. Red flags: Important actions are placed at the top of the screen, progress is lost after switching, long typing is required when selections should be made, large assets are loaded on each page, tap targets are smaller than 44×44 points or too close to each other."
+            },
+            "r_p6": {
+              "title": "Select People by Interface Type",
+              "summary": "Select novices, stress testers, and mobile users for landing pages and marketing pages; select experts and accessible users for backend and dashboards; select mobile users, stress testers, and novices for e-commerce and checkout; select novices and mobile users for guidance processes; select experts and accessible users for data and analysis; select novices, accessible users, and mobile users for forms and wizards."
+            },
+            "r_p7": {
+              "title": "Project-specific Characters Are Only Created If the Product Documentation Describes Real Users",
+              "summary": "When the product document has a \"User\" section, assign 1-2 main user types that are not covered by the fixed characters, and write according to the \"role, portrait, behavior, red flag\" template; use five fixed characters without context, and do not make up audience details.",
+              "do_dont": {
+                "do": "If there is no \"User\" section, use five fixed characters.",
+                "dont": "Without user information, audience details are hard-coded"
+              }
+            }
+          }
+        },
+        "glossary": [
+          {
+            "term": "Heuristic",
+            "plain": "Nielsen summarizes ten usability rules of thumb (such as \"let users see system status at all times\"), each rated on a scale of 0 to 4."
+          },
+          {
+            "term": "Cognitive Load",
+            "plain": "The mental effort required when using the interface can be divided into three categories: those related to the task itself, those caused by poor design, and those used for learning. The second category should be eliminated as much as possible."
+          },
+          {
+            "term": "Figure",
+            "plain": "Use fictitious typical users (such as impatient experts, confused novices), and go through the main operations for them during the review to see where they get stuck."
+          },
+          {
+            "term": "Detector",
+            "plain": "impeccable's own inspection script automatically scans anti-pattern in the source code; exit code 2 indicates discovery."
+          },
+          {
+            "term": "Degraded Operation",
+            "plain": "The evaluation that should have been handed over to two subagent who did not meet each other was done by the same context sequence because there was no subagent tool; the first line of the report must be stated."
+          },
+          {
+            "term": "subagent",
+            "plain": "The independent assistants sent by the main dialogue each have their own context and cannot see each other's results."
+          },
+          {
+            "term": "Snapshot",
+            "plain": "The review report is archived in the review directory, with scores and findings, for subsequent commands to inherit and use for comparison."
+          },
+          {
+            "term": "Trend",
+            "plain": "The total scores of the last 5 reviews of the same object are in one row, used to see whether the scores have increased or decreased."
+          },
+          {
+            "term": "Rating Band",
+            "plain": "The grades corresponding to the total score are: excellent, good, acceptable, poor, and critical."
+          },
+          {
+            "term": "Design Specificity",
+            "plain": "Is this design just for this product, or can it be used as is with another product?"
+          },
+          {
+            "term": "Visualize Overlays",
+            "plain": "Inject a layer of annotation into the page and draw the detector's findings directly on the interface for people to see."
+          },
+          {
+            "term": "Working Memory",
+            "plain": "People can remember no more than 4 items at the same time; when there are too many options, they should be grouped or divided into steps."
+          },
+          {
+            "term": "Progressive Disclosure",
+            "plain": "Only display what is needed now, and expand the rest when the user needs it."
+          },
+          {
+            "term": "Peak End Law",
+            "plain": "A person's memory of an experience mainly depends on how they feel at the peak and at the end."
+          }
+        ],
+        "env_toggles": {
+          "subagent": {
+            "label": "There Are subagent Tools",
+            "hint": "If possible, the two evaluations will be handed over to two subagent who do not meet each other; if not, they will be done sequentially and degraded in the report header."
+          },
+          "browser": {
+            "label": "Has Browser Automation",
+            "hint": "If so, open a new tab to view the page and inject overlays; if not, just run a command line scan."
+          }
+        },
+        "disclosure": {
+          "simulated_capabilities": [
+            {
+              "item": "subagent Tool switch",
+              "note": "Only change the text of the \"Design Review\" and \"Synthetic Review Report\" steps (parallel subagent or sequential inline); the page does not dispatch subagent."
+            },
+            {
+              "item": "Browser automation switch",
+              "note": "Only the text of the \"Detector Forensics\" step was changed; the page did not open the browser and did not run the detector."
+            }
+          ],
+          "omitted_interactive_demos": [
+            {
+              "item": "Rotation evaluation and debugging port scanning of desktop applications (electronic frameworks, etc.)",
+              "where_documented": "Rulebook · Assessment B: Detector and Browser Forensics"
+            },
+            {
+              "item": "read-only or delegated runs (subagent, continuous integration, headless environments)",
+              "where_documented": "Rulebook · Assessment orchestration"
+            },
+            {
+              "item": "Check each item against the last snapshot",
+              "where_documented": "Rulebook · Delivery, archiving and closing"
+            },
+            {
+              "item": "Ten heuristic point-by-point scoring criteria",
+              "where_documented": "Rulebook · Scoring reference: Ten heuristics"
+            }
+          ],
+          "imported_from": {
+            "source": "design",
+            "skill_id": "pbakaus-impeccable-critique",
+            "group": "critique",
+            "note": "The source text of this page is rendered from SKILL.md of the target Skill catalog (used for display instead of line-level provenance); design's skills.sh cache (caught on 2026-12-08) is not used for the source text. flow/catalog Organize files according to the target directory."
+          }
+        },
+        "related": {
+          "pbakaus-impeccable-impeccable": {
+            "name": "Impeccable Skills",
+            "note": "This command has been incorporated into the impeccable Skill and is provided as one of its commands: The old page on skills.sh and the old installation command on the site may no longer be installed. The correct usage is to call it in the form of /impeccable critique command after installing impeccable."
+          },
+          "pbakaus-impeccable-polish": {
+            "name": "Polish Command Polish",
+            "note": "It inherits the issues in the review snapshot and manually modifies them; the review command itself does not change the interface."
+          },
+          "pbakaus-impeccable-typeset": {
+            "name": "Typesetting Command Typeset",
+            "note": "One of the recommended orders in the review report."
+          },
+          "pbakaus-impeccable-colorize": {
+            "name": "Color Color Command Colorize",
+            "note": "One of the recommended orders in the review report."
+          }
+        }
+      }
+    }
   }
 }

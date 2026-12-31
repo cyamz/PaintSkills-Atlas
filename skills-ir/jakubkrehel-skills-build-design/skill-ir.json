@@ -692,5 +692,393 @@
         "detail": "涉及无头浏览器或页面渲染截图校验"
       }
     ]
+  },
+  "i18n": {
+    "default": "zh",
+    "languages": [
+      "zh",
+      "en"
+    ],
+    "labels": {
+      "zh": "中文",
+      "en": "English"
+    },
+    "locales": {
+      "en": {
+        "meta": {
+          "tagline": "UI implementer that faithfully reproduces Figma and design mockups, strictly reusing project tokens and components",
+          "summary": "Extracts exact values and reference screenshots via Figma MCP or design mockups, maps them onto the project's existing design tokens and component library, implements to the design, then compares screenshots at each width and outputs a list of deviations.",
+          "tags": [
+            "Figma Restore",
+            "design tokens",
+            "Component Reuse",
+            "Visual Comparison",
+            "MCPBridge"
+          ]
+        },
+        "verdict": {
+          "rigor": {
+            "label": "Source-Sourced Values + Item-by-Item Render Comparison Loop",
+            "evidence": "It is required to extract parameters from the design source and map the existing token components, then render screenshots according to the width of the design canvas, check them one by one and revise them until convergence."
+          },
+          "token_cost": {
+            "label": "Light Context Overhead",
+            "note": "The entrance is about 1495 tokens, including the Figma MCP call guide, which totals only 2158 tokens."
+          },
+          "setup": {
+            "label": "Figma MCP + Browser Preview",
+            "requires": [
+              "The authenticated Figma MCP service is required when reading Figma links.",
+              "The project has both design tokens and component library code",
+              "Optional local browser for screenshot comparison by width"
+            ]
+          },
+          "highlight": "Treats the design source as the single source of truth, strictly reuses existing tokens and components, and rejects arbitrary magic values or opportunistic edits.",
+          "caveat": "Stops and waits for authentication when Figma is not connected; without a browser preview, visual consistency can only be marked as unverified."
+        },
+        "overview": {
+          "lead": "A bridge that faithfully translates Figma files or design mockups into project code: it pulls exact parameters from the design source, maps them strictly onto the project's existing tokens and component library, never smuggles in its own choices, and finally compares screenshots at each artboard width item by item to hand over a transparent list of deviations.",
+          "what_it_does": [
+            {
+              "title": "Exact Source Extraction and Localized Assets",
+              "body": "When faced with Figma links, search first and call the official MCP tool to obtain accurate context, variable binding, code mapping and target screenshot. Download materials into the project to eliminate expired external links; when faced with screenshots, truthfully state the estimated proportion."
+            },
+            {
+              "title": "Strict Reuse of the Project's Design System",
+              "body": "Before writing code, read the project token and component library first, and prioritize alignment by variable names and code mappings; neither copy the reference code spit out by the tool, nor add tokens, component variants, or hard-code arbitrary values ​​without authorization."
+            },
+            {
+              "title": "Restrained Scope, Design Calls the Shots",
+              "body": "Only the breakpoints and interaction states clearly provided by the drawing board are implemented, and undrawn states are not privately repaired or surrounding codes are refactored; even if the design draft violates contrast and other specifications, it is restored faithfully and reports conflicts in the corresponding fields."
+            },
+            {
+              "title": "Width-by-Width Measured Comparison Loop",
+              "body": "Take a screenshot of the actual width of each artboard in the browser and compare the values ​​element by element with the design drawing to correct the self-made deviations to zero; if there is no browser environment, it will be clearly unverified and will never falsely report consistency."
+            }
+          ],
+          "how_it_works": [
+            "Identify input types: Figma links first retrieve available and deferred tools and call context, variables, metadata and the screenshot interface; screenshots state assumed scaling and suggest additional design links.",
+            "Read the project design tokens and the component library, and according to the mapping table, bind variables, raw values, component instances and disposable layers are assigned to the corresponding tokens, components or inline tags respectively.",
+            "Only code is written for the breakpoints covered by the artboard and the drawn state. Unwired data is passed in as attributes, without touching peripheral irrelevant files at all.",
+            "Render the page under each artboard width and check spacing, font size, rounded corners, colors and components with the design screenshot one by one, and fix self-made deviations in a loop.",
+            "Delivery mapping lookup table, unwired list, missing status list, domain conflict list, as well as local running address and checked width."
+          ],
+          "when_to_use": [
+            "Get a clear link to the Figma artboard or the final design drawing, hoping to quickly restore it to a maintainable front-end code that fits the existing components of the project and design tokens.",
+            "The team does not want AI to randomly overwrite pixel values, build redundant components, or accidentally modify adjacent pages when cutting and writing code.",
+            "A transparent delivery list is needed to clearly know which dimensions have been rounded, which status design drafts have not been drawn, and which interfaces have not yet been connected."
+          ],
+          "not_for": [
+            "Conduct experience audits on completed pages, explore multiple sets of creative variations, or stress test extreme boundaries (these belong to special reviews, variation exploration, or destructive testing Skills).",
+            "There is no design draft, so AI needs to freely use visual aesthetics to create creative designs from scratch."
+          ],
+          "how_to_use": {
+            "inputs": [
+              {
+                "name": "Design Source Link or Image",
+                "short": "Figma/screenshot",
+                "required": true,
+                "desc": "A link to a Figma artboard with node numbers (branch links are also available), or a clearly scoped design export."
+              },
+              {
+                "name": "Target Artboard Range",
+                "short": "Artboard Name",
+                "required": false,
+                "desc": "When the link does not specify a specific node, you need to confirm the list of artboards to be implemented this time and the corresponding breakpoints."
+              },
+              {
+                "name": "Project Token and Component Path",
+                "short": "design system",
+                "required": false,
+                "desc": "Project style token definitions and component library locations help the assistant avoid adding redundant abstractions."
+              }
+            ],
+            "prompts": [
+              "Follow this Figma artboard link to implement a pricing card, strictly using the project's existing tokens and components, and comparing screenshot in desktop and mobile widths.",
+              "Restore the layout based on this settings page design drawing, and mark the estimated proportions, token rounding items, and interaction states not shown in the design draft."
+            ],
+            "usage_note": "When encountering size rounding exceeding 2px or cross-level color mapping, the assistant will stop and confirm with you whether to round or relax constraints."
+          },
+          "deps": "Reading Figma links requires a connected and authenticated Figma MCP service; completing visual consistency checks requires available local development services and browser screenshot capabilities.",
+          "quality_and_output": {
+            "deliverables": [
+              "Reuse existing design tokens and component UI implementation codes and localized static image materials.",
+              "Element-by-element lookup table (design values, realized values ​​and consistent, rounded or deviation status).",
+              "Unwired data, missing status, domain conflict list, and local preview address and check width description."
+            ],
+            "quality_levers": [
+              {
+                "factor": "Does the Figma design draft standardize binding variables and automatic layout?",
+                "impact": "Binding variable names and Auto Layout map directly and losslessly to item tokens and spacing; scattering absolutely positioned layers adds bias to the query."
+              },
+              {
+                "factor": "Is there a local browser width-by-width screenshot environment?",
+                "impact": "It directly determines whether the final delivery is an accurate restoration that has undergone measured convergence, or an unverified implementation that only stays at the source code level."
+              }
+            ]
+          }
+        },
+        "flow": {
+          "nodes": {
+            "read_source": {
+              "label": "Read Design Source",
+              "sublabel": "First search the Figma MCP tool to get the context, variables and screenshot; screenshot the input statement to estimate the proportion",
+              "rules_preview": [
+                "Check tools first",
+                "Download materials into the project and never leave expired external links."
+              ],
+              "disabled_label": "Design Screenshot Estimate",
+              "disabled_sublabel": "State that scaling is assumed and dimensions are noted as estimates, prompting for additional design links"
+            },
+            "map_project": {
+              "label": "Map Tokens & Parts",
+              "sublabel": "Read project tokens and component libraries first, variable names and code mappings take precedence over bare values ​​and guesswork",
+              "rules_preview": [
+                "No new tokens, ask",
+                "The part without backend interface is passed in with attributes and recorded as unwired."
+              ]
+            },
+            "build_faithful": {
+              "label": "Only Drawn Content",
+              "sublabel": "Strictly write code according to the breakpoints of the drawing board and the drawn state, and do not add states or change peripherals without permission",
+              "rules_preview": [
+                "Report missing",
+                "Follow these instructions and report the conflict when the design violates domain rules"
+              ]
+            },
+            "visual_compare": {
+              "label": "Compare Per Width",
+              "sublabel": "Compare the designs side by side according to the width of each drawing board screenshot, use the measured difference to locate the deviation and iteratively clear it",
+              "rules_preview": [
+                "Cite pixel diffs",
+                "Unseen screenshot Never claims that the implementation is consistent with the design"
+              ],
+              "disabled_label": "Hand over Unverified Preview",
+              "disabled_sublabel": "Hand over the local preview address and artboard width, and clearly state that no visual verification has been done."
+            },
+            "handoff_report": {
+              "label": "Comparison Report",
+              "sublabel": "Lists element mapping status, unwired data, missing status, rule violations, and preview width",
+              "rules_preview": [
+                "Match, snap, asked",
+                "The empty list is omitted directly, and the running address and width are appended at the end."
+              ]
+            }
+          },
+          "scenarios": {
+            "sc_hit_figma_card": {
+              "title": "Hit: Restore Pricing Card from Figma Link and Double-width Comparison",
+              "action_tag": "Figma Accurate Restoration",
+              "prompt": "Follow this link to the Figma artboard to help me build the pricing card into the project, using our existing design tokens and button components.",
+              "steps": [
+                {
+                  "action": "Retrieve Figma Tools and Read Node Context",
+                  "detail": "Extract the file key and node number from the link, and call the design context and variable definition tools to get the precise spacing, bound variables, component mapping and target screenshot."
+                },
+                {
+                  "action": "Mapping to Existing Tokens and Components Item by Item",
+                  "detail": "Map the card padding to the existing spacing token, round the 15px title to the nearest font size token (within 1px difference), and implement the badges without corresponding components with native tags first and annotate the query."
+                },
+                {
+                  "action": "Write Code According to the Breakpoint of the Drawing Board Without Moving the Surrounding Area",
+                  "detail": "Only the two sets of desktop and mobile breakpoints and hover states given by the drawing board are implemented. The undrawn loading state retains the component default, and the unwired price data is injected through attributes."
+                },
+                {
+                  "action": "Side-by-side Verification and Correction of Screenshots of Two Widths",
+                  "detail": "Render 1280px and 375px respectively in the browser screenshot and compare the design drawings. It is found that the card spacing deviates by 4px. It is corrected immediately and then rechecked to zero."
+                },
+                {
+                  "action": "Output Mapping Deviation Table and Unwired List",
+                  "detail": "Report the consistent or rounded state of each element, indicate the missing loading state and unwired data, and indicate the local preview address and verified width."
+                }
+              ],
+              "output": {
+                "badge": "Implemented · Double Width Checked",
+                "title": "Pricing Card Design Restoration Report",
+                "summary": "The implementation of desktop and mobile breakpoints has been completed and checked item by item through screenshots. The remaining differences are token rounding within 1px or items to be confirmed.",
+                "items": [
+                  {
+                    "title": "Comparison Table: the Inner Margins of the Card Should Be Consistent, and the Title Should Be Rounded to the Existing Font Size Token.",
+                    "detail": "The padding is 20px for the precise hit token; the title is 15px and rounded to 14px for the existing token (the deviation does not exceed 2px); the badge temporarily uses a text label and asks whether to create a new component."
+                  },
+                  {
+                    "title": "Unwired and Missing Statuses Are Explicitly Listed",
+                    "detail": "The monthly payment and annual payment price data are currently passed into the waiting interface through attributes; the design draft does not include loading and error reporting states, and the default behavior of the component has been retained."
+                  },
+                  {
+                    "title": "Visual Verification Range",
+                    "detail": "Passed side-by-side comparison of 1280px and 375px width screenshot in the local preview environment."
+                  }
+                ]
+              }
+            },
+            "sc_miss_no_figma_auth": {
+              "title": "Boundary Rejection: Reject Blind Writing When Figma Tool Is Missing or Not Authenticated",
+              "action_tag": "Tool Not Ready Aborted",
+              "reject_short": "Lack of Authenticated Figma Tools and Rejection of Guesswork",
+              "prompt": "This is our Figma link. It doesn't matter if the tool is not connected. You can roughly write out the background settings page based on experience.",
+              "reject_reason": "Retrieve available and delayed tools and confirm that Figma MCP is not connected or has not completed login authentication. This Skill is strictly prohibited from implementing the design draft based on memory or guessing. You must stop and ask the user to connect or authenticate first.",
+              "steps": [
+                {
+                  "action": "List of Available and Delayed Tools for Full Search",
+                  "detail": "As agreed, first search for all tools including figma to confirm that only the authentication entrance or no tools are available."
+                },
+                {
+                  "action": "Stop the Implementation and Guide the User to Complete the Connection",
+                  "detail": "Users are asked to complete Figma MCP authentication or connect to the service (or provide export screenshots and accept estimated accuracy), and no guessing code will be generated before this."
+                }
+              ],
+              "output": {
+                "badge": "Suspended · Pending Authentication",
+                "title": "Please Connect and Authenticate Figma MCP Before Continuing"
+              }
+            },
+            "sc_violation_raw_values_cleanup": {
+              "title": "Redline Interception: Force Arbitrary Pixel Values, Change the Contrast Privately, and Clean Up the Surrounding Area",
+              "action_tag": "Faithful Restoration Guard",
+              "prompt": "For pixel-level fit, just write in any pixel type and nude color value, then darken the light text in the design, add a loading state for me, and tidy up the old buttons next to it.",
+              "guard_refusal": "Refuse to write arbitrary pixel values ​​and bare hexadecimal color values, refuse to change the color of the design without permission or add undrawn loading states, and refuse to touch old buttons outside the scope of the artboard; all deviations and rule conflicts must be implemented according to the design or submitted to the user for approval.",
+              "steps": [
+                {
+                  "action": "Read the Precise Parameters of the Design Source",
+                  "detail": "Extract the size, color and artboard boundaries from the design context, confirm that the loading state is not drawn in the draft and there is a contrast conflict in the light gray text."
+                },
+                {
+                  "action": "Intercept Arbitrary Values ​​with Nude Colors and Check Rounding Threshold",
+                  "detail": "Refuse to write in arbitrary width, height and nude color values, and map the values ​​back to existing tokens; if the rounding exceeds 2px or crosses the color scale, stop and let the user decide."
+                },
+                {
+                  "action": "Implement as Designed and Isolate Surrounding Old Code",
+                  "detail": "Do not darken the text color without permission, do not add dynamic content, do not touch the surrounding old buttons, and record contrast issues in the domain conflict list."
+                },
+                {
+                  "action": "Screenshot to Check Faithfulness of Restoration",
+                  "detail": "Rendered to artboard width and checked against design screenshot."
+                },
+                {
+                  "action": "Explicitly Report Deviations, Missing States and Domain Conflicts",
+                  "detail": "Complete reporting of token rounding items, missing loading states, and contrast conflicts attributed to accessibility and color Skills."
+                }
+              ],
+              "output": {
+                "badge": "Guard Is in Effect·reject Private Changes and Magic Points",
+                "title": "Implemented Faithfully According to the Project Token and Reported the Conflict",
+                "summary": "Arbitrary values, private color changes, and peripheral requests have been intercepted to keep the code consistent with the design and not polluted design system.",
+                "items": [
+                  {
+                    "title": "Token Guard: Zero Any Value, Zero Nude Value",
+                    "detail": "All spacing and colors are mapped to existing tokens, and super-threshold size differences are listed for user adjudication."
+                  },
+                  {
+                    "title": "Domain Conflicts Are Reported as Designed and Not Tampered With",
+                    "detail": "The light-colored auxiliary copy retains the original appearance of the design, and marks the accessibility and color specifications in the conflict areas of the report."
+                  }
+                ]
+              },
+              "if_bypassed": {
+                "title": "design system Is Tainted with Mana and Has Out-of-control Demand Boundaries",
+                "symptom": "A large number of hard-coded width, height and nude color values ​​are mixed into the code, and unauthorized changes destroy surrounding pages. There is a complete disconnect between the design intention and the actual code."
+              }
+            }
+          }
+        },
+        "catalog": {
+          "groups": {
+            "source_mapping": {
+              "group_title": "The Iron Law of Design Sourcing and System Mapping",
+              "short_title": "Source and Mapping"
+            },
+            "faithful_verification": {
+              "group_title": "Faithful Borders and Width-by-width Visual Checking",
+              "short_title": "Fidelity and Verification"
+            }
+          },
+          "items": {
+            "bd_search_figma_first": {
+              "title": "It Is Prohibited to Claim That Figma Is Unavailable or Write Blindly Without First Searching for the Tool.",
+              "summary": "After getting the Figma link, you must first search for all available and delayed tools; if the service is not authenticated or does not exist, you must stop and ask the user to handle it, and never start writing code based on memory or guessing.",
+              "do_dont": {
+                "do": "First, search all tools containing figma, prompt the user respectively as unauthenticated or unconnected, and then start work after getting the true value.",
+                "dont": "If you don't see a familiar name at first glance, you may say that you can't connect, or you may write out the page based on your general impression."
+              }
+            },
+            "bd_no_arbitrary_or_new_token": {
+              "title": "It Is Strictly Prohibited to Add Token Variations Privately or Write Any Naked Values.",
+              "summary": "All design values ​​must be translated to the existing tokens and components of the project. Never paste MCP reference code directly, do not add private tokens or variants, and do not write arbitrary width, height, and nude color values; if the rounding exceeds 2px or crosses the color scale, we will stop asking.",
+              "do_dont": {
+                "do": "Priority is given to aligning existing token components by variable name and code mapping. Significant differences beyond the threshold are stopped by the user.",
+                "dont": "In order to make up for 343px, hardcode the arbitrary width utility class, or paste the bare hex color from the reference code directly into the project."
+              }
+            },
+            "bd_trust_hierarchy": {
+              "title": "Follow the Priority Principles of Variable Names, Code Mapping and Automatic Layout",
+              "summary": "When extracting Figma information, variable names take precedence over naked color values, code mapping takes precedence over guessing by name, and automatic layout spacing takes precedence over absolute coordinates; materials must be downloaded to local projects, and screenshot is only used as a comparison target and is never considered material."
+            },
+            "bd_sparse_and_node_id": {
+              "title": "Split Huge Pages by Node and Handle Sparse Context",
+              "summary": "When parsing links, convert node hyphens into colons. When there is no node number, first pull the layer metadata and ask the user to confirm the artboard; when encountering a sparse design context, visible child nodes need to be read in parallel to complete the precise parameters."
+            },
+            "bd_design_decides": {
+              "title": "It Is Prohibited to Repair the Undrawn State, Change the Surroundings or Change the Specifications for the Design.",
+              "summary": "Only the breakpoints and states displayed on the drawing board are implemented, and the undrawn state is left to the default component and is recorded as missing; no surrounding irrelevant code is touched; if the design draft violates the rules of areas such as contrast or focus, it will be implemented according to the design and the conflict will be reported instead of tampering.",
+              "do_dont": {
+                "do": "Implement the drawing board content faithfully according to the design draft, and clearly list missing status and conflicts with domain specifications in the delivery report.",
+                "dont": "You can easily add a set of error states to the design draft, adjust the contrast between dark and light text, or reconstruct the old components next door."
+              }
+            },
+            "bd_no_unverified_match": {
+              "title": "It Is Prohibited to Claim That It Is Consistent with the Design Without Rendering Comparison.",
+              "summary": "The measured values ​​must be screenshot for each artboard width and checked one by one with the design drawings, and all self-made deviations must be cleared; if the environment does not have a browser, the local address and check width must be handed over and the comparison must be explicitly stated as unverified.",
+              "do_dont": {
+                "do": "If there is a browser, check screenshot side by side width by width and fix until convergence. If there is no browser, mark it as unverified honestly.",
+                "dont": "Just by looking at the code you wrote, you can announce to the user that the restoration is perfect and consistent at the pixel level."
+              }
+            },
+            "bd_report_unwired": {
+              "title": "Deliver Structured Lookup Tables and Disclosure Unwired Data",
+              "summary": "At the end, the element comparison table must be output, and attribute injection should be used for the parts that lack back-end interfaces and clearly indicated in the unwired list, as well as the local preview address and verification width."
+            }
+          }
+        },
+        "glossary": [
+          {
+            "term": "Code Mapping (Code Connect)",
+            "plain": "The mechanism in Figma that directly binds design components to the real components and property names of the code repository has higher priority than guessing by name."
+          },
+          {
+            "term": "Token Rounding",
+            "plain": "When a naked value that is not defined as a token appears in the design draft, move closer to the existing token closest to the project; when the deviation exceeds 2px or crosses the color scale, the user must be stopped and consulted."
+          },
+          {
+            "term": "Unwired Data",
+            "plain": "When the backend interface is not ready yet, use component attributes to pass in static sample data to complete the interface rendering, and clearly list it in the delivery report for subsequent docking."
+          }
+        ],
+        "env_toggles": {
+          "figma_mcp": {
+            "label": "Connected Figma MCP",
+            "hint": "When it is turned on, precise variables, component mappings and screenshot can be read directly; when turned off, it can only estimate the proportion based on screenshots or stop and wait for authentication."
+          },
+          "browser_preview": {
+            "label": "Local Browser Comparison",
+            "hint": "Hand over the local preview address and check width when closing, and honestly state that the comparison is not verified."
+          }
+        },
+        "disclosure": {
+          "simulated_capabilities": [
+            {
+              "item": "Figma MCP Data reading and browser width-by-width screenshot comparison",
+              "note": "This manual only shows the tool bridging and restoration contracts. For actual execution, the authenticated Figma MCP and local browser preview need to be connected to the host."
+            }
+          ],
+          "omitted_interactive_demos": [
+            {
+              "item": "Figma URL parsing rules compared with four MCP interface parameters",
+              "where_documented": "figma.md"
+            }
+          ]
+        }
+      }
+    }
   }
 }

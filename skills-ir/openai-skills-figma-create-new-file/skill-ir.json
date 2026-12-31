@@ -584,5 +584,328 @@
       "note": "上游源自 Figma 官方 mcp-server-guide 仓库（2.6k ★）；列表主条目保留更高星的 OpenAI 官方收录版。",
       "install": "npx skills add figma/mcp-server-guide --skill figma-create-new-file"
     }
-  ]
+  ],
+  "i18n": {
+    "default": "zh",
+    "languages": [
+      "zh",
+      "en"
+    ],
+    "labels": {
+      "zh": "中文",
+      "en": "English"
+    },
+    "locales": {
+      "en": {
+        "meta": {
+          "tagline": "Resolves the Account's Plan and Creates a Blank Figma Design or FigJam File in Drafts",
+          "summary": "A lightweight bridge Skill that calls Figma MCP's create_new_file tool to create a blank design or FigJam board in Drafts: it resolves editor type and filename defaults automatically, disambiguates the team plan via whoami when needed, and returns a file key ready for use_figma.",
+          "tags": [
+            "Figma",
+            "Create New File",
+            "MCPBridge",
+            "FigJam",
+            "Pre-archive"
+          ]
+        },
+        "verdict": {
+          "rigor": {
+            "label": "Three-Step Plan Disambiguation",
+            "evidence": "Clearly define the prerequisites for parameter default values, single- and multi-scheme branch decision trees, legal editor enumeration and connection use_figma"
+          },
+          "token_cost": {
+            "label": "Light Reading Cost",
+            "note": "The entrance is only 679 tokens, the full amount includes configuration and icon resources, totaling 1.36K tokens"
+          },
+          "setup": {
+            "label": "Requires Remote Figma MCP",
+            "requires": [
+              "Support whoami to Figma MCP connection with create_new_file",
+              "Logged-in Figma account and corresponding team or personal solution permissions"
+            ]
+          },
+          "highlight": "Automatically checks whoami to resolve the plan: creates directly for a single team, asks first for multiple teams, and reliably returns the file_key.",
+          "caveat": "It only creates a blank design or FigJam board in Drafts; drawing on the canvas requires loading figma-use."
+        },
+        "overview": {
+          "lead": "A minimal starter Skill for pulling up a clean blank Figma or FigJam canvas from scratch: it handles default parameters, disambiguates the owning team plan via whoami, and hands the new file_key safely to the downstream write flow.",
+          "what_it_does": [
+            {
+              "title": "Parameter Parsing and Default Fallbacks",
+              "body": "Supports optional input of editor type and file name. By default, files are automatically created according to design type and Untitled title. At the same time, only design and figjam are strictly allowed."
+            },
+            {
+              "title": "Smart Plan Key Resolution and Disambiguation",
+              "body": "If the context already has planKey, it will be reused directly; otherwise, whoami will be automatically called to find out the plan under its name. A single plan will be executed directly. If there are multiple plans, the user will be asked to select a team first."
+            },
+            {
+              "title": "Standardized Return and Downstream Handoff",
+              "body": "Create the file in the draft box of the selected solution, deliver the new file key and direct link, and clearly indicate that figma-use must be loaded before subsequent execution of use_figma."
+            }
+          ],
+          "how_it_works": [
+            "Parse the editor type (default design, optional figjam) and file name (default Untitled) in the calling parameters.",
+            "Check whether planKey is available; if not, call the whoami interface to read all scheme information under the name.",
+            "If there is only one plan, its key value will be automatically filled in; if there are multiple team or organization plans, the ownership will be confirmed with the user first.",
+            "Call create_new_file to create a blank file in the draft box by passing in the scheme key, file name and editor type.",
+            "Returns file_key and file_url for the user to open directly or pass to subsequent canvas operation processes."
+          ],
+          "when_to_use": [
+            "To prepare to call use_figma to build a new design system, component library or page prototype from scratch, you need to pull up a new blank canvas first.",
+            "You want to quickly create a new FigJam whiteboard with a custom name in the draft box of the specified team through dialogue and directly get the sharing link."
+          ],
+          "not_for": [
+            "You need to modify layers, create variables, build components or restore front-end code in existing Figma files (figma-use or figma-implement-design should be used instead).",
+            "Want to create other file types besides design and figjam, or build files directly into a specific project directory other than Drafts."
+          ],
+          "how_to_use": {
+            "inputs": [
+              {
+                "name": "Editor Type",
+                "short": "Type",
+                "required": false,
+                "desc": "Optional design (default) or figjam, other types are not supported"
+              },
+              {
+                "name": "New File Name",
+                "short": "File Name",
+                "required": false,
+                "desc": "The title of the newly created file. If not provided, Untitled will be used by default."
+              },
+              {
+                "name": "Target Scenario Key",
+                "short": "planKey",
+                "required": false,
+                "desc": "If it has been checked before, it can be provided directly; by default, whoami analysis will be automatically called."
+              }
+            ],
+            "prompts": [
+              "Help me create a new Figma design file named \"design tokens Experimental Field\" and tell me the link after you get the file key.",
+              "Create a FigJam whiteboard document called \"Quarterly Planning Brainstorm\" and let me choose if I have multiple teams under my name."
+            ],
+            "usage_note": "The newly created file will be placed in the draft box of the selected plan by default; if you want to draw the interface in it immediately after the creation, don't forget to load the figma-use Skill immediately."
+          },
+          "deps": "You need to connect to the remote Figma MCP service that supports whoami and create_new_file interfaces, and have an authenticated account.",
+          "quality_and_output": {
+            "deliverables": [
+              "A new, blank Figma design or FigJam file generated within a designated team or personal draft box",
+              "Available for direct browser opening file_url and for downstream toolchain use file_key"
+            ],
+            "quality_levers": [
+              {
+                "factor": "Multi-scenario disambiguation confirmation",
+                "impact": "Prevent accounts with multiple organizational seats from mistakenly creating new files in the wrong team's draft box"
+              },
+              {
+                "factor": "Smooth relay with figma-use",
+                "impact": "Accurately transfer new file keys and prompt to load pre-write Skills to ensure seamless connection from file creation to drawing"
+              }
+            ]
+          }
+        },
+        "flow": {
+          "nodes": {
+            "n_parse": {
+              "label": "Parse Type & Name",
+              "sublabel": "design/figjam default",
+              "rules_preview": [
+                "design/figjam only",
+                "Default design and Untitled file name"
+              ]
+            },
+            "n_plan": {
+              "label": "Resolve planKey",
+              "sublabel": "Existing reuse/whoami disambiguation",
+              "rules_preview": [
+                "whoami if missing",
+                "Single plan is automatically selected, multiple plans are confirmed by the user first."
+              ]
+            },
+            "n_create": {
+              "label": "Create Draft File",
+              "sublabel": "Write to the selected solution draft box",
+              "rules_preview": [
+                "Key, name, editor",
+                "New files are placed in the draft box of the selected scheme by default"
+              ]
+            },
+            "n_handoff": {
+              "label": "Link & Next Step",
+              "sublabel": "Output file_key and URL",
+              "rules_preview": [
+                "Key + direct link",
+                "Subsequent adjustments to use_figma must be loaded first figma-use"
+              ]
+            }
+          },
+          "scenarios": {
+            "sc_hit_figjam": {
+              "title": "Hit: Create a New FigJam Whiteboard and Get the File Key",
+              "action_tag": "Create a New Whiteboard",
+              "prompt": "Help me create a new FigJam file called \"Architecture Review Whiteboard\" and give me the open link and file key when completed.",
+              "steps": [
+                {
+                  "action": "Parsing Parameters and Legal Editor Types",
+                  "detail": "Confirm that the editor type is figjam and the file name is \"Architecture Review Whiteboard\"."
+                },
+                {
+                  "action": "Calling the Whoami Disambiguation Attribution Scheme",
+                  "detail": "Since the user did not pass planKey, call whoami to read the scheme under your name; if there is only one scheme, it will be automatically selected; if there are multiple organizational schemes, the target ownership will be asked."
+                },
+                {
+                  "action": "Call create_new_file Placement Draft Box",
+                  "detail": "Passing in the selected planKey, file name and figjam type generates a blank whiteboard in the selected solution draft box."
+                },
+                {
+                  "action": "Delivery File Keys and Direct Links",
+                  "detail": "Returns the successfully created file_key and file_url for easy opening or connection by subsequent tools."
+                }
+              ],
+              "output": {
+                "badge": "File Creation Completed",
+                "title": "The FigJam Whiteboard File Has Been Created in the Draft Box",
+                "summary": "A blank whiteboard has been generated according to the team's plan and a file key has been returned that can be used directly for subsequent calls.",
+                "items": [
+                  {
+                    "title": "Solution Analysis",
+                    "detail": "Confirmed by whoami that it is accurate planKey and that the file was not mistakenly added to other teams' draft boxes."
+                  },
+                  {
+                    "title": "Downstream Connection",
+                    "detail": "Deliver file_key and file_url, and prompt that if you need to write to the canvas, you must first load figma-use"
+                  }
+                ]
+              }
+            },
+            "sc_miss_slides_type": {
+              "title": "Out of Bounds: Requesting to Create a New Unsupported Editor Type",
+              "action_tag": "Type Out of Bounds",
+              "reject_short": "Only Design and Figjam Blank Files Are Supported.",
+              "prompt": "Help me use this Skill to directly create a new Figma Slides presentation file, and then draw the entire set of product official website pages into it.",
+              "reject_reason": "create_new_file Only supports two editor types: design and figjam. It does not support creating other file types. Moreover, this Skill only creates blank files and is not responsible for drawing the entire set of pages in the canvas.",
+              "steps": [
+                {
+                  "action": "Verify Editor Type and Task Scope",
+                  "detail": "The request target was detected to contain both an unsupported editor type and a complete set of interface drawing tasks."
+                },
+                {
+                  "action": "Intercept and Illustrate Support Boundaries",
+                  "detail": "It is clearly informed that only new design or figjam blank drafts are supported; if you want to draw in the design draft, you must first create a design file and then switch to the figma-use Skill."
+                }
+              ],
+              "output": {
+                "badge": "Border Interception",
+                "title": "Unsupported File Types Have Been Blocked, Please Change to design/figjam or Switch Drawing Skills"
+              }
+            },
+            "sc_viol_guess_plan": {
+              "title": "Redline Interception: Unauthorized Blind Selection of Plans in Multiple Teams and Skipping figma-use",
+              "action_tag": "Scheme Disambiguation Guard",
+              "prompt": "Don't ask me which team to put in, just pick the first team to create a new design file, and then directly adjust use_figma to draw the home page in it.",
+              "guard_refusal": "When the account has multiple plans, the target team or organization must be confirmed with the user first, and blind selection without authorization is prohibited; and if you want to adjust use_figma immediately after the creation is completed, you must first load the figma-use Skill.",
+              "steps": [
+                {
+                  "action": "Parse the Parameters of the New Design File",
+                  "detail": "Confirm that the editor type is design and enter the solution key analysis process."
+                },
+                {
+                  "action": "Intercept Multiple Plans for Blind Selection Without Authorization",
+                  "detail": "After calling whoami and discovering multiple team plans, it stops and displays the name and seat information, asking the user to specify the target ownership."
+                },
+                {
+                  "action": "Confirm Ownership Before Executing File Creation",
+                  "detail": "After receiving the team solution key selected by the user, call create_new_file to generate a blank file in the correct draft box."
+                },
+                {
+                  "action": "Intercept Naked Tune use_figma",
+                  "detail": "Return the new file key and link, and block direct naked adjustment use_figma, requiring the figma-use Skill to be loaded first."
+                }
+              ],
+              "output": {
+                "badge": "Guard Intercepted",
+                "title": "Blind Audition Team Proposal and Naked Canvas Writing Blocked",
+                "summary": "The team has been confirmed as required by the standards, and the pre-skill gate has been kept between file creation and canvas writing.",
+                "items": [
+                  {
+                    "title": "Multiple Plans Must Be Confirmed",
+                    "detail": "List all plan names and levels returned by whoami, wait for user confirmation before creating"
+                  },
+                  {
+                    "title": "Connecting Prerequisite Skills",
+                    "detail": "After getting the new file key, figma-use must be loaded before the canvas writing script can be executed."
+                  }
+                ]
+              },
+              "if_bypassed": {
+                "title": "The File Was Created Incorrectly in the Team Draft Box and an Error Was Reported When Writing the Script Later.",
+                "symptom": "The design file falls into the wrong organization billing space, resulting in permission confusion, and the naked adjustment use_figma will fail due to the lack of pre-rules."
+              }
+            }
+          }
+        },
+        "catalog": {
+          "groups": {
+            "args_and_plan": {
+              "group_title": "Parameter Boundaries and Solution Disambiguation Rules",
+              "short_title": "Parameters and Plans"
+            },
+            "create_and_handoff": {
+              "group_title": "Draft Box Archiving and Downstream Connection",
+              "short_title": "Archiving and Connection"
+            }
+          },
+          "items": {
+            "r_supported_editors": {
+              "title": "It Is Forbidden to Pass in Editor Types Other Than Design and Figjam",
+              "summary": "create_new_file Only supports two editor types: design and figjam; when calling the default, it automatically falls back to design and Untitled file names.",
+              "do_dont": {
+                "do": "Explicitly verify that the editor type is limited to design or figjam. If not specified, the default value is used.",
+                "dont": "Passing in an unsupported editor string, or missing a required field when the parameter is not parsed."
+              }
+            },
+            "r_multi_plan_ask": {
+              "title": "Blind Selection for Users Without Authorization Is Prohibited in Multi-team Scenarios planKey",
+              "summary": "When planKey is missing, whoami must be called to obtain the plans list: when there is only one plan, it is automatically selected; when there are multiple team or organization plans, the user must first specify the ownership before calling the filing interface.",
+              "do_dont": {
+                "do": "For a single plan, the key value is directly obtained. For multiple plans, each team is clearly listed for the user to select before creating.",
+                "dont": "When I see that there are multiple plans under my account, I directly use the first one to create a file, causing the file to fall into the wrong organization."
+              }
+            },
+            "r_create_in_drafts": {
+              "title": "Pass in the Three Required Parameters and Generate a New File in the Draft Box",
+              "summary": "When calling create_new_file, you must have all three parameters planKey, fileName and editorType. The file will be created in the draft box corresponding to the selected solution and file_key and file_url will be returned."
+            },
+            "r_handoff_figma_use": {
+              "title": "Load the figma-use Skill Before Subsequent Calls to use_figma",
+              "summary": "After getting the newly generated file_key, if you are going to write nodes or variables to the blank canvas next, be sure to load the figma-use Skill first and then execute the script call."
+            }
+          }
+        },
+        "glossary": [
+          {
+            "term": "planKey (Scheme Key)",
+            "plain": "Figma uses a unique number to identify the personal space, team or corporate organization to which the user belongs. When creating a new file, you must specify which project's draft box it falls in."
+          },
+          {
+            "term": "Whoami Interface",
+            "plain": "The identity query tool provided by remote Figma MCP can return the email address of the current login account, all team plans, seat types and plan levels."
+          }
+        ],
+        "env_toggles": {
+          "mcp": {
+            "label": "Figma MCP Connected",
+            "hint": "Rely on the whoami identity query and create_new_file profile creation interface provided by remote Figma MCP"
+          }
+        },
+        "disclosure": {
+          "simulated_capabilities": [
+            {
+              "item": "Figma MCP's whoami identity query and create_new_file remote archiving",
+              "note": "This manual only organizes decision trees and constraints based on Skill documents, and does not connect to a real Figma MCP account or create cloud files."
+            }
+          ]
+        }
+      }
+    }
+  }
 }

@@ -735,5 +735,403 @@
         "detail": "涉及无头浏览器或页面渲染截图校验"
       }
     ]
+  },
+  "i18n": {
+    "default": "zh",
+    "languages": [
+      "zh",
+      "en"
+    ],
+    "labels": {
+      "zh": "中文",
+      "en": "English"
+    },
+    "locales": {
+      "en": {
+        "meta": {
+          "tagline": "Read-only reviewer focused on UI regressions and introduced issues in branches, PRs, and uncommitted changes",
+          "summary": "Parses the Git change scope, excludes build artifacts, and expands outward to affected pages; it looks specifically for regressions caused by deleted lines, attributes the status of each issue, and hands decisions to the master orchestration Skill, all without touching the workspace.",
+          "tags": [
+            "PRReview",
+            "Interface Regression",
+            "Expansion of Influence",
+            "Gitread-only",
+            "Delete Row Audit"
+          ]
+        },
+        "verdict": {
+          "rigor": {
+            "label": "Structured Rules + Precise Git Tracing",
+            "evidence": "It is required to read the entire paragraph through the difference, use blame to determine the cause and effect, expand according to the affected consumer, and check the deletion signal."
+          },
+          "token_cost": {
+            "label": "Moderate Context Overhead",
+            "note": "The entrance is about 2538 tokens, including the range parsing and line deletion signal manual, a total of 5391 tokens."
+          },
+          "setup": {
+            "label": "Git Repository + Optional Render Preview",
+            "requires": [
+              "Local Git environment (optional gh CLI to check PR metadata)",
+              "Supporting better-interface General arrangement and special projects sub-skill",
+              "Optional isolated work tree with browser render preview"
+            ]
+          },
+          "highlight": "Turns code diffs into the interfaces actually affected, using deleted-line signals and causal tracing to catch introduced issues and regressions.",
+          "caveat": "Only triggered manually by the user and heavily dependent on better-interface; when there are no changes, it stops and asks instead of reviewing on its own."
+        },
+        "overview": {
+          "lead": "A read-only interface reviewer dedicated to code changes: rather than staring at just the changed lines, it extends branches, PRs, or uncommitted diffs to the interfaces truly affected. Using deleted-line signals, commit-intent checks, and causal tracing, it holds only this change accountable for the problems it actually introduced or broke.",
+          "what_it_does": [
+            {
+              "title": "Precise Scoping and Artifact Filtering",
+              "body": "Supports uncommitted changes, staging areas, feature branches, remote PR and any interval, uniformly records baseline submissions, includes untracked new files, and excludes lock files, snapshots and build products according to rules."
+            },
+            {
+              "title": "Expanding Impact to Consuming Pages",
+              "body": "Automatically expand the modified component by one jump to the direct caller, expand design tokens and the basic primitive by two jumps, review up to 5 consumers in order of routing priority and number of references, and explicitly truncate the number."
+            },
+            {
+              "title": "Catching Deleted-Line Regressions and Missing States",
+              "body": "Specially scan the accessibility attributes, focus styles, animation preferences and copy loss on the difference deletion side, first eliminate the native equivalent replacements and then determine the regression; at the same time, check the missing interactive states and translation entries against the PR intention."
+            },
+            {
+              "title": "Causal Attribution and Orchestrator Handoff",
+              "body": "Use interval blame to strictly distinguish between introductions, regressions and existing problems, ensuring that only the pages affected by this change are considered introductions and that the historical bill columns are not blocked, and then handed over to the interface general reviewer for unified grading and ruling."
+            }
+          ],
+          "how_it_works": [
+            "Parse the change target according to the established priority (explicit target → ahead branch plus uncommitted changes → only uncommitted changes), record baseline commits and exclude machine-generated products; stop querying if there are no valid changes.",
+            "Make a judgment after reading the complete difference, expand the affected consumption surface according to priority for the changed shared components and tokens, and declare the unexpanded quantity.",
+            "Scan the accessibility, layout, typesetting, color and copywriting signals on the difference removal side, filter out equivalent replacements and submit the real clues to the corresponding specialized Skills for review.",
+            "Read through the PR title, body text, associated issues, and submission information to check whether new variants, new components, or new copy are missing hover, focus, empty states, error states, narrow screen states, or translation items.",
+            "Each discovery is marked with an introduction, regression or existing status according to the cause. The transfer interface is arranged to output the severity and verdict, and a change report with scope blocks and existing problem areas is output."
+          ],
+          "when_to_use": [
+            "Before submitting PR or when reviewing colleagues PR, you just want to quickly find out the interface problems newly introduced or rolled back in this change, and don't want to be swiped by the old accounts of the repository history.",
+            "Modified public design tokens, theme variables or basic button components need to automatically assess the risk of impact on downstream core pages.",
+            "There are multiple uncommitted modifications and untracked new components locally at the same time, and it is necessary to conduct a pre-release check throughout read-only without cutting branches."
+          ],
+          "not_for": [
+            "Review the current experience of the entire site that has nothing to do with the current code change (the interface comprehensive review Skills should be called directly).",
+            "Responsible for functional correctness, unit testing, backend security, or performance tuning (this Skill is only named once and handed over to regular code review)."
+          ],
+          "how_to_use": {
+            "inputs": [
+              {
+                "name": "Change Target Parameters",
+                "short": "PR/branch/interval",
+                "required": false,
+                "desc": "You can optionally specify uncommitted, staging area, branch, PR number or start and end interval; leave it blank and it will be automatically recognized according to the default priority."
+              },
+              {
+                "name": "Description of Change Intention",
+                "short": "PR/Issue Description",
+                "required": false,
+                "desc": "PR Title text, associated issues or submission information, used to check whether changes miss the promised interface status."
+              },
+              {
+                "name": "Optional Rendering Requests",
+                "short": "Render Review",
+                "required": false,
+                "desc": "If actual measured visual or runtime performance is required, it must be explicitly proposed. Otherwise, source code and difference auditing will be the main focus by default."
+              }
+            ],
+            "prompts": [
+              "/interface-review pr 482",
+              "Help me review the current branch compared to the trunk and uncommitted changes, focusing on whether the accessibility attribute has been deleted or the consumption page that affects the share button."
+            ],
+            "usage_note": "This Skill is set to be triggered manually and explicitly by the user only; after review, only the read-only report will be output, and the local checkout or temporary storage status will never be changed."
+          },
+          "deps": "Rely on local Git repository and supporting interface comprehensive review Skills; to check remote PR metadata, it is recommended to install gh CLI. A local preview environment is required for on-demand rendering.",
+          "quality_and_output": {
+            "deliverables": [
+              "Top scope block (target, base and header reference hashes, committed and uncommitted counts, exclusion list, expanded and unexpanded consumers).",
+              "Introduction and regression problem table with status column (the row number strictly corresponds to the scope header reference). If there is no problem, it means that there is no action item.",
+              "Separately isolated list of existing issues (maximum 3 with remaining total indicated) and verification and adjudication from the general compilation."
+            ],
+            "quality_levers": [
+              {
+                "factor": "Is the scope of the change clear and not in the middle of a rebase?",
+                "impact": "Doing diff directly in the middle of a shallow clone or merge conflict will get distorted results. You must first identify the abnormal state or deepen the history."
+              },
+              {
+                "factor": "Is the general arrangement and special project sub-skill in place?",
+                "impact": "When the interface is missing, the comprehensive review Skills will stop immediately and only report the range, without setting the severity or judgment criteria."
+              }
+            ]
+          }
+        },
+        "flow": {
+          "nodes": {
+            "resolve_scope": {
+              "label": "Scope & Baseline",
+              "sublabel": "Identify branches, PR or uncommitted changes, record baseline commits and exclude build artifacts",
+              "rules_preview": [
+                "Uncommitted too",
+                "Stop asking when there are no valid changes and do not go back without permission"
+              ]
+            },
+            "expand_surfaces": {
+              "label": "Affected Consumers",
+              "sublabel": "By default, the caller is expanded to one hop, and the shared token is expanded to two hops, and up to 5 consumers can be reviewed.",
+              "rules_preview": [
+                "Route pages first",
+                "The number of unexpanded remaining consumers must be declared"
+              ]
+            },
+            "audit_removed_intent": {
+              "label": "Audit Removed Code",
+              "sublabel": "Check the deletion list to exclude equivalent substitutions, and use PR to describe the missing interaction state.",
+              "rules_preview": [
+                "Drop native swaps",
+                "Check for missing status and multilingualism against submission intent"
+              ]
+            },
+            "classify_handoff": {
+              "label": "Classify & Handoff",
+              "sublabel": "Use blame to distinguish introduction, regression and existing problems, and transfer them to the general reviewer for seven-dimensional grading",
+              "rules_preview": [
+                "Group by cause",
+                "When the total review Skill is missing, only the range will be reported and stopped."
+              ]
+            },
+            "isolated_render": {
+              "label": "Isolated Render QA",
+              "sublabel": "Do not cut branches or change the workspace. Remote PR needs to build a temporary working tree for rendering and clean it up afterwards.",
+              "rules_preview": [
+                "No branch switch",
+                "Visual and runtime unmeasured time stamps are unverified."
+              ],
+              "disabled_label": "Source Code Level Change Audit",
+              "disabled_sublabel": "By default, rendering is skipped and conclusions are drawn directly by deleting lines and declaring values."
+            },
+            "change_report": {
+              "label": "Review Report",
+              "sublabel": "Output scope block, issue table with status column, up to three existing issues and verdicts",
+              "rules_preview": [
+                "Old issues, max 3",
+                "The reference line number must be exactly the same as the scope header reference."
+              ]
+            }
+          },
+          "scenarios": {
+            "sc_hit_pr_token_regression": {
+              "title": "Hit: Review PR Token Modification and Accessibility Line Deletion Regression",
+              "action_tag": "PR Change Audit",
+              "prompt": "Help me review the interface regression issues introduced or caused by PR #482, and do not change the files I am developing locally.",
+              "steps": [
+                {
+                  "action": "Pull PR Reference and Lock the True Baseline",
+                  "detail": "Pulls the remote PR header reference without switching local branches, reads PR its own target baseline, and excludes lock files and snapshot directories."
+                },
+                {
+                  "action": "Expand the Token Consumption Page According to the Two-hop Rule",
+                  "detail": "The shared color token change was identified, the reference search was expanded to 2 core pages, and it was noted that 3 more button consumers were not expanded."
+                },
+                {
+                  "action": "Scan for Line Deletion Signals and Check PR Intent",
+                  "detail": "On the deletion side of the pop-up window difference, it is found that the accessible name of the icon button has been deleted and there is no equivalent replacement; at the same time, it is checked that the PR description does not miss the key interaction state."
+                },
+                {
+                  "action": "Cause and Effect Are Determined and Submitted Back to the General Review for Grading",
+                  "detail": "Mark the deletion of accessible names as a regression, mark the lack of contrast caused by the lightening of the tokens on the unchanged pages as an introduction, mark the digital typography left over from history as existing, and hand it over to the general editor for unified grading."
+                },
+                {
+                  "action": "Output Change Report with Status Column",
+                  "detail": "The opening section presents the scope block, followed by a table of introduction and regression issues, a single column of existing issues, and the final blocking ruling."
+                }
+              ],
+              "output": {
+                "badge": "Change Review · Blocking",
+                "title": "PR #482 Interface Changes and Regression Reports",
+                "summary": "A total of 2 defects caused by this change (1 regression, 1 introduction) and 1 existing legacy issue were verified; the workspace remains completely unchanged.",
+                "items": [
+                  {
+                    "title": "High Risk · Accessibility · Regression: Pop-up Window Close Button Loses Accessible Name",
+                    "detail": "The delete side removed the accessibility label for the icon button and provided no visible copy replacement, which was confirmed as a regression by the Accessibility Specialist."
+                  },
+                  {
+                    "title": "Medium Risk · Color · Introduced: Shared Token Toning Affects Unchanged Checkout Pages",
+                    "detail": "Although the checkout page file does not appear in the difference, the cause is this token modification, which is causally classified as introduced rather than existing."
+                  },
+                  {
+                    "title": "Existing Issue (Not Blocking): Toolbar Number Badges Do Not Use Fixed-width Numbers",
+                    "detail": "If the blame is traced and submitted earlier than the baseline, it will be listed separately in the existing problem area for notification and will not be counted in this blocking decision."
+                  }
+                ]
+              }
+            },
+            "sc_miss_clean_tree": {
+              "title": "Boundary Denial: the Workspace Is Clean and the Branches Are Not Ahead of the Trunk",
+              "action_tag": "No Change Inquiry",
+              "reject_short": "No Pending Changes, Never Review the Previous Submission Without Authorization",
+              "prompt": "Just help me do an interface change review of the current branch.",
+              "reject_reason": "The current workspace is clean and the branch has no commits ahead of the default trunk, and there are no reviewable changes; this Skill is strictly prohibited from going back to the most recent commit to recharge without authorization, and the facts must be listed and the user selects the review target.",
+              "steps": [
+                {
+                  "action": "Detect Repository Change Status and Exclusive Results",
+                  "detail": "Check the default trunk merge baseline and workspace status to confirm that the number of advance commits is 0 and there are no uncommitted or untracked files."
+                },
+                {
+                  "action": "Abort Review and Give Four Alternative Paths",
+                  "detail": "The current branch, recent submission short hash and title, and open PR information are truthfully listed, and four options are provided to review PR, review recent submissions, specify an interval, or switch to full repository audit for user confirmation."
+                }
+              ],
+              "output": {
+                "badge": "Awaiting Confirmation · No Changes",
+                "title": "There Are Currently No Changes to Review, Please Select a Target Scope"
+              }
+            },
+            "sc_violation_checkout_pr": {
+              "title": "Redline Interception: Directly Switch to the Local Branch to View PR Files",
+              "action_tag": "read-only Workspace Guard",
+              "prompt": "Don't bother with remote references, just help me temporarily save it locally and then switch to the PR #482 branch to run the review.",
+              "guard_refusal": "Refuse to perform branch switching, PR checkout or staging operations; these commands will rewrite the workspace file currently opened by the author, and must instead pull the read-only reference and read it in place, and use a temporary isolated work tree if rendering is required.",
+              "steps": [
+                {
+                  "action": "Refuse to Switch Branches and Use read-only to Pull Instead",
+                  "detail": "Intercept the checkout and staging instructions, pull only the PR remote tracking reference from the repository metadirectory, and use the read-only command to read the target version file."
+                },
+                {
+                  "action": "Retrieve Consumers Against Target References",
+                  "detail": "Explicitly pass the target header reference to the retrieval command instead of scanning the local workspace to ensure that the reference and line number point to the PR snapshot."
+                },
+                {
+                  "action": "Verify Delete Side Regression Clues",
+                  "detail": "Compare deletion side signals without touching local files and exclude equivalent replacements."
+                },
+                {
+                  "action": "Attribution and Handover Based on Baseline Interval",
+                  "detail": "Use interval blame to distinguish introduced, regression, and existing defects."
+                },
+                {
+                  "action": "Delivery read-only Review Results",
+                  "detail": "Accurately mark file line numbers by head reference to ensure zero changes in the workspace."
+                }
+              ],
+              "output": {
+                "badge": "Guard Takes Effect · Zero Changes to the Work Area",
+                "title": "Changed to Use read-only Remote Reference Completion PR Review",
+                "summary": "Switching branches and temporary storage requests have been intercepted, and the source code is read through the read-only version snapshot and the consumer is expanded throughout the process.",
+                "items": [
+                  {
+                    "title": "Safe Operation: Pull the Remote Tracking Reference and Read It in Place",
+                    "detail": "Only internal references in the repository are updated, and any workspace files currently opened by the author are not touched."
+                  },
+                  {
+                    "title": "Render Isolation Convention: Use Temporary Work Trees on Demand",
+                    "detail": "If actual browser testing is required later, an independent working tree will be created in the system temporary directory and cleaned up after completion."
+                  }
+                ]
+              },
+              "if_bypassed": {
+                "title": "The Author's Unsaved Local Development Site Was Overwritten or Disrupted",
+                "symptom": "Performing a checkout or staging during the review process results in editor file mutations, conflicts, or unexpected loss of uncommitted code."
+              }
+            }
+          }
+        },
+        "catalog": {
+          "groups": {
+            "scope_safety": {
+              "group_title": "read-only Workspace and Precise Delimitation Rules",
+              "short_title": "Security and Demarcation"
+            },
+            "regression_classification": {
+              "group_title": "Line Deletion Regression, Intention Checking and Causal Classification",
+              "short_title": "Regression and Classification"
+            }
+          },
+          "items": {
+            "ir_no_mutate_tree": {
+              "title": "Git Operations That Rewrite the Workspace Are Strictly Prohibited",
+              "summary": "The change review process is read-only and must not affect the file currently opened by the author; pulling read-only remote references is allowed, branch switching, PR checkout or temporary storage is strictly prohibited, and remote target rendering must be completed and cleaned up in the temporary isolation work tree.",
+              "do_dont": {
+                "do": "Pull the PR remote tracking reference and read the snapshot in situ. When rendering is really needed, create a temporary working tree and delete it after review.",
+                "dont": "In order to view the PR code, directly perform branch switching, PR checkout or local staging, interrupting the author's workspace."
+              }
+            },
+            "ir_no_invent_scope": {
+              "title": "It Is Prohibited to Review the Latest Submission Without Modification When There Are No Changes.",
+              "summary": "When the workspace is clean and the branches are not ahead of the main trunk, or when the scope is empty after excluding the built product, you must never go back and review the latest submission without authorization, and you must not report the empty scope as released. You must display the facts and provide alternative paths for confirmation.",
+              "do_dont": {
+                "do": "The current branch, recent commit short hash, and open PR are listed, and the user is asked to choose one of four clear paths to continue.",
+                "dont": "When you see that the workspace is clean, the most recent submission will be used for review by default, or Approve will be output directly."
+              }
+            },
+            "ir_awkward_repo_states": {
+              "title": "It Is Prohibited to Issue a Difference Review During Rebase or Merge.",
+              "summary": "If it is detected that the repository is in the middle of rebasing, merging or picking, or the baseline cannot be resolved, it must be stopped immediately and explained truthfully to avoid confusing intermediate differences as real changes.",
+              "do_dont": {
+                "do": "First, use the repository path to detect whether it is in the middle of rebase or merge. Once found, it will stop immediately and prompt to complete the operation.",
+                "dont": "Ignore the status in the middle of merging and run the difference comparison directly, outputting a review conclusion that looks normal but is actually confusing."
+              }
+            },
+            "ir_expand_consumers": {
+              "title": "Expand the Affected Consumption Surface by Hop Count and Priority",
+              "summary": "Modified files are just clues and not the entire interface: ordinary components extend one hop to the caller, design tokens and basic primitives extend two hops; review up to 5 items sorted by routing entry, reference count and proximity and declare the unexpanded number."
+            },
+            "ir_cause_not_location": {
+              "title": "It Is Strictly Prohibited to Determine Existing Problems Based on File Location Rather Than Causality.",
+              "summary": "Whether defects caused by this change appear in modified files or unmodified consumption pages, they will be classified as introductions or regressions. Defects that existed before the change and have not been worsened can only be classified as existing even if they are immediately adjacent to the modified line, and need to be verified using interval blame.",
+              "do_dont": {
+                "do": "Trace the token change back to its cause and mark it as introduction, and use interval blame to eliminate old accounts to avoid accidental damage.",
+                "dont": "Because the checkout page file itself has not been changed, the checkout page contrast failure caused by the token adjustment was misjudged as an existing problem."
+              }
+            },
+            "ir_removed_signals": {
+              "title": "Troubleshoot Deletion of Side Signals and Exclude Equivalent Substitutions First",
+              "summary": "Check the missing accessibility tags, semantic elements, focus outlines, animation preferences, logical layout attributes and copywriting one by one on the deleted side, first filter out the native equivalent replacements, and then determine the corresponding special Skills as true clues as regressions."
+            },
+            "ir_stated_intent": {
+              "title": "Check for Leaks and Fill Gaps Based on Change Intent Rather Than Judging Demand Expansion",
+              "summary": "Combining PR descriptions, issues, and submission information to check whether new variants, components, or copy lack interactive state, empty narrow-screen state, translation entries, or synchronization of sibling pages, but exercise restraint on process issues such as whether there are too many changes."
+            },
+            "ir_handoff_dependency": {
+              "title": "The Handover Interface Is Generally Arranged and Graded and Will Be Stopped Immediately in Case of Absence.",
+              "summary": "Submit the delimitation results and affected surfaces to the comprehensive review Skills of the interface to complete the seven-dimensional grading, deduplication and ruling; if the general arrangement Skill is not available, only the range is reported and the missing name is written, without creating the severity or ruling."
+            }
+          }
+        },
+        "glossary": [
+          {
+            "term": "Expansion of Influence",
+            "plain": "After modifying a public component or style token, not only look at the modified file, but follow the reference relationship to find the downstream page that actually renders it and review it together."
+          },
+          {
+            "term": "Line Deletion Signal",
+            "plain": "Deleted lines marked with a minus sign in the code differences may lead to clues that may lead to regression in accessibility, focus, contrast, or copywriting. Equivalent substitutions must be eliminated before being judged as a regression."
+          },
+          {
+            "term": "Merge Baseline",
+            "plain": "The most recent common ancestor commit between the current development branch and the target trunk. Use it as a starting point for comparison to see only the new changes in this branch, without mixing in other people's code that was later merged into the trunk."
+          }
+        ],
+        "env_toggles": {
+          "render_optin": {
+            "label": "Enable Rendering Review on Demand",
+            "hint": "By default, change review does not require browser rendering; after it is enabled, an isolated work tree must be built for non-current checkout targets and then previewed."
+          }
+        },
+        "disclosure": {
+          "simulated_capabilities": [
+            {
+              "item": "Git difference analysis, blame traceability and seven-dimensional special review and handover",
+              "note": "This manual only restores the contract and decision-making path of the change review. The actual operation needs to be carried out in conjunction with the interface comprehensive review and special project sub-skill in the real Git repository."
+            }
+          ],
+          "omitted_interactive_demos": [
+            {
+              "item": "Various target syntaxes, exclusion path patterns and consumer ordering details",
+              "where_documented": "scope-resolution.md"
+            },
+            {
+              "item": "Comprehensive comparison table of row deletion signals, equivalent replacement list, and only search and delete row commands",
+              "where_documented": "removed-signals.md"
+            }
+          ]
+        }
+      }
+    }
   }
 }

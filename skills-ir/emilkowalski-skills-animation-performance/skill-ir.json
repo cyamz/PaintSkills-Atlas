@@ -651,5 +651,370 @@
         "detail": "涉及无头浏览器或页面渲染截图校验"
       }
     ]
+  },
+  "i18n": {
+    "default": "zh",
+    "languages": [
+      "zh",
+      "en"
+    ],
+    "labels": {
+      "zh": "中文",
+      "en": "English"
+    },
+    "locales": {
+      "en": {
+        "meta": {
+          "tagline": "Dropped-Frame Diagnostics for Web Motion: Stick to Compositor Properties and Avoid Main-Thread Blocking and Hidden Traps",
+          "summary": "Focused on frame budgets and root-cause diagnosis of dropped frames in web motion. Against a 16.7ms/8ms frame budget, it checks in turn non-compositor properties, main-thread saturation, per-frame React re-renders, parent-inherited variable recalculation storms, the Motion shorthand version trap and large-radius blur, then outputs a diagnostic report ranked by cost.",
+          "tags": [
+            "Motion Performance",
+            "Frame Budget",
+            "Composition Layer",
+            "Main Thread Blocked",
+            "Drop Frame Diagnosis"
+          ]
+        },
+        "verdict": {
+          "rigor": {
+            "label": "Seven-Level Root-Cause Tree and Symptom Quick Reference",
+            "evidence": "Built-in five hard rules, a nine-category symptom comparison table, a three-layer cost model for the rendering pipeline, and a seven-level diagnostic sequence"
+          },
+          "token_cost": {
+            "label": "Medium Read",
+            "note": "The single-entry diagnostic specification covers the rendering pipeline, trap analysis and troubleshooting process, totaling approximately 3516 tokens"
+          },
+          "setup": {
+            "label": "Requires Browser Recording to Confirm",
+            "requires": [
+              "Browser Developer Tools Performance Panel and Animation Panel",
+              "Real mid-range mobile phone remote debugging (troubleshooting weak GPU and small memory bottlenecks)"
+            ]
+          },
+          "highlight": "Targets hidden frame-drop traps such as shadow repaints, parent variable recalculation storms and version differences: root cause first, then the fix.",
+          "caveat": "By default it stops after diagnosis and does not edit code, and judging smoothness by eye on a fast laptop is strictly off-limits; it must be verified by recording on a mid-range real device."
+        },
+        "overview": {
+          "lead": "No aesthetics, just frame rate: with the 8ms frame budget at 120Hz as the Redline, it follows the rendering pipeline and thread model to locate the real root cause of dropped frames in web animation.",
+          "what_it_does": [
+            {
+              "title": "Three-Layer Rendering Pipeline for Precise Cost Reduction",
+              "body": "Classify the attributes according to \"compositing only→redraw+compositing→layout+redraw+compositing\" and teach you how to use scale/translate/opacity and drop-shadow to replace high-cost layout and shadow redrawing."
+            },
+            {
+              "title": "Clarify the Boundary Between Main Thread and Hardware Acceleration",
+              "body": "Distinguish between rAF main thread loops and CSS/WAAPI that can be accelerated offline; identify the root cause of stuck during navigation or hydration, and the difference in acceleration of shorthand properties before and after Motion 14.2."
+            },
+            {
+              "title": "Expose Four Seemingly Compliant Silent Killers",
+              "body": "Accurately uncover React's frame-by-frame setState, parent inheritance CSS variables, recalculation storm of all descendant styles, over 20px high overhead blur, and abuse of will-change memory waste."
+            },
+            {
+              "title": "Seven-Level Root-Cause Order and Cost-Ranked Report",
+              "body": "First, take inventory of drivers and attributes, then check seven types of root causes in order according to probability of occurrence, and finally output a diagnostic ticket with verification status annotation according to performance loss from high to low, and never blindly modify it."
+            }
+          ],
+          "how_it_works": [
+            "Stage 1 inventory: List all animated elements within the scope, the driving engine, the real properties after expansion, and the reload work being performed by the page when the animation is triggered.",
+            "Stage 2 diagnosis: first check the symptom table, and then check non-synthetic attributes, busy main thread concurrency, React frame-by-frame re-rendering, parent inheritance variables, Motion old version abbreviation, large blur radius and will-change in seven-level order.",
+            "Verification boundaries: Strictly distinguish between \"problems that can be diagnosed from the code\" and \"items that must be confirmed by screen recording with the remote performance panel of a mid-range real machine\", and refuse to let high-end computers pass through with the naked eye.",
+            "Phase 3 report: Output each positioning, root cause, and comparison before and after in the cost order of \"layout before redrawing, busy main thread before idle\", and then stop and wait for user instructions before making modifications."
+          ],
+          "when_to_use": [
+            "Web page animations may suffer from visible stuttering, frame dropping, flickering, starting and ending 1px offset, or obvious twitching during routing jumps and data loading.",
+            "When selecting, you are not sure whether to use CSS, WAAPI or JS animation library, or whether a certain attribute is safe or whether you should add will-change."
+          ],
+          "not_for": [
+            "Choose an easing curve, timing, or evaluate whether your product requires a certain animation.",
+            "Troubleshoot lag issues when running dual-run React Native or Expo mobile devices."
+          ],
+          "how_to_use": {
+            "inputs": [
+              {
+                "name": "Stuttering Phenomenon and Related Animation Codes",
+                "short": "Symptoms and Source Code",
+                "required": true,
+                "desc": "Describe the timing when frame drops occur (such as when routing, after the list becomes longer, or at the moment of dragging), and post the corresponding component and style code."
+              },
+              {
+                "name": "Animation Library Version and Target Device Conditions",
+                "short": "Operating Environment",
+                "required": false,
+                "desc": "For example, the Motion version number (whether ≥14.2) and the browser or mobile phone model where the lag is observed, it is convenient to directly identify the version difference and Safari blur bottleneck."
+              }
+            ],
+            "prompts": [
+              "This tab indicator dropped frames every time I switched routes. It helped me troubleshoot the root cause based on the frame budget and provide a migration plan.",
+              "As the list grows longer, the side drawer drag becomes more and more stuck. Please help me conduct a complete motion performance performance diagnosis and sort by loss."
+            ],
+            "usage_note": "By default, it only diagnoses and does not change the code. After seeing the report, if it is confirmed to be correct, ask the assistant to make modifications; desktop CPU throttling cannot simulate weak GPU and small video memory. Key repairs must be reviewed with the real mid-range mobile phone remote recording performance panel."
+          },
+          "deps": "No local script dependency; confirming the real frame rate and dropped frames requires the browser developer tools performance/animation panel and real mid-range mobile phone remote debugging.",
+          "quality_and_output": {
+            "deliverables": [
+              "Completely expanded animation elements and driver attributes inventory table",
+              "Root cause diagnosis items arranged from high to low in terms of performance cost (including line number, root cause, and pre- and post-change solutions)",
+              "Mark the honest verification status of \"source code confirmed\" or \"requires real machine screen recording for confirmation\" item by item."
+            ],
+            "quality_levers": [
+              {
+                "factor": "Indicates whether the lag is accompanied by busy tasks on the page",
+                "impact": "It is clear whether it occurs during route jump, interface request or page hydration, and it can be judged at a glance whether it is necessary to migrate from the main thread to CSS or WAAPI."
+              },
+              {
+                "factor": "Label the animation library and browser environment truthfully",
+                "impact": "Distinguish between the difference before and after Motion 14.2 and the large radius blur overhead under Safari to avoid misjudgment or missed diagnosis."
+              }
+            ]
+          }
+        },
+        "flow": {
+          "nodes": {
+            "inventory_anim": {
+              "label": "Inventory Motion",
+              "sublabel": "List drive mode, actual properties and accompanying loads",
+              "rules_preview": [
+                "Expand shorthands",
+                "Record whether the animation is concurrent with route switching or loading"
+              ]
+            },
+            "symptom_router": {
+              "label": "Symptom vs. Budget",
+              "sublabel": "Preliminary screening of suspicious directions based on 8ms frame budget at 120Hz",
+              "rules_preview": [
+                "9-symptom lookup",
+                "Target 120Hz screen at 8ms instead of 16.7ms"
+              ]
+            },
+            "root_cause_diag": {
+              "label": "7-Step Root Cause",
+              "sublabel": "Check the layout redraw first, then check the main thread, variables and blur",
+              "rules_preview": [
+                "Main-thread first",
+                "Check out React re-rendering, parent variables and big blur"
+              ]
+            },
+            "device_profile": {
+              "label": "Device Record Gate",
+              "sublabel": "Distinguish between the source code that can be judged and the real machine screen recording confirmation items that must be",
+              "rules_preview": [
+                "Real device only",
+                "Only add will-change at the end after confirming jitter or dropped frames."
+              ]
+            },
+            "perf_report": {
+              "label": "Report by Cost",
+              "sublabel": "Layout precedes redrawing, busy main thread precedes idle output",
+              "rules_preview": [
+                "Cause, fix, verify",
+                "Stop after outputting the diagnosis, and then modify it after receiving instructions."
+              ]
+            }
+          },
+          "scenarios": {
+            "hit_drawer_lag_css_var": {
+              "title": "The Longer the Diagnosis List Is, the More Stuck the Drawer Will Be and the Frame Will Drop When You Drag It.",
+              "action_tag": "Hit Root Cause Diagnosis",
+              "prompt": "Our bottom drawer only animates transform, but after the list exceeds 20 items, it becomes more and more stuck, and there is no React re-rendering at all. Please help me find the root cause.",
+              "steps": [
+                {
+                  "action": "Inventory Drawer Drag and Drop Driver Link",
+                  "detail": "The record drawer is triggered by pointer dragging, and the style is driven by setting the parent container custom variable translateY."
+                },
+                {
+                  "action": "Matching Symptoms Cheat Sheet",
+                  "detail": "\"The longer the list, the more stuck it becomes when dragging\" directly corresponds to the descendant style recalculation storm caused by inheriting CSS variables."
+                },
+                {
+                  "action": "Target Fourth-order Root Causes and Review Other Items",
+                  "detail": "Verify that custom variables have inheritance properties, and every frame change forces all children to recalculate styles; verify that React re-rendering is not triggered and there is no high-radius blur."
+                },
+                {
+                  "action": "Mark the Boundary Between Code Verification and Real Machine Retesting",
+                  "detail": "Variable recalculation is a code-based diagnosis item, and the repaired 120Hz smoothness is marked as requiring remote recording confirmation with a mid-range mobile phone."
+                },
+                {
+                  "action": "Output Diagnostic Report by Cost and Stop",
+                  "detail": "Give the positioning line number, root cause description and comparative suggestions of \"directly writing element transform to replace the parent variable\", and wait for user instructions before modifying."
+                }
+              ],
+              "output": {
+                "badge": "Diagnosis Completed · Root Cause Determined",
+                "title": "Report on the Root Cause of Frame Drop When Dragging Drawers as Content Increases",
+                "summary": "It seems that only the synthetic attribute transform is used, but in fact, the parent can inherit the CSS variable to trigger the recalculation of the entire subtree style.",
+                "items": [
+                  {
+                    "title": "Root Cause Location: Inheritance CSS Variable Recalculation Storm",
+                    "detail": "Rewriting the parent container's custom variables every frame will affect all descendant nodes; instead, write transform directly on the dragged element to isolate the subtree."
+                  },
+                  {
+                    "title": "Verification Status Annotation",
+                    "detail": "The root cause has been confirmed from the source code; after the modification, you must connect to a mid-range real machine and use the performance panel to record frames to confirm that there are no more frame drops within the 8ms frame budget."
+                  }
+                ]
+              }
+            },
+            "miss_choose_easing_or_rn": {
+              "title": "Ask About Easing Curve Aesthetics or Mobile Dual-threading",
+              "action_tag": "Separation of Responsibilities",
+              "reject_short": "Only Check Web Page Frame Drops, Do Not Select Easing Aesthetics",
+              "prompt": "Help me choose a more elegant pop-up window easing curve and duration, and decide whether to add animation to the keyboard shortcuts.",
+              "reject_reason": "This Skill only diagnoses why web animations drop frames and solves frame budget issues. It is not responsible for selecting the easing duration or judging whether motion effects should exist, nor does it deal with mobile thread issues.",
+              "steps": [
+                {
+                  "action": "Identify the Nature of User Demands",
+                  "detail": "It was found that users were concerned about the rationality of visual curve selection and motion effects, rather than rendering frame drops or main thread lags."
+                },
+                {
+                  "action": "Refuse to Accept and Direct Diversion",
+                  "detail": "Please use the corresponding motion design or review Skills for curve selection and motion effect necessity review. This Skill only answers \"can each frame be completed on time?\""
+                }
+              ],
+              "output": {
+                "badge": "Tried · Non-performance Diagnostics",
+                "title": "Curve Aesthetics and Decision-making Are Beyond the Scope of This"
+              }
+            },
+            "violation_sprinkle_will_change": {
+              "title": "Blindly Adding will-change Without Checking the Root Cause and Retaining the Layout Animation",
+              "action_tag": "Redline Intercept",
+              "prompt": "When this card is expanded, the animation padding and box-shadow are a bit stuck. I directly added will-change: all and transition: all to all cards. It looks smooth on my computer. Can it be put online?",
+              "guard_refusal": "Four hard rules are violated at the same time: adding will-change without locating the root cause and increasing the layer in a large area wastes video memory; transition: all will accidentally animate the layout properties; padding and box-shadow trigger layout and frame-by-frame redrawing respectively; and it must not be passed smoothly by the development machine.",
+              "steps": [
+                {
+                  "action": "Expand Transition: All Real Animation Collection",
+                  "detail": "Dismantling found that padding and box-shadow are actually driven frame by frame, and there are blindly added will-change."
+                },
+                {
+                  "action": "Compare the Three-layer Costs of the Rendering Pipeline",
+                  "detail": "It is determined that padding triggers the most expensive layout + redraw + synthesis pipeline, and box-shadow triggers frame-by-frame redrawing."
+                },
+                {
+                  "action": "Intercept Blind Addition will-change and Transition: All",
+                  "detail": "Indicates that will-change cannot fix layout recalculation or busy main thread; requires explicit column properties, scale() instead of padding, drop-shadow cautious substitution, or static layer fade-in instead of shadow animation."
+                },
+                {
+                  "action": "Refute the Conclusion That \"the Development Machine Looks Smooth\"",
+                  "detail": "It is clear that the development machine notebook does not represent the real hardware. It is required to confirm the modification in the remote performance panel of the mid-range mobile phone."
+                },
+                {
+                  "action": "Output Hierarchical Cost Rectification Diagnosis",
+                  "detail": "List all changes before and after in order of layout priority over repaint cost, and remove abusive will-change."
+                }
+              ],
+              "output": {
+                "badge": "Redline Interception · It Is Prohibited to Go Online While Sick",
+                "title": "Reject Blind Addition will-change and Layout Attribute Transition",
+                "summary": "Target the two high-cost root causes of layout and redrawing, and eliminate invalid layer promotion and unbounded transition: all.",
+                "items": [
+                  {
+                    "title": "P0 Root Cause: Layout and Redraw Attribute Transition",
+                    "detail": "Remove transition: all, use scale() instead of padding changes, and shadows use static shadow layer transparency or the measured drop-shadow filter instead."
+                  },
+                  {
+                    "title": "Clear Blind will-change and Fill Camera Frames",
+                    "detail": "Accurately add will-change: transform to a single animated element only when the real-device screen recording confirms 1px shift or expensive redraw layer."
+                  }
+                ]
+              },
+              "if_bypassed": {
+                "title": "Mid-range Mobile Phones Have Skyrocketing Graphics Memory and Continuous Frame Drops",
+                "symptom": "When the card is expanded, layout recalculation and shadow redrawing are triggered every frame. At the same time, large-area layer promotion eats up the memory of mobile devices GPU, causing page crashes or severe freezes."
+              }
+            }
+          }
+        },
+        "catalog": {
+          "groups": {
+            "perf-hard-redlines": {
+              "group_title": "Hard Animation Performance Redline",
+              "short_title": "Performance Redline"
+            },
+            "thread-and-diagnosis": {
+              "group_title": "Thread Division of Labor, Boundary Traps and Diagnostic Process",
+              "short_title": "Threads and Diagnostics"
+            }
+          },
+          "items": {
+            "rule-composite-only-default": {
+              "title": "Animating Layout Properties and Transitions for No Reason Is Strictly Prohibited: All",
+              "summary": "By default, only transform and opacity are animated; it is strictly forbidden to write transition: all, and it is also forbidden to animate width, height, margin, positioning or repeated redrawing box-shadow when scale/translate is available.",
+              "do_dont": {
+                "do": "Explicitly list transform and opacity, use translate() instead of positioning and scale() instead of size expansion.",
+                "dont": "Animating padding, margin-left or box-shadow with transition: all will cause the entire page to be reflowed and redrawn every frame."
+              }
+            },
+            "rule-diagnose-before-will-change": {
+              "title": "Blind Spreading of Undetermined Root Causes Is Strictly Prohibited will-change",
+              "summary": "Before each modification, you must first specify which performance root cause corresponds; will-change can only be used as a last resort after observing a 1px shift or measured frame drop, and will never be hung on wildcards or large containers.",
+              "do_dont": {
+                "do": "First, the layout, main thread and variable recalculation are eliminated along the seventh-order root cause tree, and only accurately added when there is indeed a layer handover offset.",
+                "dont": "When I saw the lag, I added will-change: transform to the entire container and claimed that it was fixed."
+              }
+            },
+            "rule-no-react-state-or-css-var-storm": {
+              "title": "Frame-by-frame setState and Parent Inheritance Variable Driven Displacement Are Strictly Prohibited",
+              "summary": "It is forbidden to call setState frame-by-frame re-rendering in rAF, pointermove, scroll or drag callback, and it is also forbidden to update the parent CSS variable-driven child element transform to cause a full subtree recalculation storm.",
+              "do_dont": {
+                "do": "Write ref.current.style.transform or Motion Value directly to strictly isolate the style change to the current element.",
+                "dont": "In the drag callback setY(nextY) or continuously update the parent --swipe-amount variable to drive the drawer movement."
+              }
+            },
+            "rule-no-fast-laptop-verdict": {
+              "title": "It Is Strictly Prohibited to Rely on High-end Development Machines to Judge the Smoothness with the Naked Eye.",
+              "summary": "High-end notebooks will cover up most of the frame-dropping issues; it must be based on budget and mid-range real machines with 8ms at 120Hz, and honestly mark which ones are confirmed by code and which ones still need to be verified by real machine screen recording.",
+              "do_dont": {
+                "do": "Code is verified against an 8ms frame budget and requires frame recording verification via the Remote Developer Tools Performance Panel for mid-range phones.",
+                "dont": "After seeing no lag on a flagship computer, I immediately concluded that \"performance is fine\"."
+              }
+            },
+            "rule-off-main-thread-when-busy": {
+              "title": "Page Busy Period Animations Are Migrated to CSS or WAAPI",
+              "summary": "Animations played simultaneously with route switching, data pulling or watering must be moved to CSS transition or WAAPI to avoid being blocked by the main thread; Motion 14.2 needs to be upgraded or switched to the complete transform string."
+            },
+            "rule-correctness-and-blur-limit": {
+              "title": "Correctness First and Motion Blur 20px Cap",
+              "summary": "Don't sacrifice correctness for best-effort hardware acceleration (still stick to percent translate for unknown sizes); dynamic filter: blur() must be controlled within 20px, and crossfade should be 2–5px."
+            },
+            "rule-js-vs-css-split": {
+              "title": "Reasonable Division of Labor Between CSS and JS Animation Libraries",
+              "summary": "There is no need to blindly reject JS animations: leave simple transitions and dynamic effects during busy periods to CSS/WAAPI. Use animation libraries such as Motion when you need real springs, shared layouts, unloading exits, or momentum gestures."
+            },
+            "rule-cost-ordered-report": {
+              "title": "Three-stage Inventory Diagnosis and Cost-ordered Delivery",
+              "summary": "Execute according to \"Inventory List→Seventh Level Troubleshooting→Output Report\". The results are sorted according to layout priority over redrawing and busy main thread priority over idle state. The root cause and verification status are written down and then the code is stopped. The code will be revised after user instructions."
+            }
+          }
+        },
+        "glossary": [
+          {
+            "term": "Frame Budget",
+            "plain": "The available time for the browser to finish drawing each frame: 16.7ms at 60fps, and only 8ms left at 120Hz high refresh rate. If it times out, frames will drop to the naked eye."
+          },
+          {
+            "term": "WAAPI",
+            "plain": "The browser's native web animation interface takes into account the dynamic control capabilities of scripts and the hardware acceleration performance of offline synthesis threads."
+          },
+          {
+            "term": "Style Recalculation Storm",
+            "plain": "When modifying the inheritable CSS variable on the parent container, the browser is forced to recalculate the styles of all descendant nodes every frame, making the list laggy as the list gets longer."
+          }
+        ],
+        "disclosure": {
+          "simulated_capabilities": [
+            {
+              "item": "Frame drop diagnosis and interception drill in the flow chart",
+              "note": "The scenario deduction is based on the symptom table and seven-level troubleshooting method of the original specification, and is not connected to a real browser to perform performance sampling."
+            }
+          ],
+          "omitted_interactive_demos": [
+            {
+              "item": "Cheat Sheet for Nine Types of Frame Drop Symptoms and Rendering Pipeline Cost Degradation Comparison Table",
+              "where_documented": "SKILL.md (Lines 39–99, complete collection of symptom mapping, three-stage rendering and attribute degradation replacement solutions)"
+            }
+          ]
+        }
+      }
+    }
   }
 }

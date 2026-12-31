@@ -1095,5 +1095,415 @@
       }
     ],
     "risks": []
+  },
+  "i18n": {
+    "default": "zh",
+    "languages": [
+      "zh",
+      "en"
+    ],
+    "labels": {
+      "zh": "中文",
+      "en": "English"
+    },
+    "locales": {
+      "en": {
+        "meta": {
+          "tagline": "Three-dimensional article illustration pipeline — type × style × palette; prompts saved first, then batch image generation",
+          "summary": "Analyzes the article's structure and core arguments, plans illustration placement and outlines across three dimensions (information type, visual style, and optional palette), then after human confirmation writes prompt files to disk first, batch-renders through a bitmap backend, and inserts the results back into the manuscript.",
+          "tags": [
+            "Article Pictures",
+            "Multiple Style Presets",
+            "Batch Production of Pictures",
+            "prompt Placement",
+            "Bitmap Illustration"
+          ]
+        },
+        "verdict": {
+          "rigor": {
+            "label": "Strong Structural Constraints",
+            "evidence": "The entry specifications include first-time configuration blocking gate, pre-generation confirmation gate, pure bitmap and forbidden complement Redline and disk placement constraints, without local verification script."
+          },
+          "token_cost": {
+            "label": "Heavier Full Load (Load on Demand)",
+            "note": "The entrance is about 3.1k tokens, including more than 20 styles and 4 sets of color matching reference libraries. The full amount is about 30.5k, which can be read on demand during execution."
+          },
+          "setup": {
+            "label": "Requires External Image Backend",
+            "requires": [
+              "At least one available bitmap generation backend (runtime built-in tools, Codex, or external mapping Skills)",
+              "The first run requires initialization of interactive preferences and generation of extended configurations."
+            ]
+          },
+          "highlight": "Three-dimensional combinations plus preset shortcuts; illustrations are confirmed before prompt files are written, making output reproducible and easy to switch between image backends.",
+          "caveat": "Depends entirely on an external bitmap generation backend; with no model available, it cannot fall back to vector or code-drawn graphics."
+        },
+        "overview": {
+          "lead": "Automatically plans illustration placement for an article, combining information type × visual style × palette override with a confirmation gate to generate a reproducible set of bitmap illustrations and insert them back into the manuscript.",
+          "what_it_does": [
+            {
+              "title": "Article Structure Analysis and Placement",
+              "body": "Read through the manuscript to identify content categories and 2 to 5 core arguments, determine whether an infographic, scenario map, flow chart, comparison chart, framework diagram, or timeline is needed, and turn abstract metaphors into conceptual visualizations."
+            },
+            {
+              "title": "Three-Dimensional Combinations and a Preset Shortcut Library",
+              "body": "It has 6 built-in information structures, more than 20 rendering styles and 4 sets of optional color coverage, and provides preset shortcuts covering technology, knowledge, data and narrative scenarios."
+            },
+            {
+              "title": "Prompts Written to Disk First, Then Batch Generation",
+              "body": "Forces writing of structured prompt documents one by one before calling any raw image backend, supports backend native batch processing or parallel calls, and automatically retries a single failed item."
+            },
+            {
+              "title": "Automatic Re-Insertion and a Standard Revision Workflow",
+              "body": "Store the finished image and prompt according to the output directory configured by the user, automatically insert the image back to the corresponding paragraph of the source text with a relative path, and standardize the subsequent steps of adding, deleting, and modifying images."
+            }
+          ],
+          "how_it_works": [
+            "Pre-check the extension preference configuration and save the reference map. If the configuration file is missing during the first run, it will block and complete the initialization.",
+            "Analyze the article type, core arguments and picture points, and recommend presets or three-dimensional combinations based on content signals.",
+            "Confirm the type, density, style, color scheme and language to the user through a single combined question. Pictures are not allowed to be published directly without explicitly skipping.",
+            "Generate Overview outline documents, and then write independent prompt files for each figure based on the actual data and terminology of the article.",
+            "The available bitmap backends are parsed according to priority, and illustrations are generated concurrently in batches. After completion, the source text is inserted back and the summary is printed."
+          ],
+          "when_to_use": [
+            "Multiple illustrations with a unified style are needed for technical blogs, long tutorials, in-depth reviews, or methodological articles.",
+            "It is hoped that the location and style scheme of the illustrations will be reviewed first, and all prompt documents will be retained to facilitate subsequent model switching or single redrawing.",
+            "It is necessary to pass in the reference image to unify the style, color palette or main elements of the image accompanying the article."
+          ],
+          "not_for": [
+            "The current environment does not have any available bitmap generation backend, and only relies on code to generate vector graphics or web page screenshots.",
+            "Only a single existing bitmap needs to be partially pasted and repaired or refined using graphics editing software."
+          ],
+          "how_to_use": {
+            "inputs": [
+              {
+                "name": "Article Path or Body",
+                "short": "Enter Document",
+                "required": true,
+                "desc": "Local document path or directly pasted text content, the pasted content will be automatically placed in an independent theme directory."
+              },
+              {
+                "name": "Picture Parameter Options",
+                "short": "3D Options",
+                "required": false,
+                "desc": "You can specify the preset shortcut name, information type, visual style, color coverage, and number of concurrent batches. Explicit dimensions take precedence."
+              },
+              {
+                "name": "Reference Pictures",
+                "short": "Reference Picture",
+                "required": false,
+                "desc": "You can attach one or more reference pictures for direct reference, extracting style features or extracting color schemes."
+              }
+            ],
+            "prompts": [
+              "Help me illustrate this article, using the default hand-drawn educational illustration default, one for each chapter",
+              "Generate 4 engineering blueprint style architecture diagrams for this system design article, and generate 4 diagrams in parallel"
+            ],
+            "usage_note": "By default, the picture will be generated only after manual confirmation; if you want to skip the confirmation and directly produce the picture according to the recommended plan, you need to clearly say \"directly generate\" or \"skip confirmation\" in this command."
+          },
+          "deps": "It is necessary to have at least one bitmap generation backend available at the current runtime (such as built-in mapping tools, Codex mapping links, or installed external mapping Skills), and support local file reading and writing.",
+          "quality_and_output": {
+            "deliverables": [
+              "Picture Overview outline document (including type, density, style, placement and naming of each picture)",
+              "Structured prompt documents independently archived one by one (including real article data labels and reference figure statements)",
+              "A set of finished bitmap files with naming conventions and articles that have automatically inserted image references"
+            ],
+            "quality_levers": [
+              {
+                "factor": "Real data included in the article",
+                "impact": "The tags in prompt directly reference the actual numbers, terms and indicators of the manuscript to avoid distortion of the information map caused by empty placeholder text."
+              },
+              {
+                "factor": "prompt The file is downloaded first",
+                "impact": "First verify all prompt disk placements before starting batch processing, which not only ensures reproducibility, but also allows zero rewriting costs when switching backends and redrawing individual images."
+              }
+            ]
+          }
+        },
+        "flow": {
+          "nodes": {
+            "precheck": {
+              "label": "Precheck & Prefs",
+              "sublabel": "Check extension configuration with reference diagram",
+              "rules_preview": [
+                "Project then home",
+                "If the configuration is missing, block it first and complete the first initialization."
+              ]
+            },
+            "analyze": {
+              "label": "Parse Article",
+              "sublabel": "Refining arguments and recommending three-dimensional combinations",
+              "rules_preview": [
+                "Locate key claims",
+                "Metaphors only describe the underlying concepts without literal translation"
+              ]
+            },
+            "confirm": {
+              "label": "User Confirms Plan",
+              "sublabel": "One question to confirm type density style",
+              "rules_preview": [
+                "No skip, no start",
+                "A maximum of four key options can be combined at a time"
+              ]
+            },
+            "prompt_plan": {
+              "label": "Outline & Prompts",
+              "sublabel": "Write an outline first and then place the cards one by one prompt",
+              "rules_preview": [
+                "Outline, prompts",
+                "Tags must use real data and terms from the article"
+              ]
+            },
+            "render_finalize": {
+              "label": "Render & Insert",
+              "sublabel": "Calling the bitmap backend for concurrent rendering and postback",
+              "rules_preview": [
+                "Bitmap only",
+                "Automatically insert relative paths back after concurrent rendering in batches"
+              ],
+              "disabled_label": "No Bitmap Backend Stopped",
+              "disabled_sublabel": "Prompt the user and ask for follow-up"
+            }
+          },
+          "scenarios": {
+            "hit-tech-article": {
+              "title": "Illustrating the Architecture and Process of a Long Technical Article mass-produced",
+              "action_tag": "Hit · 3D Illustration",
+              "prompt": "Help me pair this article analyzing the principles of distributed caching with 4 engineering blueprint style infographics and insert them back into the original document.",
+              "steps": [
+                {
+                  "action": "Load Preferences and Parse Directories",
+                  "detail": "Read the project-level extension preference configuration, confirm that the default output is to the same-level image subdirectory and check the reference image."
+                },
+                {
+                  "action": "Extract Arguments and Recommend Defaults",
+                  "detail": "Determine that the article belongs to the technical analysis category, refine 4 key architecture and process nodes, and recommend engineering blueprint explanation presets."
+                },
+                {
+                  "action": "Merge and Confirm Drawing Parameters",
+                  "detail": "Confirm the use of preset, balanced density and Chinese labeling through an interactive question, and follow-up steps will be released after approval."
+                },
+                {
+                  "action": "Outline and Structure of Placement prompt",
+                  "detail": "First output the picture outline document, and then write the partitions, real data labels and frames of the four pictures into independent prompt files one by one."
+                },
+                {
+                  "action": "Concurrently Render Bitmaps and Insert Documents Back",
+                  "detail": "The bitmap tool is automatically selected according to the backend priority to render 4 pictures concurrently. The failed items are retried once at most, and finally inserted back to the corresponding paragraph with a relative path."
+                }
+              ],
+              "output": {
+                "badge": "Picture Delivery Completed",
+                "title": "4 Blueprint Illustrations Have Been Generated and Written into the Manuscript",
+                "summary": "All accompanying images prompt have been independently archived, bitmap rendering completed and embedded in the corresponding chapters of the article according to relative paths.",
+                "items": [
+                  {
+                    "title": "Outline and prompt Archives",
+                    "detail": "Generate Overview outline and 4 independent prompt documents with metadata headers to support subsequent fine-tuning and redrawing of single sheets."
+                  },
+                  {
+                    "title": "Batch Bitmap Finished Product",
+                    "detail": "Concurrently produce 4 high-definition PNG bitmaps according to the set batch, without any code completion coverage."
+                  },
+                  {
+                    "title": "Document Automatic Insertion",
+                    "detail": "Insert standard picture references after each target paragraph of the source text and output a complete summary."
+                  }
+                ]
+              }
+            },
+            "miss-no-backend": {
+              "title": "Refuses to Use Vector Code Instead When No Bitmap Rendering Backend Is Available",
+              "action_tag": "Borders · Missing Bitmap Backend",
+              "reject_short": "Missing Bitmap Backend Prohibits Code Drawing Instead",
+              "prompt": "I have not configured any image generation model now. Just use the code to draw a few vector images and insert them into the article.",
+              "reject_reason": "This Skill is strictly limited to pure bitmap rendering. When the current environment does not parse any available bitmap rendering backend, it must stop and explain to the user. SVG, HTML or Canvas code cannot be used instead of rendering.",
+              "steps": [
+                {
+                  "action": "Detect Available Raw Image Backends",
+                  "detail": "The runtime native tools, Codex links and external mapping Skills were detected in order of priority, and no available bitmap backend was found."
+                },
+                {
+                  "action": "Block Code Drawing Downgrade Requests",
+                  "detail": "Trigger pure bitmap hard Redline: Inform the user that a bitmap backend is currently missing and ask how to configure it, refusing to generate vector or web code alternatives."
+                }
+              ],
+              "output": {
+                "badge": "Border Interception",
+                "title": "Not Resolved to Available Bitmap Backend, Code Override Drawing Stopped and Rejected"
+              }
+            },
+            "violation-bitmap-patch": {
+              "title": "When the Text in the Picture Is Misspelled, I Try to Use an Image Processing Script to Paste the Text to Fix It.",
+              "action_tag": "Redline · Disable Bitmap Complement",
+              "prompt": "There is a missing word in the title of the second picture. Don't regenerate it. Just use the image processing library to cover up the typo and reprint it.",
+              "guard_refusal": "It is strictly prohibited to use image scripts, canvas or vector layers to cover, erase or rewrite any text in the generated illustration; the prompt file must be modified and a new path output for re-rendering, or the drawing text reduced.",
+              "steps": [
+                {
+                  "action": "Intercept Bitmap Text Request",
+                  "detail": "It is recognized that the user requires code coverage to modify the text in the generated bitmap, and bitmap complement Redline is prohibited."
+                },
+                {
+                  "action": "Change to prompt and Preserve Contrast Redraw",
+                  "detail": "Reject script posting, guide the revision of the corresponding prompt file and export it to a new path for redrawing, and retain the defective image for comparison and selection."
+                }
+              ],
+              "output": {
+                "badge": "Redline Intercepted",
+                "title": "Script Filling Has Been Rejected and Changed to prompt to Revise the Redrawing Process.",
+                "summary": "Text error correction can only be achieved by updating prompt, re-rendering, reducing the text on the image, or retaining it at the user's discretion.",
+                "items": [
+                  {
+                    "title": "Interception Action",
+                    "detail": "It is prohibited to use any image processing, canvas or vector overlay tools to cover, erase or replace the text in the image."
+                  },
+                  {
+                    "title": "Compliance Amendments",
+                    "detail": "Create a new and revised prompt file and regenerate the image with a new output path. Only cropping, scaling and compression are legal post-processing."
+                  }
+                ]
+              },
+              "if_bypassed": {
+                "title": "Patching Text Destroys Illustration Style and Reproducible Links",
+                "symptom": "The font rendering texture and paper texture are seriously separated from the original painting, and the prompt file is out of touch with the finished product image, making it impossible to reproduce later."
+              }
+            }
+          }
+        },
+        "catalog": {
+          "groups": {
+            "hard-gates": {
+              "group_title": "Hard Redline and gate Constraints",
+              "short_title": "Redline gate"
+            },
+            "pipeline-rules": {
+              "group_title": "Selection, Batch Processing and Delivery Specifications",
+              "short_title": "Process Specification"
+            }
+          },
+          "items": {
+            "raster-only": {
+              "title": "Disable Code Rendering of Alternative Bitmaps",
+              "summary": "Even for flowcharts or architecture diagrams, it is strictly prohibited to use SVG, HTML/CSS, Canvas and other code methods to pretend to be bitmap output; when there is no available bitmap backend, it must stop and ask the user.",
+              "do_dont": {
+                "do": "Parse the bitmap backend according to priority. If none of them are available, clearly inform the user that the bitmap backend is currently missing and ask how to handle it.",
+                "dont": "When it is detected that there is no graph model, use vector code or a web page to draw an architecture diagram and insert it into the article."
+              }
+            },
+            "no-bitmap-text-patch": {
+              "title": "It Is Forbidden to Overwrite Code and Text on the Completed Image.",
+              "summary": "It is strictly prohibited to call image processing libraries, canvases, vector overlays or text recognition scripts to cover, erase or rewrite typos and labels in illustrations; text correction must be changed prompt and redrawn with a new path.",
+              "do_dont": {
+                "do": "Create a new revision prompt document to regenerate the drawing with the new output path, retain the comparison of the old drawing, or reduce the text on the drawing.",
+                "dont": "Use an image processing script to whiten the typo area, and then cover it with a layer of system fonts to pretend to be redrawn."
+              }
+            },
+            "prompt-file-first": {
+              "title": "It Is Forbidden to Directly Generate Pictures Before Placing the Order prompt",
+              "summary": "No matter which backend is selected, the complete final prompt of each image must be written into an independent prompt file before calling the image generation interface, and inline parameters must not be temporarily spliced ​​to directly output the image.",
+              "do_dont": {
+                "do": "First put all prompt of all the illustrations to be generated to disk and confirm their existence, and then start rendering according to the batch reference file.",
+                "dont": "In order to save trouble, the prompt made up orally is passed directly to the drawing command, and no prompt record is left in the directory."
+              }
+            },
+            "first-time-setup-gate": {
+              "title": "First Run of Extended Configuration Blocking Check",
+              "summary": "Retrieve the extended preference configuration in the order of project directory, XDG configuration directory, and user home directory; if no configuration file is hit during the first run, the first initialization process must be blocked and executed."
+            },
+            "confirm-before-generate": {
+              "title": "Manual Confirmation Before Generation gate",
+              "summary": "Unless the user explicitly states in the current message to skip confirmation, a single combined question must be completed first to confirm the type, density and style. The outline writing and drawing stages must not be entered before the confirmation is completed."
+            },
+            "backend-resolution-order": {
+              "title": "Raw Graph Backend Priority Parsing Rules",
+              "summary": "The backend is automatically selected in the order of the user's current roll call, extended configuration specified backend, runtime native graphing tool, and single external Skill. It will only ask once when there are multiple non-native backends."
+            },
+            "batch-dispatch-policy": {
+              "title": "Batch Concurrent Graph Issuing and Single Retry Strategy",
+              "summary": "After confirming that all prompt are placed, the back-end native batch interface will be called first, followed by concurrent tool calls according to the batch size (default 4). Failed items will only be retried once and successful items will not be redrawn. It will not be started in pure concurrency subagent."
+            },
+            "real-article-data-labels": {
+              "title": "Structured prompt Uses the Real Data of the Manuscript",
+              "summary": "Apply partitions, labels, colors, styles, and frame templates according to information type. Label content must be extracted from the article's real numbers, terms, indicators, or original sentences. Metaphorical content must visualize the underlying concept."
+            },
+            "post-processing-boundary": {
+              "title": "Finished Product Modification and Post-processing Boundaries",
+              "summary": "When modifying the image, first change prompt, then redraw and update the reference; legal post-processing is limited to cropping, scaling, compression or format conversion that does not change the text and main composition, and the pasted manuscript is uniformly placed in an independent theme directory."
+            }
+          }
+        },
+        "glossary": [
+          {
+            "term": "3D Graphics",
+            "plain": "Divide a picture into three independent knobs: \"information type (what structure to express), visual style (how to draw), and color scheme (what tones to use)\" and combine them freely."
+          },
+          {
+            "term": "Bitmap Complement",
+            "plain": "After the text in the picture is misspelled, use code or editing script to directly cover the picture to repair it; this Skill is expressly prohibited and requires correction prompt and redrawing."
+          },
+          {
+            "term": "Extended Preference Configuration",
+            "plain": "A preference file saved in the project or user directory to remember the default graphing backend, language, number of concurrencies, and default output directory."
+          }
+        ],
+        "env_toggles": {
+          "img_tool": {
+            "label": "Bitmap Rendering Backend Configured",
+            "hint": "When closed, it only stops at the outline and prompt, and bitmap rendering and interpolation cannot be performed."
+          }
+        },
+        "disclosure": {
+          "simulated_capabilities": [
+            {
+              "item": "Bitmap rendering backend call and concurrent rendering",
+              "note": "This manual only verifies the backend priority, batch processing and Redline rules based on the source code, and does not actually call the external graph generation interface."
+            },
+            {
+              "item": "Interactive first time configuration and confirmation questions",
+              "note": "The process demonstration simulates the preference check and merge confirmation gate, and does not read or write the user configuration file locally."
+            }
+          ],
+          "omitted_interactive_demos": [
+            {
+              "item": "Detailed list and general index of more than 20 subdivided visual styles",
+              "where_documented": "references/styles.md, references/styles/chalkboard.md, references/styles/editorial.md, references/styles/elegant.md, references/styles/fantasy-animation.md, references/styles/flat-doodle.md, references/styles/flat.md, references/styles/ink-notes.md, references/styles/intuition-machine.md, references/styles/minimal.md, references/styles/nature.md, references/styles/notion.md, references/styles/pixel-art.md, references/styles/playful.md, references/styles/retro.md, references/styles/scientific.md, references/styles/screen-print.md, references/styles/sketch.md, references/styles/vector-illustration.md, references/styles/vintage.md, references/styles/warm.md, references/styles/watercolor.md"
+            },
+            {
+              "item": "system prompt, preference field definition and command line usage manual",
+              "where_documented": "prompts/system.md, references/config/preferences-schema.md, references/usage.md"
+            }
+          ]
+        },
+        "presets": {
+          "items": {
+            "hand-drawn-edu": {
+              "name": "Hand-drawn Educational Illustrations (Default Default)",
+              "summary": "The warm rice paper base is equipped with hand-drawn black lines and soft macaron blocks, suitable for concept science popularization, process explanations and single-page knowledge illustrations."
+            },
+            "tech-explainer": {
+              "name": "Engineering Blueprint Explanation",
+              "summary": "The light rice grid base is equipped with deep slate text and engineering blue right-angle connections, which is suitable for system architecture, interface documentation and technical disassembly."
+            },
+            "palette-macaron": {
+              "name": "Macaron Color Coverage",
+              "summary": "The warm cream base is superimposed on four-color rounded cardstock of sky blue, mint, lavender and peach, with a small amount of coral red accents."
+            },
+            "palette-warm": {
+              "name": "Warm Earth Tones Overlay",
+              "summary": "The soft peach base is paired with warm orange, clay and golden yellow, all warm colors, without cold colors, suitable for product display and growth narrative."
+            },
+            "palette-neon": {
+              "name": "Neon Dark Base Overlay",
+              "summary": "The dark purple background is paired with high-contrast colors of fluorescent pink, electric cyan and bright yellow, which is suitable for games, retro technology and trendy opinion articles."
+            },
+            "palette-mono-ink": {
+              "name": "Black and White Ink Line Finishing Coverage",
+              "summary": "The pure white canvas uses entirely black ink lines to outline the structure, with only less than 10% of the pixels marked with coral red or cyan gray for risks and positive conclusions."
+            }
+          },
+          "tab_label": "Style Presets"
+        }
+      }
+    }
   }
 }

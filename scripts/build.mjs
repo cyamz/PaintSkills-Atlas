@@ -183,6 +183,14 @@ const catalogPath = join(repoRoot, "catalog", "design-catalog.json");
 const starsPath = join(repoRoot, "catalog", "github-stars.json");
 const discoveredPath = join(repoRoot, "catalog", "discovered-skills.json");
 const catalogEntries = existsSync(catalogPath) ? JSON.parse(readFileSync(catalogPath, "utf-8")) : [];
+const catalogI18nPath = join(repoRoot, "catalog", "catalog-i18n.json");
+if (existsSync(catalogI18nPath)) {
+  const catalogI18n = JSON.parse(readFileSync(catalogI18nPath, "utf-8"));
+  for (const c of catalogEntries) {
+    const en = c && c.id ? catalogI18n[c.id] : null;
+    if (en && typeof en === "object") c.en = en;
+  }
+}
 const starsByRepo = existsSync(starsPath) ? JSON.parse(readFileSync(starsPath, "utf-8")) : null;
 
 // Build unified search-source map (skills_sh / github_search / org_repos / design_skills / video_curated / official_self)

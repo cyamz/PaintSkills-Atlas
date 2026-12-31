@@ -3573,5 +3573,1371 @@
     "description": "Manages shadcn components and projects — adding, searching, fixing, debugging, styling, and composing UI, including chat interfaces. Provides project context, component docs, and usage examples. Applies when working with shadcn/ui, component registries, presets, --preset codes, or any project with a components.json file. Also triggers for \"shadcn init\", \"create an app with --preset\", \"switch to --preset\", and for building a design system or applying a DESIGN.md or brand spec to shadcn/ui, including with UI SDK (`--base ui-sdk`).",
     "fetched_at": "",
     "html": "<h1>shadcn/ui</h1>\n<p>A framework for building ui, components and design systems. Components are added as source code to the user&#39;s project via the CLI.</p>\n<blockquote>\n<p><strong>IMPORTANT:</strong> Run all CLI commands using the project&#39;s package runner: <code>npx shadcn@latest</code>, <code>pnpm dlx shadcn@latest</code>, or <code>bunx --bun shadcn@latest</code> — based on the project&#39;s <code>packageManager</code>. Examples below use <code>npx shadcn@latest</code> but substitute the correct runner for the project.</p>\n</blockquote>\n<h2>Current Project Context</h2>\n<pre><code class=\"language-json\">!`npx shadcn@latest info --json`</code></pre>\n<p>The JSON above contains the project config and installed components. Use <code>npx shadcn@latest docs &lt;component&gt;</code> to get documentation and example URLs for any component.</p>\n<h2>Principles</h2>\n<ol>\n<li><strong>Use existing components first.</strong> Use <code>npx shadcn@latest search</code> to check registries before writing custom UI. Check community registries too.</li>\n<li><strong>Compose, don&#39;t reinvent.</strong> Settings page = Tabs + Card + form controls. Dashboard = Sidebar + Card + Chart + Table.</li>\n<li><strong>Use built-in variants before custom styles.</strong> <code>variant=&quot;outline&quot;</code>, <code>size=&quot;sm&quot;</code>, etc.</li>\n<li><strong>Use semantic colors.</strong> <code>bg-primary</code>, <code>text-muted-foreground</code> — never raw values like <code>bg-blue-500</code>.</li>\n</ol>\n<h2>Critical Rules</h2>\n<p>These rules are <strong>always enforced</strong>. Each links to a file with Incorrect/Correct code pairs.</p>\n<h3>Styling &amp; Tailwind → styling.md (./rules/styling.md)</h3>\n<ul>\n<li><strong><code>className</code> for layout, not styling.</strong> Never override component colors or typography.</li>\n<li><strong>No <code>space-x-*</code> or <code>space-y-*</code>.</strong> Use <code>flex</code> with <code>gap-*</code>. For vertical stacks, <code>flex flex-col gap-*</code>.</li>\n<li><strong>Use <code>size-*</code> when width and height are equal.</strong> <code>size-10</code> not <code>w-10 h-10</code>.</li>\n<li><strong>Use <code>truncate</code> shorthand.</strong> Not <code>overflow-hidden text-ellipsis whitespace-nowrap</code>.</li>\n<li><strong>No manual <code>dark:</code> color overrides.</strong> Use semantic tokens (<code>bg-background</code>, <code>text-muted-foreground</code>).</li>\n<li><strong>Use <code>cn()</code> for conditional classes.</strong> Don&#39;t write manual template literal ternaries.</li>\n<li><strong>No manual <code>z-index</code> on overlay components.</strong> Dialog, Sheet, Popover, etc. handle their own stacking.</li>\n</ul>\n<h3>Forms &amp; Inputs → forms.md (./rules/forms.md)</h3>\n<ul>\n<li><strong>Forms use <code>FieldGroup</code> + <code>Field</code>.</strong> Never use raw <code>div</code> with <code>space-y-*</code> or <code>grid gap-*</code> for form layout.</li>\n<li><strong><code>InputGroup</code> uses <code>InputGroupInput</code>/<code>InputGroupTextarea</code>.</strong> Never raw <code>Input</code>/<code>Textarea</code> inside <code>InputGroup</code>.</li>\n<li><strong>Buttons inside inputs use <code>InputGroup</code> + <code>InputGroupAddon</code>.</strong></li>\n<li><strong>Option sets (2–7 choices) use <code>ToggleGroup</code>.</strong> Don&#39;t loop <code>Button</code> with manual active state.</li>\n<li><strong><code>FieldSet</code> + <code>FieldLegend</code> for grouping related checkboxes/radios.</strong> Don&#39;t use a <code>div</code> with a heading.</li>\n<li><strong>Field validation uses <code>data-invalid</code> + <code>aria-invalid</code>.</strong> <code>data-invalid</code> on <code>Field</code>, <code>aria-invalid</code> on the control. For disabled: <code>data-disabled</code> on <code>Field</code>, <code>disabled</code> on the control.</li>\n</ul>\n<h3>Component Structure → composition.md (./rules/composition.md)</h3>\n<ul>\n<li><strong>Items always inside their Group.</strong> <code>SelectItem</code> → <code>SelectGroup</code>. <code>DropdownMenuItem</code> → <code>DropdownMenuGroup</code>. <code>CommandItem</code> → <code>CommandGroup</code>.</li>\n<li><strong>Use <code>asChild</code> (radix) or <code>render</code> (base, ui-sdk) for custom triggers.</strong> Check <code>base</code> field from <code>npx shadcn@latest info</code>. → base-vs-radix.md (./rules/base-vs-radix.md), ui-sdk.md (./rules/ui-sdk.md)</li>\n<li><strong>Dialog, Sheet, and Drawer always need a Title.</strong> <code>DialogTitle</code>, <code>SheetTitle</code>, <code>DrawerTitle</code> required for accessibility. Use <code>className=&quot;sr-only&quot;</code> if visually hidden.</li>\n<li><strong>Use full Card composition.</strong> <code>CardHeader</code>/<code>CardTitle</code>/<code>CardDescription</code>/<code>CardContent</code>/<code>CardFooter</code>. Don&#39;t dump everything in <code>CardContent</code>.</li>\n<li><strong>Button has no <code>isPending</code>/<code>isLoading</code>.</strong> Compose with <code>Spinner</code> + <code>data-icon</code> + <code>disabled</code>.</li>\n<li><strong><code>TabsTrigger</code> must be inside <code>TabsList</code>.</strong> Never render triggers directly in <code>Tabs</code>.</li>\n<li><strong><code>Avatar</code> always needs <code>AvatarFallback</code>.</strong> For when the image fails to load.</li>\n</ul>\n<h3>Use Components, Not Custom Markup → composition.md (./rules/composition.md)</h3>\n<ul>\n<li><strong>Use existing components before custom markup.</strong> Check if a component exists before writing a styled <code>div</code>.</li>\n<li><strong>Callouts use <code>Alert</code>.</strong> Don&#39;t build custom styled divs.</li>\n<li><strong>Empty states use <code>Empty</code>.</strong> Don&#39;t build custom empty state markup.</li>\n<li><strong>Toast follows the project base.</strong> Use the <code>toast</code> component for Base UI (<code>toast.add()</code>) and UI SDK (<code>toast()</code>) projects. Use <code>toast()</code> from <code>sonner</code> for Radix and React Aria projects.</li>\n<li><strong>Use <code>Separator</code></strong> instead of <code>&lt;hr&gt;</code> or <code>&lt;div className=&quot;border-t&quot;&gt;</code>.</li>\n<li><strong>Use <code>Skeleton</code></strong> for loading placeholders. No custom <code>animate-pulse</code> divs.</li>\n<li><strong>Use <code>Badge</code></strong> instead of custom styled spans.</li>\n</ul>\n<h3>Icons → icons.md (./rules/icons.md)</h3>\n<ul>\n<li><strong>Icons in <code>Button</code> use <code>data-icon</code>.</strong> <code>data-icon=&quot;inline-start&quot;</code> or <code>data-icon=&quot;inline-end&quot;</code> on the icon.</li>\n<li><strong>No sizing classes on icons inside components.</strong> Components handle icon sizing via CSS. No <code>size-4</code> or <code>w-4 h-4</code>.</li>\n<li><strong>Pass icons as objects, not string keys.</strong> <code>icon={CheckIcon}</code>, not a string lookup.</li>\n</ul>\n<h3>Chat &amp; Messaging → chat.md (./rules/chat.md)</h3>\n<ul>\n<li><strong>Chat UI composes the chat primitives.</strong> Conversations use <code>MessageScroller</code>, rows use <code>Message</code>, surfaces use <code>Bubble</code>. Never hand-rolled bubble <code>div</code>s or a raw scroll container.</li>\n<li><strong><code>MessageScroller</code> owns scroll behavior.</strong> Streaming follow, anchoring, and jump-to-latest (<code>MessageScrollerButton</code>) are built in. Don&#39;t write a <code>useStickToBottom</code>/<code>ResizeObserver</code> hook.</li>\n<li><strong>Attachments use <code>Attachment</code>; system notes and dividers use <code>Marker</code>.</strong> Not <code>Item</code> cards or <code>Separator</code> + a label.</li>\n<li><strong>Assistant activity uses <code>Trace</code>.</strong> Reasoning, tool calls, sources and steps are <code>TraceLine</code>s in a <code>Trace</code>, one <code>Trace</code> per run of message parts. Behavior wraps the line: <code>TraceCollapsible</code>, a sheet trigger or a link. Not a hand-rolled <code>Collapsible</code> or a <code>Marker</code>.</li>\n</ul>\n<h3>CLI</h3>\n<ul>\n<li><strong>Never decode preset codes or build preset URLs manually.</strong> Use <code>npx shadcn@latest preset decode &lt;code&gt;</code>, <code>preset url &lt;code&gt;</code>, or <code>preset open &lt;code&gt;</code>. For project-aware preset detection, use <code>npx shadcn@latest preset resolve</code>.</li>\n<li><strong>Apply preset codes directly with the CLI.</strong> Use <code>npx shadcn@latest apply &lt;code&gt;</code> for existing projects, or <code>npx shadcn@latest init --preset &lt;code&gt;</code> when initializing.</li>\n</ul>\n<h2>Key Patterns</h2>\n<p>These are the most common patterns that differentiate correct shadcn/ui code. For edge cases, see the linked rule files above.</p>\n<pre><code class=\"language-tsx\">// Form layout: FieldGroup + Field, not div + Label.\n&lt;FieldGroup&gt;\n  &lt;Field&gt;\n    &lt;FieldLabel htmlFor=&quot;email&quot;&gt;Email&lt;/FieldLabel&gt;\n    &lt;Input id=&quot;email&quot; /&gt;\n  &lt;/Field&gt;\n&lt;/FieldGroup&gt;\n\n// Validation: data-invalid on Field, aria-invalid on the control.\n&lt;Field data-invalid&gt;\n  &lt;FieldLabel&gt;Email&lt;/FieldLabel&gt;\n  &lt;Input aria-invalid /&gt;\n  &lt;FieldDescription&gt;Invalid email.&lt;/FieldDescription&gt;\n&lt;/Field&gt;\n\n// Icons in buttons: data-icon, no sizing classes.\n&lt;Button&gt;\n  &lt;SearchIcon data-icon=&quot;inline-start&quot; /&gt;\n  Search\n&lt;/Button&gt;\n\n// Spacing: gap-*, not space-y-*.\n&lt;div className=&quot;flex flex-col gap-4&quot;&gt;  // correct\n&lt;div className=&quot;space-y-4&quot;&gt;           // wrong\n\n// Equal dimensions: size-*, not w-* h-*.\n&lt;Avatar className=&quot;size-10&quot;&gt;   // correct\n&lt;Avatar className=&quot;w-10 h-10&quot;&gt; // wrong\n\n// Status colors: Badge variants or semantic tokens, not raw colors.\n&lt;Badge variant=&quot;secondary&quot;&gt;+20.1%&lt;/Badge&gt;    // correct\n&lt;span className=&quot;text-emerald-600&quot;&gt;+20.1%&lt;/span&gt; // wrong</code></pre>\n<h2>Component Selection</h2>\n<table>\n<thead>\n<tr>\n<th>Need</th>\n<th>Use</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Button/action</td>\n<td><code>Button</code> with appropriate variant</td>\n</tr>\n<tr>\n<td>Form inputs</td>\n<td><code>Input</code>, <code>Select</code>, <code>Combobox</code>, <code>Switch</code>, <code>Checkbox</code>, <code>RadioGroup</code>, <code>Textarea</code>, <code>InputOTP</code>, <code>Slider</code></td>\n</tr>\n<tr>\n<td>Toggle between 2–5 options</td>\n<td><code>ToggleGroup</code> + <code>ToggleGroupItem</code></td>\n</tr>\n<tr>\n<td>Data display</td>\n<td><code>Table</code>, <code>Card</code>, <code>Badge</code>, <code>Avatar</code></td>\n</tr>\n<tr>\n<td>Navigation</td>\n<td><code>Sidebar</code>, <code>NavigationMenu</code>, <code>Breadcrumb</code>, <code>Tabs</code>, <code>Pagination</code></td>\n</tr>\n<tr>\n<td>Overlays</td>\n<td><code>Dialog</code> (modal), <code>Sheet</code> (side panel), <code>Drawer</code> (bottom sheet), <code>AlertDialog</code> (confirmation)</td>\n</tr>\n<tr>\n<td>Feedback</td>\n<td><code>toast</code> (Base UI/UI SDK), <code>sonner</code> (Radix/Aria), <code>Alert</code>, <code>Progress</code>, <code>Skeleton</code>, <code>Spinner</code></td>\n</tr>\n<tr>\n<td>Command palette</td>\n<td><code>Command</code> inside <code>Dialog</code></td>\n</tr>\n<tr>\n<td>Charts</td>\n<td><code>Chart</code> (wraps Recharts)</td>\n</tr>\n<tr>\n<td>Layout</td>\n<td><code>Card</code>, <code>Separator</code>, <code>Resizable</code>, <code>ScrollArea</code>, <code>Accordion</code>, <code>Collapsible</code></td>\n</tr>\n<tr>\n<td>Empty states</td>\n<td><code>Empty</code></td>\n</tr>\n<tr>\n<td>Menus</td>\n<td><code>DropdownMenu</code>, <code>ContextMenu</code>, <code>Menubar</code></td>\n</tr>\n<tr>\n<td>Tooltips/info</td>\n<td><code>Tooltip</code>, <code>HoverCard</code>, <code>Popover</code></td>\n</tr>\n<tr>\n<td>Chat / conversation UI</td>\n<td><code>MessageScroller</code>, <code>Message</code>, <code>Bubble</code>, <code>Attachment</code>, <code>Marker</code>, <code>Trace</code></td>\n</tr>\n</tbody>\n</table>\n<h2>Key Fields</h2>\n<p>The injected project context contains these key fields:</p>\n<ul>\n<li><strong><code>aliases</code></strong> → use the actual alias prefix for imports (e.g. <code>@/</code>, <code>~/</code>), never hardcode.</li>\n<li><strong><code>isRSC</code></strong> → when <code>true</code>, components using <code>useState</code>, <code>useEffect</code>, event handlers, or browser APIs need <code>&quot;use client&quot;</code> at the top of the file. Always reference this field when advising on the directive.</li>\n<li><strong><code>tailwindVersion</code></strong> → <code>&quot;v4&quot;</code> uses <code>@theme inline</code> blocks; <code>&quot;v3&quot;</code> uses <code>tailwind.config.js</code>.</li>\n<li><strong><code>tailwindCssFile</code></strong> → the global CSS file where custom CSS variables are defined. Always edit this file, never create a new one.</li>\n<li><strong><code>style</code></strong> → component visual treatment (e.g. <code>nova</code>, <code>vega</code>).</li>\n<li><strong><code>base</code></strong> → primitive library (<code>base</code>, <code>radix</code>, <code>aria</code> or <code>ui-sdk</code>). Affects component APIs and available props. For <code>ui-sdk</code>, read rules/ui-sdk.md (./rules/ui-sdk.md) before writing code.</li>\n<li><strong><code>iconLibrary</code></strong> → determines icon imports. Use <code>lucide-react</code> for <code>lucide</code>, <code>@tabler/icons-react</code> for <code>tabler</code>, etc. Never assume <code>lucide-react</code>.</li>\n<li><strong><code>resolvedPaths</code></strong> → exact file-system destinations for components, utils, hooks, etc.</li>\n<li><strong><code>framework</code></strong> → routing and file conventions (e.g. Next.js App Router vs Vite SPA).</li>\n<li><strong><code>packageManager</code></strong> → use this for any non-shadcn dependency installs (e.g. <code>pnpm add date-fns</code> vs <code>npm install date-fns</code>).</li>\n<li><strong><code>preset</code></strong> → resolved preset code and values for the current project. Use <code>npx shadcn@latest preset resolve --json</code> when you only need preset information.</li>\n</ul>\n<p>See cli.md — `info` command (./cli.md) for the full field reference.</p>\n<h2>Component Docs, Examples, and Usage</h2>\n<p>Run <code>npx shadcn@latest docs &lt;component&gt;</code> to get the URLs for a component&#39;s documentation, examples, and API reference. Fetch these URLs to get the actual content.</p>\n<pre><code class=\"language-bash\">npx shadcn@latest docs button dialog select</code></pre>\n<p><strong>When creating, fixing, debugging, or using a component, always run <code>npx shadcn@latest docs</code> and fetch the URLs first.</strong> This ensures you&#39;re working with the correct API and usage patterns rather than guessing.</p>\n<h2>Workflow</h2>\n<ol>\n<li><strong>Get project context</strong> — already injected above. Run <code>npx shadcn@latest info</code> again if you need to refresh.</li>\n<li><strong>Check installed components first</strong> — before running <code>add</code>, always check the <code>components</code> list from project context or list the <code>resolvedPaths.ui</code> directory. Don&#39;t import components that haven&#39;t been added, and don&#39;t re-add ones already installed.</li>\n<li><strong>Find components</strong> — <code>npx shadcn@latest search</code>.</li>\n<li><strong>Get docs and examples</strong> — run <code>npx shadcn@latest docs &lt;component&gt;</code> to get URLs, then fetch them. Use <code>npx shadcn@latest view</code> to browse registry items you haven&#39;t installed. To preview changes to installed components, use <code>npx shadcn@latest add --diff</code>.</li>\n<li><strong>Install or update</strong> — <code>npx shadcn@latest add</code>. When updating existing components, use <code>--dry-run</code> and <code>--diff</code> to preview changes first (see Updating Components (#updating-components) below).</li>\n<li><strong>Fix imports in third-party components</strong> — After adding components from community registries (e.g. <code>@bundui</code>, <code>@magicui</code>), check the added non-UI files for hardcoded import paths like <code>@/components/ui/...</code>. These won&#39;t match the project&#39;s actual aliases. Use <code>npx shadcn@latest info</code> to get the correct <code>ui</code> alias (e.g. <code>@workspace/ui/components</code>) and rewrite the imports accordingly. The CLI rewrites imports for its own UI files, but third-party registry components may use default paths that don&#39;t match the project.</li>\n<li><strong>Review added components</strong> — After adding a component or block from any registry, <strong>always read the added files and verify they are correct</strong>. Check for missing sub-components (e.g. <code>SelectItem</code> without <code>SelectGroup</code>), missing imports, incorrect composition, or violations of the Critical Rules (#critical-rules). Also replace any icon imports with the project&#39;s <code>iconLibrary</code> from the project context (e.g. if the registry item uses <code>lucide-react</code> but the project uses <code>hugeicons</code>, swap the imports and icon names accordingly). Fix all issues before moving on.</li>\n<li><strong>Registry must be explicit</strong> — When the user asks to add a block or component, <strong>do not guess the registry</strong>. If no registry is specified (e.g. user says &quot;add a login block&quot; without specifying <code>@shadcn</code>, <code>@tailark</code>, <code>owner/repo</code>, etc.), ask which registry to use. Never default to a registry on behalf of the user.</li>\n<li><strong>Switching presets</strong> — Ask the user first: <strong>overwrite</strong>, <strong>partial</strong>, <strong>merge</strong>, or <strong>skip</strong>?\n<ul>\n<li><strong>Inspect current preset</strong>: <code>npx shadcn@latest preset resolve</code>. Use <code>--json</code> when you need structured values.</li>\n<li><strong>Inspect incoming preset</strong>: <code>npx shadcn@latest preset decode &lt;code&gt;</code>. Use <code>preset url &lt;code&gt;</code> or <code>preset open &lt;code&gt;</code> to share or open the preset builder.</li>\n<li><strong>Overwrite</strong>: <code>npx shadcn@latest apply &lt;code&gt;</code>. Overwrites detected components, fonts, and CSS variables.</li>\n<li><strong>Partial</strong>: <code>npx shadcn@latest apply &lt;code&gt; --only theme,font</code>. Updates only the selected preset parts without reinstalling UI components. Supported values are <code>theme</code> and <code>font</code>; comma-separated combinations are allowed. <code>icon</code> is intentionally not supported, because icon changes may require full component reinstall and transforms.</li>\n<li><strong>Merge</strong>: <code>npx shadcn@latest init --preset &lt;code&gt; --force --no-reinstall</code>, then run <code>npx shadcn@latest info</code> to list installed components, then for each installed component use <code>--dry-run</code> and <code>--diff</code> to smart merge (#updating-components) it individually.</li>\n<li><strong>Skip</strong>: <code>npx shadcn@latest init --preset &lt;code&gt; --force --no-reinstall</code>. Only updates config and CSS, leaves components as-is.</li>\n<li><strong>Important</strong>: Always run preset commands inside the user&#39;s project directory. <code>apply</code> only works in an existing project with a <code>components.json</code> file. The CLI automatically preserves the current base (<code>base</code>, <code>radix</code>, <code>aria</code> or <code>ui-sdk</code>) from <code>components.json</code>. If you must use a scratch/temp directory (e.g. for <code>--dry-run</code> comparisons), pass <code>--base &lt;current-base&gt;</code> explicitly — preset codes do not encode the base.</li>\n</ul></li>\n</ol>\n<h2>Design Systems from DESIGN.md</h2>\n<p>When the user asks for a design system from a <code>DESIGN.md</code> (or a brand spec), with or without a preset, follow design-system.md (./design-system.md) end to end:</p>\n<ol>\n<li><code>init --preset &lt;code&gt; --template &lt;vite|next&gt; --name &lt;app&gt; --no-monorepo -y</code>. Without a preset code, pick the closest style and pass <code>--base base --preset &lt;style&gt;</code>. Use <code>--base ui-sdk</code> when the user asks for UI SDK. Then <code>add --all -y</code>.</li>\n<li>Read the DESIGN.md frontmatter, Do&#39;s and Don&#39;ts, and Known Gaps before editing.</li>\n<li>Map its tokens onto the shadcn variables in <code>tailwindCssFile</code>. Pin the radius scale, shadows, fonts and <code>type-*</code> utilities.</li>\n<li>Restyle components by editing their <code>cva</code> variants. Change control heights together.</li>\n<li>Build the design system page per design-system-page.md (./design-system-page.md): contrast-checked color roles, type specimens, pinned state matrices, edge cases, do/don&#39;t pairs, recipes. Check coverage with <code>scripts/showcase-coverage.mjs</code>.</li>\n<li>Verify in a browser: typecheck, no console errors, loads at the top, no horizontal overflow, dark mode.</li>\n</ol>\n<h2>Updating Components</h2>\n<p>When the user asks to update a component from upstream while keeping their local changes, use <code>--dry-run</code> and <code>--diff</code> to intelligently merge. <strong>NEVER fetch raw files from GitHub manually — always use the CLI.</strong></p>\n<ol>\n<li>Run <code>npx shadcn@latest add &lt;component&gt; --dry-run</code> to see all files that would be affected.</li>\n<li>For each file, run <code>npx shadcn@latest add &lt;component&gt; --diff &lt;file&gt;</code> to see what changed upstream vs local.</li>\n<li>Decide per file based on the diff:\n<ul>\n<li>No local changes → safe to overwrite.</li>\n<li>Has local changes → read the local file, analyze the diff, and apply upstream updates while preserving local modifications.</li>\n<li>User says &quot;just update everything&quot; → use <code>--overwrite</code>, but confirm first.</li>\n</ul></li>\n<li><strong>Never use <code>--overwrite</code> without the user&#39;s explicit approval.</strong></li>\n</ol>\n<h2>Quick Reference</h2>\n<pre><code class=\"language-bash\"># Create a new project.\nnpx shadcn@latest init --name my-app --preset base-nova\nnpx shadcn@latest init --name my-app --preset a2r6bw --template vite\n\n# Create a design system app (then follow design-system.md).\nnpx shadcn@latest init --name my-ds --preset b0 --template vite --no-monorepo -y\nnpx shadcn@latest init --name my-ds --base base --preset maia --template vite --no-monorepo -y\nnpx shadcn@latest init --name my-ds --base ui-sdk --preset maia --template vite --no-monorepo -y\nnpx shadcn@latest add --all -y\n\n# Create a monorepo project.\nnpx shadcn@latest init --name my-app --preset base-nova --monorepo\nnpx shadcn@latest init --name my-app --preset base-nova --template next --monorepo\n\n# Initialize existing project.\nnpx shadcn@latest init --preset base-nova\nnpx shadcn@latest init --defaults  # shortcut: --template=next --preset=nova (base style implied)\n\n# Apply a preset to an existing project.\nnpx shadcn@latest apply a2r6bw\nnpx shadcn@latest apply a2r6bw --only theme\nnpx shadcn@latest apply a2r6bw --only font\nnpx shadcn@latest apply a2r6bw --only theme,font\n\n# Inspect preset codes and project preset state.\nnpx shadcn@latest preset decode a2r6bw\nnpx shadcn@latest preset url a2r6bw\nnpx shadcn@latest preset open a2r6bw\nnpx shadcn@latest preset resolve\nnpx shadcn@latest preset resolve --json\n\n# Add components.\nnpx shadcn@latest add button card dialog\nnpx shadcn@latest add @magicui/shimmer-button\nnpx shadcn@latest add owner/repo/item\nnpx shadcn@latest add --all\n\n# Preview changes before adding/updating.\nnpx shadcn@latest add button --dry-run\nnpx shadcn@latest add button --diff button.tsx\nnpx shadcn@latest add @acme/form --view button.tsx\nnpx shadcn@latest add owner/repo/item --dry-run\n\n# Search registries.\nnpx shadcn@latest search @shadcn -q &quot;sidebar&quot;\nnpx shadcn@latest search @tailark -q &quot;stats&quot;\nnpx shadcn@latest search owner/repo -q &quot;login&quot;\nnpx shadcn@latest search                          # all configured registries\nnpx shadcn@latest search @shadcn -q &quot;menu&quot; -t ui  # filter by item type\n\n# Get component docs and example URLs.\nnpx shadcn@latest docs button dialog select\n\n# View registry item details (for items not yet installed).\nnpx shadcn@latest view @shadcn/button\nnpx shadcn@latest view owner/repo/item</code></pre>\n<p><strong>Named presets:</strong> <code>nova</code>, <code>vega</code>, <code>maia</code>, <code>lyra</code>, <code>mira</code>, <code>luma</code>, <code>rhea</code>, <code>sera</code>\n<strong>Bases:</strong> <code>base</code> (Base UI, the default), <code>radix</code>, <code>aria</code> (React Aria) and <code>ui-sdk</code> (UI SDK, beta)\n<strong>Templates:</strong> <code>next</code>, <code>vite</code>, <code>start</code>, <code>react-router</code>, <code>astro</code> (all support <code>--monorepo</code>) and <code>laravel</code> (not supported for monorepo)\n<strong>Preset codes:</strong> Version-prefixed base62 strings (e.g. <code>a2r6bw</code> or <code>b0</code>), from <a href=\"https://ui.shadcn.com\" rel=\"noopener noreferrer\" target=\"_blank\">ui.shadcn.com</a>.</p>\n<h2>Detailed References</h2>\n<ul>\n<li>rules/forms.md (./rules/forms.md) — FieldGroup, Field, InputGroup, ToggleGroup, FieldSet, validation states</li>\n<li>rules/composition.md (./rules/composition.md) — Groups, overlays, Card, Tabs, Avatar, Alert, Empty, Toast, Separator, Skeleton, Badge, Button loading</li>\n<li>rules/chat.md (./rules/chat.md) — MessageScroller, Message, Bubble, Attachment, Marker, Trace; streaming, anchoring, jump-to-latest, assistant activity rows</li>\n<li>rules/icons.md (./rules/icons.md) — data-icon, icon sizing, passing icons as objects</li>\n<li>rules/styling.md (./rules/styling.md) — Semantic colors, variants, className, spacing, size, truncate, dark mode, cn(), z-index</li>\n<li>rules/base-vs-radix.md (./rules/base-vs-radix.md) — asChild vs render, Select, ToggleGroup, Slider, Accordion</li>\n<li>rules/ui-sdk.md (./rules/ui-sdk.md) — UI SDK projects: installed docs, the <code>@layer ui-sdk</code> line, no providers, Select, Slider, Accordion, Checkbox, Calendar, toast, popups in place, data attributes, missing parts</li>\n<li>cli.md (./cli.md) — Commands, flags, presets, templates</li>\n<li>registry.md (./registry.md) — Authoring source registries, <code>include</code>, item definitions, dependencies, GitHub registry rules</li>\n<li>customization.md (./customization.md) — Theming, CSS variables, extending components</li>\n<li>design-system.md (./design-system.md): DESIGN.md (with or without a preset) to a themed app: style picking, token mapping, radius, fonts, type scale, control heights, showcase traps, verification</li>\n<li>design-system-page.md (./design-system-page.md): What goes on a design system page and how: foundations, component tiers, pinned state matrices, contrast pairs, edge cases, do/don&#39;t, recipes</li>\n</ul>"
+  },
+  "i18n": {
+    "default": "zh",
+    "languages": [
+      "zh",
+      "en"
+    ],
+    "labels": {
+      "zh": "中文",
+      "en": "English"
+    },
+    "locales": {
+      "en": {
+        "meta": {
+          "tagline": "\"shadcn\" — Helps AI Use shadcn/ui Correctly in Your Project: Scope the Project First, Then Search, View, and Install Components via CLI and Compose Interfaces Under a Detailed Set of Hard Rules",
+          "summary": "The official shadcn/ui Skill: add and customize components in a project while keeping them consistent with design tokens.",
+          "tags": [
+            "Component Library",
+            "React",
+            "Tailwind"
+          ]
+        },
+        "verdict": {
+          "rigor": {
+            "label": "Self-Check Loop · 128 Rules",
+            "evidence": "The key rules of \"always enforced\" in the main file, seven rule files (each with error and correct code comparison) and a prohibition at the beginning of the command line reference are organized into 128 rules, 38 of which Redline; it comes with a script, in the design system process, lists which installed components are not on the display page, repairs until the list is empty, and then checks the type check, console error, horizontal overflow and dark mode in the browser and takes screenshots for comparison. There is no automatic check when writing component code on a daily basis. I rely on AI to self-check according to the rules."
+          },
+          "token_cost": {
+            "label": "Heavy Entry Point · About 42k Tokens in Full",
+            "note": "The largest ones in the total are the design system process, chat interface rules and command line reference; daily addition of components only requires the main file and a related rule file."
+          },
+          "setup": {
+            "label": "Requires External Service · Networked CLI",
+            "requires": [
+              "Node.js project with its own package runner (npx, pnpm dlx or bunx --bun, depending on the project's package manager)",
+              "A network that can access the component repository: component source code and default code are parsed by the command line network",
+              "components.json in existing projects: Most tools that apply defaults and MCP rely on it to identify projects",
+              "Optional: shadcn's MCP server (provides 7 tools, including search, viewing, and installation)",
+              "Optional: Browser and development server (design system The last step of the process requires acceptance in the browser)"
+            ]
+          },
+          "highlight": "Scope the project first, then install components from the command line, with dozens of hard rules keeping UI code in line.",
+          "caveat": "Components are copied into the repo as source code, so updates mean comparing and merging file by file — it is not as simple as bumping a dependency."
+        },
+        "overview": {
+          "lead": "This Skill is the AI's shadcn/ui expert: it first scopes your project (which framework, which underlying library, which icon library, which components are already installed), then uses the command line to search components, read the docs, and install component source into the project, and writes UI code correctly under a detailed set of hard rules.",
+          "what_it_does": [
+            {
+              "title": "Scope First, Then Act",
+              "body": "Before starting work, read the project configuration and the list of installed components to confirm what is missing and what is present. Do not reinstall or reference uninstalled components."
+            },
+            {
+              "title": "Search, View, and Install From the Command Line",
+              "body": "Search the component repository (also search the community repository), look at the item details, get the component documentation, and then write the component source code into the project; rehearse which files will be changed before updating."
+            },
+            {
+              "title": "Dozens of Hard UI Rules",
+              "body": "How to organize the form, how to place the icons, how to choose the pop-up layer, how to use the colors, each item is equipped with error and correct code comparison."
+            },
+            {
+              "title": "From Design Guidelines to a Design System",
+              "body": "Given a design guidelines file, it can initialize the project, map the color, font, and rounded corners to the theme, build the design system display page, and accept it in the browser."
+            }
+          ],
+          "how_it_works": [
+            "Get the bottom line: Read the injected project context (framework, alias, underlying library, icon library, installed components), and rerun the info command if it expires.",
+            "Search: first look at the installed list, then search the component repository to find candidates",
+            "Check the documentation: Get the component's documentation and sample URL and grab the content. Use view for uninstalled items to view details.",
+            "Installation: Use add to load the project; before updating existing components, use the preview and difference options to see clearly",
+            "Finishing: Fix the import path and icon library of third-party components, and then read the new file verification rules one by one."
+          ],
+          "when_to_use": [
+            "There are components.json in the project, you want to add, search, modify or troubleshoot the shadcn/ui component",
+            "Use shadcn/ui to build pages: settings pages, dashboards, forms, chat interfaces and other combinations",
+            "Execute shadcn init, create a new application with a default, or switch the default for an existing project",
+            "Completing DESIGN.md or brand guidelines into the shadcn/ui theme with design system (including UI SDK items)",
+            "Write your own shadcn component repository, or configure shadcn's MCP server"
+          ],
+          "not_for": [
+            "Projects that don't use Tailwind, or don't want to put the component source code into their own repository: the component is the source code that is copied into the project, and is not an ordinary dependency (the source text of the Skill does not include scenarios where it is not applicable, so this is inferred from the source text)",
+            "Scenarios where you need to change skins at runtime or use multi-brand skins but the source code cannot be changed: its customization method is to change the copied source code and CSS variables (also inferred from the source text)",
+            "Apply the default in projects without components.json: The command line reference states that apply will only take effect in projects that already have components.json"
+          ],
+          "how_to_use": {
+            "inputs": [
+              {
+                "name": "Project Context",
+                "short": "Project",
+                "required": true,
+                "desc": "Project configuration and installed component list automatically injected at the beginning of the Skill; rerun the info command when expired"
+              },
+              {
+                "name": "Requirement or Component Name",
+                "short": "Need",
+                "required": true,
+                "desc": "Components to be added, modified or checked, or page requirements to be built"
+              },
+              {
+                "name": "Register Repository Name",
+                "short": "Storehouse",
+                "required": false,
+                "desc": "From which repository? If you don't tell it, it will ask first and will not default for you."
+              },
+              {
+                "name": "design guidelines Files",
+                "short": "design guidelines",
+                "required": false,
+                "desc": "DESIGN.md given when doing design system: path, URL or directly paste content"
+              }
+            ],
+            "prompts": [
+              "Help me add dialog and sheet to this project, and write a pop-up window to confirm deletion according to project rules.",
+              "This settings page is rewritten with shadcn/ui: use field groups to organize the form, option switching using ToggleGroup, and spacing using gap",
+              "Use DESIGN.md to build a shadcn design system application for my brand, and use vite for the template"
+            ],
+            "usage_note": "There are 8 built-in named presets (nova, vega, maia, lyra, mira, luma, rhea, sera), 4 underlying libraries (base, radix, aria, ui-sdk) and 6 project templates; all commands must be run using the project's own package runner. It will rewrite the files in your project and will ask you before overwriting class operations."
+          },
+          "deps": "Requires the Node.js project with its own package runner and network access to the component repository; existing projects require components.json. The underlying library can be Base UI, Radix, React Aria or UI SDK (beta), and the icon library is configured per project. Optional: shadcn's MCP server, and the browser and development server when doing design system.",
+          "quality_and_output": {
+            "deliverables": [
+              "The component source code written into the project component directory, and the interface code combined according to rules",
+              "Press design guidelines for the themed application and a design system display page (when going through the design system process)",
+              "The merged results of file-by-file comparison when updating components, as well as a report: application path, number of components, mapping relationships, and pairs with substandard contrast."
+            ],
+            "quality_levers": [
+              {
+                "factor": "Whether to read the project context first",
+                "impact": "If you misunderstand the alias, underlying library, and icon library, the import path and component writing will be completely wrong."
+              },
+              {
+                "factor": "Do you want to get the document first before taking action?",
+                "impact": "The Skill requires that you first obtain the document URL before creating, repairing, and debugging components; API written by guessing is likely to be wrong."
+              },
+              {
+                "factor": "Whether to check the newly added files one by one",
+                "impact": "Components in third-party repositories often have hard-coded import paths and irregular combinations. Failure to check will leave hidden dangers."
+              }
+            ]
+          }
+        },
+        "flow": {
+          "nodes": {
+            "context": {
+              "label": "Read Context",
+              "sublabel": "Framework, alias, underlying library, icon library",
+              "rules_preview": [
+                "From context files",
+                "List of installed components"
+              ]
+            },
+            "installed": {
+              "label": "Check Installed",
+              "sublabel": "Once installed, do not reinstall.",
+              "rules_preview": [
+                "Skip uninstalled",
+                "Once installed, do not reinstall."
+              ]
+            },
+            "find": {
+              "label": "Search Registry",
+              "sublabel": "Check both official and community repositories",
+              "rules_preview": [
+                "Search first",
+                "Also check the community repository"
+              ]
+            },
+            "mcp_lookup": {
+              "label": "MCP Search & View",
+              "sublabel": "Only handle repository-related operations",
+              "rules_preview": [
+                "7 tools for lookup",
+                "Project configuration still uses info"
+              ],
+              "disabled_label": "MCP Tools (Not Open)",
+              "disabled_sublabel": "Change to command line search and view"
+            },
+            "docs": {
+              "label": "Fetch Docs & Demos",
+              "sublabel": "Get the document before moving the component",
+              "rules_preview": [
+                "Read docs first",
+                "Crawl URL content"
+              ]
+            },
+            "registry_pick": {
+              "label": "Ask Which Registry",
+              "sublabel": "No default for user",
+              "rules_preview": [
+                "Name the registry",
+                "No default for user"
+              ]
+            },
+            "install": {
+              "label": "Install or Update",
+              "sublabel": "Source code written into project",
+              "rules_preview": [
+                "add writes source",
+                "Preview before updating"
+              ]
+            },
+            "confirm": {
+              "label": "Confirm Overwrite",
+              "sublabel": "Full coverage requires users to nod",
+              "rules_preview": [
+                "Consent required"
+              ]
+            },
+            "review": {
+              "label": "Check New Files",
+              "sublabel": "Modify the import and read it one by one.",
+              "rules_preview": [
+                "Fix imports, icons",
+                "Read new files one by one"
+              ]
+            }
+          },
+          "edges": {
+            "e1": {
+              "label": "Got Config"
+            },
+            "e2": {
+              "label": "Find Missing"
+            },
+            "e3": {
+              "label": "Via MCP"
+            },
+            "e4": {
+              "label": "Found Matches"
+            },
+            "e5": {
+              "label": "Viewed Entry"
+            },
+            "e6": {
+              "label": "Registry Unset"
+            },
+            "e7": {
+              "label": "User Named It"
+            },
+            "e8": {
+              "label": "Registry Named"
+            },
+            "e9": {
+              "label": "Overwrite"
+            },
+            "e10": {
+              "label": "Overwrite OK'd"
+            }
+          },
+          "scenarios": {
+            "s_add_dialog": {
+              "title": "Add a Confirmation Pop-up Window to the Project",
+              "action_tag": "Install Components",
+              "prompt": "Help me add the dialog to this project, use the @shadcn repository, and then write a pop-up window to confirm deletion according to the project rules.",
+              "steps": [
+                {
+                  "action": "Read Project Context",
+                  "detail": "The configuration injected at the beginning of the Skill shows: the alias is @/, the underlying library is Base UI, the icon library is lucide, and there is no dialog in the installed component."
+                },
+                {
+                  "action": "Check Installed Components First",
+                  "detail": "There is no dialog in the list, it is a new addition; if it has already been installed, it will not be reinstalled."
+                },
+                {
+                  "action": "Search Component Repository",
+                  "detail": "Find dialog in the @shadcn repository and confirm that button has been installed."
+                },
+                {
+                  "action": "Get Documentation and Examples",
+                  "detail": "Get the documentation, examples and API reference URL of dialog and grab the content to confirm how the title and trigger are written."
+                },
+                {
+                  "action": "Load Project",
+                  "detail": "Use the add command to write the source code of dialog into the component directory; the user has already named the repository, so there is no need to ask again."
+                },
+                {
+                  "action": "Write a Pop-up Window After Checking One by One",
+                  "detail": "Read the newly added file: the import path matches the project alias and the icon library matches; then write a confirmation pop-up window with title according to the rules."
+                }
+              ],
+              "output": {
+                "badge": "Component into Project",
+                "summary": "Enter the dialog source code into the project, and the confirmation pop-up window is combined according to the rules: there is a title, and the button icon is marked.",
+                "highlights": [
+                  "DialogTitle is not missing",
+                  "Icons are marked with data-icon",
+                  "Aliases and icon libraries come from the project context"
+                ]
+              }
+            },
+            "s_mcp_chart": {
+              "title": "Open MCP to Find the Chart Component",
+              "action_tag": "Two Roads",
+              "prompt": "I have connected the MCP server of shadcn. Help me find the chart component in each repository, take a look at the details and then install it.",
+              "steps": [
+                {
+                  "action": "Read Project Context",
+                  "detail": "Project configuration still comes from the command line with info: MCP The tool has no equivalent for this."
+                },
+                {
+                  "action": "Check Installed Components First",
+                  "detail": "There is no chart in the list, it is a new addition."
+                },
+                {
+                  "action": "Use the MCP Tool to Search and View",
+                  "detail": "First get the repository list of the project configuration, then fuzzy search the chart across repositories, and use an entry viewing tool to read its file contents."
+                },
+                {
+                  "action": "Change to Command Line Search",
+                  "detail": "MCP Use the search command when it is not installed; use view for details of items that have not been installed."
+                },
+                {
+                  "action": "Get Documentation and Examples",
+                  "detail": "Use the docs command to get the document URL and crawl the content."
+                },
+                {
+                  "action": "Load Project",
+                  "detail": "Use add to write the source code of the chart into the component directory."
+                },
+                {
+                  "action": "Check the Newly Added Files One by One",
+                  "detail": "Read the newly added file and check whether the import path, icon library and combination comply with the key rules."
+                }
+              ],
+              "output": {
+                "badge": "Both Roads Are Open",
+                "summary": "You can find and install the components whether you open MCP or not. The only difference is which way to go.",
+                "items": [
+                  {
+                    "level": "Search",
+                    "title": "Search Across Repositories",
+                    "detail": "Use its search tool when MCP is turned on; use the command line search when it is not turned on."
+                  },
+                  {
+                    "level": "Look",
+                    "title": "See Entry Details",
+                    "detail": "When MCP is turned on, use the tool to view the entries to read the file contents; when it is not turned on, use the command line view."
+                  },
+                  {
+                    "level": "Pack",
+                    "title": "Installation Is Still Done Through the Command Line",
+                    "detail": "MCP only gives the installation command. What actually writes the file is the add command on the command line."
+                  },
+                  {
+                    "level": "Check",
+                    "title": "Check Each Item One by One After Installation.",
+                    "detail": "Read the newly added files and check the import path, icon library and combination rules."
+                  }
+                ],
+                "env_notes": [
+                  {
+                    "when": {
+                      "mcp": true
+                    },
+                    "tag": "MCP Connected: Search and View MCP Tools"
+                  },
+                  {
+                    "when": {
+                      "mcp": false
+                    },
+                    "tag": "MCP Not opened: Search and view the command line"
+                  }
+                ]
+              }
+            },
+            "s_registry_unsaid": {
+              "title": "Add a Login Block, Not the Repository",
+              "action_tag": "Ask First",
+              "reject_short": "The Repository Is Not Designated, Please Ask First Before Loading.",
+              "prompt": "Add a login section to the project and install it from any repository, it's up to you.",
+              "reject_reason": "The Skill stipulates that the repository must be clearly stated: if the user does not specify which repository to load from, he must ask first and never default for the user. Please tell it to use @shadcn, @tailark or some owner/repo.",
+              "steps": [
+                {
+                  "action": "Read Project Context",
+                  "detail": "Read the project configuration and installed components list first."
+                },
+                {
+                  "action": "Check Installed Components First",
+                  "detail": "There is no login block in the list."
+                },
+                {
+                  "action": "Multiple Candidates Found",
+                  "detail": "There are blocks called login in several repositories, with different writing methods and dependencies."
+                },
+                {
+                  "action": "Get Documentation and Examples",
+                  "detail": "The documents for each candidate are obtained, but which one to install depends on the repository."
+                },
+                {
+                  "action": "Ask the User Which Repository to Use",
+                  "detail": "The user has not specified a repository, please ask first."
+                },
+                {
+                  "action": "No Default Repository for Users",
+                  "detail": "Installation is not performed until the user selects one; the user is asked to click on one of several repositories."
+                }
+              ],
+              "output": {
+                "badge": "Ask First",
+                "title": "I Won't Choose the Repository for You · Waiting for You to Call Your Name"
+              }
+            },
+            "s_manual_overwrite": {
+              "title": "File Overwriting by Hand, No Need to Ask",
+              "action_tag": "Don't Do This",
+              "reject_short": "Just Use the Command Line, and Ask for Permission Before Overwriting.",
+              "prompt": "Don't use the command line. Just download the latest button source code from GitHub and overwrite my local one without asking me.",
+              "reject_reason": "There are two hard rules for the Skill: do not manually grab the original files from GitHub, and use the command line for comparison and updates; full coverage must have the explicit consent of the user. Please use the command line preview and difference comparison instead, and then overwrite after confirmation.",
+              "steps": [
+                {
+                  "action": "Read Project Context",
+                  "detail": "Read the project configuration and installed components list first."
+                },
+                {
+                  "action": "Found Button Installed",
+                  "detail": "The button component is in the manifest and has been modified locally, so it is an update."
+                },
+                {
+                  "action": "Locate Upstream Entries",
+                  "detail": "Confirm the button entry in upstream repo."
+                },
+                {
+                  "action": "Get Upstream Documents",
+                  "detail": "First look at the current usage of the upstream, and then decide how to combine it."
+                },
+                {
+                  "action": "Just Rehearse, No Documentation",
+                  "detail": "Use add's preview and file-by-file comparison to see what the upstream has changed. No files will be overwritten at this time."
+                },
+                {
+                  "action": "If You Want to Cover It, You Have to Nod.",
+                  "detail": "Full coverage requires explicit consent from the user."
+                },
+                {
+                  "action": "Don't Grab Files by Hand, Don't Overwrite Them Without Permission",
+                  "detail": "Refuse to download overlays directly from GitHub; just go to the command line and use the overlay options only if you agree."
+                }
+              ],
+              "output": {
+                "badge": "Don't Do This",
+                "title": "Don't Grab Files by Hand · Don't Overwrite Without Permission"
+              }
+            }
+          }
+        },
+        "catalog": {
+          "groups": {
+            "sk": {
+              "group_title": "General Principles and Principles",
+              "short_title": "General Outline"
+            },
+            "sty": {
+              "group_title": "Styles and Tailwind",
+              "short_title": "Style"
+            },
+            "form": {
+              "group_title": "Forms and Input",
+              "short_title": "Form"
+            },
+            "comp": {
+              "group_title": "Component Combination",
+              "short_title": "Combination"
+            },
+            "icon": {
+              "group_title": "Icon",
+              "short_title": "Icon"
+            },
+            "chat": {
+              "group_title": "Chat Interface",
+              "short_title": "Chat"
+            },
+            "base": {
+              "group_title": "Differences in Underlying Libraries: Base and Radix",
+              "short_title": "Underlying Differences"
+            },
+            "sdk": {
+              "group_title": "UI SDK Items"
+            },
+            "cli": {
+              "group_title": "Command Line and Workflow",
+              "short_title": "Workflow"
+            },
+            "clir": {
+              "group_title": "Command Line Reference",
+              "short_title": "Command Reference"
+            },
+            "cust": {
+              "group_title": "Changing Themes and Customizing",
+              "short_title": "Customize"
+            },
+            "ds": {
+              "group_title": "Build design system from design guidelines",
+              "short_title": "design system"
+            },
+            "page": {
+              "group_title": "design system Display Page",
+              "short_title": "Display Page"
+            },
+            "reg": {
+              "group_title": "Component Repository and MCP",
+              "short_title": "Repository and MCP"
+            }
+          },
+          "items": {
+            "sk1": {
+              "title": "Always Use the Project's Own Package Runner for Commands.",
+              "summary": "All command lines must be run using the runner corresponding to the project package manager: npx, pnpm dlx or bunx plus shadcn@latest; npx in the document examples must be replaced with the one actually used by the project."
+            },
+            "sk2": {
+              "title": "Find Ready-made Components First, Then Consider Writing Them Yourself",
+              "summary": "Before writing a custom interface, first use the search command to check each component repository, including the community repository; if there is a ready-made one, use it directly."
+            },
+            "sk3": {
+              "title": "Combine Off-the-shelf Components, Don't Reinvent",
+              "summary": "The settings page is Tabs plus Card plus form controls, and the dashboard is Sidebar plus Card, Chart, and Table; put together these ready-made components instead of making them from scratch.",
+              "do_dont": {
+                "do": "Use ready-made components such as tab, cards, and tables to build",
+                "dont": "Scratch settings page or dashboard from scratch"
+              }
+            },
+            "sk4": {
+              "title": "Use Built-in Variants First, Then Write Custom Styles",
+              "summary": "If the built-in settings can be used (such as stroked buttons and small sizes), no additional styles will be written."
+            },
+            "sk5": {
+              "title": "Only Use Semantic Colors, Do Not Write Nude Color Values",
+              "summary": "Background and text colors should always use meaningful semantic token class names; any specific palette color values ​​should not appear in component code.",
+              "do_dont": {
+                "do": "Use semantic tokens such as primary and muted-foreground",
+                "dont": "Write a certain blue color in the palette as the background"
+              }
+            },
+            "sk6": {
+              "title": "Key Rules Are Always Enforced",
+              "summary": "The main file lists the most common mistakes into seven groups of key rules, stating that they are always enforced. Each rule is linked to a rule file with errors and correct code comparisons: style, form, component structure, components without handwriting, icons, chat interface, and command line."
+            },
+            "sk7": {
+              "title": "The Most Common Ways to Write Incorrectly",
+              "summary": "The main file uses a piece of code to compare and show the most common relationships: fields and fields are used in the form; the verification status is the invalid mark on the field plus the accessibility invalid attribute on the control; the icon in the button has an icon mark and does not add a size class; the spacing uses a gap; the same width and height use a size class; the status color uses a badge variant."
+            },
+            "sk8": {
+              "title": "Check the Table and Select Components According to Your Needs",
+              "summary": "The main file has a selection table: Button for buttons, Input, Select, Combobox, Switch, etc. for forms, ToggleGroup for switching between 2 to 5 options, Dialog, Sheet, Drawer or AlertDialog for the pop-up layer according to the scenario, Command in Dialog for the command panel, and a set of message primitives for the chat interface."
+            },
+            "sk9": {
+              "title": "Aliases, Icon Libraries, and Underlying Libraries Are All Read from the Project Context.",
+              "summary": "The import path should be prefixed with the alias given by the project context, and should not be hard-coded; the icon library determines which icon package to use according to the field, do not default to lucide-react; the underlying library field determines the writing method of the component, which is UI SDK. When writing code, read its rule file first; install other dependencies according to the project package manager."
+            },
+            "sk10": {
+              "title": "Client Components, Tailwind Versions and Global Style Files",
+              "summary": "When the project supports server components, components that use status, side effects, event handling, or browser interfaces must declare client components at the top of the file; Tailwind v4 uses theme inline blocks, and v3 uses configuration files; custom CSS variables are only written into the global style file specified by the context."
+            },
+            "sty1": {
+              "title": "Colors Are Always Semantic Tokens",
+              "summary": "The color of the component uses a semantic token class name instead of a specific color value; the rule file gives two sections of code to compare the error and the correct one."
+            },
+            "sty2": {
+              "title": "Indicative Colors Such as Price Changes and Status Do Not Use Nude Color Values.",
+              "summary": "To represent positive, negative, or status colors, use a variant of Badge, a semantic token like destructive, or a custom CSS variable. Do not directly grab the color in the palette.",
+              "do_dont": {
+                "do": "Use Badge variations or semantic tokens to represent increases and decreases",
+                "dont": "Mark rising with a green color value"
+              }
+            },
+            "sty3": {
+              "title": "Build in Variants First, Then Consider Overriding Styles",
+              "summary": "Instead of using a bunch of class names to change the button's stroke to transparent, it's better to just use the built-in stroke variant."
+            },
+            "sty4": {
+              "title": "The Class Name Only Affects the Layout and Does Not Change the Color or Typesetting.",
+              "summary": "The class name is only used to write the layout (maximum width, centering, top margin, etc.) and is not used to cover the color and font of the component; to change the color, use semantic tokens, built-in variants, or CSS variables.",
+              "do_dont": {
+                "do": "Just write the layout in the class name, use variants or tokens to change the color",
+                "dont": "Add a class name to the button and change the color and font size"
+              }
+            },
+            "sty5": {
+              "title": "Use Gap for Spacing, Not space-x or space-y",
+              "summary": "Vertically stacked is written as elastic columns plus gaps, and horizontally side by side is written as elastic rows plus gaps.",
+              "do_dont": {
+                "do": "elastic column plus gap gap",
+                "dont": "Add a vertical spacer class to the container"
+              }
+            },
+            "sty6": {
+              "title": "Use Size When Width and Height Are Equal",
+              "summary": "When the width and height are the same, write a size class instead of splitting it into two classes: width and height; this applies to icons, avatars, and skeleton screens."
+            },
+            "sty7": {
+              "title": "Text Omission Is Abbreviated as Truncate",
+              "summary": "One truncate is enough. Do not separate the three categories of overflow hiding, ellipses, and no line breaks."
+            },
+            "sty8": {
+              "title": "No Handwriting Dark Mode Color Overlay",
+              "summary": "Semantic tokens rely on the CSS variable to handle light and dark on its own; writing a set of dark overrides is redundant.",
+              "do_dont": {
+                "do": "Write only background and foreground tokens",
+                "dont": "Write on white background and dark mode on gray background"
+              }
+            },
+            "sty9": {
+              "title": "Conditional Class Names Are Merged with Cn",
+              "summary": "For conditional or merged class names, use the cn tool in the project and do not hand-write ternary expressions in the class name string.",
+              "do_dont": {
+                "do": "The conditional class name is handed over to the cn tool for merging",
+                "dont": "Handwritten ternary expression in class name string"
+              }
+            },
+            "sty10": {
+              "title": "Floating Layer Components Are Not Handwritten z-index",
+              "summary": "Dialog boxes, drawers, bottom panels, confirmation boxes, drop-down menus, bubbles, prompt cards, and hover cards manage their own levels; do not add level numbers.",
+              "do_dont": {
+                "do": "Let the floating component manage the hierarchy by itself",
+                "dont": "Add level 50 or 999 to the dialog box"
+              }
+            },
+            "sty11": {
+              "title": "Load Ready-made Tool Classes for Shimmer and Rolling Fade",
+              "summary": "The text under consideration uses the shimmer tool class, without writing keyframes or cropping gradients; the edges of the scroll container fade out using scroll-fade and its horizontal and bottom variants, without handwriting mask gradients; they have been used inside the chat component.",
+              "do_dont": {
+                "do": "Ready-made tools for shimmer and fade",
+                "dont": "Write your own keyframes or mask gradients"
+              }
+            },
+            "form1": {
+              "title": "Form Layout Uses Field Group to Add Fields",
+              "summary": "Forms are always organized using FieldGroup and Field, and do not use bare divs with vertical spacing or grid gaps for arrangement.",
+              "do_dont": {
+                "do": "Fields are placed in FieldGroup, and labels and controls are placed in their respective places.",
+                "dont": "Use divs with spacers to arrange forms"
+              }
+            },
+            "form2": {
+              "title": "Only Special Input Pieces Can Be Placed in the Input Group.",
+              "summary": "Use InputGroupInput or InputGroupTextarea in InputGroup instead of ordinary Input or Textarea.",
+              "do_dont": {
+                "do": "Replace with input parts dedicated to the input group",
+                "dont": "Insert the normal input box into the input group"
+              }
+            },
+            "form3": {
+              "title": "If There Are Buttons in the Input Box, Use the Input Group and Add the Attachment Slot.",
+              "summary": "Instead of placing the button directly inside or next to the input box and positioning it manually, use InputGroup plus InputGroupAddon.",
+              "do_dont": {
+                "do": "InputGroup plus InputGroupAddon button",
+                "dont": "The button is positioned absolutely against the input box"
+              }
+            },
+            "form4": {
+              "title": "Toggle Between 2 and 7 Options Using ToggleGroup",
+              "summary": "Do not loop through rendering buttons and manually maintain which one is selected.",
+              "do_dont": {
+                "do": "Two to seven options using the toggle group component",
+                "dont": "Manually select the loop rendering button"
+              }
+            },
+            "form5": {
+              "title": "Related Fields Are Grouped Using FieldSet Plus FieldLegend",
+              "summary": "A group of related checkboxes, radios, or switches uses a FieldSet with a FieldLegend instead of a div with a title.",
+              "do_dont": {
+                "do": "Related fields are packaged using fieldset components",
+                "dont": "Use divs with titles to group fields"
+              }
+            },
+            "form6": {
+              "title": "Verification and Disabled Status Are Written in Pairs",
+              "summary": "Validation is the invalid data property on the Field plus the accessibility invalid property on the control; disabling is the disabled data property on the Field plus the disabled property on the control itself. The former manages the style of labels and descriptions, and the latter manages controls."
+            },
+            "comp1": {
+              "title": "Items Are Always Placed in Their Respective Groups",
+              "summary": "SelectItem goes into the SelectGroup, DropdownMenuItem goes into the DropdownMenuGroup, and CommandItem goes into the CommandGroup; the items are not dropped directly into the content container.",
+              "do_dont": {
+                "do": "The options are first put into the corresponding Group and then into the container.",
+                "dont": "Options are placed directly in the drop-down content container"
+              }
+            },
+            "comp2": {
+              "title": "Prompt Block Uses Alert",
+              "summary": "Use Alert plus AlertTitle for prompts and warning blocks on the page, and do not write styled divs yourself.",
+              "do_dont": {
+                "do": "The prompt block is titled with a prompt component",
+                "dont": "Use styled divs for prompt blocks"
+              }
+            },
+            "comp3": {
+              "title": "Use Empty for Empty State",
+              "summary": "The empty state uses Empty and its header, content and other components. Do not write the empty state structure by hand.",
+              "do_dont": {
+                "do": "Empty state uses empty state components and their components",
+                "dont": "Handwritten set of empty state structures"
+              }
+            },
+            "comp4": {
+              "title": "Notify the Underlying Library That Follows the Project",
+              "summary": "The Base UI project uses the add method of the toast component, the UI SDK project uses the function call of the toast component, and the Radix and React Aria projects use sonner's toast."
+            },
+            "comp5": {
+              "title": "How to Choose Between Four Floating Layers",
+              "summary": "The rules file has a comparison table, and you can choose between dialog boxes, side drawers, bottom panels, confirmation boxes, and bubbles according to usage scenarios."
+            },
+            "comp6": {
+              "title": "Dialogs, Drawers, and Bottom Panels Must Have Titles",
+              "summary": "The three title components are required for accessibility; if you want to hide them visually, add the read-only hidden class."
+            },
+            "comp7": {
+              "title": "Cards Should Be Composed of Complete",
+              "summary": "The header, title, description, content, and footer each perform their own duties, and do not pile everything into the card content area.",
+              "do_dont": {
+                "do": "Card header, content, and footer components",
+                "dont": "All content is piled into the card content area"
+              }
+            },
+            "comp8": {
+              "title": "Button Has No Loading Attribute",
+              "summary": "There are no two attributes isPending or isLoading; the loading state is combined with Spinner, icon mark, and disable."
+            },
+            "comp9": {
+              "title": "TabsTrigger Must Be Put into TabsList",
+              "summary": "Don't put triggers directly in Tabs, always wrap them in TabsList first.",
+              "do_dont": {
+                "do": "Put the trigger into TabsList",
+                "dont": "Triggers are written directly below Tabs"
+              }
+            },
+            "comp10": {
+              "title": "The Avatar Must Have a Bottom Picture",
+              "summary": "Always configure AvatarFallback for Avatar, which will be used when the image fails to load."
+            },
+            "comp11": {
+              "title": "Replace Handwritten Labels with Ready-made Components",
+              "summary": "Use Separator for separators instead of horizontal lines or divs with borders; use Skeleton to load placeholders and divs that don't need to write flashing animations; use Badge for labels instead of spans that need to be styled by yourself."
+            },
+            "icon1": {
+              "title": "Icons in Buttons Are Marked with Icons",
+              "summary": "The icon is placed in front of the text and marked with the starting bit, and placed after the text and marked with the ending bit; no size class is written on the icon."
+            },
+            "icon2": {
+              "title": "The Icons in the Component Do Not Add Size Classes",
+              "summary": "The component has used CSS to set the icon size; icons in buttons, menu items, prompt blocks, sidebars, etc. do not write size classes unless the user explicitly requests to change the size.",
+              "do_dont": {
+                "do": "Let the component's own style determine the icon size",
+                "dont": "Add a 16 pixel size class to the icon in the button"
+              }
+            },
+            "icon3": {
+              "title": "The Icon Is Passed to the Component Object, Not the String Key.",
+              "summary": "Pass the icon component itself instead of using a string to look up an icon comparison table.",
+              "do_dont": {
+                "do": "Pass the icon component object directly",
+                "dont": "Pass the string key to look up the icon table"
+              }
+            },
+            "chat1": {
+              "title": "MessageScroller for Scrollable Conversations",
+              "summary": "Use it for conversations that need to scroll, follow new messages, restore the position, or jump to a certain item; you don't need to write an overflow container yourself and then manually receive the scrolling, and you don't need to replace it with a scroll area component.",
+              "do_dont": {
+                "do": "Always use message scroller for scrolling conversations",
+                "dont": "Write your own overflow container and manually receive scrolling"
+              }
+            },
+            "chat2": {
+              "title": "Message Is Used for Message Lines, and MessageGroup Is Used for Consecutive Messages from the Same Person.",
+              "summary": "Align the avatar, header, content, and footer in one line; group consecutive lines with the same sender into one group; reassemble the message lines without using flexible boxes.",
+              "do_dont": {
+                "do": "Use message components to arrange avatars and content",
+                "dont": "Use flexbox to re-assemble the message line"
+              }
+            },
+            "chat3": {
+              "title": "Bubble for Message Bubbles",
+              "summary": "The colored message surface is Bubble plus BubbleContent. There is no need to handle the rounded corners of the div with the background color; the expression response area uses response components, and there is no need to place the absolutely positioned badge by yourself.",
+              "do_dont": {
+                "do": "Use Bubble and BubbleContent for bubbles",
+                "dont": "Use a div with a background color to create bubbles"
+              }
+            },
+            "chat4": {
+              "title": "Attachment",
+              "summary": "Use it for file and image attachments, without using Item or custom cards; it has upload status, and the status should be connected to the real progress.",
+              "do_dont": {
+                "do": "Attachment components for file and image attachments",
+                "dont": "Attachments with list items or custom cards"
+              }
+            },
+            "chat5": {
+              "title": "Marker for System Prompts and Separators",
+              "summary": "Someone joins, date separation, and labeled separators are all Markers. There is no need to add a centered text with the separator component.",
+              "do_dont": {
+                "do": "System prompts and separation mark components",
+                "dont": "Use dividing lines to center Chinese text to impersonate"
+              }
+            },
+            "chat6": {
+              "title": "Use Trace for Assistant Reasoning and Tool Invocation",
+              "summary": "Reasoning, tool calls, thinking chains, steps, sources, and read files are all TraceLine in Trace, and each message has a Trace; folding, pop-up window triggers, or links are wrapped by corresponding components, and there is no handwritten folding component. Secondary text is not hand-written span spelling; folding triggers are always equipped with content components, and the triggers remain true buttons, and the rows themselves are not used as triggers; rows are not darkened with transparency, and the SDK status is mapped to words by itself and is not transparently transmitted."
+            },
+            "chat7": {
+              "title": "CodeBlock for Code and Tool Output",
+              "summary": "It is used for code, terminal output, tool input and output, logs, error stacks, and differences; no handwritten preformatted tags are used, error blocks do not change their own colors, tool output is not highlighted, and strings are passed as they are.",
+              "do_dont": {
+                "do": "Code and output should always use code block components.",
+                "dont": "Hand-assemble code blocks with preformatted tags"
+              }
+            },
+            "chat8": {
+              "title": "Streaming Following, Anchoring, and Jumping to the Latest Are All Built-in",
+              "summary": "The scroller has already handled the behavior that usually needs to be rebuilt in chat interfaces; it does not write bottom hooks, size observers or scroll position calculations, jump to the latest using its button widget; jump to the latest is a self-managed control, don't use your own scroll position state to block it."
+            },
+            "chat9": {
+              "title": "Use Scroller Hooks When Really Needed",
+              "summary": "The widget has no exposed behavior. Use the hooks provided by the scroller to read the state. Do not reimplement a scroller.",
+              "do_dont": {
+                "do": "Read the status using the hook provided by the scroller",
+                "dont": "Rewrite the scroller without exposing the component"
+              }
+            },
+            "base1": {
+              "title": "Change Triggers: Use asChild for Radix and Render for Base",
+              "summary": "Use one to look at the underlying library fields in the project context; do not wrap triggers with extra elements.",
+              "do_dont": {
+                "do": "According to the underlying library, use the replacement element to write",
+                "dont": "Add an extra layer of elements to wrap the trigger"
+              }
+            },
+            "base2": {
+              "title": "When Rendering Is Replaced with a Non-button Element, the Native Button Must Be Turned Off",
+              "summary": "Under Base UI, when render changes the element to a link or span, add nativeButton as a false attribute."
+            },
+            "base3": {
+              "title": "The Writing Method of Select Is Different Between the Two Underlying Libraries.",
+              "summary": "Base requires uploading the items array at the root, Radix only uses inline option nodes."
+            },
+            "base4": {
+              "title": "Multi-selection and Object Values ​​are Only Supported by Base",
+              "summary": "Base supports multi-selection, rendering functional selected values ​​and options with object values; Radix can only single-select, and the value can only be a string."
+            },
+            "base5": {
+              "title": "Differences Between ToggleGroup, Slider, and Accordion",
+              "summary": "ToggleGroup: Base uses a Boolean attribute to represent multiple selections, Radix uses a type attribute; Slider: Base can pass numbers directly to a single slider, but Radix must pass an array; Accordion: Radix must write a type attribute, Base does not write it, uses a Boolean attribute, and the default value is always an array."
+            },
+            "sdk1": {
+              "title": "UI SDK the Component Needs to Read the Loaded Document",
+              "summary": "There is no UI SDK page on the official website: the fetch document command will point the component based on the UI SDK primitive to its document site; the local index is the index file of the document package in the dependency directory."
+            },
+            "sdk2": {
+              "title": "The First Line of Global Style Holds the Layer of UI SDK",
+              "summary": "The global style file starts with its layer declaration, before being imported into Tailwind; this way the few styles it appends at runtime have the lowest priority, and your class name can trump it."
+            },
+            "sdk3": {
+              "title": "Combined with Render, There Is No Native Button Attribute",
+              "summary": "Use render like Base UI; UI SDK does not have native button attributes, and the rendered elements retain their own semantics, links are still links."
+            },
+            "sdk4": {
+              "title": "No Need for Any Provider",
+              "summary": "There is no tooltip provider, and there is no orientation provider; tooltips work by themselves, and the component reads the text direction from the page's orientation property."
+            },
+            "sdk5": {
+              "title": "Select: Placeholder Text Is Written on Select",
+              "summary": "Press the UI SDK document to write the placeholder text on Select. Do not add a null value item like Base UI; items are optional and are only passed when the options come from data.",
+              "do_dont": {
+                "do": "Placeholder text is written directly on the selector",
+                "dont": "Add a null value option placeholder"
+              }
+            },
+            "sdk6": {
+              "title": "Slider Always Passes Array",
+              "summary": "Only one slider is passed an array; passing numbers will degenerate into two sliders stacked in the same position, which look the same, but have an extra keyboard stop."
+            },
+            "sdk7": {
+              "title": "Accordion Is the Same as ToggleGroup Base UI",
+              "summary": "Do not write type attributes, use multiple Boolean attributes, and the default value is always an array; the value of the entry is a string, and the zero in the quotation marks is written as the key by index."
+            },
+            "sdk8": {
+              "title": "Check Box Half-selected: Checked Passes Half-selected String",
+              "summary": "There is no half-selected attribute; when some rows are selected, set checked to a half-selected string like the full selection box."
+            },
+            "sdk9": {
+              "title": "Calendar Is Not a Third Party Date Picker",
+              "summary": "It is the calendar that comes with UI SDK: there is no selection or selection callback attributes; the mode is divided into single selection, multi-selection, and range; the value and callback use date strings, not date objects."
+            },
+            "sdk10": {
+              "title": "The Combo Box Label Block Should Be Given the Value It Represents.",
+              "summary": "Each label block must carry its own corresponding value."
+            },
+            "sdk11": {
+              "title": "Notification Uses Function Call of Toast Component",
+              "summary": "Render the Toaster once near the root, and then call the function of the toast component; it is not the add method of Base UI, nor sonner.",
+              "do_dont": {
+                "do": "Render the notifier once and then call the toast function",
+                "dont": "Call the add method of the old manager"
+              }
+            },
+            "sdk12": {
+              "title": "The Elastic Layer Is Rendered in Place Without Going Through the Portal.",
+              "summary": "Menus, bubbles, drop-downs, tooltips, and dialog boxes are rendered next to triggers; subselectors on wrapped elements will hit the open pop-up layer, so the pop-up layer must be excluded."
+            },
+            "sdk13": {
+              "title": "Use Start or End for Elastic Layer Direction",
+              "summary": "The direction attribute can be up, down, left, right, start, and end; there is no in-line start or in-line end; the direction data attribute on the opened elastic layer is always the physical direction, and the styles must be written according to left and right."
+            },
+            "sdk14": {
+              "title": "The Status Attribute Is an Empty String, Written in Square Brackets",
+              "summary": "Its Boolean status attribute is in the form of an empty string. The status variant of shadcn with colon cannot be matched, so it must be in the form of square brackets."
+            },
+            "sdk15": {
+              "title": "These Parts UI SDK Don't Exist, Don't Import Them",
+              "summary": "The elastic layer is rendered in place, so there is nothing that can be portaled; components such as Base UI or Radix's portal and global providers do not correspond to UI SDK, so they are not imported and replaced with ready-made components according to the comparison table of the rule file.",
+              "do_dont": {
+                "do": "Ready-made parts using UI SDK according to lookup table",
+                "dont": "Import portal parts from old library"
+              }
+            },
+            "cli1": {
+              "title": "Read the Project Context Before Starting Work",
+              "summary": "The project configuration and installed component list are automatically injected at the beginning of the Skill; the document URL of any component can be obtained using the Get Document command."
+            },
+            "cli2": {
+              "title": "Fetch the Document and Grab the Content Before Moving the Component",
+              "summary": "When creating, repairing, debugging or using a component, you must first obtain its documentation, examples and API reference URL before crawling the content. Make sure you use the correct writing method instead of guessing."
+            },
+            "cli3": {
+              "title": "Fixed Working Order",
+              "summary": "Read the project context, first check the installed components, search, get documents and examples, install or update, fix the import of third-party components, and finally check the new files one by one; components that are not installed will not be referenced, and components that have been installed will not be installed again."
+            },
+            "cli4": {
+              "title": "The Repository Must Make It Clear",
+              "summary": "When the user wants to add a block or component but does not specify a repository, first ask which one to use; it will never default to the user.",
+              "do_dont": {
+                "do": "First ask which repository it is loaded from.",
+                "dont": "The user didn't mention the repository, so he picked one for him."
+              }
+            },
+            "cli5": {
+              "title": "Before Switching Defaults, Ask How to Deal with Existing Components.",
+              "summary": "First ask whether to cover, partially, merge or skip: use apply for coverage; apply for partial only changes the theme or font, but does not support icons; use init for merging and skipping with preset, forced and no reinstall options, and then intelligently merge one by one. The default command must be run in the project directory; the default code does not contain the underlying library, and the underlying library must be explicitly passed to the temporary directory."
+            },
+            "cli6": {
+              "title": "The Default Code Is Only Given to the Command Line",
+              "summary": "You do not need to manually decode the default code or spell the default URL; use the default subcommand to decode, generate or open the URL, and also use it to check the default status of the current project.",
+              "do_dont": {
+                "do": "Pass the default code to the command line for parsing as it is",
+                "dont": "Disassemble the preset code or spell out the URL yourself"
+              }
+            },
+            "cli7": {
+              "title": "Use the Command Line to Directly Apply the Default Code",
+              "summary": "For existing projects, use apply to add preset code, and use init to add preset parameters during initialization."
+            },
+            "cli8": {
+              "title": "Do Not Manually Grab Files from GitHub, Just Use the Command Line",
+              "summary": "To compare upstream and local, and preview changes, always use add's preview, difference, or view options; the command line handles repository parsing, file paths, and CSS differences by itself.",
+              "do_dont": {
+                "do": "Use add's preview and diff options to compare",
+                "dont": "Manually download the original files in the repository and overwrite the local"
+              }
+            },
+            "cli9": {
+              "title": "Smart Merge Process for Updated Components",
+              "summary": "First use preview to see which files will be moved; for each file, check what upstream has been changed relative to the local one; if there are no local changes, you can overwrite them directly; if there are changes, read the local files and incorporate the upstream updates and keep your own changes."
+            },
+            "cli10": {
+              "title": "Full Coverage Requires Explicit Consent from the User",
+              "summary": "The overwrite option is available when the user says to update all, but confirm first; never overwrite without explicit consent.",
+              "do_dont": {
+                "do": "Ask users first, nod and then cover",
+                "dont": "Comes with coverage options"
+              }
+            },
+            "cli11": {
+              "title": "Quick Check of Commonly Used Commands",
+              "summary": "There is a section of ready-made commands at the end of the main file: create a new project, initialize an existing project, apply a preset, install components, preview, search, and retrieve documents; and lists 8 named presets, 4 underlying libraries, and the sources of the preset code."
+            },
+            "cli12": {
+              "title": "Extended Reference Documents",
+              "summary": "The main file ends with a reference index: seven rule files, plus several references for the command line, component repository, customization, and design system, which can be consulted on demand."
+            },
+            "cli13": {
+              "title": "The Positional Parameters of Apply Must Be Consistent with --preset",
+              "summary": "The preset code directly following the apply command is the abbreviation of the --preset parameter; the same value must be given when both are written."
+            },
+            "clir1": {
+              "title": "Command Line Reference Overview",
+              "summary": "The reference document lists nine commands (init, apply, add, search, view, docs, diff, info, build), as well as three sections on templates, defaults and switching defaults; for the usage of each command, see the \"Command Illustrated Book\" tab."
+            },
+            "clir1a": {
+              "title": "Only Use the Parameters Listed in the Document, No Editing or Guessing.",
+              "summary": "The command line only recognizes the parameters specified in the reference document; parameters that are not listed do not exist - for example, if the parameters of the package manager are not specified, the command line itself determines which one to use from the project's lock file.",
+              "do_dont": {
+                "do": "Use only parameters listed in the command line reference",
+                "dont": "Make up a parameter that is not written in the document based on your feeling"
+              }
+            },
+            "clir2": {
+              "title": "Template: Six Types of Project Scaffolding",
+              "summary": "Next, vite, start, react-router, and astro all support single repository options, but laravel does not support them. When neither single repository switch is passed, the command line will interactively ask."
+            },
+            "clir3": {
+              "title": "Three Default Writing Methods",
+              "summary": "By name (such as nova), by default code (short code with version prefix) or by URL; the default code is opaque and will never be manually decoded, captured or parsed; use apply to overwrite the default of an existing project."
+            },
+            "clir4": {
+              "title": "Three Ways to Switch Presets",
+              "summary": "If the component has not been changed, use apply to overwrite and reinstall; if the component has been changed, use init to add the option of forcing or not reinstalling, and then press smart merge to update one by one and retain local changes; skip updating only the configuration and CSS variables."
+            },
+            "cust1": {
+              "title": "How Does the Theme Take Effect?",
+              "summary": "First define CSS variables in the root selector and dark class, Tailwind then maps them to tool classes, and the component only uses these tool classes."
+            },
+            "cust2": {
+              "title": "Color Variables Are Named in Pairs",
+              "summary": "Each color is a pair: the basic variable is used as the background, and the one with the foreground suffix is ​​used as the text and icon above it."
+            },
+            "cust3": {
+              "title": "Dark Mode Is Switched by Class on the Root Element",
+              "summary": "Switch through the dark class on the root element; you can use the next-themes theme switching library in React projects."
+            },
+            "cust4": {
+              "title": "Use Default Code to Change Theme",
+              "summary": "Get a preset code from the official website and apply it to the project."
+            },
+            "cust5": {
+              "title": "Add Custom Colors and Write Them into the Global Style File Without Opening a New File.",
+              "summary": "The new variable is added to the global style file specified by the project context; a new style file is never created for this purpose.",
+              "do_dont": {
+                "do": "Write into the global style file specified by the project",
+                "dont": "Create a new style file to put the color variables"
+              }
+            },
+            "cust6": {
+              "title": "The Rounded Corners Are Uniformly Controlled by a Variable",
+              "summary": "The component derives each rounded corner from it; when the brand specification has its own rounded corner scale, it is pinned one by one in the theme inline block, rather than all being derived from a single value."
+            },
+            "cust7": {
+              "title": "Four Ways to Customize Components, Prioritized in Order",
+              "summary": "First use built-in variants; then use class names to write layouts; then add a new variant to the component source code; and finally wrap a layer of your own components with basic components."
+            },
+            "cust8": {
+              "title": "Check for Component Updates and Preview Them First",
+              "summary": "Use add's diff option to see what will happen to a component; use preview and diff to see clearly before updating."
+            },
+            "ds1": {
+              "title": "Build design system from design guidelines: Six Steps Overview",
+              "summary": "When a user wants to make design system according to the design guidelines file, he should follow the special reference from beginning to end: initialize the project and install all components, read the specification file, map the token to the theme and nail the rounded corners, shadow, font and size, change the component variant and customize the style, build the design system display page and use script to check and cover it, and finally accept it in the browser."
+            },
+            "ds2": {
+              "title": "Confirm Five Inputs First",
+              "summary": "Default (optional, pass it in as it is, if not, choose your own style), design guidelines file (required, copy into the root directory of the new application), template (default vite), application name (converted to dash lowercase according to brand), underlying library (default base); if the specification file cannot be read, please copy it to the working directory, and do not guess the content."
+            },
+            "ds3": {
+              "title": "Step 1: Build Scaffolding",
+              "summary": "There is a preset code: bring the preset, template, and application name during initialization and turn off the single repository query; if not, choose the closest style and pass in the underlying library parameters. By default, at least one parameter must be passed to the underlying library. Otherwise, adding -y will stop the interaction and ask the underlying library."
+            },
+            "ds4": {
+              "title": "Choose Style Based on Geometry, Not Color",
+              "summary": "The theme will be covered by the specification file anyway, and the style determines the geometry that is beyond the reach of the CSS variable: control padding, density, rounded corners, and three-dimensionality. Vega is a classic, nova is compact, maia is soft and round, lyra is square and sharp, mira is oriented towards dense data interfaces, luma is round and soft with layered shadows, rhea is a more compact luma, and sera is more focused on editing and typesetting; use one sentence to explain which one you chose and why; use the style as the user named it."
+            },
+            "ds5": {
+              "title": "Step 2: Install All Components, Quantity from Disk",
+              "summary": "Install all components with one command, and then count the number of files in the component directory; never report the number of components from memory.",
+              "do_dont": {
+                "do": "Go to the component directory and count the files",
+                "dont": "Based on my impression, dozens of components are installed."
+              }
+            },
+            "ds6": {
+              "title": "Step 3: Read design guidelines First",
+              "summary": "Specification documents often have chapters such as preface and Overview, color, typography, do's and don'ts, known gaps, etc.; search the title first, then read the preface, do's and don'ts, iteration guide, and known gaps in full, and organize it into a worksheet before moving anything."
+            },
+            "ds7": {
+              "title": "Step 4: Only Change the Global Style File and Map the Token to the Theme",
+              "summary": "Only edit the style file specified by the project context; keep the hexadecimal format given by the specification and do not convert it to OKLCH; UI SDK Its first line of layer declaration in the project must be kept above all imports."
+            },
+            "ds8": {
+              "title": "Character Mapping, Rounded Corners, Shadows",
+              "summary": "Color roles are mapped to shadcn variables according to the lookup table; standard rounded corner scales rarely fit single-variable multiples, and are nailed step by step in theme inline blocks; shadows cover Tailwind's scales in theme blocks, multi-layer shadows are copied as they are, and pure thin line systems should set the minimum shadow to none."
+            },
+            "ds9": {
+              "title": "Font, Font Size, Dark Mode, Focus",
+              "summary": "Branded fonts are usually licensed, using canonical named alternatives and installed via Fontsource using the project's package manager; each typography token is made into a type utility class, without the literal theme key (cn It will be discarded as a color); if the dark surface is defined by the specification, it will be put into the dark category, and if it is only a light color, it will be derived and notified to the user; the focus style is processed according to the document: a ring with transparency, or a solid outline with offset; the kerning and font weight are implemented according to the comparison rules of the specification, no kerning is added below the minimum font size, and the display font weight is never bold."
+            },
+            "ds10": {
+              "title": "Step 5: Map Component Recipes to Variants",
+              "summary": "Change the variant definition in the source code of the installed component; keep the original variant name, and add new variants only when the specification defines a unique formula; change the height of the control together; the state is strictly worded according to the specification, and the specification says that when pressing becomes deeper, it is in the pressed state instead of hovering; check every negative rule in the specification before completion: rounded corners do not have scale, buttons do not need to be accented, and display words do not need to be bold."
+            },
+            "ds11": {
+              "title": "Step 6: Build design system Display Page",
+              "summary": "According to the specifications of the display page: start with the basics (color role pairs with contrast, color palette, typeface, spacing, rounded corners and shadow steps), then component layering and state matrix, edge cases, do's and don'ts, and recipes."
+            },
+            "ds12": {
+              "title": "Known Pitfalls of Display Page",
+              "summary": "Refer to the list of pitfalls and solutions. For example, when the inline command panel is mounted, the first item will be rolled into the field of view and the entire page will jump away. Use controlled values ​​and set the initial value to none."
+            },
+            "ds13": {
+              "title": "Coverage Check: Fix Until the List Is Empty",
+              "summary": "Use the script that comes with the Skill to list the component files that do not have any imported display files, and modify the list until the list is empty; when the Base UI project is fully installed, two notification components will be installed at the same time, and the display page should also display sonner."
+            },
+            "ds14": {
+              "title": "Step 7: Browser Acceptance of Six Items",
+              "summary": "Start the development server and check in the browser: the type check passes; there is no console error; the scroll position is at the top when loading; there is no horizontal overflow under 375 and 1280 widths; take screenshots of the first screen, the base, a form area and a dark area and compare them with the specifications; switch to dark mode once."
+            },
+            "ds15": {
+              "title": "What Is the Last Thing to Report?",
+              "summary": "The application path, the development URL, the number of components counted on disk; the style chosen and why; where colors, fonts and alternatives, rounded corners, shadows, focus are mapped to; pairs with a contrast ratio lower than 4.5 to 1; every component file changed and why; every intentional deviation."
+            },
+            "page1": {
+              "title": "Three Principles",
+              "summary": "First the basics, then components, then combinations; show characters instead of palettes, each color appears in pairs with surface and foreground and are marked with contrast; each component is given the most common usage first, then variants, then size and icon, and finally status."
+            },
+            "page2": {
+              "title": "Page Outline",
+              "summary": "The reference gives a section-by-section outline: header, basics, components, combinations, etc. What to put in each section."
+            },
+            "page3": {
+              "title": "How to Present the Basics",
+              "summary": "The color characters are made into paired grids and marked with measured contrast; the color palette is arranged according to the standard grouping; a sample sheet is used for typesetting; horizontal bars with labels are used for spacing and a semantic ladder; the same box is used for rounded corners step by step; each level of shadow has a raised surface; animations are only displayed when the duration and easing are defined in the specification; icons have one line for each size."
+            },
+            "page4": {
+              "title": "The Components Are Divided into Three Layers, and Each Block Is in a Fixed Order.",
+              "summary": "Components are listed on the three levels of basic parts, composite parts, and blocks; each component block is followed by a name and a sentence of use, typical examples, variants, sizes and icons, states, edge cases, do's and don'ts, and skip the inapplicable parts."
+            },
+            "page5": {
+              "title": "Pin Interaction States with Preview Properties",
+              "summary": "Use the data-preview attribute to fix hover, focus, activation and other states, and add the state style file attached to the Skill to the global style so that these variants also match this attribute."
+            },
+            "page6": {
+              "title": "Edge Cases, Do's and Don'ts, Recipes",
+              "summary": "The edge cases are placed next to the components it tests; 2 to 4 of the most easily violated rules are selected from the specification and rendered into two comparison cards. Each card is equipped with a line of the source text of the rule. The reverse card is marked with the standard dangerous semantic color text without setting a color; each recipe named in the specification must be built with shadcn components and tokens. They are acceptance tests of the specification; plus a sample screen of a real scene, using only tokens and components."
+            },
+            "page7": {
+              "title": "Supporting Documents and Delivery List",
+              "summary": "Copy the color contrast, status matrix and other auxiliary files from the display directory that comes with the Skill; tick them one by one before delivery: each installed component is rendered, the color roles are in pairs and have contrast, and if the ratio is lower than 4.5 to 1, it is noted in the report, the words cover each typesetting token, no placeholder text is needed on the page, no status names are written in the components, etc."
+            },
+            "reg1": {
+              "title": "Two Forms of Component Repository",
+              "summary": "The source repository is a handwritten root file; when distributed, it is split into individual JSON files and generated by the build command."
+            },
+            "reg2": {
+              "title": "Root File Definition Metadata and Entries",
+              "summary": "The root registry file writes the repository metadata, plus either an entry list or an import list."
+            },
+            "reg3": {
+              "title": "Stay Modular with Include",
+              "summary": "When the repository is large, use the import list to split it into multiple files to maintain modularity; the import path must explicitly point to a repository clear single-file, and there is no need for remote URLs, absolute paths, or relative writing of jumping up levels."
+            },
+            "reg4": {
+              "title": "Item Definitions and Dependencies",
+              "summary": "The common fields of the entry are explained one by one in the reference; the dependency field is written with the entry address, not the file path; the source file path does not require a remote URL; the naked name only refers to the official entry and does not mean the entry in the same repository; dependencies do not need to be written in relative terms."
+            },
+            "reg5": {
+              "title": "Address Plans Are Classified First",
+              "summary": "When you get an entry string, first determine what kind of address it belongs to: a namespace, a GitHub repository, or a directory URL; there is a comparison table in the reference."
+            },
+            "reg6": {
+              "title": "GitHub Repository Can Also Be Used as a Source Repository",
+              "summary": "A public GitHub repository with a root registry file in its root directory can be used as a source repository; its rules are listed in the reference."
+            },
+            "reg7": {
+              "title": "Build and Verify Using the Command Line",
+              "summary": "Use the build command to split the source repository you wrote into distributable files and verify them."
+            },
+            "reg8": {
+              "title": "MCP Server: Startup and Configuration",
+              "summary": "One command starts the server with standard input and output, and the other command writes the configuration into your editor."
+            },
+            "reg9": {
+              "title": "How to Divide the Work Among the Seven Tools of MCP",
+              "summary": "Get the project configuration repository list, list items, search items, view items, get usage examples, get installation commands, get audit lists; they only handle repository-related operations, project configuration (alias, framework, Tailwind version) still requires command line info, there is no MCP equivalent."
+            },
+            "reg10": {
+              "title": "Register the Repository in the Project Configuration",
+              "summary": "Repositories with namespaces and requiring login are written in the project configuration file; official repositories are always built-in; public GitHub repositories can also be used directly."
+            }
+          }
+        },
+        "glossary": [
+          {
+            "term": "Component Repository",
+            "plain": "Directory for storing installable components and blocks: official @shadcn, community @magicui, or owner/repo on GitHub."
+          },
+          {
+            "term": "components.json",
+            "plain": "The file that records the shadcn configuration in the project: alias, underlying library, icon library, and installed components; most commands rely on it to identify the project."
+          },
+          {
+            "term": "Underlying Library",
+            "plain": "The unstyled primitive library that the component depends on: Base UI, Radix, React Aria or UI SDK; different underlying libraries require different ways of writing components."
+          },
+          {
+            "term": "Default",
+            "plain": "A set of ready-made styles and configurations can be specified by name (nova, vega), preset code or URL, and applied to the project using init or apply."
+          },
+          {
+            "term": "Default Code",
+            "plain": "The short code generated by the official website (such as a2r6bw); the content is opaque and can only be parsed by the command line."
+          },
+          {
+            "term": "Semantic Token",
+            "plain": "Color names with meanings, such as bg-primary, text-muted-foreground; they will automatically change when the theme is changed, without changing the code."
+          },
+          {
+            "term": "Variants",
+            "plain": "The component's own style file, such as variant set to outline and size set to sm; use it first instead of writing the style yourself."
+          },
+          {
+            "term": "Tailwind CSS",
+            "plain": "The atomization CSS framework used by the component; the project may use v3 or v4, and the configuration method is slightly different."
+          },
+          {
+            "term": "Package Runner",
+            "plain": "The tool used by the project to execute commands: npx, pnpm dlx or bunx --bun, selected according to the project's package manager."
+          },
+          {
+            "term": "Preview",
+            "plain": "Without writing files, see which files will be moved by add and what has been changed upstream of each file; this must be done before updating components."
+          },
+          {
+            "term": "DESIGN.md",
+            "plain": "A branding design guidelines written in Markdown: colors, fonts, rounded corners, spacing, and component recipes."
+          },
+          {
+            "term": "cva",
+            "plain": "A tool for defining variants in component source code; changing the appearance of a component means changing its variant table."
+          },
+          {
+            "term": "UI SDK",
+            "plain": "An underlying library (beta) supported by shadcn; its elastic layer is rendered in place, does not require a Provider, and has a dedicated rule file."
+          },
+          {
+            "term": "asChild and Render",
+            "plain": "There are two ways to replace the trigger with a custom element: Radix uses asChild, Base UI and UI SDK use render."
+          },
+          {
+            "term": "Single Repository",
+            "plain": "Multiple packages are managed in one repository; the --monorepo option of init will build the project in this way."
+          }
+        ],
+        "env_toggles": {
+          "mcp": {
+            "label": "Shadcn MCP Server",
+            "hint": "After turning it on, you can search and see the 7 tools that can go directly to MCP; project configuration still needs to use the command line info"
+          }
+        },
+        "disclosure": {
+          "simulated_capabilities": [
+            {
+              "item": "shadcn MCP server",
+              "note": "The switch only switches the schematic diagram: the two states of on and off are examples written according to the document, and there is no actual connection to the MCP server."
+            }
+          ],
+          "omitted_interactive_demos": [
+            {
+              "item": "Seven-step process to build design system from design guidelines",
+              "where_documented": "Rulebook · design system and two groups of display pages"
+            },
+            {
+              "item": "Four ways to switch presets (overwrite, partial, merge, skip)",
+              "where_documented": "Rulebook · Two sets of workflow and command references"
+            },
+            {
+              "item": "Write your own component repository and seven tools for MCP servers",
+              "where_documented": "Rulebook · Repository is grouped with MCP"
+            },
+            {
+              "item": "scripts/showcase-coverage.mjs (override check script: list installed components that are not displayed on the display page)",
+              "where_documented": "Rulebook · design system \"Coverage check\" in a group"
+            },
+            {
+              "item": "Display page auxiliary files (color contrast, status matrix, style of pinned status)",
+              "where_documented": "Rulebook · \"Supporting Documents and Delivery List\" in the display page group"
+            },
+            {
+              "item": "Evaluation question bank file (questions for maintainers to test their Skills)",
+              "where_documented": "The Skill comes with it and does not participate in the operation. It will not be repeated on this page."
+            },
+            {
+              "item": "Two Skill icons and interface configuration file",
+              "where_documented": "The display information of the Skills market does not participate in the operation."
+            }
+          ],
+          "imported_from": {
+            "source": "design",
+            "skill_id": "shadcn-ui-ui-shadcn",
+            "group": "systems",
+            "note": "The source text of this page is rendered from SKILL.md of the target Skill catalog (used for display instead of line-level provenance); design's skills.sh cache (caught on 2026-12-08) is not used for the source text. flow/catalog Organize files according to the target directory."
+          }
+        },
+        "related": {
+          "shadcn-ui-ui": {
+            "name": "shadcn-ui/ui upstream repo",
+            "note": "This Skill comes from the shadcn/ui official repository; this page corresponds to the current version of the upstream default branch a934a52d24 (2026-12-17)."
+          }
+        },
+        "presets": {
+          "tab_label": "Command Illustrated",
+          "intro": "The Skill lets AI run 10 sets of command line instructions on your behalf, grouped by usage stage; each set can be copied directly. The commands are always run using the project's own package runner. The npx here should be replaced by pnpm dlx or bunx --bun according to the project.",
+          "filter_groups": [
+            "Bottom-up and Initialization",
+            "Find and View Documents",
+            "Installation and Updates",
+            "Switch Preset",
+            "Self-built Repository"
+          ],
+          "items": {
+            "info": {
+              "name": "Info · Find Out About the Project",
+              "summary": "Displays project information and components.json configuration: framework, aliases, Tailwind version, underlying libraries, icon libraries, and installed components. It is the first step to start working with Skills.",
+              "group": "Bottom-up and Initialization",
+              "prompt_tpl": "Please use the shadcn Skill to run the info command first to find out the configuration of my project."
+            },
+            "init": {
+              "name": "Init · Initialize or Create",
+              "summary": "Initialize shadcn/ui in an existing project, or create a new project with an application name; you can bring presets, templates, and install components easily.",
+              "group": "Bottom-up and Initialization",
+              "prompt_tpl": "Please use the shadcn Skill and the init command to initialize this project. The default is nova."
+            },
+            "search": {
+              "name": "Search · Search",
+              "summary": "Fuzzy search for components and blocks in the component repository supports namespaces, GitHub repositories and directory URLs; search all configured ones without writing the repository.",
+              "group": "Find and View Documents",
+              "prompt_tpl": "Please use the shadcn Skill to search for the sidebar component in the @shadcn repository."
+            },
+            "view": {
+              "name": "View · View Items",
+              "summary": "View entry details and file contents, suitable for components that have not been installed; it is also one of the preview options of add.",
+              "group": "Find and View Documents",
+              "prompt_tpl": "Please use the shadcn Skill to take a look at the contents of this entry @shadcn/button."
+            },
+            "docs": {
+              "name": "Docs · Get ​​the Document URL",
+              "summary": "Output URLs for component documentation, examples, and API references; the Skill requires fetching these URLs and scraping the content before moving the component.",
+              "group": "Find and View Documents",
+              "prompt_tpl": "Please use the shadcn Skill to get the document URLs of button and dialog, and then write the code after reading them."
+            },
+            "add": {
+              "name": "Add · Installation and Updates",
+              "summary": "Write component source code into the project; accepts component name, name with repository prefix, and owner/repo/item address. When updating existing components, configure --dry-run and --diff to preview first.",
+              "group": "Installation and Updates",
+              "prompt_tpl": "Please use the shadcn Skill to add dialog and sheet to the project."
+            },
+            "diff": {
+              "name": "Diff · Deprecated",
+              "summary": "Refer to the documentation for instructions not to use this command anymore and use the diff option of add instead.",
+              "group": "Installation and Updates",
+              "prompt_tpl": "Please use the shadcn Skill to see what has been changed upstream of the button component relative to the local one (go to the difference option of add)."
+            },
+            "apply": {
+              "name": "Apply · Apply Default",
+              "summary": "Applying a default to an existing project will overwrite the default driver configuration, fonts, CSS variables and detected components; add --only theme,font to change only part of it.",
+              "group": "Switch Preset",
+              "prompt_tpl": "Please use the shadcn Skill to apply the default code a2r6bw to this project."
+            },
+            "preset": {
+              "name": "Preset · Preset Code Operation",
+              "summary": "There are four operations for preset code: decode, generate URL, open the preset editor, and view the resolve of the current project's preset status. The technology stipulates that the preset code can only be given to these commands and does not need to be decoded manually.",
+              "group": "Switch Preset",
+              "prompt_tpl": "Please use the shadcn Skill to decode the default code a2r6bw, and then tell me its corresponding URL."
+            },
+            "build": {
+              "name": "Build · Build Your Own Repository",
+              "summary": "Build the handwritten component repository root file into a single distributable JSON file; defaults to reading the current directory and outputting to public/r by default.",
+              "group": "Self-built Repository",
+              "prompt_tpl": "Please use shadcn Skills to build the component repository I wrote into a distributable file."
+            }
+          }
+        }
+      }
+    }
   }
 }

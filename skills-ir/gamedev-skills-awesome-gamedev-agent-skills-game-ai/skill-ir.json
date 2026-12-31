@@ -433,5 +433,261 @@
         "line_count": 174
       }
     ]
+  },
+  "i18n": {
+    "default": "zh",
+    "languages": [
+      "zh",
+      "en"
+    ],
+    "labels": {
+      "zh": "中文",
+      "en": "English"
+    },
+    "locales": {
+      "en": {
+        "meta": {
+          "tagline": "An Engine-Neutral Layered Architecture for Game NPC Intelligence: Decision-Making (FSM/Behavior Tree), Pathfinding (A*), and Steering Decoupled",
+          "summary": "Splits game AI into three independent modules — decision-making, pathfinding, and steering — with guidance on finite state machines, behavior trees, Seek/Arrive steering, and avoiding A* heuristic pitfalls.",
+          "tags": [
+            "GamesAI",
+            "Behavior Tree",
+            "A* Pathfinding"
+          ]
+        },
+        "verdict": {
+          "rigor": {
+            "label": "Three-Layer Decoupling + 6 High-Frequency Pitfalls",
+            "evidence": "174 lines of explicit decision/pathfinding/steering three-layer boundaries, 4 sets of directly portable algorithm templates, and 6 anti-pattern warnings."
+          },
+          "token_cost": {
+            "label": "Medium · ~4,540 Total",
+            "note": "There are about 2,036 words in the entrance; about 4,540 words in the attached reference can be read on demand."
+          },
+          "setup": {
+            "label": "Pure Reference Manual · Zero Dependencies"
+          },
+          "highlight": "Separates \"what to do,\" \"how to get there,\" and \"how to move smoothly\" into three layers, curing wall-hugging and twitching for good",
+          "caveat": "Covers engine-neutral algorithm principles; concrete NavMesh baking APIs need the engine-specific Skills."
+        },
+        "overview": {
+          "lead": "Build natural, fluid enemy and NPC behavior with a three-layer decoupled architecture of decision-making, pathfinding, and steering, complete with FSM/behavior tree/A* Redlines that head off pitfalls",
+          "what_it_does": [
+            {
+              "title": "Choose a Decision Model by Complexity",
+              "body": "Choose finite state machines for 2–5 clear states, choose behavior trees for multi-priority interruption and reuse, and choose utility scores for continuous trade-offs."
+            },
+            {
+              "title": "Fully Decouple Intent from Motion",
+              "body": "The decision-making layer only outputs the target intention, the path-finding layer generates waypoints according to the timer, and the steering layer turns smoothly along the waypoints without getting stuck in corners."
+            },
+            {
+              "title": "Close Off 6 Classic AI Failure Modes",
+              "body": "Be careful not to recalculate A* every frame and drag down the frame rate, heuristic overestimation leading to long detours, behavioral leaf nodes missing RUNNING and other hidden pitfalls."
+            }
+          ],
+          "how_it_works": [
+            "Choose FSM, behavior trees, or utility scoring models by the number of enemy behaviors and refuse to stick with a bunch of if flags.",
+            "Select the pathfinding map (use A* for 2D grids, use the engine NavMesh for 3D scenes first), cache the path and recalculate it according to the timer.",
+            "The steering layer uses Seek/Arrive to apply a limited steering force to move forward along the next waypoint, scaling according to the time step dt to ensure that the frame rate is independent.",
+            "Run the real machine and draw the path and current status debugging line to check the stuck corners, repeated horizontal jumps and line of sight out-of-combat logic."
+          ],
+          "when_to_use": [
+            "Design enemy/NPC behaviors such as patrolling, chasing, escaping, alert switching, or group outflanking",
+            "Solve the problem of enemies getting stuck in corners, missing frames in every frame of pathfinding, or chaotic state switching."
+          ],
+          "not_for": [
+            "Editor baking parameter settings for specific engine navigation grids",
+            "Pure impact feel and lens vibration optimization (use game-feel instead)"
+          ],
+          "how_to_use": {
+            "inputs": [
+              {
+                "name": "NPC Behaviors and Map Types",
+                "required": true,
+                "desc": "Describes what enemy behavior states are and whether the map is a 2D grid or 3D terrain"
+              }
+            ],
+            "prompts": [
+              "Use game-ai to help me design a behavior tree with alert and patrol fallback for the guards in the stealth game.",
+              "When my 2D enemy chases me, the frame drops in the old corner. Press game-ai to check the pathfinding and steering layering."
+            ],
+            "usage_note": "The algorithm is common across Godot / Unity / Unreal, and the thinner blackboard and complete A* queue are implemented in the references/ directory."
+          },
+          "deps": "Pure prompt rules, no local script, browser or external service dependencies.",
+          "quality_and_output": {
+            "deliverables": [
+              "Decision-making/path-finding/turning three-layer decoupling architecture and code implementation",
+              "Stable NPC logic with debugging visualization and anti-stuck timeout"
+            ],
+            "quality_levers": [
+              {
+                "factor": "Whether pathfinding is cached and recalculated at a reduced frequency",
+                "impact": "Running A* every frame will directly break through the frame rate. Recalculation based on the target span or timer will give you immediate results."
+              },
+              {
+                "factor": "Does the A* heuristic function allow",
+                "impact": "Only by not overestimating the true cost can we ensure that we find the shortest path."
+              }
+            ]
+          }
+        },
+        "flow": {
+          "nodes": {
+            "decide": {
+              "label": "Decision model",
+              "sublabel": "FSM / Behavior Tree / Utility Score",
+              "rules_preview": [
+                "FSM for 2-5 states",
+                "Behavior tree for multiple priorities"
+              ]
+            },
+            "path": {
+              "label": "Plan & cache paths",
+              "sublabel": "A* Mesh or Engine NavMesh",
+              "rules_preview": [
+                "Never overestimate",
+                "Recalculate cached waypoints by timer"
+              ]
+            },
+            "steer": {
+              "label": "Smooth steering",
+              "sublabel": "Seek / Arrive frame rate independent",
+              "rules_preview": [
+                "Aim next waypoint",
+                "All steering forces times dt"
+              ]
+            },
+            "debug": {
+              "label": "Draw debug lines",
+              "sublabel": "Check corners, shock and disengagement",
+              "rules_preview": [
+                "Draw path & state",
+                "Adding stuck timeout and refinding path"
+              ]
+            }
+          },
+          "edges": {
+            "e1": {
+              "label": "Output intent"
+            },
+            "e2": {
+              "label": "Emit waypoints"
+            },
+            "e3": {
+              "label": "Tune in engine"
+            }
+          },
+          "scenarios": {
+            "hit_ai": {
+              "title": "Design Guard Patrols and Pursuits AI",
+              "action_tag": "Three-layer Design",
+              "prompt": "Help me design a guard that chases the player when he sees it and returns to patrol when he loses sight AI",
+              "steps": [
+                {
+                  "action": "Selected State Machine or Lightweight Behavior Tree",
+                  "detail": "Use Selector to combine the two branches of \"Pursue when visible\" and \"Default Patrol\"."
+                },
+                {
+                  "action": "Access Mesh A* and Path Caching",
+                  "detail": "Using the eight-way Octile heuristic, the path is recalculated only when the target crosses a grid."
+                },
+                {
+                  "action": "Arrive Smooth Cornering and Stopping",
+                  "detail": "Advance along the waypoints one by one and stop smoothly within the deceleration radius."
+                },
+                {
+                  "action": "Added Stuck Timeout and Visual Debugging Lines",
+                  "detail": "Make sure to circle the pillar and not stick to the wall, and switch back to patrol smoothly when out of combat."
+                }
+              ],
+              "output": {
+                "badge": "Architecture Ready",
+                "title": "Guard AI Three-tier Solution",
+                "items": [
+                  {
+                    "title": "State Decoupling",
+                    "detail": "The behavior tree only produces target coordinates, zero motion hardcoded."
+                  },
+                  {
+                    "title": "Performance Safety",
+                    "detail": "Caching waypoints + Octile allows for heuristics, shortest paths without dropping frames."
+                  }
+                ]
+              }
+            },
+            "miss_perframe": {
+              "title": "Run A* Every Frame and Straighten the Line Directly Towards the End Point",
+              "action_tag": "anti-pattern Intercept",
+              "reject_short": "Trigger Two Items anti-pattern",
+              "prompt": "Directly recalculate A* in each frame update, and let the enemy ignore the waypoint and rush straight towards the player",
+              "reject_reason": "Recalculating pathfinding every frame will drag down the frame rate. Ignoring waypoints and rushing to the end will cause enemies to stick to the corner and grind against the wall.",
+              "steps": [
+                {
+                  "action": "Detect High-frequency Pathfinding and Direct Rush Logic",
+                  "detail": "Found that A* is recalculated every frame and waypoint index is not followed."
+                },
+                {
+                  "action": "Press Redline to Change to Scheduled Cache + Waypoint Steering",
+                  "detail": "Instead the timer recalculates and turns smoothly along the next waypoint."
+                }
+              ],
+              "output": {
+                "badge": "Corrected",
+                "title": "Disable Pathfinding and Ignoring Waypoints per Frame"
+              }
+            }
+          }
+        },
+        "catalog": {
+          "groups": {
+            "ai_pitfalls": {
+              "group_title": "Game AI Key Redline and Specifications",
+              "short_title": "Core Redline"
+            }
+          },
+          "items": {
+            "r1": {
+              "title": "Recalculating A* Pathfinding Every Frame Is Strictly Prohibited",
+              "summary": "The path must be cached and only rerouted when the timer expires or the target moves to a new hex.",
+              "do_dont": {
+                "do": "Recalculate every 0.25 seconds or when the target crosses the grid. Normally, only the current waypoint index is advanced.",
+                "dont": "Run full map A* on 30 enemies every frame in _process."
+              }
+            },
+            "r2": {
+              "title": "A* Heuristic Functions Are Strictly Prohibited from Overestimating the True Remaining Cost.",
+              "summary": "The heuristic must match the allowed movement directions (four-way Manhattan, eight-way Octile), overestimation loses the shortest path guarantee.",
+              "do_dont": {
+                "do": "The eight-way grid uses Octile distance to ensure admissibility and optimal paths.",
+                "dont": "Use Manhattan distance as a heuristic on grid graphs that support diagonal movement."
+              }
+            },
+            "r3": {
+              "title": "Behavior Tree Cross-frame Actions Must Return RUNNING",
+              "summary": "If cross-frame leaf nodes such as walking and animation do not return RUNNING, the tree will reset the interruption action every frame.",
+              "do_dont": {
+                "do": "Continue to return to RUNNING while the action is in progress until it is reached or interrupted.",
+                "dont": "Returning to SUCCESS immediately after initiating walking will cause the walking animation to restart every frame."
+              }
+            },
+            "r4": {
+              "title": "The State Transition Is Closed Inside the State, Eliminating the If Mess.",
+              "summary": "Each state object owns enter/update/exit exclusively, and returns to the next state to complete the switch.",
+              "do_dont": {
+                "do": "Encapsulate out-of-combat and switching judgments inside an independent State subclass.",
+                "dont": "Write twenty levels of nested if state ==... flag judgments in the main class."
+              }
+            }
+          }
+        },
+        "glossary": [
+          {
+            "term": "Admissible Heuristic",
+            "plain": "The estimated distance to the end point is never greater than the real shortest distance, so that A* can guarantee to calculate the optimal route."
+          }
+        ]
+      }
+    }
   }
 }

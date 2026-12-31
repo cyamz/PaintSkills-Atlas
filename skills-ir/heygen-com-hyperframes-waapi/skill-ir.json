@@ -596,5 +596,346 @@
       }
     ],
     "risks": []
+  },
+  "i18n": {
+    "default": "zh",
+    "languages": [
+      "zh",
+      "en"
+    ],
+    "labels": {
+      "zh": "中文",
+      "en": "English"
+    },
+    "locales": {
+      "en": {
+        "meta": {
+          "tagline": "Adapter Spec for Wiring the Native Browser Animation API into HyperFrames' Deterministic Rendering",
+          "summary": "Guides authors in writing native keyframe animations to the HyperFrames WAAPI runtime adapter contract, using document-level time seeking and immediate pausing to guarantee frame-by-frame consistency.",
+          "tags": [
+            "HyperFrames",
+            "WAAPI",
+            "Native Animation",
+            "Deterministic Rendering",
+            "Keyframe"
+          ]
+        },
+        "verdict": {
+          "rigor": {
+            "label": "Structured Contract Constraints",
+            "evidence": "Contains 8 rules (3 Redline, 4 must-dos, 1 suggestion), covering synchronization initialization, document-level offset and verification commands"
+          },
+          "token_cost": {
+            "label": "Lightweight",
+            "note": "There is only 1 entry description document, the total amount is about 805 tokens, and a single call is extremely lightweight."
+          },
+          "setup": {
+            "label": "No Prerequisites"
+          },
+          "highlight": "Generates deterministic native animations from script without pulling in GSAP, and calls out the key detail of document-level time offsets.",
+          "caveat": "The adapter seeks by document-level total time, not clip-local time, and you must not use finish callbacks to alter key frames."
+        },
+        "overview": {
+          "lead": "Sets out a deterministic authoring contract for the browser's native animation API on HyperFrames, achieving precise frame-by-frame seeking with zero external animation-library dependencies.",
+          "what_it_does": [
+            {
+              "title": "One Synchronized Registration and Pause Mechanism",
+              "body": "It is required to call the element animation interface synchronously during the synthesis initialization period, enable bidirectional filling and pause immediately, and leave it to the adapter to accurately position it in milliseconds."
+            },
+            {
+              "title": "The Document-Level Time Offset Model Explained",
+              "body": "It is clear that the adapter targets the global document-level animation time, guiding the author to accurately express the timing of the appearance through explicit delay or fragment visibility control."
+            },
+            {
+              "title": "Guard Against Async Callbacks and Clock Divergence",
+              "body": "Infinite loops, scheduled changes to key nodes, independent timers and layout attribute jitters are expressly prohibited to ensure the stability of the exported screen."
+            }
+          ],
+          "how_it_works": [
+            "Identify whether the requirements are suitable for using lightweight native scripts to express keyframes, delays and offsets, avoiding unnecessary heavy-duty animation libraries.",
+            "A native animation with a limited duration, a limited number of times, and two-way fill is created synchronously during the composition initialization phase, and is paused immediately after creation.",
+            "Explicitly set delay values ​​to express clip start points or batch staggered cadences based on the overall video timeline, operating only transform and transparency properties.",
+            "Check the prohibited items to exclude asynchronous callbacks and independent clocks, and prompt you to run specification check and synthetic verification commands after the modification is completed."
+          ],
+          "when_to_use": [
+            "I hope to implement lightweight document node animation. I feel that pure CSS keyframes are not flexible enough but do not want to introduce GSAP.",
+            "A simple timeline that needs to dynamically generate keyframes, peak stagger delays, and progress offsets based on arrays or structured data."
+          ],
+          "not_for": [
+            "Requires 3D scenes, shader rendering, or skeletal model-driven WebGL graphics.",
+            "Interactive applications that need to rely on animation end callbacks to dynamically pull data or modify the page structure in real time."
+          ],
+          "how_to_use": {
+            "inputs": [
+              {
+                "name": "Element Selectors and Keyframe Tracks",
+                "short": "Elements and Tracks",
+                "required": true,
+                "desc": "Provides target node, start and end transformation and transparency status, easing curve and single animation duration."
+              },
+              {
+                "name": "Document-level Start Delay and Peak Staggering Step",
+                "short": "Delay and Step Size",
+                "required": false,
+                "desc": "Specifies the millisecond offset of the element's appearance in the entire video timeline, and the incremental interval between batches of elements."
+              }
+            ],
+            "prompts": [
+              "According to the WAAPI specification of HyperFrames, write a three-segment keyframe displacement and fade-in animation that starts at the 2nd second, lasts for 3 seconds, and pauses immediately.",
+              "Help me use the native animation interface to traverse all entry nodes and generate floating and fading in and out of peak animations according to the index interval of 80 milliseconds."
+            ],
+            "usage_note": "Never assume that fragment local start times will automatically take effect; be sure to use delay to model document-level offsets, and run canonical scan and synthesis verification commands after editing."
+          },
+          "deps": "No local script or external credential dependencies; to perform delivery verification, the HyperFrames command line tool needs to be available on the host.",
+          "quality_and_output": {
+            "deliverables": [
+              "Native keyframe animation code that is registered synchronously during the initialization period and paused immediately",
+              "Batch staggered sequence script that explicitly models document-level time offsets",
+              "Executable specification checks and synthetic verification commands before delivery"
+            ],
+            "quality_levers": [
+              {
+                "factor": "Document-level delay and fragment visibility interval alignment",
+                "impact": "Determines whether elements appear on time when positioning the timeline to avoid animations that have already finished playing or have not yet been triggered."
+              },
+              {
+                "factor": "Zero asynchronous callbacks and zero independent clocks",
+                "impact": "It is guaranteed that any frame played sequentially, backwards or randomly jumps can output exactly the same visual state."
+              }
+            ]
+          }
+        },
+        "flow": {
+          "nodes": {
+            "scope": {
+              "label": "WAAPI Scope",
+              "sublabel": "Identifying data-driven and light DOM timelines",
+              "rules_preview": [
+                "No-GSAP CSS cases",
+                "Supports keyframe sequences composed of structured data mass-produced"
+              ]
+            },
+            "contract": {
+              "label": "Contract & Offset",
+              "sublabel": "Limited duration, bidirectional fill, and document-level timing",
+              "rules_preview": [
+                "Create then pause",
+                "Explicitly express the fragment's starting offset in the document using a delay"
+              ]
+            },
+            "author": {
+              "label": "Generate Keyframes",
+              "sublabel": "Single-element trajectories and indexed batch delays",
+              "rules_preview": [
+                "Ease, fill, count",
+                "Traverse the node list and enter by staggered peak by index multiplied by step size"
+              ]
+            },
+            "verify": {
+              "label": "Redline Check",
+              "sublabel": "Intercept asynchronous callbacks and run verification commands",
+              "rules_preview": [
+                "No loops or timers",
+                "After modification, prompt to run specification scan and synthetic verification"
+              ]
+            }
+          },
+          "scenarios": {
+            "hit-token-stagger": {
+              "title": "Hit: Data-driven Entries Staggered Entry Animation",
+              "action_tag": "Native Keyframe Sequence",
+              "prompt": "Do not quote GSAP, use the browser's native animation interface to make the six entry badges on the page float up and fade in sequentially with an interval of 80 milliseconds starting from the 2nd second.",
+              "steps": [
+                {
+                  "action": "Confirm the Suitability of Lightweight Native Animations",
+                  "detail": "Multi-element data-driven staggered entry and unwillingness to introduce third-party animation libraries are typical scenarios for WAAPI adapters."
+                },
+                {
+                  "action": "Calibrate Document-level Starting Offset and Synchronization Strategy",
+                  "detail": "Because the adapter sets the playback position based on the total number of milliseconds at the document level, the 2-second starting point of the clip is converted to the 2000 millisecond base delay and superimposed on the index step."
+                },
+                {
+                  "action": "Generate Batch Staggered Keyframes and Pause Immediately",
+                  "detail": "Create a limited animation of only displacement and transparency for each badge, configure bidirectional fill and call pause immediately after creation."
+                },
+                {
+                  "action": "Review Certainty Redline and Verification Guidelines",
+                  "detail": "Confirm that there are no infinite loops, asynchronous callback changes, or independent clocks, and output HyperFrames syntax checking and verification commands."
+                }
+              ],
+              "output": {
+                "badge": "Contract Compliance",
+                "title": "Deterministic WAAPI Batch Peak Shifting Solution",
+                "summary": "Generate native keyframe animations with zero third-party dependencies, ensuring frame-by-frame alignment through explicit document-level delay and creation-on-pause mechanisms.",
+                "items": [
+                  {
+                    "title": "Explicit Document-level Time Offset",
+                    "detail": "Multiply 80 milliseconds with an add index of 2000 milliseconds as the delay for each element to ensure that playback starts at exactly 2 seconds when the global timeline is toggled."
+                  },
+                  {
+                    "title": "Create Synchronously and Pause Immediately",
+                    "detail": "All animation registrations are completed synchronously during the synthesis initialization phase. After configuring a limited number of times and two-way filling, the animations are immediately paused and handed over to the adapter to take over."
+                  },
+                  {
+                    "title": "Verification Tips Before Delivery",
+                    "detail": "Reminder to perform HyperFrames specification scanning and synthesis legality verification after editing is completed."
+                  }
+                ]
+              }
+            },
+            "miss-webgl-shader": {
+              "title": "Crossing the Boundary: 3D Shaders and Camera Movement Scenes",
+              "action_tag": "Border Diversion",
+              "reject_short": "3D Shader Exceeds Native DOM Animation Bounds",
+              "prompt": "Use the native animation interface to create a 3D sphere opening scene with dynamic noise shader and free camera surround.",
+              "reject_reason": "WAAPI Keyframe animation is only for browser document nodes and cannot drive WebGL shader pipeline and 3D camera rendering.",
+              "steps": [
+                {
+                  "action": "Evaluate Graphics Rendering Technology Boundaries",
+                  "detail": "The core requirements are 3D shaders and camera operations, which are beyond the capabilities of the element-level native keyframe interface."
+                },
+                {
+                  "action": "Trigger Capability Boundary Interception",
+                  "detail": "3D adapter specification offloaded to HyperFrames to avoid forcing document node animations to simulate 3D shaders."
+                }
+              ],
+              "output": {
+                "badge": "Already Diverted",
+                "title": "Beyond Native Element Animation Responsibilities, Please Use a 3D Rendering Adapter Instead"
+              }
+            },
+            "violation-finished-mutate": {
+              "title": "Violation: Use Completion Callback to Modify Key Images and Set Up an Infinite Loop",
+              "action_tag": "Redline Block",
+              "prompt": "Switch the title copy in the finished callback of the light ball's entrance animation, add an infinite breathing animation to the light ball, and use a timer to synchronize the progress bar.",
+              "guard_refusal": "Block writing: It is strictly prohibited to rely on animation completion callbacks or scheduled modifications of key rendering nodes, and it is not allowed to use infinite loops and independent timers at the same time.",
+              "steps": [
+                {
+                  "action": "Analyze Animation Interaction and Timing Requests",
+                  "detail": "Detected requirements include completing scheduled modification document nodes, infinite loop times, and independent timer clocks."
+                },
+                {
+                  "action": "Compare Synchronization Deterministic Contract",
+                  "detail": "Asynchronous callbacks and independent clocks destroy the premise of the adapter positioning the picture by a unified number of milliseconds."
+                },
+                {
+                  "action": "Locate Specific Violating Items",
+                  "detail": "Mark the two high-risk logics of infinite loop and completion callback, and submit them to the review gate for blocking."
+                },
+                {
+                  "action": "Redline Block and Give Alternative Designs",
+                  "detail": "Intercept non-compliant writing, and instead synchronously register copywriting switching keyframes with delay during the initialization period, limit the number of breaths, and remove the timer."
+                }
+              ],
+              "output": {
+                "badge": "Redline Block",
+                "title": "Intercepted Asynchronous Callback and Independent Clock Writing",
+                "summary": "Refuse to rely on completion deadlines to change key frames, and instead use fully declarative keyframes and document-level delays.",
+                "items": [
+                  {
+                    "title": "Replace Completion Callback with Delayed Keyframe",
+                    "detail": "Split the title display into independent animations and use delays to align the end time of the previous action to ensure that both reverse playback and frame skipping are displayed accurately."
+                  },
+                  {
+                    "title": "Limit the Number of Loops and Remove the Timer",
+                    "detail": "Set the number of breaths to a finite integer covering the visible duration, and the progress bar is also expressed using linear keyframe animation."
+                  }
+                ]
+              },
+              "if_bypassed": {
+                "title": "Missing Copy and Progress Drift During Frame Skip Positioning",
+                "symptom": "When the adapter directly positions the timeline to an arbitrary millisecond and pauses the animation, the completion callback is not triggered deterministically, and the independent timer is completely disconnected from the video frame rate."
+              }
+            }
+          }
+        },
+        "catalog": {
+          "groups": {
+            "contract": {
+              "group_title": "Initialization and Document-level Timeline Contracts",
+              "short_title": "Timeline Contract"
+            },
+            "guardrails": {
+              "group_title": "Deterministic Redline and Delivery Verification",
+              "short_title": "Redline and Check"
+            }
+          },
+          "items": {
+            "waapi-sync-pause": {
+              "title": "During the Initialization Period, the Native Animation Is Created Synchronously and the Takeover Is Paused.",
+              "summary": "Create the animation synchronously during the composition initialization process and pause it after creation (or hand it over to the adapter for the first positioning pause), so that the adapter uniformly reads the document animation list and writes the playback time in milliseconds."
+            },
+            "waapi-fill-both": {
+              "title": "Configure Limited Duration and Two-way Filling to Maintain Positioning Status",
+              "summary": "When calling the element animation interface, you must specify a limited duration and number of cycles, and configure a two-way fill mode to keep the first and last frames of the image before and after positioning."
+            },
+            "waapi-doc-time-offset": {
+              "title": "Document-level Time Offset of Explicit Modeling Fragments",
+              "summary": "WAAPI Adapters positioned by document-level total time rather than fragment local time must model the fragment start offset through a delay parameter, or mount the animation on an element controlled by timeline visibility."
+            },
+            "waapi-data-stagger": {
+              "title": "Peak Staggered Delay Based on Structured Data mass-produced",
+              "summary": "When processing similar elements such as lists or entries, the millisecond delay and keyframe parameters can be dynamically calculated based on the element serial number in the loop, eliminating the need for handwritten repetitive styles."
+            },
+            "waapi-no-infinite": {
+              "title": "Disable Animation Repeats from Being Set to Infinite",
+              "summary": "It is strictly prohibited to set infinite loop times for native animations. A clear finite integer loop value must be given according to the synthesis needs.",
+              "do_dont": {
+                "do": "Calculate the limited number of loops according to the fragment display interval and write the configuration explicitly.",
+                "dont": "Set iterations to Infinity to avoid calculating the total duration."
+              }
+            },
+            "waapi-no-async-clock": {
+              "title": "It Is Prohibited to Use Asynchronous Callbacks or Independent Clocks to Drive Key Screens.",
+              "summary": "It is strictly prohibited to rely on animation completion schedules or callbacks to modify key rendering nodes. It is also prohibited to run in parallel to request independent clocks such as animation frames, timers or high-precision timers.",
+              "do_dont": {
+                "do": "Model all key state changes as delayed keyframe animations registered synchronously during the initialization period.",
+                "dont": "Replace the key node text in the finished callback, or start a new timer to drive progress changes."
+              }
+            },
+            "waapi-no-layout-props": {
+              "title": "Disable Animation of Layout Properties When Transform and Transparency Are Overrideable",
+              "summary": "When transformations such as displacement and scaling and transparency are sufficient to express dynamic effects, disable animation of geometric position or size attributes that will trigger layout rearrangement.",
+              "do_dont": {
+                "do": "Prioritize using composite layer attributes such as three-dimensional displacement, scaling, and transparency to complete animations.",
+                "dont": "Directly modifying the width, height or margin in the keyframe array triggers layout recalculation."
+              }
+            },
+            "waapi-cli-validate": {
+              "title": "Perform Specification Check and Legality Verification After Editing and Synthesis",
+              "summary": "After each adjustment of the WAAPI composite animation, run the code inspection and composition verification commands of HyperFrames to confirm that the positioning contract is established."
+            }
+          }
+        },
+        "glossary": [
+          {
+            "term": "WAAPI",
+            "plain": "The browser's native web animation interface uses scripts to directly call the animate method on page nodes to create and control keyframe animations in milliseconds."
+          },
+          {
+            "term": "Document-level Time Offset",
+            "plain": "The adapter positions the animation based on the global milliseconds of the entire video starting from zero, so elements that appear in the middle and later stages need to use delay to mark the delay relative to the beginning."
+          },
+          {
+            "term": "Futures Callback",
+            "plain": "The Promise callback logic that is triggered asynchronously after the animation in JavaScript cannot be guaranteed to be executed reliably in sequence in jump-type frame-by-frame rendering."
+          }
+        ],
+        "disclosure": {
+          "simulated_capabilities": [
+            {
+              "item": "Browser native animation list positioning and command line verification",
+              "note": "The timeline millisecond positioning and verification feedback in the scenario deduction are simulated based on the original contract, and the headless browser execution script is not actually started."
+            }
+          ],
+          "omitted_interactive_demos": [
+            {
+              "item": "Interactive preview of light ball trajectory and word peak shifting",
+              "where_documented": "The complete basic mode and batch staggered code examples can be found on lines 20–65 of SKILL.md, and the official document reference link can be found on lines 90–94."
+            }
+          ]
+        }
+      }
+    }
   }
 }

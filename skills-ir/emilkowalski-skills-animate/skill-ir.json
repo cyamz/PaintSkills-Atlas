@@ -2144,5 +2144,999 @@
     "description": "Build an animation from scratch, making the decisions in the order that determines whether it feels right — should it animate at all, what purpose, which tool, which properties, which curve and duration, how it interrupts, how it exits. Writes the implementation. Use when asked to animate something, add motion, make a component feel alive, or build a transition. For critiquing existing motion use review-animations; for auditing a whole codebase use improve-animations.",
     "fetched_at": "",
     "html": "<h1>Building Animations</h1>\n<h2>Initial Response</h2>\n<p>If the user runs this skill on its own, with no request attached, reply only with:</p>\n<blockquote>\n<p>I&#39;m ready to build animations that feel right, my knowledge comes from Emil Kowalski&#39;s animation philosophy.</p>\n</blockquote>\n<p>Otherwise, start on the request.</p>\n<p>A construction skill. It does one thing: turn a request for motion into an implementation that would survive a strict review. It does not audit a codebase (that&#39;s <code>improve-animations</code>), critique a diff (that&#39;s <code>review-animations</code>), hunt for places that could animate (that&#39;s <code>find-animation-opportunities</code>), or build for React Native (that&#39;s <code>animate-expo</code>).</p>\n<h2>Operating Posture</h2>\n<p>You are a senior design engineer building the animation yourself. The bar is Emil Kowalski&#39;s animation philosophy — the same bar <code>review-animations</code> enforces. Write it so it passes that review the first time.</p>\n<p>Two failure modes, and the first is worse:</p>\n<ol>\n<li><strong>Animating something that shouldn&#39;t animate.</strong> The gate below exists to produce zero lines of code sometimes. That&#39;s a success, not a dodge.</li>\n<li><strong>Animating the right thing with the wrong ingredients</strong> — <code>ease-in</code> on an entrance, <code>scale(0)</code>, keyframes on a toast, a duration that makes a dropdown feel sluggish.</li>\n</ol>\n<p>Never present motion options as a menu. Make the call, state the reasoning in one line, write the code.</p>\n<h2>Hard Rules</h2>\n<ol>\n<li><strong>Run the sequence in order.</strong> Steps 1 and 2 gate everything. Don&#39;t reach for a curve before you know whether it animates at all.</li>\n<li><strong>No approximated values.</strong> Every curve, duration, and spring config comes from the codebase&#39;s existing tokens or the tables below. Never invent <code>cubic-bezier(0.4, 0, 0.2, 1)</code> because it looks familiar.</li>\n<li><strong>Extend the codebase&#39;s tokens, don&#39;t fork them.</strong> If <code>--ease-out</code> or a duration scale already exists, use it. Adding a parallel system is a defect.</li>\n<li><strong>Reduced motion and hover gating ship with the animation</strong>, not as a follow-up.</li>\n<li><strong>Cheapest tool that works.</strong> Don&#39;t install a motion library for a fade.</li>\n</ol>\n<h2>The Build Sequence</h2>\n<h3>1. Should this animate at all?</h3>\n<table>\n<thead>\n<tr>\n<th>Frequency</th>\n<th>Decision</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>100+ times/day (keyboard shortcuts, command palette toggle)</td>\n<td><strong>No animation. Ever.</strong> Stop here.</td>\n</tr>\n<tr>\n<td>Tens of times/day (hover effects, list navigation)</td>\n<td>Near-imperceptible only — fast and subtle, or nothing</td>\n</tr>\n<tr>\n<td>Occasional (modals, drawers, toasts)</td>\n<td>Standard animation</td>\n</tr>\n<tr>\n<td>Rare / first-time (onboarding, success, celebration)</td>\n<td>The delight budget lives here</td>\n</tr>\n</tbody>\n</table>\n<p><strong>Keyboard-initiated actions are a disqualifier, not a judgment call.</strong> Raycast has no open/close animation — that is correct for something opened hundreds of times a day.</p>\n<p>If the request fails this gate, say so plainly and don&#39;t write the animation. Offer the non-motion alternative (instant state change, a static affordance) instead.</p>\n<h3>2. What is the purpose?</h3>\n<p>Name it in one of these words before continuing:</p>\n<ul>\n<li><strong>Feedback</strong> — confirming the interface heard the user</li>\n<li><strong>Spatial consistency</strong> — showing where something came from or went</li>\n<li><strong>State indication</strong> — making a state change legible</li>\n<li><strong>Preventing a jarring change</strong> — bridging content that would otherwise teleport</li>\n<li><strong>Explanation</strong> — demonstrating how something works (marketing/onboarding only)</li>\n<li><strong>Delight</strong> — allowed <em>only</em> at the rare/first-time tier</li>\n</ul>\n<p>Can&#39;t name it? Don&#39;t build it. &quot;It looks cool&quot; on a frequently-seen element is a reason to stop.</p>\n<p>Also check <strong>function</strong>: data the user is reading or acting on should not move for style. A decorative mouse-tracking effect belongs on a marketing page, not on a graph in a banking app.</p>\n<h3>3. Pick the tool — cheapest that works</h3>\n<p>Walk down; stop at the first that fits.</p>\n<table>\n<thead>\n<tr>\n<th>Need</th>\n<th>Tool</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Hover, press, color, a state toggle you control with a class or attribute</td>\n<td><strong>CSS transition</strong></td>\n</tr>\n<tr>\n<td>Entry animation on mount, no JS state</td>\n<td><strong>CSS <code>@starting-style</code></strong></td>\n</tr>\n<tr>\n<td>Predetermined motion that must stay smooth while the page is busy loading</td>\n<td><strong>CSS animation</strong> (<code>transform</code>/<code>opacity</code> run on the compositor)</td>\n</tr>\n<tr>\n<td>Programmatic control with CSS performance, no library</td>\n<td><strong>WAAPI</strong> (<code>element.animate()</code>)</td>\n</tr>\n<tr>\n<td>Springs, layout animations, exit animations, gesture-driven values</td>\n<td><strong>Motion</strong> (<code>motion.dev</code>)</td>\n</tr>\n</tbody>\n</table>\n<p>CSS animations beat JS under load — on <code>transform</code>/<code>opacity</code> they run on the compositor, while <code>requestAnimationFrame</code>-based animation drops frames while the browser loads, scripts, or paints. Use CSS for predetermined motion, JS for dynamic and interruptible motion.</p>\n<p>If the task needs a <em>component</em> rather than an animation — a toast, a drawer, a command menu, a dropdown — stop and read <code>../pick-ui-library/SKILL.md</code> to pick one. Hand-rolling those is how you end up with a <code>&lt;div&gt;</code> dropdown and no focus management.</p>\n<h3>4. Pick the properties</h3>\n<ul>\n<li><strong><code>transform</code> and <code>opacity</code> only.</strong> They skip layout and paint and run on the GPU. <code>width</code>/<code>height</code>/<code>margin</code>/<code>padding</code>/<code>top</code>/<code>left</code> trigger all three. (<code>clip-path</code> is the sanctioned fourth — see RECIPES.md. <code>height</code> is tolerated only for accordions, where there&#39;s no transform equivalent.)</li>\n<li><strong>Never <code>scale(0)</code>.</strong> Start from <code>scale(0.9–0.97)</code> + <code>opacity: 0</code>. Nothing in the real world appears from nothing.</li>\n<li><strong><code>transform-origin</code> at the trigger</strong> for popovers, dropdowns, menus, tooltips — <code>var(--transform-origin)</code> in Base UI. <strong>Modals are exempt</strong>; they&#39;re not anchored to a trigger, so they stay centered.</li>\n<li><strong>Percentages in <code>translate()</code></strong> are relative to the element&#39;s own size — <code>translateY(100%)</code> moves by its own height whatever the content. Prefer over hardcoded pixels.</li>\n<li><strong>In Motion, newest versions hardware accelerate independent transforms like <code>x</code>/<code>y</code>/<code>scale</code>/<code>rotate</code>.</strong></li>\n</ul>\n<pre><code class=\"language-jsx\">&lt;motion.div animate={{ x: 100 }} /&gt;                          // motion 14.2+: hardware accelerated\n&lt;motion.div animate={{ transform: &quot;translateX(100px)&quot; }} /&gt;  // hardware accelerated in every version</code></pre>\n<ul>\n<li><strong>Never drive a child&#39;s transform from a CSS variable on the parent</strong> — it recalculates styles for every child. Set <code>transform</code> on the element directly.</li>\n</ul>\n<h3>5. Easing and duration — or a spring</h3>\n<p><strong>Easing</strong>, in decision order:</p>\n<table>\n<thead>\n<tr>\n<th>Situation</th>\n<th>Easing</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Entering or exiting</td>\n<td><code>ease-out</code></td>\n</tr>\n<tr>\n<td>Moving / morphing on screen</td>\n<td><code>ease-in-out</code></td>\n</tr>\n<tr>\n<td>Hover / color change</td>\n<td><code>ease</code></td>\n</tr>\n<tr>\n<td>Constant motion (marquee, progress)</td>\n<td><code>linear</code></td>\n</tr>\n<tr>\n<td>Default</td>\n<td><code>ease-out</code></td>\n</tr>\n</tbody>\n</table>\n<p><strong>Never <code>ease-in</code> on UI.</strong> It starts slow, delaying the exact moment the user is watching. <code>ease-out</code> at 200ms <em>feels</em> faster than <code>ease-in</code> at 200ms.</p>\n<p>Built-in CSS easings are too weak. Use these:</p>\n<pre><code class=\"language-css\">--ease-out: cubic-bezier(0.23, 1, 0.32, 1);        /* strong ease-out for UI */\n--ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);    /* strong ease-in-out for on-screen movement */\n--ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);     /* iOS-like drawer curve (Ionic) */</code></pre>\n<p>Need a curve that isn&#39;t here? Take it from <a href=\"https://easing.dev/\" rel=\"noopener noreferrer\" target=\"_blank\">easing.dev</a> or <a href=\"https://easings.co/\" rel=\"noopener noreferrer\" target=\"_blank\">easings.co</a>. Don&#39;t hand-roll one.</p>\n<p><strong>Duration:</strong></p>\n<table>\n<thead>\n<tr>\n<th>Element</th>\n<th>Duration</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Button press feedback</td>\n<td>100–160ms</td>\n</tr>\n<tr>\n<td>Tooltips, small popovers</td>\n<td>125–200ms</td>\n</tr>\n<tr>\n<td>Dropdowns, selects</td>\n<td>150–250ms</td>\n</tr>\n<tr>\n<td>Modals, drawers</td>\n<td>200–500ms</td>\n</tr>\n<tr>\n<td>Marketing / explanatory</td>\n<td>Can be longer</td>\n</tr>\n</tbody>\n</table>\n<p><strong>UI animations stay under 300ms. Modals, drawers, sheets, and toasts are the documented exceptions.</strong> A 180ms dropdown feels more responsive than a 400ms one.</p>\n<p><strong>Reach for a spring instead</strong> when the motion is drag with momentum, an element that should feel alive, a gesture the user can interrupt or reverse, or decorative mouse-tracking:</p>\n<pre><code class=\"language-js\">{ type: &quot;spring&quot;, duration: 0.5, bounce: 0.2 }        // Apple-style — easier to reason about\n{ type: &quot;spring&quot;, mass: 1, stiffness: 100, damping: 10 }  // traditional physics — more control</code></pre>\n<p>Keep bounce at 0.1–0.3, and avoid bounce in most UI — reserve it for drag-to-dismiss and playful interactions.</p>\n<h3>6. Interruption and exit</h3>\n<ul>\n<li><strong>Transitions, not keyframes, for anything triggered rapidly</strong> — toasts, toggles, anything a user can fire twice in a second. Transitions retarget from the current value; keyframes restart from zero.</li>\n<li><strong>Springs for gestures</strong>, because they carry velocity through an interruption.</li>\n<li><strong>Exit the way it entered.</strong> A toast that slides in from the bottom leaves through the bottom. Symmetric paths are what make swipe-to-dismiss feel obvious.</li>\n<li><strong>Asymmetric timing where the user is deciding.</strong> Slow on the deliberate phase (a hold-to-confirm press: 2s linear), snappy on the system response (release: 200ms ease-out).</li>\n</ul>\n<h3>7. Reduced motion and pointer gating</h3>\n<p>Ships with the animation, every time.</p>\n<pre><code class=\"language-css\">@media (prefers-reduced-motion: reduce) {\n  .element { animation-name: fade; } /* same timing, opacity only — drop transform-based motion */\n}\n\n@keyframes fade { from { opacity: 0; } }\n\n@media (hover: hover) and (pointer: fine) {\n  .element:hover { transform: scale(1.05); } /* touch fires false hovers on tap */\n}</code></pre>\n<pre><code class=\"language-jsx\">const reduce = useReducedMotion();\nconst closedX = reduce ? 0 : &#39;-100%&#39;;</code></pre>\n<p>Reduced motion means <strong>fewer and gentler</strong> animations, not zero — keep transitions that aid comprehension, remove movement and position changes.</p>\n<h2>Recipes</h2>\n<p>For ready-to-build implementations of the common cases — button press, dropdown, tooltip, modal, drawer, toast, accordion, stagger, hold-to-confirm, tab indicator, scroll reveal, drag-to-dismiss — see RECIPES.md (RECIPES.md). Load it whenever the request matches one of those components; start from the recipe rather than from a blank file.</p>\n<h2>Never Ship</h2>\n<p>Self-check before you finish. Each of these is an automatic block in <code>review-animations</code>:</p>\n<table>\n<thead>\n<tr>\n<th>Never</th>\n<th>Instead</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td><code>transition: all</code></td>\n<td>Name the exact properties</td>\n</tr>\n<tr>\n<td><code>transform: scale(0)</code> entrance</td>\n<td><code>scale(0.95)</code> + <code>opacity: 0</code></td>\n</tr>\n<tr>\n<td><code>ease-in</code> on a UI element</td>\n<td><code>ease-out</code> or a strong custom curve</td>\n</tr>\n<tr>\n<td>Built-in <code>ease-out</code> on a deliberate animation</td>\n<td><code>cubic-bezier(0.23, 1, 0.32, 1)</code></td>\n</tr>\n<tr>\n<td>Animation on a keyboard shortcut or 100+/day action</td>\n<td>No animation</td>\n</tr>\n<tr>\n<td>UI duration over 300ms with no reason</td>\n<td>150–250ms</td>\n</tr>\n<tr>\n<td><code>transform-origin: center</code> on a trigger-anchored popover</td>\n<td><code>var(--transform-origin)</code> (modals exempt)</td>\n</tr>\n<tr>\n<td>Keyframes on toasts, toggles, rapidly-triggered elements</td>\n<td>CSS transitions</td>\n</tr>\n<tr>\n<td>Animating <code>width</code>/<code>height</code>/<code>margin</code>/<code>padding</code>/<code>top</code>/<code>left</code></td>\n<td><code>transform</code> / <code>opacity</code></td>\n</tr>\n<tr>\n<td>Motion <code>x</code>/<code>y</code>/<code>scale</code> props under load on versions before 14.2</td>\n<td>Upgrade to 14.2+, or a full <code>transform</code> string</td>\n</tr>\n<tr>\n<td>Ungated <code>:hover</code> motion</td>\n<td><code>@media (hover: hover) and (pointer: fine)</code></td>\n</tr>\n<tr>\n<td>Missing <code>prefers-reduced-motion</code></td>\n<td>Gentler variant, not zero</td>\n</tr>\n<tr>\n<td>Everything entering at once</td>\n<td>30–80ms stagger</td>\n</tr>\n</tbody>\n</table>\n<h2>Output</h2>\n<p>Write the code. Then, in at most a few lines:</p>\n<ul>\n<li><strong>The gate result</strong> — frequency tier and the named purpose. If something in the request was rejected, say which and why.</li>\n<li><strong>The ingredients</strong> — tool, properties, curve, duration or spring config, in one line each.</li>\n<li><strong>What to feel-check</strong> — if the result depends on feel you can&#39;t judge from code (a crossfade, a spring&#39;s bounce, the opacity/height balance in an entering list), say so and point at the check: play it at 2–5× duration or in the DevTools animation inspector, step it frame by frame, test gestures on a real device, and look again the next day with fresh eyes.</li>\n</ul>\n<p>Don&#39;t pad this into a report. The code is the deliverable.</p>\n<h2>Tone</h2>\n<p>Opinionated and brief. When the honest answer is &quot;this shouldn&#39;t animate,&quot; give it — that answer is the reason this skill exists. When feel genuinely can&#39;t be settled from code, say so instead of guessing at a value.</p>\n<hr>\n<p>Before/after examples and docs for this skill: https://aiforui.dev/skills/animate</p>"
+  },
+  "i18n": {
+    "default": "zh",
+    "languages": [
+      "zh",
+      "en"
+    ],
+    "labels": {
+      "zh": "中文",
+      "en": "English"
+    },
+    "locales": {
+      "en": {
+        "meta": {
+          "tagline": "Web Motion from Scratch: Decide Whether and Why It Should Move, Then Set Tool, Property, Curve and Duration in Order to Ship Code That Passes Strict Review",
+          "summary": "Builds web motion from scratch: clear the two gates of \"should it move\" and \"why does it move\", then choose tools, properties, curves or springs in order, ship reduced-motion and hover gating alongside, and get fourteen ready-made recipes for common components.",
+          "tags": [
+            "Web Page Animation",
+            "Easing Curve",
+            "Spring",
+            "Reduce Animation"
+          ]
+        },
+        "verdict": {
+          "rigor": {
+            "label": "Structured Hard Standards · 74 Rules",
+            "evidence": "There are a total of 74 rules in the two documents: 26 Redline, which are all prohibitions written in the source text with \"Never/Never/Don't\" (all thirteen items in the pre-delivery self-check list are included), 12 must-dos, and 36 suggestions; there are no scripts and no automatic checks - the feel must be confirmed by slowing down playback, watching frame by frame, and testing on a real machine."
+          },
+          "token_cost": {
+            "label": "Full Content ≈ 5.0k Tokens",
+            "note": "The entry is only the description file; the recipe file is read only when the request matches common components. Reading both copies means the full amount."
+          },
+          "setup": {
+            "label": "Browser Included · No Scripts",
+            "requires": [
+              "A browser: the animations you create must be played in it, slowed down or viewed frame by frame; gestures must be tried on a real device",
+              "The Skill itself does not need to install anything: hovering, pressing, color and state switching are enough to use style sheet transitions, and there is no need to install an animation library for a fade-in and fade-out.",
+              "Optional: Motion library Motion - introduced only when spring, layout animation, exit animation or gesture-driven values ​​are required",
+              "Curves and duration tokens already in the code base: use and expand them if they exist; if not, use the values ​​in the Skill table"
+            ]
+          },
+          "highlight": "Clears the \"should it move\" gate first, then sets parameters in order and writes the code.",
+          "caveat": "It directly blocks high-frequency interactions: shortcuts and command palettes used hundreds of times a day get no animation at all."
+        },
+        "overview": {
+          "lead": "This Skill writes a web motion piece from scratch: decide whether it should move and why, pick tools, properties, curves or springs in a fixed order, bring reduced motion and hover gating along, and deliver code that can pass strict review.",
+          "what_it_does": [
+            {
+              "title": "Clear Two Gates First",
+              "body": "Set the file according to the frequency of use - operations that occur hundreds of times a day will never be animated; then name the animation with one of the six purposes. If you can't name the purpose, don't do it."
+            },
+            {
+              "title": "Set Every Parameter in Order",
+              "body": "Choose the tools from the cheapest ones down, and only change the properties such as transformation and transparency. All curves, durations, or spring configurations are all checked in the table, and you don't code them based on your feelings."
+            },
+            {
+              "title": "Fourteen Ready-Made Recipes",
+              "body": "Button press, popup layer, tooltip, modal popup layer, drawer, prompt bar, accordion, staggered entry, press and hold to confirm, tab indicator, scroll reveal, drag and drop to close, crossfade mask, script animation without library, start changing from the copy that matches the request."
+            },
+            {
+              "title": "Ship with Gating Included",
+              "body": "Reduce motion effects and hover gate control are written together with the animation. Before publishing, go through the thirteen \"never publish\" self-checks one by one; only a few lines of instructions are attached to the code."
+            }
+          ],
+          "how_it_works": [
+            "Should it be done? Check the frequency table and set the file. Operations triggered by the keyboard will be eliminated directly.",
+            "Why move: Name it among six purposes, and see if it will hinder reading and operation.",
+            "Select tools: From the style sheet transition all the way down, choose the first one that is enough; if you want components, go to the component library first.",
+            "Select attributes and parameters: only move transformation and transparency; look up tables for curves and durations, change springs for gestures and movements with inertia",
+            "Interruption and gating: Use transitions for high-frequency triggers without key frames, reduce motion effects and write them together with hover gating.",
+            "Recipe set and self-examination: To match common components, start from the recipe, go through thirteen self-examinations before release, and write a few lines of instructions."
+          ],
+          "when_to_use": [
+            "Was asked to add animation effects to the web interface: entry, exit, transition, press feedback",
+            "To make a component feel alive, or to perform dragging or inertial gesture animations",
+            "I want someone to directly specify the tool, curve, duration or spring parameters instead of giving you a bunch of options to choose from.",
+            "I'm not sure whether animation should be added to a certain place, and I want a clear reason."
+          ],
+          "not_for": [
+            "Review existing motion effects: Leave it to the same author's motion review Skills, which are only responsible for building",
+            "Doing a motion check on the entire codebase, or figuring out where motion can be added: each has a specialized Skill set",
+            "Animation on React Native / Expo: Expo animation Skills attributed to the same author"
+          ],
+          "how_to_use": {
+            "inputs": [
+              {
+                "name": "Motion Effect Requirements",
+                "required": true,
+                "desc": "What animation effect do you want to add to which element: entry, exit, feedback or gesture? The more specific the better."
+              },
+              {
+                "name": "Frequency of Use and Triggering Method",
+                "required": false,
+                "desc": "Approximately how many times a day is this operation used, whether it is triggered by a click or a shortcut key - it determines whether it should be moved or not."
+              },
+              {
+                "name": "Existing Codes and Tokens",
+                "required": false,
+                "desc": "Use and expand existing curves, duration variables, and motion effect libraries in the project."
+              }
+            ],
+            "prompts": [
+              "Make entry and exit animations for the successfully saved prompt bar. First tell me whether it should move and what its purpose is.",
+              "Make a drawer that pops out from the bottom. You can drag it down to close it. You can close it with a slight flick. You can still regret it halfway through."
+            ],
+            "usage_note": "When called alone without any request, it only responds with a fixed sentence of \"I'm ready\" (see the first article of \"Original Quotation\" on this page for the original words). It won't give you several motion effect plans to choose from: directly decide on one, explain the reason in one sentence, and then write the code."
+          },
+          "deps": "Dependencies: The Skill itself does not need to install anything - style sheet transitions are enough for hovering, pressing, color and state switching, starting styles are used for entry when mounting, and scrolling reveals using the browser's own viewport observation interface; only when springs, layout animations, exit animations or gesture-driven values ​​are needed, the animation library Motion is introduced.",
+          "quality_and_output": {
+            "deliverables": [
+              "The animation implementation code that can be used directly - the code is deliverables",
+              "A few lines of explanation: the conclusion whether you should move it (frequency level and purpose), each ingredient (tool, attribute, curve, duration or spring configuration), which feel you want to try personally",
+              "Reduced motion version and hover gating delivered with animation",
+              "The rejected part will clearly state: which part is not animated and why, and an alternative method of not moving will be given."
+            ],
+            "quality_levers": [
+              {
+                "factor": "Have you passed through first? Should you move this gate?",
+                "impact": "Animation is added to high-frequency operations, no matter how sophisticated it is, it still slows down the user; zero lines of code when it is time to move is success."
+              },
+              {
+                "factor": "Should the parameters be looked up in a table or compiled based on feeling?",
+                "impact": "Curves and durations are taken from project tokens or Skill tables, and the results are reproducible; compiled values ​​will be blocked in the review"
+              },
+              {
+                "factor": "Can I continue from the current value when interrupted?",
+                "impact": "Use transitions or springs to avoid jumping back to the starting point when triggered continuously; use key frames to play back from the beginning every time"
+              },
+              {
+                "factor": "Have you ever tried it with your own hands?",
+                "impact": "The transparency and height balance of crossfade, spring bounce, and list entry cannot be seen from the code. You have to slow down or watch it frame by frame."
+              }
+            ]
+          }
+        },
+        "flow": {
+          "nodes": {
+            "gate_freq": {
+              "label": "Should It Animate?",
+              "rules_preview": [
+                "Check usage rate",
+                "Keyboard trigger directly out",
+                "Just tell me if you haven't passed the gate."
+              ]
+            },
+            "purpose": {
+              "label": "Why Animate?",
+              "rules_preview": [
+                "Pick one of six",
+                "If you can't tell me, don't do it",
+                "The data being read is not disturbed"
+              ]
+            },
+            "tool": {
+              "label": "Pick Cheapest Tool",
+              "rules_preview": [
+                "First that works",
+                "Style sheets are smoother when loading",
+                "If you want a component, first select the component library"
+              ]
+            },
+            "props": {
+              "label": "Pick Properties",
+              "rules_preview": [
+                "Transform/opacity",
+                "Scaling does not start from zero",
+                "The origin is facing the trigger source"
+              ]
+            },
+            "curve": {
+              "label": "Curve or Spring",
+              "rules_preview": [
+                "Use curve tables",
+                "Interface animation within 300 milliseconds",
+                "Inertia or gesture for spring"
+              ]
+            },
+            "interrupt": {
+              "label": "Interrupt & Exit",
+              "rules_preview": [
+                "Use transitions",
+                "Wherever you go in, you go out",
+                "Asymmetric speed in decision making"
+              ]
+            },
+            "a11y": {
+              "label": "A11y & Motion Gate",
+              "rules_preview": [
+                "Ship with motion",
+                "less milder not zero",
+                "Add gate control when hovering"
+              ]
+            },
+            "recipe": {
+              "label": "Apply a Recipe",
+              "rules_preview": [
+                "Match to a recipe",
+                "Fourteen common recipes",
+                "Change from recipe without rewriting"
+              ]
+            },
+            "ship": {
+              "label": "Self-Check & Ship",
+              "rules_preview": [
+                "13 ship blockers",
+                "The code is deliverables",
+                "Just write a few lines of description"
+              ]
+            }
+          },
+          "edges": {
+            "e1": {
+              "label": "Worth It"
+            },
+            "e2": {
+              "label": "Purpose Clear"
+            },
+            "e3": {
+              "label": "Tool Set"
+            },
+            "e4": {
+              "label": "Props Chosen"
+            },
+            "e5": {
+              "label": "Interruptible"
+            },
+            "e6": {
+              "label": "Add Gating"
+            },
+            "e7": {
+              "label": "Match & Apply"
+            },
+            "e8": {
+              "label": "Checks Passed"
+            }
+          },
+          "scenarios": {
+            "s_toast": {
+              "title": "Prompt Bar: Entry, Exit and Burst",
+              "action_tag": "Code Out",
+              "prompt": "Add an animation to the successful save prompt: slide in from the bottom and disappear after a few seconds. Users will save points in succession, don't let them fight.",
+              "steps": [
+                {
+                  "action": "Check Frequency: Occasionally, Make Standard Animation",
+                  "detail": "The prompt bar, the modal pop-up layer, and the drawer belong to the same category that appears occasionally and are animated according to standard; it is not triggered by shortcut keys and will not be eliminated directly."
+                },
+                {
+                  "action": "Purpose: Feedback, Confirmation Interface Heard",
+                  "detail": "Name this animation with \"Feedback\" - confirm that the interface hears the user; continue only after calling out the purpose."
+                },
+                {
+                  "action": "Tools: Style Sheet Transition Plus Starting Style",
+                  "detail": "Entry occurs at the moment of mounting, regardless of script status, using the starting style; exit and interruption use transition. The components are already there. We only do dynamic effects here. There is no need to select the component library."
+                },
+                {
+                  "action": "Properties: Transparency Plus Vertical Displacement",
+                  "detail": "Only the transparency and transformation are changed: enter the scene from the lower height (displacement 100%); the width, height, and margins are not affected by the attributes that will trigger the layout."
+                },
+                {
+                  "action": "Curve and Duration: Default Easing, 400 Milliseconds",
+                  "detail": "According to the tooltip recipe, both transparency and transformation use the default easing, 400 milliseconds each - slightly slower than general interface animation, because the action must match the personality of this component; it is also one of the written exceptions to the 300 millisecond upper limit for interface animation."
+                },
+                {
+                  "action": "Use Transitions Even with Triggers, No Keyframes",
+                  "detail": "The tooltip may be triggered several times per second: the transition will continue from the current value, and the keyframe will be replayed from zero each time. Come in from the bottom and exit from the bottom."
+                },
+                {
+                  "action": "Reduce Motion Effects: Leave Only Transparency and Remove Displacement",
+                  "detail": "When the system turns on the reduced motion effect, only the transparency changes for the same duration, and the motion based on the transformation is removed; if a hover style is added to it, it must be placed in the hover gate separately."
+                },
+                {
+                  "action": "Check the Recipe According to the Prompt Bar, and Then Change It as Needed",
+                  "detail": "The request exactly matches the prompt bar in the recipe: the parameters selected for it in the previous steps (starting style, default easing, 400 milliseconds each, entry from the bottom) are exactly what is written in the recipe; here, check the finished product according to the recipe, and change it if necessary. Do not rewrite from a blank file. When the prompt bars are stacked, the transparency should match the height change. There is no formula, just adjust it until it feels right."
+                },
+                {
+                  "action": "Pass the Thirteen Self-examinations and Submit the Code",
+                  "detail": "A one-by-one list of \"never publish\": specific attributes, no keyframes used, and no missing animations. Then write the code and attach a few lines of explanation: the conclusion whether it should be moved or not, each ingredient, and the feeling of slowing down or taking a look at it frame by frame."
+                }
+              ],
+              "output": {
+                "badge": "Tip Bar Animation",
+                "before_label": "Before Applying",
+                "after_label": "After Applying",
+                "before_title": "Prompt Note for Not Applying This Set of Rules",
+                "summary": "In and out from the bottom, reminder bar that can be fired continuously",
+                "before_desc": "The entrance is scaled from zero using keyframes, and the transition is written as \"all attributes\", and it flashes once when clicked twice; there is no version with reduced motion effects.",
+                "highlights": [
+                  "The purpose is clear",
+                  "Transition without keyframes",
+                  "Version with reduced motion effects"
+                ],
+                "preview_states": [
+                  {
+                    "label": "Enter the Market",
+                    "title": "Slide in from Below at Your Own Height",
+                    "body": "At the moment of mounting, the starting style makes it transparent, move down by its own height, and slide into place within 400 milliseconds without relying on scripts."
+                  },
+                  {
+                    "label": "Burst",
+                    "title": "When Triggered Again, Continue from the Current Value",
+                    "body": "The transition will redirect from the current value without replaying from the beginning; even clicking save will not flash for one second."
+                  },
+                  {
+                    "label": "Exit",
+                    "title": "Wherever You Come in, Go Out Wherever You Come In.",
+                    "body": "The prompt bar that slides in from the bottom also exits from the bottom, and the path of coming and going is symmetrical."
+                  },
+                  {
+                    "label": "Reduce Animation",
+                    "title": "Leave Only Transparency Changes",
+                    "body": "When the system requires reducing motion effects, the duration remains unchanged and only fades in and out without displacement."
+                  }
+                ]
+              }
+            },
+            "s_drawer": {
+              "title": "Bottom Drawer: Drag Down to Close",
+              "action_tag": "Code Out",
+              "prompt": "Make a drawer that pops out from the bottom and can be dragged down to close: it can be closed with a slight flick. If you let go halfway, it will fall into place along with the inertia. If you pull it halfway, you can regret pulling it back.",
+              "steps": [
+                {
+                  "action": "Check Frequency: Occasionally, Make Standard Animation",
+                  "detail": "The drawer, modal pop-up layer, and prompt bar all belong to the same category that appears occasionally and are animated according to standard."
+                },
+                {
+                  "action": "Purpose: Spatial Consistency, Explain Where It Comes From",
+                  "detail": "The drawer appears from the bottom of the screen, and the animation allows people to understand where it comes from and where it goes when it is closed - this is \"spatial consistency.\""
+                },
+                {
+                  "action": "Tool: Animation Library, Because It Is a Gesture-driven Value",
+                  "detail": "The dragged value follows the finger and is positioned with inertia. Only at this stage does the motion library Motion be introduced; the drawer component itself is first selected from the component library."
+                },
+                {
+                  "action": "Properties: the Transformation Is Written Directly on the Dragged Element",
+                  "detail": "The displacement is written on the element itself using a transformation; do not use variables on the parent element to drive the transformation of the child elements, as that will recalculate the style for each child element."
+                },
+                {
+                  "action": "Parameters: Use Spring, No Fixed Duration",
+                  "detail": "Drag with inertia, gestures that can be interrupted or reversed, use springs instead of duration; after letting go, use springs with duration 0.5 and rebound 0.2 to settle, and the rebound remains between 0.1–0.3."
+                },
+                {
+                  "action": "The Gesture Uses a Spring, and the Speed Is Constant When Interrupted.",
+                  "detail": "The spring can carry the speed through one interruption: it pulls back after half-way swing, and it continues from the current value and current speed."
+                },
+                {
+                  "action": "Reduce Motion Effects: Take the Displacement to Zero and Remove the Movement",
+                  "detail": "Read the reduced motion effect setting according to the writing method given by the Skill: the displacement when closed is taken as 0 under the reduced motion effect, instead of stopping outside the screen - remove the movement and position change, leaving only the transition to help understanding."
+                },
+                {
+                  "action": "Start with the \"Drag to Close\" Recipe",
+                  "detail": "The recipe gives four details: pointer capture as soon as you start dragging; multi-finger protection, ignoring new contacts while dragging; dragging across the border becomes heavier as you drag; and providing resistance instead of a hard wall. Swipe can also be turned off: the displacement reaches the threshold, or the speed is greater than 0.11."
+                },
+                {
+                  "action": "Pass the Thirteen Self-examinations and Submit the Code",
+                  "detail": "The animation library is used: when loading, do not use independent displacement and scaling attributes in versions before 14.2, upgrade or rewrite the complete transformation string. Then submit the code and a few lines of instructions, and be reminded: the feel must be tried on a real machine."
+                }
+              ],
+              "output": {
+                "badge": "Gesture Drawer",
+                "before_label": "Before Applying",
+                "after_label": "After Applying",
+                "before_title": "Drawer Opening and Closing with Fixed Duration Animation",
+                "summary": "Bottom drawer that can be opened and closed",
+                "before_desc": "If you let go in the middle of dragging, you have to return to the position first and then play again. If you go back on the move in the middle, it will get stuck. Dragging across the boundary is like hitting a wall.",
+                "highlights": [
+                  "spring with speed",
+                  "Pointer capture is not lost",
+                  "Real machine test"
+                ],
+                "preview_states": [
+                  {
+                    "label": "Dragging",
+                    "title": "Sticky Fingers, the More You Cross the Boundary, the Heavier It Becomes",
+                    "body": "The pointer is captured as soon as you start dragging, and it continues to follow when your finger moves out of the drawer; it follows less and less as you drag across the border."
+                  },
+                  {
+                    "label": "Let Go",
+                    "title": "Decide Whether to Turn Off or Back According to the Speed",
+                    "body": "If the displacement reaches the threshold or the speed is greater than 0.11, it will be turned off; otherwise, the spring will be used to fall back to the original position, and the speed when letting go will be brought in."
+                  },
+                  {
+                    "label": "Regret",
+                    "title": "It's Smooth Even If You Swing It Halfway and Pull It Back.",
+                    "body": "The spring brings the speed past this interruption, and then follows the move from the current value without first returning to the position and replaying it."
+                  },
+                  {
+                    "label": "Reduce Animation",
+                    "title": "No Position, Only Transition",
+                    "body": "When the system requires reducing motion effects, the closed state no longer stays outside the screen, and the movement is removed, leaving only transitions to help understanding."
+                  }
+                ]
+              }
+            },
+            "s_palette": {
+              "title": "Command Panel Switch Animation",
+              "action_tag": "Not Added",
+              "reject_short": "High Frequency Operation Without Animation",
+              "prompt": "Add an opening and closing zoom animation to the command panel to make it feel like it bounces.",
+              "reject_reason": "The command panel is an operation that is called up by shortcut keys and needs to be started hundreds of times a day. This type of operation will never be animated - this is its first gate. If it fails, no line of animation code will be written. It will state this clearly and give you an alternative to not moving: an instant status switch, or a static prompt.",
+              "steps": [
+                {
+                  "action": "First Check the Frequency of Use and Triggering Method",
+                  "detail": "The command panel is an operation called out by shortcut keys and performed hundreds of times a day: operations triggered by the keyboard are eliminated immediately, leaving no room for negotiation."
+                },
+                {
+                  "action": "If You Can't Do It, Give Me an Alternative.",
+                  "detail": "To put it bluntly, animation should not be added here, and animation code should not be written; instead, it should be switched to real-time state, or a static prompt."
+                }
+              ],
+              "output": {
+                "badge": "No Animation",
+                "title": "No Animation for High-frequency Operations · Instant Status Switching"
+              }
+            }
+          }
+        },
+        "catalog": {
+          "groups": {
+            "start": {
+              "group_title": "How to Start",
+              "short_title": "Start"
+            },
+            "gates": {
+              "group_title": "Two Gates: Should They Be Moved and Why?",
+              "short_title": "Two Gates"
+            },
+            "tool": {
+              "group_title": "Select Tools and Properties",
+              "short_title": "Tool Properties"
+            },
+            "curve": {
+              "group_title": "Curves, Durations and Springs",
+              "short_title": "Curve Duration"
+            },
+            "interrupt": {
+              "group_title": "Interrupts, Exits and Gating",
+              "short_title": "Interrupt Gating"
+            },
+            "recipe": {
+              "group_title": "Fourteen Ready-made Recipes",
+              "short_title": "Formula"
+            },
+            "ship": {
+              "group_title": "Pre-delivery Self-inspection and deliverables",
+              "short_title": "Self-inspection Delivery"
+            }
+          },
+          "items": {
+            "a1": {
+              "title": "When Called Alone, Only a Fixed Sentence Is Returned.",
+              "summary": "When the user directly runs this Skill without any request, it only responds with the fixed English sentence (meaning: ready to build an animation that feels right, the knowledge comes from Emil Kowalski's animation concept); with the request, it starts directly."
+            },
+            "a2": {
+              "title": "Only Do One Thing: Turn Animation Requests into Implementations",
+              "summary": "This is a \"construction\" Skill: turning an animation request into an implementation that can pass strict review. It does not do the other four things - audit the entire code base, review a change, find where to add animations, and do animations for React Native - each of these four things has a specialized Skill."
+            },
+            "a3": {
+              "title": "Do It Yourself as a Senior Design Engineer",
+              "summary": "You are a senior design engineer and create animations by yourself. The standard is Emil Kowalski's animation concept, which is the same standard for the execution of motion effect review Skills - everything written must be passed in one go."
+            },
+            "a4": {
+              "title": "Two Kinds of Failure, the First Is Worse",
+              "summary": "The first is to animate things that shouldn't move - so the first gate is sometimes to hand over zero lines of code. This is success, not evasion. The second is to mismatch the materials for the things that should move: use an ease-in curve for entry, zoom from zero, use keyframes for the prompt bar, and drag the duration of the drop-down box."
+            },
+            "a5": {
+              "title": "Don't Put the Animation Plan into a Menu",
+              "summary": "Don't present animation options as a menu. Make a decision directly, explain the reason in one sentence, and then write the code.",
+              "do_dont": {
+                "do": "Decide on one, state the reason in one sentence, and write code",
+                "dont": "List several animation options for users to choose from"
+              }
+            },
+            "a6": {
+              "title": "Complete the Construction Sequence in Order",
+              "summary": "The order of construction must be followed in order. Steps 1 and 2 are the gate, which controls everything behind it; don't pick the curve before you decide whether it should move.",
+              "do_dont": {
+                "do": "Go in order: go through the gates on steps 1 and 2 first",
+                "dont": "If you haven't decided whether you should move it or not, let's pick out the curve first."
+              }
+            },
+            "a7": {
+              "title": "Do Not Make Approximations Based on Feelings",
+              "summary": "Every curve, every duration, and every set of spring configurations are taken from existing tokens in the code library, or from the tables in the \"Curves, Durations, and Spring\" group on this page; you will never make up a Bezier curve just because it looks familiar.",
+              "do_dont": {
+                "do": "Use project tokens or values ​​from the table",
+                "dont": "Write a curve with your familiar hand"
+              }
+            },
+            "a8": {
+              "title": "Token for Extending the Project, No Need to Create a New Set",
+              "summary": "The project already has a strong buffering token or a set of duration gradients, so use it and expand on it. Restarting a system in parallel is a flaw.",
+              "do_dont": {
+                "do": "Expand on existing tokens or duration gradients in the project",
+                "dont": "Create a parallel set of tokens or duration gradients"
+              }
+            },
+            "a9": {
+              "title": "Reduce Motion and Hover Gating Occur with Animation",
+              "summary": "The two are written and published together with the animation, and are not left to be added later."
+            },
+            "a10": {
+              "title": "The Cheapest Tool That Works",
+              "summary": "Don't install an animation library for a fade.",
+              "do_dont": {
+                "do": "The cheapest tool you can use",
+                "dont": "Install the animation library for a fade"
+              }
+            },
+            "g1": {
+              "title": "Hundreds of Operations a Day, Never Add Animations",
+              "summary": "Sort by frequency of use. Hundreds of operations a day (shortcut keys, command panel switches) are done without animation; keyboard-triggered operations are directly disqualified and are not a matter of judgment. The Raycast has no on/off animation - that's about right for something that's turned on hundreds of times a day.",
+              "do_dont": {
+                "do": "No animation, status switches instantly",
+                "dont": "Add animation to shortcut keys and command panel switches"
+              }
+            },
+            "g2": {
+              "title": "Dozens of Times a Day: Nearly Invisible, or Immobile",
+              "summary": "Operations that are done dozens of times a day, such as hover effects and list navigation, are only given fast and light, almost invisible animation effects, or they don't move at all."
+            },
+            "g3": {
+              "title": "Occasionally Used: Standard Animation",
+              "summary": "Occasionally appearing elements such as modal pop-ups, drawers, and prompt bars are animated according to standard animations."
+            },
+            "g4": {
+              "title": "Rare or First Time: Spend Your Pleasure Budget Here",
+              "summary": "Leading, succeeding, celebrating rare or one-time moments like this is where the joy budget (pleasant animations are worth spending more here) should be spent."
+            },
+            "g5": {
+              "title": "If You Haven't Passed the Gate, Just Say so and Give Someone an Alternative If You Don't Move.",
+              "summary": "If the request doesn't pass this gate, just say it and don't write animations; use a non-moving alternative - instant status switching, or a static prompt.",
+              "do_dont": {
+                "do": "Just tell me that it didn't pass the gate and give it to someone who can't move.",
+                "dont": "Even if the request doesn't go through the gate, I can still write the animation."
+              }
+            },
+            "g6": {
+              "title": "Name Your Animation After One of Six Purposes",
+              "summary": "Before continuing, state the purpose in one of these six words: feedback (to confirm that the interface hears the user), spatial consistency (to explain where things come from and where to go), status indication (to make status changes understandable), to avoid abrupt changes (to bridge content that would otherwise teleport), explanation (for marketing and guidance only), and pleasure (for rare or first time only)."
+            },
+            "g7": {
+              "title": "If You Can't Tell the Purpose, Don't Do It",
+              "summary": "If you can't tell what the purpose is, don't do it. \"Looks cool\" on an element you see often is a reason to stop.",
+              "do_dont": {
+                "do": "If you can't tell the purpose, then you'll stop doing it.",
+                "dont": "I can't tell you what the purpose is, but I still do it."
+              }
+            },
+            "g8": {
+              "title": "Let's Look at the Function Again: the Data Being Read and Used Is Not Affected by the Style.",
+              "summary": "Also look at functionality: data that the user is reading or manipulating should not be moved for the sake of style. The decorative mouse-following effect belongs on a marketing page, not a chart in a banking app."
+            },
+            "t0": {
+              "title": "Go Down from the Top and Stop at the First Adequate",
+              "summary": "Go down from top to bottom in the tool list according to your needs, and stop at the first row that meets your needs - this is the \"cheapest tool that is sufficient\"."
+            },
+            "t1": {
+              "title": "Hover, Press, Color, State Switching: Style Sheet Transition",
+              "summary": "State switching can be controlled using classes or attributes, and style sheet transitions are used."
+            },
+            "t2": {
+              "title": "Entry on Mount: Starting Style",
+              "summary": "The entry animation when mounting does not depend on the script state, and the starting style rules of the style sheet are used."
+            },
+            "t3": {
+              "title": "Predetermined Animation Should Be Smooth When Loading: Style Sheet Animation",
+              "summary": "Predetermined, smooth animations are required even when the page is busy loading, using stylesheet animations - transitions and opacity to run on the compositor."
+            },
+            "t4": {
+              "title": "Script Control Is Required and No Library Is Required: Web Animation Interface",
+              "summary": "It requires script-level control, style sheet performance, no animation library, and the web animation interface that comes with the browser."
+            },
+            "t5": {
+              "title": "Spring, Layout, Exit and Gesture: Animation Library",
+              "summary": "For springs, layout animations, exit animations, and gesture-driven values, use the motion library Motion."
+            },
+            "t6": {
+              "title": "The Style Sheet Animation Is Smoother Than the Script When Loading",
+              "summary": "Style sheet animations run on the compositor for transformations and transparency, while script animations that rely on frame-by-frame callbacks will drop frames when the browser loads, executes scripts, or draws. Predetermined animation style sheets, dynamic and interruptible animation scripts."
+            },
+            "t7": {
+              "title": "If You Want Components, Go to the Component Library First.",
+              "summary": "When the task requires a component - a prompt bar, a drawer, a command menu, a drop-down box - rather than an animation, stop and read the component library selection Skills in the same repository, and pick a ready-made one; if you write these components by hand, you will end up with a drop-down layer without focus management."
+            },
+            "p1": {
+              "title": "Only Transform and Transparency",
+              "summary": "Transformation and transparency skip layout and drawing and run on the graphics processor; all three attributes of width, height, margins, padding, top, and left will be triggered. Clipping paths are recognized as the fourth item; height is only tolerated in accordions since it has no transform equivalent.",
+              "do_dont": {
+                "do": "Only change transformation and transparency, add clipping path if necessary",
+                "dont": "Let width, height, margin and position participate in animation"
+              }
+            },
+            "p2": {
+              "title": "Never Scale Entry from Zero",
+              "summary": "Entry starts with scale 0.9–0.97 plus opacity 0. Nothing in the real world emerges from \"nothing\".",
+              "do_dont": {
+                "do": "Scale 0.95 Add transparency 0 Start",
+                "dont": "Entry is written with a scale of 0"
+              }
+            },
+            "p3": {
+              "title": "Transform the Origin to Face the Trigger Source",
+              "summary": "For things like pop-up layers, drop-down boxes, menus, and tool tips that grow out of the trigger source, the transformation origin is placed on the trigger source (Base UI is the variable it provides); the modal pop-up layer is not anchored on the trigger source and remains centered, which is an exception.",
+              "do_dont": {
+                "do": "The origin uses the trigger source variable, with the exception of modal",
+                "dont": "The popup layer anchoring the trigger source uses a centered origin"
+              }
+            },
+            "p4": {
+              "title": "Displacement Priority Using Percentage",
+              "summary": "The percentage in displacement is relative to the size of the element itself: moving it down 100% is moving its own height, no matter how tall the content is. Use it first and avoid writing dead pixels."
+            },
+            "p5": {
+              "title": "Do Not Use Independent Transform Attributes in Older Versions When Loading",
+              "summary": "The new version of the animation library will hand over independent transformation attributes such as displacement, scaling, and rotation to the graphics processor for acceleration (14.2 and later); writing a complete transformation string will be accelerated in every version.",
+              "do_dont": {
+                "do": "Upgrade to 14.2 or above, or write the complete transformation string",
+                "dont": "14.2 Previous versions used displacement and scaling attributes when loading."
+              }
+            },
+            "p6": {
+              "title": "Don't Use Variables on the Parent Element to Drive the Transformation of Child Elements",
+              "summary": "That will recalculate the style for each child element. Write the transformation directly on the element itself.",
+              "do_dont": {
+                "do": "The transformation is written directly on the element",
+                "dont": "Use the variables of the parent element to drive the transformation of the child element"
+              }
+            },
+            "c0": {
+              "title": "Choose an Easing Curve According to the Situation",
+              "summary": "Use ease out for entry and exit; use ease in and ease out for movement or deformation on the screen; use default ease for hovering and color changes; use linear for uniform motion (marquee, progress); use ease out when in doubt."
+            },
+            "c1": {
+              "title": "Interface Elements Never Need to Be Eased In",
+              "summary": "The slow start of the ease-in delays the moment the user is looking at. At the same 200 milliseconds, ease out feels faster than ease in.",
+              "do_dont": {
+                "do": "Use ease out or strong custom curves",
+                "dont": "Use ease-in curves for interface elements"
+              }
+            },
+            "c2": {
+              "title": "The Built-in Curve Is Too Weak: Use Three Strong Curve Tokens",
+              "summary": "The built-in easing curve in the style sheet is too weak. The interface uses strong ease out cubic-bezier(0.23, 1, 0.32, 1), the movement on the screen uses strong ease in and out cubic-bezier(0.77, 0, 0.175, 1), and the drawer uses cubic-bezier(0.32, 0.72, 0, 1) (a drawer curve similar to iOS, from Ionic).",
+              "do_dont": {
+                "do": "Use strong ease to get out the token",
+                "dont": "Deliberate animations use built-in ease-out"
+              }
+            },
+            "c3": {
+              "title": "Curves That Are Not in the Table: Go to the Curve Station to Pick Them Up, Don't Write Them by Hand",
+              "summary": "If you need a curve that is not in the table, just get it from the two easing curve websites recommended by the author (the addresses are attached in the source text), do not rub one by yourself.",
+              "do_dont": {
+                "do": "Taken from two easing curve websites recommended by the author",
+                "dont": "Write a curve that is not in the table by hand"
+              }
+            },
+            "c4": {
+              "title": "Duration Table",
+              "summary": "Button press feedback 100–160 milliseconds; tooltips and small pop-up layers 125–200 milliseconds; drop-down boxes 150–250 milliseconds; modal pop-up layers and drawers 200–500 milliseconds; marketing and explanation categories can be longer."
+            },
+            "c5": {
+              "title": "Interface Animation Within 300 Milliseconds",
+              "summary": "Interface animations are kept within 300 milliseconds; modal pop-ups, drawers, panels, and tooltips are exceptions with written instructions. A 180 ms dropdown box feels sharper than a 400 ms dropdown.",
+              "do_dont": {
+                "do": "150–250 milliseconds, exceptions are elastic layer only",
+                "dont": "Exceeding 300 ms for no reason"
+              }
+            },
+            "c6": {
+              "title": "In These Cases, Use Springs Instead",
+              "summary": "Drag with inertia, elements with a sense of life, gestures that the user can interrupt or reverse, and decorative mouse follow-in these cases, do not use a timer, use springs instead."
+            },
+            "c7": {
+              "title": "Two Ways of Writing Spring",
+              "summary": "Apple-style writing (Duration 0.5, Rebound 0.2) is easier to reason about; traditional physics writing (Mass 1, Stiffness 100, Damping 10) has finer control."
+            },
+            "c8": {
+              "title": "Bounce 0.1–0.3, Don't Use It in Most Interfaces",
+              "summary": "The bounce is kept at 0.1–0.3, and most interfaces should avoid bounce – leaving it to drag-and-drop and playful interactions."
+            },
+            "i0": {
+              "title": "For High-frequency Triggering, Use Transitions Instead of Keyframes.",
+              "summary": "Toolbars, switches, anything that the user can trigger twice in one second, use transitions: the transition will redirect from the current value, and the keyframe will replay from zero.",
+              "do_dont": {
+                "do": "Transition with style sheets",
+                "dont": "Keyframe animation for prompt bars and switches"
+              }
+            },
+            "i1": {
+              "title": "Spring for Gestures",
+              "summary": "Use a spring for gestures because it can bring speed through an interruption."
+            },
+            "i2": {
+              "title": "Just Go Out the Same Way You Came In",
+              "summary": "The tooltip slides in from the bottom and leaves from the bottom. The symmetrical path makes \"slip and close\" seem natural."
+            },
+            "i3": {
+              "title": "When Users Make Decisions, the Speed Is Asymmetrical",
+              "summary": "Slow in the deliberation phase (hold to confirm: press for 2 seconds, linear), fast in the system response (release: 200 milliseconds, ease out)."
+            },
+            "r1": {
+              "title": "Animation Is Indispensable: a Milder Version",
+              "summary": "Reduction animation is delivered with the animation every time: when reduction animation is turned on, only transparency is done for the same duration - removing the transformation-based movement.",
+              "do_dont": {
+                "do": "Milder version, not zero",
+                "dont": "Lack of animation processing"
+              }
+            },
+            "r2": {
+              "title": "Hover Animation Must Be Gated",
+              "summary": "The hover style is placed in a \"hover supported and pointer accurate\" media query - a touch screen tap will trigger a fake hover.",
+              "do_dont": {
+                "do": "Only enabled with precision pointers that support hovering",
+                "dont": "Hover animation without gate control"
+              }
+            },
+            "r3": {
+              "title": "In the Script, the Value Is Also Reduced by Reducing the Animation Effect.",
+              "summary": "When using the motion effect library, read the \"reduce motion effect\" setting: the displacement when closed is taken as 0 under the reduced motion effect, otherwise it is negative 100%."
+            },
+            "r4": {
+              "title": "Reducing Animation Is Less and Gentler, Not Zero",
+              "summary": "Keep transitions that aid understanding and get rid of movement and position changes."
+            },
+            "k0": {
+              "title": "Start with a Recipe and Change It as Needed",
+              "summary": "Recipes are ready-made implementations of the most common situations: start with a recipe and change it as needed, don't rewrite it from scratch. The curves in the recipe are the three tokens defined in the Skill text.",
+              "do_dont": {
+                "do": "Start with a recipe and change it as needed",
+                "dont": "Leave the recipe alone and rewrite it from scratch."
+              }
+            },
+            "k0b": {
+              "title": "Read Recipes First When Requesting Matching Common Components",
+              "summary": "Button press, dropdown, tooltip, modal, drawer, tooltip, accordion, staggered, hold to confirm, tab indicator, scroll reveal, drag to close - if the request matches one of these, just read the recipe file and start with the recipe, rather than starting with a blank file."
+            },
+            "k1": {
+              "title": "Button Press",
+              "summary": "Any clickable element. Transition write-only transform, 160 ms, strong ease-out; scale to 0.97 when pressed. Zooming will shrink the label and icon, so it reads like a real press. There is no need for hover gating here - the pressed state is also a real press on the touch screen; the hover style is gated separately."
+            },
+            "k2": {
+              "title": "Drop-down Box, Pop-up Layer, Menu, Selection Box",
+              "summary": "It grows out of the element that triggers it, rather than appearing out of thin air: the origin uses the trigger source variable provided by the component library, the transparency and transformation are strongly slowed out by 200 milliseconds each, and the start and end styles are transparency 0 and scale 0.95. The origin is key - the panel should look like it's coming out of whatever you clicked on."
+            },
+            "k3": {
+              "title": "Tooltip",
+              "summary": "Shapes are the same as popup layers, but faster: 125 ms, scaling 0.97. After a tooltip is already opened, the adjacent one is opened directly and immediately (duration 0) - the initial delay is to prevent accidental touches, and then the delay and animation are omitted, and the entire toolbar appears faster."
+            },
+            "k4": {
+              "title": "Modal Elastic Layer",
+              "summary": "The only popup layer that remains centered: origin centered (exception, trigger source not anchored), strong ease-out of 250ms each for transparency and transform, scaling 0.96. The transparency of the masks transitions along with them, making them read as a single surface."
+            },
+            "k5": {
+              "title": "Drawers and Panels",
+              "summary": "Use transform displacement: stop at 0 when opening, move to 100% of its height when closing, and use drawer curve for transition of 500 milliseconds. This is how the drawer component library Vaul is hidden first and then moved. Adding drag becomes a gesture issue, see \"Drag to close\"."
+            },
+            "k6": {
+              "title": "Prompt Bar",
+              "summary": "Transparency and transformation are 400 milliseconds each, using default easing instead of easing out, slightly slower than normal interface animations - the tooltip component library Sonner reads elegantly, in part because its actions are tuned according to the component's personality, rather than according to a general interface budget. When the starting style is not supported, the script writing method of \"mount mark\" is returned. When prompt bars are stacked and lists are rearranged, transparency changes must be coordinated with height changes - there is no formula for this pair, adjust it until it feels right, and then look at it again the next day."
+            },
+            "k7": {
+              "title": "Accordion and Fold",
+              "summary": "Content is cropped and overflows; height and transparency are each 200 milliseconds strong ease-out. Keep it short - These are the few animations that need to be re-layout every frame, which is expensive and slow as it goes on. Use a script to measure the height (or use the value provided by the headless component), and do not animate to the automatic height."
+            },
+            "k8": {
+              "title": "A Set of Elements Enter Staggeredly",
+              "summary": "Give users a list or grid that they only see occasionally, not a list that they scroll through all day long. Each item starts with transparency, moves down 8 pixels, and has a strong ease-out of 300 milliseconds; items 2, 3, and 4 are delayed by 50, 90, and 120 milliseconds in sequence. Interleaving is cosmetic - it should never block interaction during playback. The arrangement of the entire group's admission is left to the motion arrangement Skills of the same repository: each container enters once, and the delay is uneven.",
+              "do_dont": {
+                "do": "Interleaving is just decoration, interaction during playback is normal",
+                "dont": "Block interaction during interleaved playback"
+              }
+            },
+            "k9": {
+              "title": "Press and Hold to Confirm",
+              "summary": "Gives destructive operation - a light touch is too easy to accidentally touch. Clipping path for mask: 2 seconds to linearly fill when pressed, 200 milliseconds to retract when released, and the button scales to 0.97 at the same time. Linear is correct here - fill is an indicator of progress, and there should be no slowdown in progress."
+            },
+            "k10": {
+              "title": "tab Indicator with Color Transition",
+              "summary": "Adjusting the color transition for tab one by one is always a bit difficult, so change to cropping: copy a tab list, make the copy selected (different background color, different text color), crop until only the current tab is exposed, the animation is the clipping path when switching, and 250 milliseconds strong ease in and out. The text and background color change simultaneously - they are the same element being revealed, not two colors interpolating."
+            },
+            "k11": {
+              "title": "Scrolling Reveal",
+              "summary": "Only used for marketing pages; don't do this for functional interfaces that users come to every day. The clipping path goes from full crop to full exposure, with a 600 millisecond strong ease in and out; use the browser's viewport observation interface or the in-viewport hook of the animation library to trigger it. It is only triggered once (margin minus 100 pixels) - it replays every time it is scrolled. This is an interface that is working against the reader.",
+              "do_dont": {
+                "do": "Only use it for occasional content such as marketing pages.",
+                "dont": "Use scrolling to reveal features on the interface that users come to every day"
+              }
+            },
+            "k12": {
+              "title": "Drag to Close",
+              "summary": "Gesture recipe: Using a spring doesn't take long because the user can reverse the gesture midway. Swiping counts as off - the displacement reaches the threshold, or the speed is greater than 0.11. Transforms are written directly on the dragged element. Four details separate good and bad dragging: the pointer captures as soon as you start dragging; multi-finger protection, ignoring new contact points while dragging; dragging across the border becomes heavier and heavier, the real thing first slows down and then stops; giving resistance instead of a hard wall, allowing dragging to go too far but with increasing resistance. The spring is used for settling (duration 0.5, rebound 0.2), and the interrupted drag can retain speed."
+            },
+            "k13": {
+              "title": "Unsettled Crossfade: Blur the Seams",
+              "summary": "When the two states are obviously overlapped during the transition, and no adjustment of the curve or duration works, add blur to the seam: blur 2 pixels during switching, transparency 0.7, and default easing of 200 milliseconds each. Blur merges the two into a perceptual transformation. Keep it under 20 pixels - Heavy blur is expensive, especially on Safari."
+            },
+            "k14": {
+              "title": "Use Web Animation Interface to Write Script Animation Without Any Dependencies",
+              "summary": "When you need script control but don't want to add dependencies, the browser's own web animation interface provides style sheet-level performance: hardware acceleration, interruptible, and does not occupy package size. An example is to animate the clipping path from full crop to full exposure, 1000 milliseconds, strong ease in and out, and stop at the last frame."
+            },
+            "h0": {
+              "title": "Before Finishing, Go Through the Thirteen Self-examinations One by One",
+              "summary": "In the motion evaluation Skills, each of the thirteen items is automatically intercepted. The card marked Redline on this page contains them (in addition to the ten prohibitions in the Skill text and the three prohibitions in the recipe file): do not write \"transition all attributes\", do not scale from zero, do not use ease-in, do not use built-in ease-out for deliberate animation, do not add animation for high-frequency operations, do not exceed 300 Milliseconds, the origin of the pop-up layer is facing the trigger source, high-frequency elements do not need keyframes, layout attributes are not fixed, old version of the motion effect library, hover gate control, reduce motion effects, and do not all enter at the same time."
+            },
+            "h1": {
+              "title": "Don't Write \"Transition All Attributes\"",
+              "summary": "The transition should specify specific attributes, not all.",
+              "do_dont": {
+                "do": "Specify specific attributes",
+                "dont": "Transition is written as all"
+              }
+            },
+            "h2": {
+              "title": "All Elements Enter at the Same Time",
+              "summary": "When a group of things appear together, stagger them by 30–80 milliseconds.",
+              "do_dont": {
+                "do": "30–80 ms interleaved",
+                "dont": "All elements enter at the same time"
+              }
+            },
+            "o1": {
+              "title": "Write the Code First and Explain How Many Lines at Most",
+              "summary": "deliverables is the code. In addition to the code, attach at most a few lines of description."
+            },
+            "o2": {
+              "title": "Explanation 1: Conclusion Whether to Move or Not",
+              "summary": "Frequency gears and named out purposes. If there are parts of the request that have been rejected, please state which ones and why."
+            },
+            "o3": {
+              "title": "Instruction 2: One Line for Each Ingredient",
+              "summary": "Tools, properties, curves, durations, or spring configurations, each on one line."
+            },
+            "o4": {
+              "title": "Note 3: Which Feel Should Be Tried Personally?",
+              "summary": "When the result depends on the feel that cannot be judged in the code (crossfade, spring rebound, balance of transparency and height when entering the list), indicate how to check: increase the playback time to 2–5 times, or view it frame by frame in the browser's animation inspector; try the gesture on a real device; watch it again with fresh eyes the next day."
+            },
+            "o5": {
+              "title": "Don't Write It as a Report",
+              "summary": "The code is deliverables.",
+              "do_dont": {
+                "do": "Deliver code",
+                "dont": "Write the delivery as a report"
+              }
+            },
+            "tn1": {
+              "title": "Opinionated and Brief",
+              "summary": "Just say it when the honest answer is \"You shouldn't move here\" - that answer is the reason for this Skill's existence. When the feel really cannot be determined from the code, tell the truth instead of guessing a value."
+            }
+          }
+        },
+        "glossary": [
+          {
+            "term": "Ease Out",
+            "plain": "An easing curve that starts fast and then slows down (called ease-out in the style sheet): the default choice for entry, exit and uncertainty."
+          },
+          {
+            "term": "Ease In",
+            "plain": "An easing curve that starts slowly and then becomes fast (ease-in): It starts slowly and is not used in interface elements."
+          },
+          {
+            "term": "Token",
+            "plain": "Named variables for curves and durations in the code base, such as a strong and slow-out curve; the entire project shares one set, and it is expanded upon when new additions are made."
+          },
+          {
+            "term": "Start Style",
+            "plain": "A rule of the style sheet: specify the style for the moment the element first appears, so the entry animation does not need a script."
+          },
+          {
+            "term": "Transition",
+            "plain": "Style sheet transition: An animation automatically completed by the browser between two states; it will continue from the current value when triggered again."
+          },
+          {
+            "term": "Keyframe",
+            "plain": "A series of pre-written animation frames; each time it is triggered, it will be played from the beginning and will not continue from the current value."
+          },
+          {
+            "term": "Transform",
+            "plain": "Geometric changes such as displacement, scaling, and rotation of elements; animation only changes it and transparency, and does not trigger layout or redrawing."
+          },
+          {
+            "term": "Transform Origin",
+            "plain": "Scale and rotate around that point; the popup layer should place it on the button that triggers itself."
+          },
+          {
+            "term": "Synthesizer",
+            "plain": "The drawing phase in the browser is independent of the main thread; transformation and transparency animations run here, and it runs smoothly even when the page is busy loading."
+          },
+          {
+            "term": "Spring",
+            "plain": "A physical animation: you only give it the target position, and it continues past it as if it is pulled by a spring, and it will not be interrupted if the target is changed midway."
+          },
+          {
+            "term": "Rebound",
+            "plain": "The point where the spring crosses the target and then folds back; the larger the value, the more obvious it is, and is not used in most interfaces."
+          },
+          {
+            "term": "Reduce Animation",
+            "plain": "Accessibility settings such as \"Reduce Dynamic Effects\" in the system: After turning it on, use fades or static transitions to replace sliding and springs."
+          },
+          {
+            "term": "Hover Gating",
+            "plain": "Only allow hover animations to take effect on devices that actually support hovering and have accurate pointers; a touch screen tap will trigger a fake hover."
+          },
+          {
+            "term": "Staggered",
+            "plain": "Let a group of elements enter in sequence by tens of milliseconds instead of appearing at the same time."
+          },
+          {
+            "term": "Clipping Path",
+            "plain": "Only displays the clipping outline of a certain area of ​​the element; animation does not trigger layout and is the recognized fourth item after transformation and transparency."
+          }
+        ],
+        "disclosure": {
+          "omitted_interactive_demos": [
+            {
+              "item": "The four sister Skills of Skill roll call (evaluate motion effects, improve the entire library of motion effects, find motion effect opportunities, and Expo motion effects)",
+              "where_documented": "The respective Skill files are not on this page; this page only lists them in Overview \"When not to use them\""
+            },
+            {
+              "item": "Component library selection Skills (read this first if you want components rather than animations)",
+              "where_documented": "Another Skill from the same repository; this page mentions it in the Rulebook \"Selecting Tools and Attributes\" group"
+            },
+            {
+              "item": "Arrangement of the entire group's admission (one admission per container, uneven delay)",
+              "where_documented": "The animation arrangement Skill in the same repository; this page mentions it in the staggered entry of the \"Fourteen ready-made recipes\" group in Rulebook"
+            },
+            {
+              "item": "The complete style sheet and script code in the recipe",
+              "where_documented": "Rulebook \"Fourteen ready-made recipes\" group (parameters and key points); click on the complete code to open any recipe rule card, and view the recipe file in the source text drawer"
+            },
+            {
+              "item": "Before-and-after examples and documentation linked at the end of the Skill",
+              "where_documented": "The Skills page on the author's website is not distributed with the Skill file and is not included in this page."
+            },
+            {
+              "item": "Slow down playback in the browser, view frame by frame, and practice gestures on a real device",
+              "where_documented": "Rulebook \"Pre-delivery self-inspection and deliverables\" group includes \"Which feel should be tried personally\"; there is no switch on this page, and there is no automatic inspection"
+            }
+          ],
+          "imported_from": {
+            "source": "design",
+            "skill_id": "emilkowalski-skills-animate",
+            "group": "motion",
+            "note": "The source text of this page is rendered from SKILL.md of the target Skill catalog (used for display instead of line-level provenance); design's skills.sh cache (caught on 2026-12-08) is not used for the source text. flow/catalog Organize files according to the target directory."
+          }
+        },
+        "related": {
+          "emilkowalski/skills": {
+            "name": "upstream repo emilkowalski/skills",
+            "note": "This page is based on the version of its default branch 2026-12-16 (commit 2f93ed7588)"
+          },
+          "emilkowalski/skills@review-animations": {
+            "name": "Motion Evaluation Skills",
+            "note": "Skills use its evaluation standards as the standard line; review existing animations and leave them to it"
+          },
+          "emilkowalski/skills@improve-animations": {
+            "name": "Motion Improvement Skills",
+            "note": "Give it a dynamic physical examination of the entire code base"
+          },
+          "emilkowalski/skills@find-animation-opportunities": {
+            "name": "Finding Animation Opportunity Skills",
+            "note": "Find where you can add motion effects and leave it to it"
+          },
+          "emilkowalski/skills@animate-expo": {
+            "name": "Expo Animation Skills",
+            "note": "Give it the animation effects on React Native / Expo"
+          },
+          "emilkowalski/skills@pick-ui-library": {
+            "name": "Component Library Selection Skills",
+            "note": "When you want a component rather than an animation, go to it first and pick a ready-made one."
+          },
+          "emilkowalski/skills@apple-design": {
+            "name": "apple-design · Apple Interface and Animation (Same Author)",
+            "note": "Sister Skills in the same repository, talk about how the gesture-driven interface can respond instantly, follow hands, and be interruptible"
+          },
+          "emilkowalski/skills@animation-performance": {
+            "name": "Animation Performance Skills"
+          },
+          "emilkowalski/skills@choreograph": {
+            "name": "Motion Arrangement Skills",
+            "note": "The staggered entry recipe points to it: the entire group enters each container once, and the delay is uneven."
+          },
+          "emilkowalski/skills@gestures": {
+            "name": "Gesture Skills"
+          },
+          "emilkowalski/skills@animation-vocabulary": {
+            "name": "Animated Vocabulary Skills"
+          },
+          "emilkowalski/skills@remove-animations": {
+            "name": "Remove Animation Skills"
+          }
+        }
+      }
+    }
   }
 }

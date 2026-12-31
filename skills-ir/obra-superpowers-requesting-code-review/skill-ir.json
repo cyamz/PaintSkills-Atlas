@@ -411,5 +411,260 @@
         "line_count": 96
       }
     ]
+  },
+  "i18n": {
+    "default": "zh",
+    "languages": [
+      "zh",
+      "en"
+    ],
+    "labels": {
+      "zh": "中文",
+      "en": "English"
+    },
+    "locales": {
+      "en": {
+        "meta": {
+          "tagline": "Superpowers Standalone Code Review Dispatch: Isolated Context, Precise Commit Range, Severity-Graded Fixes for Critical/Important Defects",
+          "summary": "Before finishing a task, shipping a major feature or merging to main, it dispatches an independent code review subagent that gets only a precise diff and the requirements spec, never chat history, and closes the loop on fixes by severity.",
+          "tags": [
+            "Code Review",
+            "Independent subagent",
+            "Quality gate"
+          ]
+        },
+        "verdict": {
+          "rigor": {
+            "label": "Three-Step Dispatch + 4 Non-Negotiable Redlines",
+            "evidence": "96 lines of hard-coded SHA range extraction, streamlined context dispatch, third-level defect repair threshold and common excuse refutation table."
+          },
+          "token_cost": {
+            "label": "Light · About 2,354 Total",
+            "note": "There are about 744 tokens in the entrance; about 2,354 tokens in the attached reference can be read on demand."
+          },
+          "setup": {
+            "label": "Prompt Only · Requires Subagent Support",
+            "requires": [
+              "The host needs to support distribution of independent review subagent and git commands"
+            ]
+          },
+          "highlight": "The review agent receives only the \"change range + requirements spec\"; feeding it chat history is forbidden, so you never sleepwalk through a review of your own work",
+          "caveat": "It needs host support for subagents and a Git repository; in a solo setup without subagents, fall back to self-review in a separate session."
+        },
+        "overview": {
+          "lead": "Before defects cascade, use an independent review agent with isolated context to check each item across the Git commit range.",
+          "what_it_does": [
+            {
+              "title": "Know Which Reviews Are Required and Which Are Optional",
+              "body": "Compulsory review is required before each subtask is completed, major functions are implemented, and merged into main; it is also recommended to be triggered before getting stuck, before major refactoring, and after fixing complex bugs."
+            },
+            {
+              "title": "Feed a Tight, Isolated Context",
+              "body": "Only pass BASE_SHA..HEAD_SHA, change briefs, and plan requirements, never the entire session thought history to the review agent."
+            },
+            {
+              "title": "Close the Loop by Three Severity Levels",
+              "body": "Critical should be repaired immediately, Important should be repaired before proceeding, and Minor should be registered for later. If you think the review is wrong, you must refute it with code and test evidence."
+            }
+          ],
+          "how_it_works": [
+            "Use git rev-parse to lock the starting BASE_SHA and current HEAD_SHA of this change.",
+            "Fill out the change summary, requirements plan and two SHA according to the independent review template, and distribute the independent review subagent.",
+            "Receive graded feedback: Zero tolerance for critical and unfixed important issues.",
+            "If the review conclusion is indeed misjudged, use specific code and test results to respond rationally or ask for clarification until the judgment can be moved forward."
+          ],
+          "when_to_use": [
+            "Before completing a development task, implementing core functions, or preparing to merge into the main branch",
+            "Establish a baseline before refactoring and review with a pair of clean eyes after fixing difficult bugs"
+          ],
+          "not_for": [
+            "An empty discussion stage that has not yet been submitted or has no valid change differences."
+          ],
+          "how_to_use": {
+            "inputs": [
+              {
+                "name": "Change Interval (BASE_SHA / HEAD_SHA)",
+                "required": true,
+                "desc": "Git starting and ending commit hashes"
+              },
+              {
+                "name": "Requirements Specification and Summary of Changes",
+                "required": true,
+                "desc": "What should be achieved this time, the corresponding plan or acceptance criteria"
+              }
+            ],
+            "prompts": [
+              "Press requesting-code-review to dispatch an independent review subagent to review the certification module submission I just completed",
+              "Before merging into main, run an independent code review and list issues according to Critical/Important."
+            ],
+            "usage_note": "It is strictly prohibited to skip independent subagent review on the grounds that \"the changes are simple\" or \"I can just take a look at the diff myself\"."
+          },
+          "deps": "Dependencies: The host must support distribution of independent review subagent and git commands",
+          "quality_and_output": {
+            "deliverables": [
+              "Independent review report with architectural highlights and Critical/Important/Minor graded deficiencies",
+              "Confirmation of critical defect fixes and clear conclusion on whether to allow merging"
+            ],
+            "quality_levers": [
+              {
+                "factor": "Whether to strictly isolate session history",
+                "impact": "Let the review agent only look at the work products and specifications, and not be biased by the inertial thinking of the implementation process."
+              },
+              {
+                "factor": "Do you insist on finishing Important before moving forward?",
+                "impact": "Contain small hidden dangers within the current task to prevent them from snowballing into cross-module rework."
+              }
+            ]
+          }
+        },
+        "flow": {
+          "nodes": {
+            "sha": {
+              "label": "Lock Git Range",
+              "sublabel": "Extract BASE_SHA and HEAD_SHA",
+              "rules_preview": [
+                "Summarize the diff",
+                "Attached are plans and specifications"
+              ]
+            },
+            "dispatch": {
+              "label": "Send Review Agent",
+              "sublabel": "Feed according to template, isolate chat history",
+              "rules_preview": [
+                "Only diff and spec",
+                "Does not occupy the main coordination context"
+              ]
+            },
+            "triage": {
+              "label": "Triage Defects",
+              "sublabel": "Critical Required Repair / Important Required Clear",
+              "rules_preview": [
+                "Fix all Important",
+                "If you have any objections, use test evidence to refute it"
+              ]
+            },
+            "pass": {
+              "label": "Merge or Proceed",
+              "sublabel": "Record Minor and enter the next task",
+              "rules_preview": [
+                "Check it's Ready",
+                "Issue archiving closed loop"
+              ]
+            }
+          },
+          "edges": {
+            "e1": {
+              "label": "Review request"
+            },
+            "e2": {
+              "label": "Graded issues"
+            },
+            "e3": {
+              "label": "Highs resolved"
+            }
+          },
+          "scenarios": {
+            "hit_rcr": {
+              "title": "Dispatch Independent Review After Task Completion",
+              "action_tag": "Independent Review",
+              "prompt": "Task 2 has just been completed. Press requesting-code-review to send a review agent for acceptance.",
+              "steps": [
+                {
+                  "action": "Calculate Start and End SHA",
+                  "detail": "Get the precise change interval from Task 1 to HEAD."
+                },
+                {
+                  "action": "Distribute Review by Template subagent",
+                  "detail": "Pass only the description, plan and SHA, isolating the main conversation history."
+                },
+                {
+                  "action": "Fix 1 Important Missing Item",
+                  "detail": "Complete progress reminders and register Minor magic number suggestions."
+                },
+                {
+                  "action": "After Acceptance and Release, Enter Task 3",
+                  "detail": "All high-quality questions are cleared."
+                }
+              ],
+              "output": {
+                "badge": "Review Passed",
+                "title": "Independent Code Review Conclusion",
+                "items": [
+                  {
+                    "title": "Important Loop Closed",
+                    "detail": "Complete the missing progress feedback and pass the retest."
+                  },
+                  {
+                    "title": "Minor Is Registered",
+                    "detail": "The 100 interval constant is recommended for subsequent cleanup."
+                  }
+                ]
+              }
+            },
+            "miss_skip": {
+              "title": "I Find the Changes Simple and Want to Skip the Review and Scan Them Myself.",
+              "action_tag": "Redline Intercept",
+              "reject_short": "No Skipping of Independent Review",
+              "prompt": "I just changed 20 lines of very simple logic. I took a look at the diff and merged it directly into main.",
+              "reject_reason": "The source text Redline explicitly prohibits using \"simplicity\" as an excuse to skip review, or for the main coordinator to consume context by in-line self-examination.",
+              "steps": [
+                {
+                  "action": "Identify Skip Excuses",
+                  "detail": "Hit the common excuse list \"Easy to change/see the diff yourself\"."
+                },
+                {
+                  "action": "Mandatory Distribution of Independent Review Agents",
+                  "detail": "Maintain an independent perspective and conduct review before merging."
+                }
+              ],
+              "output": {
+                "badge": "Redline Intercept",
+                "title": "Do Not Skip Independent Code Review Before Merging"
+              }
+            }
+          }
+        },
+        "catalog": {
+          "groups": {
+            "review_red": {
+              "group_title": "Code Review Is Non-negotiable Redline",
+              "short_title": "Review Redline"
+            }
+          },
+          "items": {
+            "r1": {
+              "title": "Sending Full Session History to Censorship Agents Is Strictly Prohibited",
+              "summary": "Review subagent can only get precise change summaries, specifications and SHA intervals to ensure that only the product and not the reasoning process are evaluated.",
+              "do_dont": {
+                "do": "Fill out only the four precise fields of the independent review prompt template.",
+                "dont": "Throw the first 50 rounds of small talk to a code reviewer along with your trial and error logs."
+              }
+            },
+            "r2": {
+              "title": "Unfixed Critical or Important Issues Are Strictly Prohibited from Being Released",
+              "summary": "Critical must be repaired immediately. Important cannot continue to the next task before it is repaired, nor can it skip the review because it is \"easy\".",
+              "do_dont": {
+                "do": "Fix all Critical/Important defects immediately before moving forward.",
+                "dont": "When you see an Important error, write down TODO and continue writing."
+              }
+            },
+            "r3": {
+              "title": "Opinions of Misjudgment Must Be Rationally Refuted with Code and Test Evidence",
+              "summary": "Neither blindly follow wrong opinions nor emotionally resist effective criticism. Let code and test facts speak for themselves.",
+              "do_dont": {
+                "do": "Provide corresponding lines of code and test results for clarification or correction.",
+                "dont": "Without verification, just say \"I think it's okay\" or blindly change the correct logic."
+              }
+            }
+          }
+        },
+        "glossary": [
+          {
+            "term": "Review Context Isolation",
+            "plain": "Don't tell the reviewer the tangled process of writing code to prevent him from missing bugs along with your blind spots."
+          }
+        ]
+      }
+    }
   }
 }

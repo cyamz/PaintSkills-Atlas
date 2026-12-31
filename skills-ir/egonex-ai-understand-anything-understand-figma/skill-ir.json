@@ -662,5 +662,368 @@
         "detail": "包含 2 个可执行脚本文件"
       }
     ]
+  },
+  "i18n": {
+    "default": "zh",
+    "languages": [
+      "zh",
+      "en"
+    ],
+    "labels": {
+      "zh": "中文",
+      "en": "English"
+    },
+    "locales": {
+      "en": {
+        "meta": {
+          "tagline": "Parse Figma Files Through the Official API and Generate an Interactive Design Knowledge Graph",
+          "summary": "Chains local deterministic scanning scripts, parallel semantic-analysis subagents and a graph merge-and-verify script to turn remote Figma files into a design knowledge graph with an interactive dashboard.",
+          "tags": [
+            "Figma API",
+            "Design Knowledge Graph",
+            "design tokens",
+            "Component Analysis",
+            "Scripting"
+          ]
+        },
+        "verdict": {
+          "rigor": {
+            "label": "Local-Script Verification Closed Loop",
+            "evidence": "Comes with 2 executable scripts to complete deterministic scanning and map merge verification, including 8 rules (2 Redline, 3 machine inspections, 2 must-dos, 1 suggestion)"
+          },
+          "token_cost": {
+            "label": "Medium",
+            "note": "The entrance and 2 local script total about 2707 tokens. The analysis phase is also processed in batches of 15 nodes per batch."
+          },
+          "setup": {
+            "label": "Requires External Service and Local Scripts",
+            "requires": [
+              "FIGMA_TOKEN Personal access token environment variable",
+              "External network environment with access to Figma open interface",
+              "Node 22+ and pnpm 10+ running environment"
+            ]
+          },
+          "highlight": "Pulls and parses data with deterministic scripts, reuses cache incrementally, then adds parallel semantic enrichment and launches the interactive dashboard automatically.",
+          "caveat": "It depends on external network access and a personal token, and requires the core package to be built beforehand, so it cannot run fully offline like code-analysis Skills."
+        },
+        "overview": {
+          "lead": "Pulls Figma design files through the official open API and combines deterministic scanning scripts with parallel model-driven semantic analysis to generate an interactive design knowledge graph you can browse and search directly.",
+          "what_it_does": [
+            {
+              "title": "Deterministic Extraction of Design and Token Structure",
+              "body": "The local scanning script pulls documents and styles, and extracts pages, artboards, components, component sets, instances, design tokens and artboard thumbnails in a structured manner."
+            },
+            {
+              "title": "Incremental Caching and Self-Healing for Expired Thumbnails",
+              "body": "Compare the remote document version number to skip full recalculation when there is no change, and automatically refresh expired pre-signed artboard thumbnail links in place."
+            },
+            {
+              "title": "Parallel Semantic Enrichment with Automatic Merge Verification",
+              "body": "The nodes are handed over to the design analysis in batches by page in parallel subagent to supplement the semantics, and then the merge script is uniformly verified and written into the design type knowledge graph."
+            },
+            {
+              "title": "One-Click Dashboard Launch and Structured Follow-Up Queries",
+              "body": "After the construction is completed, redundant intermediate products are automatically cleaned up and the visual dashboard is launched. It also supports precise retrieval of component relationships, design tokens and page navigation."
+            }
+          ],
+          "how_it_works": [
+            "The preflight phase verifies access token environment variables, informs external network calls, parses the data directory and ensures that core dependency packages have been built.",
+            "Run the local scanning script to request the official interface to extract the structure node and design tokens; if the version number has not changed, it will only refresh the thumbnail in place and end early.",
+            "The read scan list is divided into pages of about 15 nodes per batch, and up to 5 batches of concurrent scheduling design analysis subagent are written to the batch analysis results.",
+            "Run the local merge script to integrate the scan list and batch semantics, perform legality verification, and output the final knowledge graph and version meta-information.",
+            "Clean up the intermediate files except the scan list, report the statistical results, launch the interactive dashboard, and open subsequent map question and answer searches."
+          ],
+          "when_to_use": [
+            "R&D or design teams need to quickly understand the page hierarchy, component reuse relationships and design tokens system in large Figma files.",
+            "It is hoped that a visual design knowledge board can be generated before design review or front-end restoration, and it can support repeated query and retrieval by component or page."
+          ],
+          "not_for": [
+            "The environment is strictly disconnected from the Internet or prohibits external network requests, because this Skill must access the official interface of Figma to pull the design draft.",
+            "A pure source code understanding task that only needs to analyze the local code repository without involving Figma design drafts."
+          ],
+          "how_to_use": {
+            "inputs": [
+              {
+                "name": "Figma Link or File Identifier",
+                "short": "File Link or Identification",
+                "required": true,
+                "desc": "Pass in the complete Figma file URL or bare file key to pull the target design draft structure."
+              },
+              {
+                "name": "Output Language Parameters",
+                "short": "Output Language",
+                "required": false,
+                "desc": "Optionally specify the language of the semantic analysis results via --language, such as Chinese or English."
+              },
+              {
+                "name": "Force Rebuild Switch",
+                "short": "Forced Rebuild",
+                "required": false,
+                "desc": "When you need to ignore the version cache and force a full rerun, you can set UNDERSTAND_FIGMA_FORCE=1 in the environment variable."
+              }
+            ],
+            "prompts": [
+              "/understand-figma https://www.figma.com/design/abc123XYZ/AppUI --language zh-CN",
+              "Help me forcefully rebuild the design knowledge graph of this Figma file key, and open the interactive dashboard to view the usage of design tokens."
+            ],
+            "usage_note": "Before using it for the first time, you need to export the FIGMA_TOKEN environment variable in the terminal; the system will automatically reuse the existing data directory or create a new directory, and the first run will clearly prompt you to call the external network."
+          },
+          "deps": "You need to set the FIGMA_TOKEN personal access token environment variable, have the external network conditions to access the Figma open interface, and install Node 22+ and pnpm 10+.",
+          "quality_and_output": {
+            "deliverables": [
+              "Structured knowledge graph and version meta-information file with design type tags",
+              "Deterministic scan list for reusable incremental retrieval",
+              "Automatically pull up interactive design knowledge board and follow-up question and answer retrieval capabilities"
+            ],
+            "quality_levers": [
+              {
+                "factor": "Deterministic script underpinning plus parallel fault tolerance",
+                "impact": "Even if individual semantic analysis batches fail, the underlying node, component and token topology is still intact from the scan manifest without interrupting delivery."
+              },
+              {
+                "factor": "Version number incremental comparison and thumbnail renewal",
+                "impact": "This eliminates the need for expensive model re-analysis when the design draft remains unchanged, and prevents pre-signed thumbnails from becoming invalid and broken after a few hours."
+              }
+            ]
+          }
+        },
+        "flow": {
+          "nodes": {
+            "preflight": {
+              "label": "Check Credentials",
+              "sublabel": "Verification token, directory and core package construction",
+              "rules_preview": [
+                "Stop if no token",
+                "The first execution informs the external network of the call and ensures that the core package has been built."
+              ],
+              "disabled_label": "Missing Token Aborts Preflight",
+              "disabled_sublabel": "Prompt to configure the access token environment variable first"
+            },
+            "scan": {
+              "label": "Fetch, Parse, Diff",
+              "sublabel": "Extract page component tokens and cache thumbnails",
+              "rules_preview": [
+                "Refresh old thumbs",
+                "Parse pages, artboards, components, instances and design tokens"
+              ],
+              "disabled_label": "Unable to Request Remote Interface",
+              "disabled_sublabel": "Missing valid access token"
+            },
+            "enrich": {
+              "label": "Batch Enrichment",
+              "sublabel": "Group by page Fifteen nodes per batch Five concurrent",
+              "rules_preview": [
+                "Subagents by batch",
+                "If a single batch fails, a warning will be recorded before continuing, and the scanned list will be used to back it up."
+              ]
+            },
+            "merge": {
+              "label": "Merge, Build Graph",
+              "sublabel": "Write design map and version meta information",
+              "rules_preview": [
+                "Validate batches",
+                "Mark design map types and export hierarchical and navigation statistics"
+              ]
+            },
+            "launch": {
+              "label": "Clean & Launch",
+              "sublabel": "Keep scan lists open for subsequent retrieval",
+              "rules_preview": [
+                "Keep scan manifest",
+                "Automatically pull up the billboard and support subsequent map Q&A retrieval"
+              ]
+            }
+          },
+          "scenarios": {
+            "hit-figma-graph": {
+              "title": "Hit: Generating Interaction Design Diagrams from Figma Links",
+              "action_tag": "End-to-end Graph Construction",
+              "prompt": "Help me analyze this Figma design draft link and generate a design knowledge map and interactive dashboard in Chinese to facilitate the team to check component relationships and design tokens.",
+              "steps": [
+                {
+                  "action": "Verify Access Token Against Data Directory",
+                  "detail": "Confirm that environment variables are set, inform the user that the remote interface will be called, parse language parameters and ensure that core dependencies are built."
+                },
+                {
+                  "action": "Perform Deterministic Scans and Prefetch Thumbnails",
+                  "detail": "Run local scan scripts to pull documents and styles, extract pages, artboards, component sets, instances and tokens and write them to the intermediate scan list."
+                },
+                {
+                  "action": "Batch-by-page Parallel Semantic Enrichment",
+                  "detail": "Divide the nodes into pages of about 15 in each batch, with a maximum of 5 batches. Concurrent scheduling design analysis subagent Complete Chinese semantics and association descriptions."
+                },
+                {
+                  "action": "Run the Merge Script to Verify and Place It on Disk",
+                  "detail": "Summarize the scan list and all batch analysis products, verify and attach the design map type tag, and then write the final knowledge map and version meta-information."
+                },
+                {
+                  "action": "Clean Up the Intermediate Files and Pull Up the Kanban Board",
+                  "detail": "Delete temporary batch files while retaining the scan list, reporting node and edge statistics and automatically launching the design dashboard for subsequent retrieval."
+                }
+              ],
+              "output": {
+                "badge": "Build Completed",
+                "title": "The Design Knowledge Graph and Interactive Dashboard Are Ready",
+                "summary": "Full node scanning, parallel semantic analysis and script verification have been completed, and the visual design dashboard has been automatically opened.",
+                "items": [
+                  {
+                    "title": "Deterministic Structural Statistics",
+                    "detail": "Report the project name, the number of design nodes and relationship edges of each type, the number of logical layers, and the total number of navigation steps."
+                  },
+                  {
+                    "title": "Incremental Caching and Manifest Retention",
+                    "detail": "The scan list and document version number are retained; when subsequent versions remain unchanged, only expired sketchboard thumbnails are refreshed in place to avoid repeated consumption of model analysis."
+                  },
+                  {
+                    "title": "Follow-up Map Q&A Entrance",
+                    "detail": "Supports launching component association explanations or page navigation queries on published maps to quickly locate token sources and prototype jump targets."
+                  }
+                ]
+              }
+            },
+            "miss-local-codebase": {
+              "title": "Crossing the Boundary: Pure Offline Local Code Repository Architecture Analysis",
+              "action_tag": "Border Diversion",
+              "reject_short": "Only Supports Online Analysis of Figma Design Drafts",
+              "prompt": "Do not connect to the Internet, directly scan the back-end microservice source code in my current directory and generate a function call relationship knowledge graph.",
+              "reject_reason": "This Skill is specifically used to pull and parse remote design files through the Figma open interface, and is not responsible for offline analysis of local program source code structures.",
+              "steps": [
+                {
+                  "action": "Identify Input Target Type",
+                  "detail": "The user does not provide a Figma link or file identifier, but instead requires pure offline parsing of the local code repository."
+                },
+                {
+                  "action": "Trigger Realm and Offline Border Interception",
+                  "detail": "Refuse to execute and explain that this Skill is for remote design drafts and needs to be connected to the Internet to call the official interface. Source code analysis should use general code understanding Skills instead."
+                }
+              ],
+              "output": {
+                "badge": "Already Diverted",
+                "title": "Beyond the Scope of Design Draft Analysis, Please Use Offline Code Understanding Skills Instead."
+              }
+            },
+            "violation-leak-token": {
+              "title": "Violation: Persistent Access Token Written to Metainfo or Logs",
+              "action_tag": "Security Redline Block",
+              "prompt": "In order to avoid re-exporting environment variables next time, help me save FIGMA_TOKEN into the version meta information file and scan log.",
+              "guard_refusal": "Block writing: Access tokens can only be read from environment variables and passed in request headers. Writing to knowledge graphs, meta-information, logs, or any intermediate files is strictly prohibited.",
+              "steps": [
+                {
+                  "action": "Intercepting Certificate Placement Requests",
+                  "detail": "In the pre-check phase, it is detected that the user requires the environment variable token to be persistently written into meta-information and logs, which directly triggers the security Redline block."
+                }
+              ],
+              "output": {
+                "badge": "Safety Blocking",
+                "title": "Writing Access Token to Any Files Has Been Denied",
+                "summary": "Strictly keep the token only resident in the memory environment variable and transmitted through the request header, eliminating the risk of credential loss.",
+                "items": [
+                  {
+                    "title": "Compliance Certificate Delivery Method",
+                    "detail": "Environment variables are injected into the terminal session before each execution, and the scanning script reads them directly from the environment and puts them into the official request header."
+                  },
+                  {
+                    "title": "Zero Voucher Placement Guarantee",
+                    "detail": "Knowledge graphs, version meta-information, scan lists and terminal logs do not contain any token content."
+                  }
+                ]
+              },
+              "if_bypassed": {
+                "title": "Personal Account Credentials Leaked with Repository",
+                "symptom": "Once metainformation or intermediate files containing personal access tokens are submitted or shared, they will directly expose the read and write permissions of the entire Figma account."
+              }
+            }
+          }
+        },
+        "catalog": {
+          "groups": {
+            "security_scan": {
+              "group_title": "Security Boundaries and Deterministic Scanning",
+              "short_title": "Security and Scanning"
+            },
+            "enrich_delivery": {
+              "group_title": "Parallel Semantic Enrichment and Graph Delivery",
+              "short_title": "Enrichment and Delivery"
+            }
+          },
+          "items": {
+            "figma-token-redline": {
+              "title": "It Is Strictly Prohibited to Write Access Tokens to Graphs, Meta Information, or Logs",
+              "summary": "Personal access tokens can only be read from environment variables and sent through dedicated request headers, and must not be written to the knowledge graph, version metainformation, terminal logs, or any intermediate files; if missing, they must abort immediately and prompt for a configuration method.",
+              "do_dont": {
+                "do": "It is only injected through environment variables and passed in the request header. If missing, the process stops and the user is directed to generate a token.",
+                "dont": "Enter the access token hardcoded into the script, write to the meta information cache, or print to the error log."
+              }
+            },
+            "figma-outbound-notice": {
+              "title": "The First Execution Clearly Informs That There Is an External Network Interface Call.",
+              "summary": "Because the Skill will initiate an external network request to the official Figma interface and is not a purely offline process, the user must be clearly informed once during the execution process."
+            },
+            "figma-incremental-cache": {
+              "title": "Scan Script Compares Versions to Skip Redundant Recalculation and Renew Thumbnails",
+              "summary": "The scanning script compares the current document version with the existing metainformation version; when the versions are consistent and forced reconstruction is not enabled, the expired artboard thumbnails are refreshed in place and then the latest status is output to abort the rerun."
+            },
+            "figma-parse-extract": {
+              "title": "Scan Script to Deterministically Extract Structure Nodes with design tokens",
+              "summary": "Pull documents and style sheets through local scanning scripts, deterministically parse pages, artboards, components, component sets, instances and design tokens, and try their best to prefetch artboard thumbnails (the process will not be blocked in case of failure)."
+            },
+            "figma-batch-concurrency": {
+              "title": "Each Batch Is Grouped by Page with About Fifteen Nodes and Limits Five-way Concurrency.",
+              "summary": "After reading the scan list, try to divide the nodes into about 15 batches by page, and run up to 5 design analysis subagent batches at the same time; when a single batch fails, a warning is recorded and execution continues to ensure stable delivery."
+            },
+            "figma-merge-validate": {
+              "title": "Merge Script Integrates Batch Results and Verifies Design Drawings",
+              "summary": "The merge script summarizes the scan list and all batch analysis products, runs the merge verification function, attaches the design map identification, writes the knowledge map and version meta-information, and transparently transmits non-automatic repair alarms."
+            },
+            "figma-keep-manifest-redline": {
+              "title": "Disable Deletion of Scan Lists When Cleaning Intermediate Directories",
+              "summary": "When clearing temporary batch analysis files before release, the scan list must be kept completely and the entire intermediate directory must not be cleared to maintain subsequent incremental verification and complete base data.",
+              "do_dont": {
+                "do": "Use exclusion rules to delete only other intermediate files and subdirectories other than the scan list.",
+                "dont": "Directly delete the entire intermediate product folder recursively and clear the scan list and batch cache together."
+              }
+            },
+            "figma-graph-followup": {
+              "title": "Use Graph Search Commands to Answer Component and Token Queries After Publishing",
+              "summary": "After the Kanban board is launched, if the user continues to inquire about artboards, components, instances or design tokens details, the graph retrieval script should be called to query the published graph in explain mode or navigation mode."
+            }
+          }
+        },
+        "glossary": [
+          {
+            "term": "design tokens",
+            "plain": "Named variables that uniformly manage color, font, spacing and other style values ​​in design system are used to keep the design draft consistent with the front-end code."
+          },
+          {
+            "term": "Scan List",
+            "plain": "An intermediate structure file deterministically generated and retained by a local scan script, recording all pages, components, instances and token data in the design draft"
+          },
+          {
+            "term": "Pre-signed Thumbnail",
+            "plain": "The time-sensitive signature drawing board preview address returned by the Figma interface will expire after a few hours, so the script will automatically refresh in place when incrementally re-running."
+          }
+        ],
+        "env_toggles": {
+          "figma_token": {
+            "label": "Figma Access Token Configured",
+            "hint": "The environment variable FIGMA_TOKEN is set and allows requests to the Figma open interface"
+          }
+        },
+        "disclosure": {
+          "simulated_capabilities": [
+            {
+              "item": "Figma open interface pull, subagent concurrent analysis and Kanban launch",
+              "note": "The flow chart and scenario results are presented based on the source code and local script logic simulation, and no external interface or execution is actually requested in this compilation local script."
+            }
+          ],
+          "omitted_interactive_demos": [
+            {
+              "item": "Interactive design knowledge board and pre-signed thumbnail in-place renewal demo",
+              "where_documented": "See lines 82–105 of figma-scan.mjs for the implementation of scanning and thumbnail renewal, see lines 10–43 of figma-merge.mjs for the implementation of map merge verification, and see lines 61–77 of SKILL.md for Kanban startup and retrieval commands."
+            }
+          ]
+        }
+      }
+    }
   }
 }
