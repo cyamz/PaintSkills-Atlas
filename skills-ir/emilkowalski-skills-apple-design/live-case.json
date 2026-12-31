@@ -122,5 +122,111 @@
         "label": "design 站已发布成品 + 同题无技能基准对照"
       }
     }
-  ]
+  ],
+  "i18n": {
+    "languages": [
+      "zh",
+      "en"
+    ],
+    "default": "zh",
+    "locales": {
+      "en": {
+        "title": "apple-design field comparison (linear toggle panel vs. physics-spring tracking panel)",
+        "lead": "Same-brief comparison of the city detail page for the weather app 'Sunny Isle': the left side is the common no-skill button-driven linear height panel (not draggable, no inertia, flat solid background); the right side is a tracking, interruptible spring bottom sheet built on apple-design's physics principles (0.55 rubber-band overscroll, inertial projection, and three system accessibility signals).",
+        "hero_preview": {
+          "summary": "Before/after comparison of the weather app bottom sheet: upgraded from a linear button toggle to a spring panel that tracks the finger, reverses mid-flight with 0px jump, and has inertial projection and rubber-band boundaries.",
+          "metric_highlight": "Mid-flight reversal delta 0px · Physics spring with 3 snap detents"
+        },
+        "cases": {
+          "example": {
+            "title": "'Sunny Isle' weather detail page: button-driven linear panel vs. interruptible physics-spring panel",
+            "brief": "Build a city detail page for the weather app 'Sunny Isle': show current weather, 24-hour and 7-day forecasts, and precipitation probability; the focus is material, depth and physics-driven motion (draggable, spring-back, interruptible), with support for the 'Reduce Motion' setting; implement it for the web (CSS + Pointer Events + requestAnimationFrame), usable on both portrait phones and desktop.",
+            "limits": "The real drag measurement data in the deliverable comes from the record when it was published on the design site; this page did not re-run device testing. Gesture details, frame-level dropped-frame monitoring and the eight foundational design points were not individually unit-tested; the comparison page is a linear-toggle baseline added for the same brief.",
+            "notes": "The comparison page (baseline.html) recreates the common no-skill button-driven linear height panel for the same brief; the finished page reuses the real deliverable from the design site (zero third-party animation libraries, a pure native Pointer Events + requestAnimationFrame spring solver). Audio and haptic multimodal feedback was deliberately left out; the weather data is fictional.",
+            "tags": [
+              "Web",
+              "Bottom sheet",
+              "Spring",
+              "Before/after",
+              "Reduce Motion"
+            ],
+            "basis": [
+              "Physics spring instead of fixed duration: uses drawer parameters (damping ratio 0.8, response 0.3); a measured 412px travel overshoots by only 2.2px and settles in 34 frames.",
+              "Real-time interruptibility: always starts from the current on-screen position; grabbing again mid-spring-back shows a 0px delta from the last frame and reverses smoothly.",
+              "Velocity handoff and inertial projection: uses the velocity from the 100ms before release as initial velocity and applies the projection formula to snap to the nearest detent (measured first-frame handoff at 12ms with no pause).",
+              "Rubber-band boundary (0.55 constant): dragging 120px past the boundary yields an actual displacement of -60.2px, matching the progressive-resistance formula.",
+              "Three accessibility signals wired together: Reduce Motion turns off spring frames, Reduce Transparency removes blur for a solid background, and Increase Contrast adds borders."
+            ],
+            "prompts": [
+              "Build a city detail page for the weather app 'Sunny Isle': show current weather and 24-hour and 7-day forecasts; the focus is material, depth, and a bottom sheet that is draggable, spring-back and interruptible, with Reduce Motion support."
+            ],
+            "baseline": {
+              "label": "Default output without the skill (button-driven linear height toggle)",
+              "caption": "The common approach without physics-based interaction principles: only a button-triggered 450ms linear height toggle (reflow every frame), no finger tracking, no mid-flight interruption or reversal, and no rubber-band boundary or frosted-glass depth."
+            },
+            "source": {
+              "label": "Published deliverable from the design site + same-brief no-skill baseline comparison"
+            },
+            "findings": [
+              {
+                "title": "Only a button-triggered fixed 450ms linear height toggle, completely losing 1:1 finger tracking and velocity handoff",
+                "note": "The default version reduces the panel to an on/off button, and animating the non-composited property height discards gesture direction and release velocity entirely.",
+                "fix": "Pointer Events provide 1:1 real-time finger tracking; on release, the velocity from the last 100ms seeds the spring (damping ratio 0.8, response 0.3), and inertial projection snaps to the three detents: fully open, half open, collapsed."
+              },
+              {
+                "title": "Cannot be grabbed or interrupted mid-spring-back, causing a visual jump when forcibly reset",
+                "note": "A fixed-duration CSS transition cannot read the current instantaneous velocity and position, so reversing mid-flight feels harsh.",
+                "fix": "The per-frame solver directly takes over the live position and velocity and cancels callbacks; a mid-flight grab-and-reverse was measured at 0 pixels of position delta."
+              },
+              {
+                "title": "Missing boundary rubber-band damping and translucent layered material",
+                "note": "The default panel is flat pure white with hard edges, no translucent blur or see-through depth, and no progressive resistance when dragged to the boundary.",
+                "fix": "A 20–24px backdrop blur with a translucent base creates see-through depth, and a 0.55-constant rubber-band damping function is applied at both limits."
+              },
+              {
+                "title": "Ignores the three system accessibility signals: Reduce Motion, Reduce Transparency and Increase Contrast",
+                "note": "The default version provides no accessibility fallback logic, making it hard to read comfortably for visually sensitive or low-vision users.",
+                "fix": "All three signals are implemented in the same build: Reduce Motion disables spring frames while keeping 1:1 dragging, Reduce Transparency removes blur for a solid background, and Increase Contrast adds clear borders."
+              }
+            ],
+            "metrics_table": [
+              {
+                "metric": "Mid-flight interruption reversal position jump (px)",
+                "target": "0 px, no jump",
+                "before": "Not interruptible",
+                "after": "0",
+                "how": "Reads the solver's current instantaneous position and velocity at any time to resume dragging directly"
+              },
+              {
+                "metric": "Supported snap detents and inertial projection",
+                "target": "Three detents: fully open / half open / collapsed",
+                "before": "2",
+                "after": "3",
+                "how": "Projects release velocity plus deceleration rate to the nearest target detent"
+              },
+              {
+                "metric": "System accessibility adaptation signals",
+                "target": "Reduce Motion / Reduce Transparency / Increase Contrast",
+                "before": "0",
+                "after": "3",
+                "how": "One shared logic handles both system media queries and the page's simulation toggles"
+              },
+              {
+                "metric": "Animated properties (reflow risk)",
+                "target": "Compositor-only properties",
+                "before": "height",
+                "after": "transform",
+                "how": "Only transform and opacity change throughout, avoiding layout reflow"
+              }
+            ],
+            "process_parts": [
+              {
+                "label": "Execution log: where each principle lands, spring parameters and measured data"
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
 }

@@ -121,5 +121,116 @@
         "label": "按 emilkowalski/skills@animation-performance 渲染管线成本模型与七阶根因树离线实测"
       }
     }
-  ]
+  ],
+  "i18n": {
+    "languages": [
+      "zh",
+      "en"
+    ],
+    "default": "zh",
+    "locales": {
+      "en": {
+        "title": "Diagnosing Web Motion Frame Drops: Main-Thread Reflow and Repaint vs. Compositor-Only 60fps",
+        "lead": "Holding tightly to the 16.7ms (60fps) and 8ms (120Hz) frame-budget red lines, a like-for-like motion performance test range was built: the left side reproduces main-thread reflow and repaint frame drops caused by animating width, height, and padding, large shadows, and parent-inherited variables; the right side follows the seven-step diagnostic order to migrate to a compositor-only layer animating just transform and opacity, with a static pseudo-element shadow fading in, skipping layout and paint entirely.",
+        "direction_choice": "A motion performance test range with live 60fps and 120Hz frame-budget bars directly contrasts layout-reflow and parent-variable-storm frame drops with the zero-drop compositor-only rework.",
+        "hero_preview": {
+          "summary": "Live 60fps and 120Hz frame-budget range: width/height/shadow reflow and parent CSS variable recalc storms are eliminated, and the compositor-only layer cuts per-frame time from 29.4ms to 3.1ms.",
+          "metric_highlight": "Frame time 29.4ms → 3.1ms · reflow and paint skipped"
+        },
+        "cases": {
+          "frame-budget-compositor-perf-compare": {
+            "title": "Motion Performance Range: Layout and Shadow Repaint Drops vs. Steady 60fps on a GPU-Composited Layer",
+            "brief": "Comparing the three render-pipeline cost tiers and the seven-step frame-drop root-cause tree, the dropping baseline that uses transition: all to drive width, height, padding, shadows, and parent-inherited variables is set against the compositor-only final that animates only transform/opacity, fades in a static pseudo-element shadow, and writes displacement directly on the target element, with simulated frame-budget bars showing pipeline cost in real time.",
+            "limits": "The frame-budget bars and millisecond figures at the top are teaching simulations generated from a render-pipeline cost model, not hardware samples from a real mid-range phone; before shipping to production, you must still record frames on a real mid-range phone in the browser performance panel.",
+            "notes": "Try clicking \"Expand/collapse stress\" and \"Drawer drag stress\" on both the left and right sides and compare the black frame-budget bar at the top: on the left the bars flash red past the 16.7ms line while the 20 rows below keep flickering with style recalc; on the right it stays calmly below the green 8.0ms high-refresh budget line.",
+            "tags": [
+              "Motion performance",
+              "Frame budget",
+              "GPU-composited layers",
+              "Style recalc storms"
+            ],
+            "basis": [
+              "Applies the three-tier render-pipeline cost red line (PRF-01): transition: all, width/height/padding, and shadow animations are strictly banned in favor of transform and the opacity of a static shadow layer.",
+              "Applies the anti-style-recalc-storm red line (PRF-03): exposes the parent-inherited-variable trap where \"only using displacement still gets laggier the longer you drag\" and writes displacement directly on the target element to isolate the subtree.",
+              "Holds to real-device recording verification and restrained layer promotion (PRF-02 / PRF-04): benchmarks against the 8ms 120Hz budget, does not scatter global will-change blindly, and honestly states that sandbox frame times are model simulations."
+            ],
+            "prompts": [
+              "Following the web motion performance diagnostics spec, investigate the frame-drop root causes in the expanding card and the 20-item drag drawer, and compare render-pipeline stages, frame-budget bars, and the compositor-only migration plan before and after."
+            ],
+            "artifact": {
+              "caption": "Compositor-only version: only transform and the pseudo-element shadow's opacity transition, and drawer displacement is written directly on the target element without touching the 20 child nodes; click either stress button and frame time stays within the 8.0ms high-refresh line."
+            },
+            "baseline": {
+              "label": "Default output without the Skill",
+              "caption": "Click \"Expand/collapse stress\" and \"Drawer drag stress\": the animations drive width/height/padding/box-shadow and a parent custom property, the frame-budget bars break the 16.7ms line, and the reflow and repaint indicators both light up."
+            },
+            "source": {
+              "label": "Measured offline against the render-pipeline cost model and seven-step root-cause tree in emilkowalski/skills@animation-performance"
+            },
+            "findings": [
+              {
+                "title": "The expanding card uses transition: all on width, height, padding, and a large shadow, triggering full-pipeline frame drops",
+                "note": "The default draft triggers both layout reflow (11.4ms) and per-frame shadow repaint (15.2ms), pushing a single frame to 29.4ms, far beyond the 16.7ms ceiling for 60fps.",
+                "fix": "Explicitly transition only transform, pre-place the large shadow statically on a pseudo-element layer and animate only its opacity, skipping layout and paint completely."
+              },
+              {
+                "title": "The drag drawer rewrites an inheritable CSS variable on the parent container every frame, triggering a style-recalc storm across all 20 child nodes",
+                "note": "It looks like only displacement is animated, but because the parent variable inherits downward, every extra list item linearly adds to main-thread style recalc.",
+                "fix": "Drop the inherited parent variable and write transform directly on the dragged drawer element itself, isolating the change to a single composited node."
+              },
+              {
+                "title": "No mid-range real-device and 8ms 120Hz budget verification standard, making global will-change easy to misuse",
+                "note": "A high-performance desktop easily masks repaint bottlenecks, while blindly promoting layers globally drains mobile GPU memory.",
+                "fix": "First migrate fully to compositor-only; don't abuse global will-change, and add it precisely to a single node only after real-device recording confirms a 1px shift at start and end."
+              }
+            ],
+            "metrics_table": [
+              {
+                "metric": "Simulated average frame time (target ≤ 8ms at 120Hz)",
+                "target": "≤ 16.7ms (60Hz) / ≤ 8ms (120Hz)",
+                "before": "29.4ms",
+                "after": "3.1ms",
+                "how": "Replaced width/height/shadow reflow and repaint with compositor-only scaling and a pseudo-element shadow fade"
+              },
+              {
+                "metric": "Render-pipeline stages triggered per frame",
+                "target": "Composite only (layout and paint skipped)",
+                "before": "Layout + Paint + Composite",
+                "after": "Composite only",
+                "how": "Removed transition: all; locked animation to transform and opacity only"
+              },
+              {
+                "metric": "Descendant nodes recalculated per frame during drawer drag",
+                "target": "0 child nodes recalculated",
+                "before": "20 nodes / frame",
+                "after": "0 nodes / frame",
+                "how": "Removed the inherited parent variable and wrote transform displacement directly on the target element"
+              },
+              {
+                "metric": "Sustained frame rate during stress tests",
+                "target": "Full 60fps, zero dropped frames",
+                "before": "29–31 fps (14 frames dropped)",
+                "after": "60 fps (0 dropped frames)",
+                "how": "Fully off-main-thread compositing that doesn't block main-thread task scheduling"
+              }
+            ],
+            "prompt_breakdown": [
+              {
+                "label": "Performance pain point",
+                "text": "Expanding metric cards and dragging the 20-item long-list drawer drop frames noticeably, and the longer the list the laggier it gets; pin down the root cause of the frame-budget overrun and give a before/after migration comparison."
+              },
+              {
+                "label": "Diagnostic standard",
+                "text": "Use 8ms at 120Hz and 16.7ms at 60Hz as the yardsticks: first eliminate layout and shadow repaint, then stop the subtree recalc storm caused by parent-inherited variables."
+              },
+              {
+                "label": "Performance red lines",
+                "text": "Never animate width, height, margins, or shadows; never use transition: all; never scatter will-change without finding the root cause; never sign off by eye on a high-spec desktop."
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
 }

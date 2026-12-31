@@ -122,5 +122,113 @@
         "label": "按 ibelick/ui-skills@fixing-motion-performance 九级动效性能准则离线实测"
       }
     }
-  ]
+  ],
+  "i18n": {
+    "languages": [
+      "zh",
+      "en"
+    ],
+    "default": "zh",
+    "locales": {
+      "en": {
+        "title": "Motion Performance Before/After: Reflow & Blur Frame Drops (31ms) vs Pure-Compositor Stable Frames (16.6ms)",
+        "lead": "Comparing browser rendering pipeline behavior before and after optimizing the 'Glimmer Telemetry' sidebar drawer and floating metric cards: the baseline mixes width layout animations, unterminated per-frame read/write interleaving, root-inherited variables, and large-area continuous blur, spiking frame time to 31ms; the refactor honors the no-library-migration red line, using compositor transforms, on-demand one-time measurement, and opacity fallback within the original stack to hold a stable 60fps.",
+        "direction_choice": "Keeping the native styles and scripts stack unchanged, degrade the reflowing drawer, interleaved read/write drift, and large-area blur animation into pure compositor transforms and on-demand one-time measurement.",
+        "hero_preview": {
+          "summary": "Before/after pipeline optimization of the same telemetry motion console: eliminate width drawer reflow, same-frame read/write loops, and 26px large-surface blur, converging everything onto the compositor for stable 60fps.",
+          "metric_highlight": "Frame time 31.4ms → 16.6ms · Layout/Paint reflow & repaint eliminated"
+        },
+        "cases": {
+          "glimmer-motion-compositor-perf": {
+            "title": "Glimmer Telemetry Console: Layout Thrash & Full-Screen Blur Drops vs Pure-Compositor & FLIP 60fps Workbench",
+            "brief": "Audit and refactor the 'Glimmer Telemetry' sidebar drawer expand/collapse and six metric card animations: without changing the existing native tech stack, remove width layout transitions, same-frame read/write interleaving, unterminated frame loops, root-inherited variables, and large-area blur filters, replacing them with pure compositor translation, batched measurement, and short-lived layer promotion.",
+            "limits": "The three-stage pipeline cost cards at the bottom of the baseline and final are illustrations of the rendering overhead of the corresponding mechanisms plus single main-thread measurement readings; real compositor layer memory usage and hardware acceleration gains still need verification in browser DevTools Performance and Layers panels.",
+            "notes": "Suggest clicking 'Toggle transform drawer' and 'Run FLIP card reorder' at the top of the right-hand final separately: you can directly observe the drawer smoothly expanding/collapsing without squeezing layout, the six metric cards smoothly swapping positions after a single batched measurement, and the status bar immediately noting the layer memory has been reclaimed when the transition ends.",
+            "tags": [
+              "Compositor optimization",
+              "Eliminate layout thrash",
+              "Blur fallback",
+              "Frame time monitoring"
+            ],
+            "basis": [
+              "Stay strictly within the existing tech stack (CRIT-03): complete the performance refactor entirely in native styles and scripts, without introducing or migrating to a third-party animation library.",
+              "Eliminate critical anti-patterns first (CRIT-01, CRIT-02, BLUR-01): sequentially remove the four frame-rate killers—same-frame read/write interleaving, unterminated frame loops, large-container width transitions, and 26px full-screen continuous blur.",
+              "Implement fallback alternatives and short-lived layer governance (MECH-01, PAINT-01, LAY-01): keep the feel of drawer expand/collapse and card reordering, switch to batched one-time measurement FLIP and compositor translation, and release the compositor layer hint immediately in the transition-end callback."
+            ],
+            "prompts": [
+              "Using motion performance audit guidelines, refactor the Glimmer Telemetry console's drawer and floating cards within the existing native styles and scripts: eliminate width transitions, top/left loops, and full-screen large-area blur, switch to pure compositor properties, and show a frame-time comparison."
+            ],
+            "baseline": {
+              "label": "Default output without the Skill (layout thrash + full-screen blur jank)",
+              "caption": "The baseline alternates reading height and writing coordinates every frame, updates root-inherited variables, and continuously runs large-radius background blur; Layout, Paint, and Composite in the pipeline all light up red, with frame time exceeding 31ms."
+            },
+            "source": {
+              "label": "Measured offline against ibelick/ui-skills@fixing-motion-performance nine-level motion performance guidelines"
+            },
+            "findings": [
+              {
+                "title": "Alternating geometry reads and position writes inside a frame loop, plus drawer width layout transitions, cause severe reflow",
+                "note": "Rules CRIT-01 and CRIT-02: the frame loop with no stop condition forces synchronous layout thrash every frame, and the sidebar width transition forces the main panel to re-layout every frame.",
+                "fix": "Remove the persistent frame loop; the drawer uses a fixed width with compositor translation and opacity for expand/collapse; card reordering becomes click-triggered batched read-then-write FLIP transforms."
+              },
+              {
+                "title": "Full-screen background continuously animates a 26px blur filter, overloading GPU pixel fill rate",
+                "note": "Rule BLUR-01: continuously animating a high-radius background blur over a large surface forces full-screen resampling and repaint every frame, directly tanking frame rate on low- and mid-range devices.",
+                "fix": "Prefer degrading the technique over removing motion: drop the full-screen dynamic blur and carry transition depth with a translucent dark surface overlay plus opacity and slight translation."
+              },
+              {
+                "title": "Continuously updating inheritable custom properties on the root element triggers high-frequency recalculation of the entire style tree",
+                "note": "Rules PAINT-01 and LAY-01: animating inheritable variables on the root node broadcasts recalculation to all descendants, and there is no precise short-lived compositor layer lifecycle management.",
+                "fix": "Remove root-inherited variable animation, apply compositor transforms directly to local target elements, briefly declare the layer at transition start, and reclaim the compositor layer hint immediately at the end."
+              }
+            ],
+            "metrics_table": [
+              {
+                "metric": "Single-frame render time (60fps budget 16.6ms)",
+                "target": "≤ 16.6 ms, no dropped frames",
+                "before": "31.4 ms (about 32 FPS)",
+                "after": "16.6 ms (stable 60 FPS)",
+                "how": "Eliminate same-frame read/write, width transitions, and full-screen blur; all motion is handled by the compositor thread"
+              },
+              {
+                "metric": "Layout and paint stages during animation",
+                "target": "Compositor-only by default (MECH-01)",
+                "before": "Layout + Paint both triggered",
+                "after": "0.0 ms (both stages skipped)",
+                "how": "Drawer and card reordering are strictly limited to 3D translation and opacity compositor properties"
+              },
+              {
+                "metric": "Main-thread frame loop usage at rest",
+                "target": "No unterminated frame loops (CRIT-02)",
+                "before": "Infinite frame loop running (148 reflows/sec)",
+                "after": "0 frame loops (stop when event completes)",
+                "how": "Switch to event-driven one-time measurement and native transitions; zero background polling after completion"
+              },
+              {
+                "metric": "Blur filter animation radius on large surfaces",
+                "target": "No large-surface or continuous blur (BLUR-01)",
+                "before": "26 px continuous full-screen blur",
+                "after": "0 px (degraded to opacity layering)",
+                "how": "Keep visual depth but replace with zero-repaint translucent surfaces and compositor transitions"
+              }
+            ],
+            "prompt_breakdown": [
+              {
+                "label": "Performance pain points",
+                "text": "Fix sidebar drawer jank, continuous metric-card drift draining battery, and large-surface blur dropping frame rate below 35fps, with a direct comparison of the three rendering stage timings."
+              },
+              {
+                "label": "Nine-level guidelines",
+                "text": "Use compositor translation for the drawer, batched one-time measurement plus FLIP for card reordering, opacity fallback for large-area blur, and proactively clean up compositor layer hints after transitions end."
+              },
+              {
+                "label": "Performance red lines",
+                "text": "Never migrate or swap animation libraries, never read/write layout properties in the same frame, and never write frame loops with no stop condition or animate inherited custom properties."
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
 }

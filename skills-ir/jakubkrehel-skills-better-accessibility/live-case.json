@@ -122,5 +122,113 @@
         "label": "按 jakubkrehel/skills@better-accessibility WCAG 2.2 双通路清单离线实测"
       }
     }
-  ]
+  ],
+  "i18n": {
+    "languages": [
+      "zh",
+      "en"
+    ],
+    "default": "zh",
+    "locales": {
+      "en": {
+        "title": "Accessible Modal Dialog Rebuild: Low-Contrast Fake div Dialog vs. 7:1+ High-Contrast Keyboard-Complete Dialog",
+        "lead": "A dual-path accessibility review and code fix for the 'CloudShield Workspace · Revoke Production API Key' dialog: the left-hand baseline exposes blockers such as a global focus-outline reset, fake buttons built from generic containers, 2.2:1 low-contrast copy, unlabeled inputs, and Tab escaping into the background; the right-hand side implements a semantic modal dialog per WCAG 2.2 with AAA-level contrast, a visible focus ring, 40px hit targets, a trapped Tab loop, and Escape-to-close with focus return.",
+        "direction_choice": "Use the same sensitive key-revocation dialog for a before/after comparison, rebuilding low-contrast fake div buttons and escaping focus into a semantic modal with 7:1+ contrast, 40px hit targets, and a complete keyboard loop.",
+        "hero_preview": {
+          "summary": "Before/after accessibility rebuild of the key-revocation dialog: native buttons and a semantic dialog, body text at 15.8:1 and the primary button at 8.6:1, plus a visible focus ring, inert background locking, and submit-time form validation.",
+          "metric_highlight": "Contrast 2.2:1 → 15.8:1 · Tab/Esc loop 0% → 100%"
+        },
+        "cases": {
+          "key-revoke-accessible-dialog": {
+            "title": "Production Key Revocation Dialog: Low-Contrast Fake div Dialog vs. Semantic High-Contrast Keyboard-Complete Dialog",
+            "brief": "Verify and fix the CloudShield Workspace production API key revocation dialog across two paths — keyboard-only and screen reader: eliminate generic containers posing as buttons, restore a high-contrast keyboard focus ring, add inert background locking and focus return on Escape, and switch to explicit form labels with submit-time validation that focuses the first invalid field.",
+            "limits": "The offline comparison sandbox has verified the keyboard interaction loop and color-step contrast in a headless browser, but has not connected to real desktop or mobile screen readers for spoken testing, nor run 200% browser zoom or forced high-contrast mode checks on real devices.",
+            "notes": "Try the keyboard directly in the finished version on the right: pressing Tab and Shift+Tab shows the high-contrast blue focus ring cycling within the dialog; pressing Enter to submit an empty form triggers red alert text and auto-focuses the input; pressing Escape closes, unlocks the background, returns focus to the Revoke Key button, and announces it in the bottom status bar.",
+            "tags": [
+              "Semantic Dialog",
+              "Focus Trap and Return",
+              "High-Contrast Focus Ring",
+              "Submit-Time Validation"
+            ],
+            "basis": [
+              "Enforce native-semantics and focus-ring red lines (ARIA-01, FOCUS-01): fully remove generic clickable fake buttons and the global outline reset anti-pattern, replacing them with native buttons and a keyboard-only 7.2:1 high-contrast focus ring.",
+              "Enforce the modal focus lifecycle and hit-target rules (FOCUS-02, HIT-01): make the background workspace inert as soon as the dialog opens, ensure Tab cannot escape, Escape closes in one press and returns focus precisely to the trigger button, and keep a 40px hit target.",
+              "Enforce form validation and reduced-motion rules (FORM-01, ZOOM-01): keep the submit button always clickable, announce immediately in an alert region when an empty passphrase is submitted and auto-focus the invalid input, and have all transitions respect the system reduce-motion preference."
+            ],
+            "prompts": [
+              "Fix this key-revocation dialog to WCAG 2.2: turn the low-contrast fake div buttons into a native semantic dialog, and add a high-contrast focus ring, Tab focus trapping, Escape-to-close with focus return, and inline errors on submit."
+            ],
+            "baseline": {
+              "label": "Default output without the Skill (low-contrast fake div dialog with escaping focus)",
+              "caption": "Pressing Tab in the baseline dialog skips the div buttons and leaks straight to background page links, and Escape does nothing; the copy and error text contrast is only 2.2:1, and the close icon's hit target is just 18×18px."
+            },
+            "source": {
+              "label": "Offline verification against the jakubkrehel/skills@better-accessibility WCAG 2.2 dual-path checklist"
+            },
+            "findings": [
+              {
+                "title": "Close, Cancel, and Confirm Revoke are all generic containers, with a global focus-outline reset",
+                "note": "Rules ARIA-01 and FOCUS-01: generic blocks can't be reached by Tab or triggered with Enter or Space, and the global outline reset leaves keyboard users completely blind.",
+                "fix": "Replace them all with native buttons, delete the global outline reset, and add a keyboard-only visible focus ring with 7.2:1 contrast."
+              },
+              {
+                "title": "Dialog doesn't make the background inert: Tab leaks to underlying navigation and Escape can't close it",
+                "note": "Rule FOCUS-02: the overlay lacks a dialog role and modal declaration, doesn't wrap focus at the first and last elements, and doesn't return focus to the trigger button on close.",
+                "fix": "Use a semantic modal dialog and apply inert to the background workspace while open, loop focus with Tab and Shift+Tab, and auto-return focus to the trigger button after Escape or the close button."
+              },
+              {
+                "title": "Inputs rely on placeholders with only 2.2:1 contrast, and the close button hit target is just 18×18px",
+                "note": "Rules FORM-01, COLOR-01, and HIT-01: placeholders vanish once you type and aren't linked to error announcements, the gray text and pale-red button fall far below AA, and the 18px close button is under the 24px minimum.",
+                "fix": "Add explicit labels and inline alert focus on submit, raise body text to 15.8:1 and the primary button to 8.6:1, and expand all action buttons to a 40px hit height."
+              }
+            ],
+            "metrics_table": [
+              {
+                "metric": "Body text and primary button color contrast",
+                "target": "AA ≥ 4.5:1 (this case reaches AAA ≥ 7.0:1)",
+                "before": "2.2 : 1 / 2.8 : 1",
+                "after": "15.8 : 1 / 8.6 : 1",
+                "how": "Switch to a deep slate body color and a deep crimson high-risk button fill, plus a warning icon and text"
+              },
+              {
+                "metric": "Keyboard Tab trapping and Esc-close focus return",
+                "target": "FOCUS-02 modal focus lifecycle fully passes",
+                "before": "0% (leaks to background, no response)",
+                "after": "100% (trapped loop, returns to trigger)",
+                "how": "Apply inert to the background on open, wrap focus at both ends, and refocus the trigger button on close"
+              },
+              {
+                "metric": "Minimum touch targets for close and form buttons",
+                "target": "WCAG 2.5.8 AA ≥ 24px (40px recommended on desktop)",
+                "before": "18 × 18 px",
+                "after": "40 × 40 px",
+                "how": "Enlarge the top-right close button and form buttons to 40px and add accessible names"
+              },
+              {
+                "metric": "Form label and submit validation accessibility",
+                "target": "FORM-01 keeps submit clickable and announces errors precisely",
+                "before": "No labels · disabled submit, no feedback",
+                "after": "Explicit labels · submit focuses first error and announces",
+                "how": "Bind explicit labels and required semantics; on empty submit, mark invalid state, announce an alert, and move focus to the input"
+              }
+            ],
+            "prompt_breakdown": [
+              {
+                "label": "Target of the fix",
+                "text": "Rebuild the production key-revocation confirmation dialog so keyboard-only and screen-reader users can safely complete entry, validation, and closing."
+              },
+              {
+                "label": "Criteria and standards",
+                "text": "Use native buttons, a semantic modal dialog, inert background protection, Tab focus looping, Escape-to-close with focus return to the trigger, 40px hit targets, and 7:1+ contrast."
+              },
+              {
+                "label": "Accessibility red lines",
+                "text": "Never bind click handlers to generic containers in place of buttons, never remove focus outlines without a replacement, never pass placeholders off as labels, and never disable the submit button preemptively."
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
 }
