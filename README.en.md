@@ -1,7 +1,7 @@
 <h1 align="center">PaintSkills-Atlas</h1>
 
 <p align="center">
-  <strong>Multi-Domain Open-Source Agent Skills Visual Gallery — 539 indexed Skills, 278 interactive offline manuals, and 186 real visual live cases.</strong>
+  <strong>Multi-Domain Open-Source Agent Skills Visual Gallery — 558 indexed Skills, 278 interactive offline manuals, and 186 real visual live cases.</strong>
 </p>
 
 <p align="center">
@@ -48,7 +48,7 @@
 
 ## 7 Domains & Current Scale
 
-Every listed Skill passes a **≥ 500 ★** quality bar with mirrors and duplicate translations cleaned up, spanning **7 top-level domains, 16 mid-level groups, and 46 categories** (**539 public Skills**: **278 interactive manuals**, **186 real live cases**, **26 template catalogs**, **261 catalog entries**, plus 5 nested variant subpages):
+Every listed Skill passes a **≥ 500 ★** quality bar with mirrors and duplicate translations cleaned up, spanning **7 top-level domains, 16 mid-level groups, and 46 categories** (**558 public Skills**: **278 interactive manuals**, **186 real live cases**, **26 template catalogs**, **280 catalog entries**, plus 5 nested variant subpages):
 
 | Domain | `domain` | Total | Manuals | Coverage |
 | :--- | :--- | ---: | ---: | :--- |
@@ -56,11 +56,11 @@ Every listed Skill passes a **≥ 500 ★** quality bar with mirrors and duplica
 | **Video & Motion** | `video` | 94 | 78 | Explainers, promos/MG shorts, VFX, code-video engines, editing, storyboards, audio |
 | **Slides & Office** | `office` | 25 | 15 | Native PPTX, web/MD decks, PDF/Word/Excel, academic docs |
 | **Copy & Writing** | `writing` | 32 | 3 | Brand microcopy, editorial content, humanizers, technical docs, Obsidian PKM |
-| **Thinking & Decisions** | `decision` | 26 | 4 | Stress-testing grills, mental models, PRDs/specs, planning workflows |
+| **Thinking & Decisions** | `decision` | 29 | 4 | Stress-testing grills, mental models, PRDs/specs, planning workflows |
 | **Game Development** | `gamedev` | 30 | 5 | Godot/Unity/Three.js, game AI, game feel & shaders, 3D/2D assets, game HUDs |
-| **Software Engineering** | `engineering` | 68 | 7 | Architecture, Git/monorepo, frontend/backend, code review, TDD/debugging, MCP & agents |
+| **Software Engineering** | `engineering` | 84 | 7 | Architecture, Git/monorepo, frontend/backend, code review, TDD/debugging, MCP & agents |
 
-The gallery features **4 views** (Split Workbench / Compact List / Summary Cards / Comparison Table), a **2–4 Skill Compare Basket** with batch `npx skills add` command generation, **4 instant themes** (Paper / Archify / Blueprint / Swiss), and offline GitHub Stars sorting (`catalog/github-stars.json`).
+The gallery features **5 views** (Split Workbench / Compact List / Summary Cards / Comparison Table / Collections), **multi-skill repository grouping with flagship (`★ Core`) highlights & upstream overviews**, **one-click Zero-Install Try Online Prompts** across both gallery and detail pages, a **2–4 Skill Compare Basket** with batch `npx skills add` command generation, **4 instant themes** (Paper / Archify / Blueprint / Swiss) + **ZH/EN bilingual toggle**, and offline GitHub Stars sorting (`catalog/github-stars.json`).
 
 ---
 

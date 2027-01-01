@@ -182,7 +182,9 @@ const CATEGORY_GROUPS = [
 const catalogPath = join(repoRoot, "catalog", "design-catalog.json");
 const starsPath = join(repoRoot, "catalog", "github-stars.json");
 const discoveredPath = join(repoRoot, "catalog", "discovered-skills.json");
+const collectionsPath = join(repoRoot, "catalog", "collections.json");
 const catalogEntries = existsSync(catalogPath) ? JSON.parse(readFileSync(catalogPath, "utf-8")) : [];
+const collections = existsSync(collectionsPath) ? JSON.parse(readFileSync(collectionsPath, "utf-8")) : null;
 const catalogI18nPath = join(repoRoot, "catalog", "catalog-i18n.json");
 if (existsSync(catalogI18nPath)) {
   const catalogI18n = JSON.parse(readFileSync(catalogI18nPath, "utf-8"));
@@ -226,8 +228,9 @@ if (existsSync(discoveredPath)) {
 for (const c of catalogEntries) {
   const idK = String(c?.id || "").toLowerCase();
   const slugK = String(c?.slug || "").toLowerCase();
+  const hasOwnSrc = Array.isArray(c?.sources) && c.sources.length > 0;
   const hasDisc = Boolean((idK && sourcesById[idK]?.length) || (slugK && sourcesById[slugK]?.length));
-  if (!hasDisc) {
+  if (!hasDisc && !hasOwnSrc) {
     addSource(c.id, "design_skills");
     if (c.slug) addSource(c.slug, "design_skills");
   }
@@ -323,6 +326,7 @@ const res = await buildGallery(join(repoRoot, "skills-ir"), join(repoRoot, "site
   scenarios: SCENARIOS,
   spotlight: SPOTLIGHT,
   sourcesById,
+  collections,
   catalogEntries,
   starsByRepo,
   themeOverride: "paper",
